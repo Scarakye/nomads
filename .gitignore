@@ -1,0 +1,39 @@
+# --- Unreal generated folders (rebuilt automatically, never commit) ---
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Build/
+.vs/
+.vscode/
+.idea/
+
+# Plugins build their own copies too
+Plugins/**/Binaries/
+Plugins/**/Intermediate/
+
+# --- IDE / solution files (regenerate via "Generate Visual Studio project files") ---
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.vsconfig
+
+# --- Build / compile output ---
+*.pdb
+*.exp
+*.lib
+*.dll
+*.exe
+*.ipa
+*.apk
+
+# --- OS junk ---
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Claude Code personal settings (shared settings.json is fine to commit) ---
+.claude/settings.local.json
