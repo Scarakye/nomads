@@ -13,6 +13,7 @@ Personal Unreal Engine project. GitHub: `Scarakye/nomads`. Managed in Fork.
 - Binary assets (`.uasset`, `.umap`, art, audio) go through Git LFS — see `.gitattributes`.
 - Never commit `Binaries/`, `Intermediate/`, `Saved/` or `DerivedDataCache/`.
 - Commit or push only when I ask.
+- Solo project: no pull requests. Merge branches straight into `main`.
 
 ## Unreal Editor rules
 Starter rules — revise once I've tried working with Claude in Unreal.
