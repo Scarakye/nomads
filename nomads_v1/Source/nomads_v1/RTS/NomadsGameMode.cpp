@@ -51,7 +51,7 @@ void ANomadsGameMode::SpawnTestUnits()
 
 		// Put the unit's feet on the NavMesh, so it starts somewhere it can walk from.
 		FNavLocation NavLocation;
-		if (NavSys && NavSys->ProjectPointToNavigation(Location, NavLocation, FVector(200.0f, 200.0f, 500.0f)))
+		if (NavSys && NavSys->ProjectPointToNavigation(Location, NavLocation, SpawnNavSnapExtent))
 		{
 			Location = NavLocation.Location + FVector(0.0f, 0.0f, HalfHeight + 2.0f);
 		}

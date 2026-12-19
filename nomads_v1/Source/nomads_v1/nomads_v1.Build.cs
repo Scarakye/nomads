@@ -11,6 +11,7 @@ public class nomads_v1 : ModuleRules
 			"CoreUObject",
 			"Engine",
 			"InputCore",
+			"EnhancedInput",     // Input Actions + Mapping Context (rebindable controls)
 			"AIModule",          // AIController, crowd following (Detour Crowd)
 			"NavigationSystem"   // NavMesh queries (snap clicks and formation slots)
 		});

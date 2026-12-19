@@ -1,10 +1,16 @@
 #include "NomadsRTSController.h"
+#include "nomads_v1.h"
 #include "NomadsCameraPawn.h"
 #include "NomadsHUD.h"
 #include "NomadsUnit.h"
 #include "DrawDebugHelpers.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
 #include "NavigationSystem.h"
 
 ANomadsRTSController::ANomadsRTSController()
@@ -22,70 +28,130 @@ void ANomadsRTSController::BeginPlay()
 	InputMode.SetHideCursorDuringCapture(false);
 	InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
 	SetInputMode(InputMode);
+
+	// Switch on our key bindings (the Input Mapping Context asset).
+	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+	{
+		if (InputMapping)
+		{
+			Subsystem->AddMappingContext(InputMapping, 0);
+		}
+		else
+		{
+			UE_LOG(LogNomads, Warning, TEXT("%s has no InputMapping set: no controls. Use BP_NomadsRTSController."), *GetName());
+		}
+	}
+}
+
+void ANomadsRTSController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+
+	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
+	if (!Input)
+	{
+		UE_LOG(LogNomads, Error, TEXT("Enhanced Input is not the project's input component class."));
+		return;
+	}
+
+	// "Started" = button went down, "Completed" = button came up, "Triggered" = every frame while active.
+	if (SelectAction)
+	{
+		Input->BindAction(SelectAction, ETriggerEvent::Started, this, &ANomadsRTSController::OnSelectPressed);
+		Input->BindAction(SelectAction, ETriggerEvent::Completed, this, &ANomadsRTSController::OnSelectReleased);
+	}
+	if (SelectAddAction)
+	{
+		Input->BindAction(SelectAddAction, ETriggerEvent::Started, this, &ANomadsRTSController::OnSelectAddPressed);
+		Input->BindAction(SelectAddAction, ETriggerEvent::Completed, this, &ANomadsRTSController::OnSelectAddReleased);
+	}
+	if (CommandAction)
+	{
+		Input->BindAction(CommandAction, ETriggerEvent::Started, this, &ANomadsRTSController::OnCommandPressed);
+	}
+	if (PanAction)
+	{
+		Input->BindAction(PanAction, ETriggerEvent::Triggered, this, &ANomadsRTSController::OnPan);
+		Input->BindAction(PanAction, ETriggerEvent::Completed, this, &ANomadsRTSController::OnPanReleased);
+	}
+	if (ZoomAction)
+	{
+		Input->BindAction(ZoomAction, ETriggerEvent::Triggered, this, &ANomadsRTSController::OnZoom);
+	}
+	if (CameraRotateAction)
+	{
+		Input->BindAction(CameraRotateAction, ETriggerEvent::Started, this, &ANomadsRTSController::OnRotatePressed);
+		Input->BindAction(CameraRotateAction, ETriggerEvent::Completed, this, &ANomadsRTSController::OnRotateReleased);
+	}
+	if (CameraElevateAction)
+	{
+		Input->BindAction(CameraElevateAction, ETriggerEvent::Triggered, this, &ANomadsRTSController::OnElevate);
+		Input->BindAction(CameraElevateAction, ETriggerEvent::Completed, this, &ANomadsRTSController::OnElevateReleased);
+	}
 }
 
 void ANomadsRTSController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 
-	UpdateSelectionInput();
-
-	if (WasInputKeyJustPressed(EKeys::RightMouseButton))
+	FVector2D Mouse;
+	if (GetMousePosition(Mouse.X, Mouse.Y))
 	{
-		IssueMoveOrder();
+		LastMouse = Mouse;
 	}
 
-	UpdateCameraInput(DeltaTime);
+	UpdateSelectionBox();
+	UpdateCameraRotate();
+	UpdateCameraPan(DeltaTime);
 }
 
 // ---------------------------------------------------------------------------
 // Selection
 // ---------------------------------------------------------------------------
 
-void ANomadsRTSController::UpdateSelectionInput()
+void ANomadsRTSController::OnSelectPressed()
 {
-	FVector2D Mouse;
-	if (!GetMousePosition(Mouse.X, Mouse.Y))
+	bLeftDown = true;
+	bBoxActive = false;
+	DragStart = LastMouse;
+}
+
+void ANomadsRTSController::OnSelectReleased()
+{
+	if (!bLeftDown)
 	{
-		return; // cursor is outside the viewport
+		return;
 	}
-
-	ANomadsHUD* RTSHUD = GetHUD<ANomadsHUD>();
-	const bool bShift = IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift);
-
-	if (WasInputKeyJustPressed(EKeys::LeftMouseButton))
+	if (bBoxActive)
 	{
-		bLeftDown = true;
-		bBoxActive = false;
-		DragStart = Mouse;
+		SelectInScreenRect(DragStart, LastMouse, bSelectAddHeld);
 	}
+	else
+	{
+		SelectNearestToCursor(LastMouse, bSelectAddHeld);
+	}
+	bLeftDown = false;
+	bBoxActive = false;
+	if (ANomadsHUD* RTSHUD = GetHUD<ANomadsHUD>())
+	{
+		RTSHUD->SetSelectionBox(FVector2D::ZeroVector, FVector2D::ZeroVector, false);
+	}
+	BroadcastSelectionIfChanged();
+}
 
-	if (bLeftDown && !bBoxActive && FVector2D::Distance(DragStart, Mouse) > DragThreshold)
+void ANomadsRTSController::UpdateSelectionBox()
+{
+	if (!bLeftDown)
+	{
+		return;
+	}
+	if (!bBoxActive && FVector2D::Distance(DragStart, LastMouse) > DragThreshold)
 	{
 		bBoxActive = true; // the click has become a drag
 	}
-
-	if (bLeftDown && RTSHUD)
+	if (ANomadsHUD* RTSHUD = GetHUD<ANomadsHUD>())
 	{
-		RTSHUD->SetSelectionBox(DragStart, Mouse, bBoxActive);
-	}
-
-	if (bLeftDown && WasInputKeyJustReleased(EKeys::LeftMouseButton))
-	{
-		if (bBoxActive)
-		{
-			SelectInScreenRect(DragStart, Mouse, bShift);
-		}
-		else
-		{
-			SelectNearestToCursor(Mouse, bShift);
-		}
-		bLeftDown = false;
-		bBoxActive = false;
-		if (RTSHUD)
-		{
-			RTSHUD->SetSelectionBox(FVector2D::ZeroVector, FVector2D::ZeroVector, false);
-		}
+		RTSHUD->SetSelectionBox(DragStart, LastMouse, bBoxActive);
 	}
 }
 
@@ -93,7 +159,7 @@ void ANomadsRTSController::SelectInScreenRect(const FVector2D& A, const FVector2
 {
 	if (!bAdditive)
 	{
-		ClearSelection();
+		ClearSelectionSilently();
 	}
 
 	const FBox2D Rect(FVector2D(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y)),
@@ -132,7 +198,7 @@ void ANomadsRTSController::SelectNearestToCursor(const FVector2D& Cursor, bool b
 
 	if (!bAdditive)
 	{
-		ClearSelection(); // clicking empty ground clears the selection
+		ClearSelectionSilently(); // clicking empty ground clears the selection
 	}
 	if (Best)
 	{
@@ -140,7 +206,36 @@ void ANomadsRTSController::SelectNearestToCursor(const FVector2D& Cursor, bool b
 	}
 }
 
+TArray<ANomadsUnit*> ANomadsRTSController::GetSelectedUnits() const
+{
+	TArray<ANomadsUnit*> Result;
+	for (const TWeakObjectPtr<ANomadsUnit>& Unit : SelectedUnits)
+	{
+		if (Unit.IsValid())
+		{
+			Result.Add(Unit.Get());
+		}
+	}
+	return Result;
+}
+
+void ANomadsRTSController::SelectUnit(ANomadsUnit* Unit, bool bAdditive)
+{
+	if (!bAdditive)
+	{
+		ClearSelectionSilently();
+	}
+	AddToSelection(Unit);
+	BroadcastSelectionIfChanged();
+}
+
 void ANomadsRTSController::ClearSelection()
+{
+	ClearSelectionSilently();
+	BroadcastSelectionIfChanged();
+}
+
+void ANomadsRTSController::ClearSelectionSilently()
 {
 	for (const TWeakObjectPtr<ANomadsUnit>& Unit : SelectedUnits)
 	{
@@ -149,6 +244,7 @@ void ANomadsRTSController::ClearSelection()
 			Unit->SetSelected(false);
 		}
 	}
+	bSelectionDirty |= SelectedUnits.Num() > 0;
 	SelectedUnits.Reset();
 }
 
@@ -158,6 +254,17 @@ void ANomadsRTSController::AddToSelection(ANomadsUnit* Unit)
 	{
 		Unit->SetSelected(true);
 		SelectedUnits.Add(Unit);
+		bSelectionDirty = true;
+	}
+}
+
+void ANomadsRTSController::BroadcastSelectionIfChanged()
+{
+	// One event per player action, not one per unit added or removed.
+	if (bSelectionDirty)
+	{
+		bSelectionDirty = false;
+		OnSelectionChanged(GetSelectedUnits());
 	}
 }
 
@@ -165,26 +272,31 @@ void ANomadsRTSController::AddToSelection(ANomadsUnit* Unit)
 // Move orders
 // ---------------------------------------------------------------------------
 
-void ANomadsRTSController::IssueMoveOrder()
+void ANomadsRTSController::OnCommandPressed()
 {
-	TArray<ANomadsUnit*> Units;
-	for (const TWeakObjectPtr<ANomadsUnit>& Unit : SelectedUnits)
+	FVector Target;
+	if (GetCursorNavLocation(Target))
 	{
-		if (Unit.IsValid())
-		{
-			Units.Add(Unit.Get());
-		}
+		IssueMoveOrderTo(Target);
 	}
+	// else: clicked somewhere units can't stand (sky, water, wall top), so no order.
+}
+
+bool ANomadsRTSController::IssueMoveOrderTo(FVector WorldTarget)
+{
+	const TArray<ANomadsUnit*> Units = GetSelectedUnits();
 	if (Units.Num() == 0)
 	{
-		return;
+		return false;
 	}
 
-	FVector Target;
-	if (!GetCursorNavLocation(Target))
+	UNavigationSystemV1* NavSys = UNavigationSystemV1::GetCurrent(GetWorld());
+	FNavLocation NavLocation;
+	if (!NavSys || !NavSys->ProjectPointToNavigation(WorldTarget, NavLocation, CursorNavSnapExtent))
 	{
-		return; // clicked somewhere units can't stand (sky, water, wall top)
+		return false;
 	}
+	const FVector Target = NavLocation.Location;
 
 	// Formation faces from the group's centre towards the target.
 	FVector Centroid = FVector::ZeroVector;
@@ -206,6 +318,9 @@ void ANomadsRTSController::IssueMoveOrder()
 	{
 		DrawDebugSphere(GetWorld(), Target, 25.0f, 8, FColor::Green, false, 1.0f);
 	}
+
+	OnMoveOrderIssued(Target, Units);
+	return true;
 }
 
 bool ANomadsRTSController::GetCursorNavLocation(FVector& OutLocation) const
@@ -217,14 +332,8 @@ bool ANomadsRTSController::GetCursorNavLocation(FVector& OutLocation) const
 	}
 
 	UNavigationSystemV1* NavSys = UNavigationSystemV1::GetCurrent(GetWorld());
-	if (!NavSys)
-	{
-		return false;
-	}
-
-	// Small vertical extent so a click near a cliff edge doesn't snap to the tier below.
 	FNavLocation NavLocation;
-	if (NavSys->ProjectPointToNavigation(Hit.Location, NavLocation, FVector(150.0f, 150.0f, 150.0f)))
+	if (NavSys && NavSys->ProjectPointToNavigation(Hit.Location, NavLocation, CursorNavSnapExtent))
 	{
 		OutLocation = NavLocation.Location;
 		return true;
@@ -257,7 +366,7 @@ TArray<FVector> ANomadsRTSController::BuildGridSlots(const FVector& Target, cons
 		// Snap each slot to the NavMesh. If it falls off (wall, cliff, water) fall back to the target:
 		// the crowd then pushes that unit to the nearest free space.
 		FNavLocation NavLocation;
-		if (NavSys && NavSys->ProjectPointToNavigation(Slot, NavLocation, FVector(50.0f, 50.0f, 150.0f)))
+		if (NavSys && NavSys->ProjectPointToNavigation(Slot, NavLocation, SlotNavSnapExtent))
 		{
 			Slot = NavLocation.Location;
 		}
@@ -299,12 +408,13 @@ void ANomadsRTSController::AssignSlots(const TArray<ANomadsUnit*>& Units, const 
 		}
 		UnitTaken[Pair.Unit] = true;
 		SlotTaken[Pair.Slot] = true;
-		Units[Pair.Unit]->MoveToLocation(Slots[Pair.Slot]);
+		ANomadsUnit* Unit = Units[Pair.Unit];
+		Unit->MoveToLocation(Slots[Pair.Slot]);
 
 		if (bDebugOrders)
 		{
-			DrawDebugCircle(GetWorld(), Slots[Pair.Slot] + FVector(0, 0, 5), 30.0f, 16, FColor::Cyan,
-				false, 1.5f, 0, 2.0f, FVector(1, 0, 0), FVector(0, 1, 0), false);
+			DrawDebugCircle(GetWorld(), Slots[Pair.Slot] + FVector(0, 0, 5), Unit->GetSimpleCollisionRadius(), 16,
+				FColor::Cyan, false, 1.5f, 0, 2.0f, FVector(1, 0, 0), FVector(0, 1, 0), false);
 		}
 	}
 }
@@ -313,7 +423,25 @@ void ANomadsRTSController::AssignSlots(const TArray<ANomadsUnit*>& Units, const 
 // Camera
 // ---------------------------------------------------------------------------
 
-void ANomadsRTSController::UpdateCameraInput(float DeltaTime)
+void ANomadsRTSController::OnPan(const FInputActionValue& Value)
+{
+	PanInput = Value.Get<FVector2D>();
+}
+
+void ANomadsRTSController::OnPanReleased()
+{
+	PanInput = FVector2D::ZeroVector;
+}
+
+void ANomadsRTSController::OnZoom(const FInputActionValue& Value)
+{
+	if (ANomadsCameraPawn* CameraPawn = GetPawn<ANomadsCameraPawn>())
+	{
+		CameraPawn->Zoom(Value.Get<float>());
+	}
+}
+
+void ANomadsRTSController::UpdateCameraPan(float DeltaTime)
 {
 	ANomadsCameraPawn* CameraPawn = GetPawn<ANomadsCameraPawn>();
 	if (!CameraPawn)
@@ -321,15 +449,9 @@ void ANomadsRTSController::UpdateCameraInput(float DeltaTime)
 		return;
 	}
 
-	UpdateRotateInput(CameraPawn);
+	FVector2D Pan = PanInput;
 
-	FVector2D Pan = FVector2D::ZeroVector;
-	if (IsInputKeyDown(EKeys::W)) { Pan.Y += 1.0f; }
-	if (IsInputKeyDown(EKeys::S)) { Pan.Y -= 1.0f; }
-	if (IsInputKeyDown(EKeys::D)) { Pan.X += 1.0f; }
-	if (IsInputKeyDown(EKeys::A)) { Pan.X -= 1.0f; }
-
-	// Screen-edge pan (not while box-dragging, so dragging to the edge doesn't scroll away).
+	// Screen-edge pan (not while box-dragging or rotating, so those don't scroll the view away).
 	FVector2D Mouse;
 	int32 SizeX = 0, SizeY = 0;
 	GetViewportSize(SizeX, SizeY);
@@ -342,39 +464,50 @@ void ANomadsRTSController::UpdateCameraInput(float DeltaTime)
 	}
 
 	CameraPawn->Pan(Pan.GetClampedToMaxSize(1.0f), DeltaTime);
-
-	if (WasInputKeyJustPressed(EKeys::MouseScrollUp))   { CameraPawn->Zoom(1.0f); }
-	if (WasInputKeyJustPressed(EKeys::MouseScrollDown)) { CameraPawn->Zoom(-1.0f); }
+	CameraPawn->Elevate(ElevateInput, DeltaTime);
 }
 
-void ANomadsRTSController::UpdateRotateInput(ANomadsCameraPawn* CameraPawn)
+void ANomadsRTSController::OnElevate(const FInputActionValue& Value)
 {
-	FVector2D Mouse;
-	if (!GetMousePosition(Mouse.X, Mouse.Y))
-	{
-		return;
-	}
+	ElevateInput = Value.Get<float>();
+}
 
-	if (WasInputKeyJustPressed(EKeys::MiddleMouseButton))
-	{
-		bRotating = true;
-		RotateAnchor = Mouse; // the cursor is held here while rotating
-		RotateTotalMoved = 0.0f;
-	}
+void ANomadsRTSController::OnElevateReleased()
+{
+	ElevateInput = 0.0f;
+}
 
+void ANomadsRTSController::OnRotatePressed()
+{
+	bRotating = true;
+	RotateAnchor = LastMouse; // the cursor is held here while rotating
+	RotateTotalMoved = 0.0f;
+}
+
+void ANomadsRTSController::OnRotateReleased()
+{
 	if (!bRotating)
 	{
 		return;
 	}
+	bRotating = false;
 
-	if (!IsInputKeyDown(EKeys::MiddleMouseButton))
+	// Barely moved while held = a click, not a drag: reset the camera's turn and tilt.
+	if (RotateTotalMoved <= DragThreshold)
 	{
-		bRotating = false;
-		// Barely moved while held = a click, not a drag: reset the camera's turn and tilt.
-		if (RotateTotalMoved <= DragThreshold)
+		if (ANomadsCameraPawn* CameraPawn = GetPawn<ANomadsCameraPawn>())
 		{
 			CameraPawn->ResetRotation();
 		}
+	}
+}
+
+void ANomadsRTSController::UpdateCameraRotate()
+{
+	ANomadsCameraPawn* CameraPawn = GetPawn<ANomadsCameraPawn>();
+	FVector2D Mouse;
+	if (!bRotating || !CameraPawn || !GetMousePosition(Mouse.X, Mouse.Y))
+	{
 		return;
 	}
 
@@ -383,6 +516,7 @@ void ANomadsRTSController::UpdateRotateInput(ANomadsCameraPawn* CameraPawn)
 	const FVector2D Moved = Mouse - RotateAnchor;
 	RotateTotalMoved += Moved.Size();
 	SetMouseLocation(FMath::RoundToInt(RotateAnchor.X), FMath::RoundToInt(RotateAnchor.Y));
+	LastMouse = RotateAnchor;
 
 	// Screen Y grows downwards, so mouse-up is a negative Y. Mouse-up = tilt towards the horizon.
 	const float PitchSign = bInvertPitch ? 1.0f : -1.0f;

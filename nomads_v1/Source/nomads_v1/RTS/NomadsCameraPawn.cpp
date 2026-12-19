@@ -29,6 +29,7 @@ void ANomadsCameraPawn::BeginPlay()
 	// Apply the Details-panel starting values.
 	TargetArmLength = DefaultArmLength;
 	SpringArm->TargetArmLength = DefaultArmLength;
+	StartHeight = GetActorLocation().Z;
 	ResetRotation();
 }
 
@@ -44,7 +45,7 @@ void ANomadsCameraPawn::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	// Ease towards the zoom target so wheel notches feel smooth.
-	SpringArm->TargetArmLength = FMath::FInterpTo(SpringArm->TargetArmLength, TargetArmLength, DeltaSeconds, 10.0f);
+	SpringArm->TargetArmLength = FMath::FInterpTo(SpringArm->TargetArmLength, TargetArmLength, DeltaSeconds, ZoomInterpSpeed);
 }
 
 void ANomadsCameraPawn::Pan(const FVector2D& Direction, float DeltaSeconds)
@@ -77,4 +78,17 @@ void ANomadsCameraPawn::ApplyRotation()
 {
 	// The arm ignores the pawn's own rotation (bInherit* = false), so this is the camera's world angle.
 	SpringArm->SetRelativeRotation(FRotator(CurrentPitch, CurrentYaw, 0.0f));
+}
+
+void ANomadsCameraPawn::Elevate(float Direction, float DeltaSeconds)
+{
+	if (FMath::IsNearlyZero(Direction))
+	{
+		return;
+	}
+	// Straight up/down in the world, keeping the camera's angle (zoom instead slides along the view).
+	FVector Location = GetActorLocation();
+	Location.Z = FMath::Clamp(Location.Z + Direction * ElevateSpeed * DeltaSeconds,
+		StartHeight + MinHeightOffset, StartHeight + MaxHeightOffset);
+	SetActorLocation(Location);
 }

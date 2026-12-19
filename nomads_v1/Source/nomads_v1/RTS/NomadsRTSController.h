@@ -6,20 +6,21 @@
 
 class ANomadsUnit;
 class ANomadsCameraPawn;
+class UInputAction;
+class UInputMappingContext;
+struct FInputActionValue;
 
 /**
- * RTS-style player input:
- *   LMB click        select one unit (empty ground = clear selection)
- *   LMB drag         box-select
- *   Shift + LMB      add to the selection
- *   RMB              move the selected units, spread in a grid around the point
- *   WASD / edges     pan camera, mouse wheel = zoom
- *   MMB hold + move  left/right = turn camera, up/down = tilt camera
- *   MMB click        reset camera turn and tilt to the level-start view
+ * RTS-style player input (default bindings live in the Input Mapping Context asset, IMC_RTS):
+ *   Select (LMB)              click = select one unit (empty ground clears); drag = box-select
+ *   Select Add (Shift held)   add to the selection instead of replacing it
+ *   Command (RMB)             move the selected units, spread in a grid around the point
+ *   Pan (WASD) / screen edges pan camera;  Zoom (mouse wheel);  Elevate (E up / Q down)
+ *   Camera Rotate (MMB)       hold + move: left/right = turn, up/down = tilt;  click = reset turn and tilt
  *
- * Keys are read directly for this first version. Later: move to Enhanced Input action assets.
+ * Use the Blueprint child BP_NomadsRTSController for values, input assets and Blueprint hooks.
  */
-UCLASS()
+UCLASS(Blueprintable)
 class NOMADS_V1_API ANomadsRTSController : public APlayerController
 {
 	GENERATED_BODY()
@@ -27,13 +28,66 @@ class NOMADS_V1_API ANomadsRTSController : public APlayerController
 public:
 	ANomadsRTSController();
 
-	const TArray<TWeakObjectPtr<ANomadsUnit>>& GetSelectedUnits() const { return SelectedUnits; }
+	/** The units currently selected (invalid/destroyed ones are skipped). */
+	UFUNCTION(BlueprintPure, Category = "Selection")
+	TArray<ANomadsUnit*> GetSelectedUnits() const;
+
+	/** Select one unit. bAdditive = keep the current selection. */
+	UFUNCTION(BlueprintCallable, Category = "Selection")
+	void SelectUnit(ANomadsUnit* Unit, bool bAdditive);
+
+	UFUNCTION(BlueprintCallable, Category = "Selection")
+	void ClearSelection();
+
+	/** Order the selected units to a world point (snapped to the NavMesh). Returns false if nothing was ordered. */
+	UFUNCTION(BlueprintCallable, Category = "Orders")
+	bool IssueMoveOrderTo(FVector WorldTarget);
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void SetupInputComponent() override;
 	virtual void PlayerTick(float DeltaTime) override;
 
-	/** Mouse must move this far (pixels) before a click becomes a box drag. */
+	// --- Blueprint hooks (implement in BP_NomadsRTSController) ---
+
+	/** The selection changed (after a click, a box-select or a Blueprint call). */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Selection")
+	void OnSelectionChanged(const TArray<ANomadsUnit*>& Selected);
+
+	/** A move order went out. Target is the snapped point; Units are the units that received it. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Orders")
+	void OnMoveOrderIssued(FVector Target, const TArray<ANomadsUnit*>& Units);
+
+	// --- Input assets (set in BP_NomadsRTSController) ---
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputMappingContext> InputMapping;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputAction> SelectAction;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputAction> SelectAddAction;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputAction> CommandAction;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputAction> PanAction;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputAction> ZoomAction;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputAction> CameraRotateAction;
+
+	/** Axis: +1 = camera up, -1 = camera down. */
+	UPROPERTY(EditAnywhere, Category = "Input")
+	TObjectPtr<UInputAction> CameraElevateAction;
+
+	// --- Tuning ---
+
+	/** Mouse must move this far (pixels) before a click becomes a drag (box-select, camera rotate). */
 	UPROPERTY(EditAnywhere, Category = "Selection", meta = (ClampMin = 0))
 	float DragThreshold = 8.0f;
 
@@ -44,6 +98,14 @@ protected:
 	/** Centre-to-centre distance between units in a formation. Unit width is 60. */
 	UPROPERTY(EditAnywhere, Category = "Orders", meta = (ClampMin = 60, Units = "cm"))
 	float FormationSpacing = 100.0f;
+
+	/** How far (cm) from the clicked point to search for walkable NavMesh. Keep Z small so clicks near a cliff edge don't snap to the tier below. */
+	UPROPERTY(EditAnywhere, Category = "Orders")
+	FVector CursorNavSnapExtent = FVector(150.0f, 150.0f, 150.0f);
+
+	/** How far (cm) from each formation slot to search for walkable NavMesh. Slots with none fall back to the clicked point. */
+	UPROPERTY(EditAnywhere, Category = "Orders")
+	FVector SlotNavSnapExtent = FVector(50.0f, 50.0f, 150.0f);
 
 	/** Pan the camera when the cursor is within this many pixels of the screen edge. 0 = off. */
 	UPROPERTY(EditAnywhere, Category = "Camera", meta = (ClampMin = 0))
@@ -66,30 +128,52 @@ protected:
 	bool bDebugOrders = true;
 
 private:
+	// --- Input handlers ---
+	void OnSelectPressed();
+	void OnSelectReleased();
+	void OnSelectAddPressed()  { bSelectAddHeld = true; }
+	void OnSelectAddReleased() { bSelectAddHeld = false; }
+	void OnCommandPressed();
+	void OnPan(const FInputActionValue& Value);
+	void OnPanReleased();
+	void OnZoom(const FInputActionValue& Value);
+	void OnRotatePressed();
+	void OnRotateReleased();
+	void OnElevate(const FInputActionValue& Value);
+	void OnElevateReleased();
+
 	// --- Selection ---
-	void UpdateSelectionInput();
+	void UpdateSelectionBox();
 	void SelectInScreenRect(const FVector2D& A, const FVector2D& B, bool bAdditive);
 	void SelectNearestToCursor(const FVector2D& Cursor, bool bAdditive);
-	void ClearSelection();
 	void AddToSelection(ANomadsUnit* Unit);
+	void ClearSelectionSilently();
+	void BroadcastSelectionIfChanged();
 
 	// --- Orders ---
-	void IssueMoveOrder();
 	bool GetCursorNavLocation(FVector& OutLocation) const;
 	TArray<FVector> BuildGridSlots(const FVector& Target, const FVector& Forward, int32 Count) const;
 	void AssignSlots(const TArray<ANomadsUnit*>& Units, const TArray<FVector>& Slots) const;
 
 	// --- Camera ---
-	void UpdateCameraInput(float DeltaTime);
-	void UpdateRotateInput(ANomadsCameraPawn* CameraPawn);
+	void UpdateCameraPan(float DeltaTime);
+	void UpdateCameraRotate();
+
+	/** Last cursor position inside the viewport (used when a button is released outside it). */
+	FVector2D LastMouse = FVector2D::ZeroVector;
+
+	TArray<TWeakObjectPtr<ANomadsUnit>> SelectedUnits;
+	bool bSelectionDirty = false;
+
+	bool bSelectAddHeld = false;
+	bool bLeftDown = false;
+	bool bBoxActive = false;
+	FVector2D DragStart = FVector2D::ZeroVector;
+
+	FVector2D PanInput = FVector2D::ZeroVector;
+	float ElevateInput = 0.0f;
 
 	bool bRotating = false;
 	FVector2D RotateAnchor = FVector2D::ZeroVector;
 	float RotateTotalMoved = 0.0f; // pixels moved during this middle-button hold
-
-	TArray<TWeakObjectPtr<ANomadsUnit>> SelectedUnits;
-
-	bool bLeftDown = false;
-	bool bBoxActive = false;
-	FVector2D DragStart = FVector2D::ZeroVector;
 };

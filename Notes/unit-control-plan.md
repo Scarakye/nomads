@@ -15,7 +15,7 @@ Agreed 2026-12-19. Status: first playable version being built.
 Re-check after the change: the "under overhang" target in the gym (needs ≥ 180 clearance now).
 
 ## Control design (approved)
-C++ module `nomads_v1` (matches the existing `ActiveGameNameRedirects`). Engine modules added: `AIModule`, `NavigationSystem`. Code in `nomads_v1/Source/nomads_v1/RTS/`.
+C++ module `nomads_v1` (matches the existing `ActiveGameNameRedirects`). Engine modules added: `AIModule`, `NavigationSystem`, `EnhancedInput`. Code in `nomads_v1/Source/nomads_v1/RTS/`.
 
 | Class | Role |
 |---|---|
@@ -30,8 +30,19 @@ C++ module `nomads_v1` (matches the existing `ActiveGameNameRedirects`). Engine 
 - **Move order:** trace cursor to ground (Visibility) → snap to NavMesh → build formation slots → snap each slot to NavMesh → assign units to slots.
 - **Formation (chosen):** square-ish grid, rows facing the move direction (group centre → target). Spacing = unit diameter + gap.
 - **Slot assignment:** greedy nearest-slot, so paths cross less.
-- **Input:** keys read directly in `PlayerTick` for this first version (no Enhanced Input yet, so no extra module). Move to Input Action assets later so bindings are editable.
+- **Input:** Enhanced Input (module added 2026-12-19). Assets in `/Game/Nomads/Input`: `IMC_RTS` + `IA_Select` (LMB), `IA_SelectAdd` (Shift), `IA_Command` (RMB), `IA_Pan` (WASD, Axis2D via Swizzle/Negate), `IA_Zoom` (wheel axis), `IA_CameraRotate` (MMB), `IA_CameraElevate` (E up / Q down via Negate). Rebind keys in `IMC_RTS`.
 - Template's `BP_TopDown*` classes stay untouched; `Lvl_TopDown` keeps the template game mode.
+
+## Blueprints and hooks (header pass, 2026-12-19)
+C++ holds the systems; Blueprint children in `/Game/Nomads/Blueprints` hold values. Edit tuning there, not in code.
+- `BP_NomadsGameMode` (used by `Lvl_Gym`) → pawn `BP_NomadsCameraPawn`, controller `BP_NomadsRTSController`, test units `BP_NomadsUnit`, HUD = C++ `NomadsHUD`.
+- **Unit hooks:** `OnSelectedChanged(bool)`, `OnMoveOrdered(Goal)`, `OnMoveFinished(bReachedGoal)`. Callable: `SetSelected`, `IsSelected`, `MoveToLocation`.
+- **Controller hooks:** `OnSelectionChanged(Selected)`, `OnMoveOrderIssued(Target, Units)`. Callable: `GetSelectedUnits`, `SelectUnit`, `ClearSelection`, `IssueMoveOrderTo` (also handy for scripted tests).
+- **Camera callable:** `Pan`, `Zoom`, `Rotate`, `ResetRotation`, `Elevate`, `GetHeightOffset`. E/Q move the camera straight up/down (keeps angle), within `MinHeightOffset`..`MaxHeightOffset` (−400..+2000 cm from start), speed `ElevateSpeed`.
+- Former hard-coded values now editable: cursor/slot/spawn NavMesh snap extents, zoom ease speed. Unit placeholder meshes resize to the capsule (`bFitPlaceholderToCapsule`).
+- Console variables for live tweaks: not added (user chose to skip for now).
+- **Unit materials (set in `BP_NomadsUnit`):** body + nose = `/Engine/BasicShapes/BasicShapeMaterial` (lit, has `Color`), ring = `/Game/Nomads/Materials/M_Unlit_Color` (unlit, `Color` → emissive, so it matches the HUD box green in any light).
+  Gotcha: the engine shape meshes default to `DefaultMaterial`, which has no `Color` parameter, so colour set from code silently did nothing.
 
 ## Build status (2026-12-19)
 - Built with Visual Studio Community 2026 (MSVC 14.52, Windows SDK 10.0.26100). UBT warns 14.52 is "not a preferred version"; harmless so far.

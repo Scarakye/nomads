@@ -11,7 +11,7 @@ class ANomadsUnit;
  * and it spawns a block of test units next to the PlayerStart.
  * Set it per level in World Settings > GameMode Override (Lvl_Gym only for now).
  */
-UCLASS()
+UCLASS(Blueprintable)
 class NOMADS_V1_API ANomadsGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
@@ -35,6 +35,10 @@ protected:
 	/** Where the block of units is centred, relative to the PlayerStart. */
 	UPROPERTY(EditAnywhere, Category = "Test Units")
 	FVector TestUnitOffset = FVector(400.0f, 0.0f, 0.0f);
+
+	/** How far (cm) from each spawn point to search for walkable NavMesh. Z is up/down. */
+	UPROPERTY(EditAnywhere, Category = "Test Units")
+	FVector SpawnNavSnapExtent = FVector(200.0f, 200.0f, 500.0f);
 
 private:
 	void SpawnTestUnits();
