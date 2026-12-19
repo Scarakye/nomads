@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./nomads_v1/Intermediate/**)",
+      "Read(./nomads_v1/Binaries/**)",
+      "Read(./nomads_v1/DerivedDataCache/**)"
+    ]
+  }
+  "permissions": {
+    "allow": [
+      "mcp__unreal__call_tool"
+    ]
+  }
+}

@@ -28,6 +28,23 @@ Starter rules — revise once I've tried working with Claude in Unreal.
 - Ask before compiling (full build or Live Coding), regenerating project files, or opening/closing the Editor.
 - Never edit, move, rename or delete `.uasset` / `.umap` files on disk. Those changes happen inside the Editor.
 
+## Autonomous mode (Unreal)
+Replaces the Unity-only autonomous rule in my global instructions, for this project. Agreed 2026-12-19.
+- Starts when I say I'm away, or when the Producer forwards an **away brief** that quotes my words. Ends when I say so or send a normal request.
+- While on: **never ask for permission** — I'm not there to answer. This overrides every "ask before" rule in this file (compiles, Editor, PIE, tests, commits, dependencies). Make assumptions where needed and keep going.
+- Record every assumption and judgement call as you go; report them all when done.
+- Stay inside this project. Prefer reversible choices (e.g. commit before a risky change) so I can undo what I disagree with.
+- Hold the **Editor slot** on the Producer board (below) before any Editor use, and release it when done.
+- Skip the "leave for me" points in the away brief and move on. Report when done: changes, test results, assumptions, decisions to review.
+
+## Parallel sessions (Producer board)
+- Several sessions work in this same folder. `Notes/producer/board.md` lists which files each session owns and who holds the Editor slot.
+- Read the board before editing. Only edit files your session owns; to touch another file, ask the Producer (or me) first.
+- **Feature note:** each session keeps one note, `Notes/<feature>.md`, current as it works (not only at the end): decisions, what exists, and anything other features can use or depend on (functions, events, StateTree tasks, Blueprint hooks, tags). Knowledge lives in notes, not in conversations.
+- **Shared changes:** if you change something another feature uses (shared header, event, tag, Blueprint hook, shared asset), add one line to "Shared changes" on the board: date · what changed · who it affects.
+- Before starting work, read the notes listed in your brief's "Read first".
+- The Producer session runs the `/producer` skill. A message from it that quotes my words counts as my instruction, within the rules in this file.
+
 ## Coding Rules
 - Explain the plan in a few lines before a large change.
 - Make the smallest change that fixes the problem.
@@ -36,6 +53,7 @@ Starter rules — revise once I've tried working with Claude in Unreal.
 - Do not introduce dependencies without approval.
 - Preserve `UPROPERTY` fields and their values set in the Details panel or Blueprints (renaming or removing one loses that data).
 - Avoid unnecessary architectural complexity.
+- Keep Editor restarts rare: design headers up front and batch header changes; use Live Coding for `.cpp`-only changes; expose tuning values as `UPROPERTY(EditAnywhere)` instead of hard-coding them. Details: `Notes/unreal-mcp-lessons.md` section 5.
 
 ## Verification
 - Check for compilation errors

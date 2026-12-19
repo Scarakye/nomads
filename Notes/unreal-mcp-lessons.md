@@ -34,6 +34,13 @@ CLAUDE.md rules win over anything here: ask before compiling, PIE, automation te
   `load_level` reload. `[verified]`
 - **NavMesh volumes from Python:** `unreal.CubeBuilder` isn't exposed; use
   `unreal.new_object(unreal.load_class(None, '/Script/UnrealEd.CubeBuilder'))` + `EditorActorSubsystem.rebuild_brush`. `[verified]`
+- **StateTree assets from Python** work (5.9): `StateTreeFactory` + `state_tree_schema_class`, then
+  `StateTreeState.add_child_state/add_task/add_transition/add_transition_condition`, then
+  `StateTreeEditingSubsystem.mark_as_modified` + `compile`. Structs: `unreal.find_object(None, '/Script/<Module>.<Struct>')`. `[verified]`
+- **Task values a struct doesn't expose to Python:** `get_node_instance_data` → `InstancedStruct.import_text('/Script/...Data(Field=...)')`
+  → `set_node_instance_data`. Read back with `export_text()`. `[verified]`
+- Python property names drop the `b` prefix of bools (`bShowStateLabel` → `show_state_label`). `[verified]`
+- Call PythonScriptingTools tools with `toolset_name` + short `tool_name` (`execute_python`); its `get_symbol` result is a plain string. `[verified]`
 - **Saving:** changes aren't saved automatically. Force-save Python-made assets with `only_if_is_dirty=False`. `[skill]`
 
 ## 4. Tool calls
@@ -43,9 +50,28 @@ CLAUDE.md rules win over anything here: ask before compiling, PIE, automation te
 - Imports: `bReplaceExisting` and `bSave` default to false; a re-import removes sockets (re-add them in the same script);
   `.glb` positions are baked into the mesh, so place imported props at the origin. `[skill]`
 
-## 5. C++ on Windows (once the project has a Source folder)
-- Live Coding works on Windows (`LiveCodingToolset`), unlike the Mac setup the skill was written on.
-- Function body changes → Live Coding. New classes, `UPROPERTY` fields or headers → close Editor, build, relaunch.
+## 5. C++ on Windows: keep Editor restarts rare
+Goal: the user shouldn't have to close and rebuild often. A restart is needed when a class's *shape* changes
+(header: variables, functions, new classes), not its *behaviour* (`.cpp` bodies).
+
+| Change | What it needs |
+|---|---|
+| Logic inside a `.cpp` function | Live Coding (`LiveCodingToolset`), Editor stays open |
+| New/renamed `UPROPERTY`/`UFUNCTION`, new class or file | Close Editor, build, relaunch |
+| Tuning value exposed as `UPROPERTY(EditAnywhere)` | Nothing: user edits it in the Details panel |
+
+Workflow (ask before every compile, per CLAUDE.md):
+1. **Headers first, in batches.** When starting a feature, design its headers up front (variables, functions, hooks
+   it will likely need) so it costs one restart. Then iterate in `.cpp` with Live Coding. Save up any further header
+   changes and do them together; tell the user when one is queued.
+2. **Default to Live Coding** for `.cpp`-only changes. Say when a change will need a restart instead, and why.
+3. **Tuning values in data, not code:** speeds, distances, colours, timings → `UPROPERTY(EditAnywhere, Category=...)`,
+   or a DataAsset/DataTable when shared by many actors. No hard-coded magic numbers.
+4. **C++ base + Blueprint child:** C++ holds systems; a Blueprint subclass (e.g. `BP_NomadsUnit`) holds values and
+   visuals. Add `BlueprintImplementableEvent` hooks for behaviour the user will want to prototype.
+5. **Console variables** for values worth tweaking live during PIE (e.g. `nomads.CameraSpeed`).
+- **Live Coding reinstancing** (Editor Preferences → Live Coding → Enable Reinstancing) can apply some header changes
+  without a restart, but can break Blueprints derived from the class. Off unless the user agrees, and only after a commit.
 - After the Editor exits, port 8000 can stay unbindable for ~20 s; relaunching too fast gives an Editor with no MCP server.
   Check the log for `unable to bind`. `[skill]`
 
