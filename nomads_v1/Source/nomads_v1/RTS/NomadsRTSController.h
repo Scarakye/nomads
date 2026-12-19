@@ -5,6 +5,7 @@
 #include "NomadsRTSController.generated.h"
 
 class ANomadsUnit;
+class ANomadsResource;
 class ANomadsCameraPawn;
 class UInputAction;
 class UInputMappingContext;
@@ -12,9 +13,9 @@ struct FInputActionValue;
 
 /**
  * RTS-style player input (default bindings live in the Input Mapping Context asset, IMC_RTS):
- *   Select (LMB)              click = select one unit (empty ground clears); drag = box-select
+ *   Select (LMB)              click = select one unit (empty ground clears; a resource = inspect it); drag = box-select
  *   Select Add (Shift held)   add to the selection instead of replacing it
- *   Command (RMB)             move the selected units, spread in a grid around the point
+ *   Command (RMB)             on a resource: selected nomads gather it; on ground: move, spread in a grid around the point
  *   Pan (WASD) / screen edges pan camera;  Zoom (mouse wheel);  Elevate (E up / Q down)
  *   Camera Rotate (MMB)       hold + move: left/right = turn, up/down = tilt;  click = reset turn and tilt
  *
@@ -43,6 +44,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Orders")
 	bool IssueMoveOrderTo(FVector WorldTarget);
 
+	/** Order the selected units to gather a resource. Returns false if nothing was ordered. */
+	UFUNCTION(BlueprintCallable, Category = "Orders")
+	bool IssueGatherOrder(ANomadsResource* Resource);
+
+	/** Show a resource's inspect label (null = inspect nothing). Only one resource is inspected at a time. */
+	UFUNCTION(BlueprintCallable, Category = "Selection")
+	void InspectResource(ANomadsResource* Resource);
+
+	UFUNCTION(BlueprintPure, Category = "Selection")
+	ANomadsResource* GetInspectedResource() const { return InspectedResource.Get(); }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
@@ -57,6 +69,14 @@ protected:
 	/** A move order went out. Target is the snapped point; Units are the units that received it. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Orders")
 	void OnMoveOrderIssued(FVector Target, const TArray<ANomadsUnit*>& Units);
+
+	/** A gather order went out to these units. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Orders")
+	void OnGatherOrderIssued(ANomadsResource* Resource, const TArray<ANomadsUnit*>& Units);
+
+	/** The inspected resource changed (null = none). */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Selection")
+	void OnResourceInspected(ANomadsResource* Resource);
 
 	// --- Input assets (set in BP_NomadsRTSController) ---
 
@@ -152,6 +172,7 @@ private:
 
 	// --- Orders ---
 	bool GetCursorNavLocation(FVector& OutLocation) const;
+	ANomadsResource* GetResourceUnderCursor() const;
 	TArray<FVector> BuildGridSlots(const FVector& Target, const FVector& Forward, int32 Count) const;
 	void AssignSlots(const TArray<ANomadsUnit*>& Units, const TArray<FVector>& Slots) const;
 
@@ -163,6 +184,7 @@ private:
 	FVector2D LastMouse = FVector2D::ZeroVector;
 
 	TArray<TWeakObjectPtr<ANomadsUnit>> SelectedUnits;
+	TWeakObjectPtr<ANomadsResource> InspectedResource;
 	bool bSelectionDirty = false;
 
 	bool bSelectAddHeld = false;

@@ -1,0 +1,348 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "AITypes.h"
+#include "GameplayTagContainer.h"
+#include "Tasks/StateTreeAITask.h"
+#include "Conditions/StateTreeAIConditionBase.h"
+#include "NomadsUnitStateTreeNodes.generated.h"
+
+class AAIController;
+
+/**
+ * Reusable StateTree building blocks for any ANomadsUnit (nomads, animals, raiders, caravans).
+ * They appear in the StateTree editor under "Nomads|Unit" for trees using the "StateTree AI Component" schema.
+ * Each one finds its unit through the AIController context, which the schema fills in automatically.
+ * Design notes: Notes/unit-state-system-plan.md.
+ */
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Set State
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsSetUnitStateTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** State to show on the unit while this StateTree state is active, e.g. Unit.State.Idle. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (Categories = "Unit.State"))
+	FGameplayTag StateTag;
+};
+
+/** Tells the unit which state it is in (label above the head + OnUnitStateChanged). Runs until the state ends. */
+USTRUCT(meta = (DisplayName = "Unit: Set State", Category = "Nomads|Unit"))
+struct FNomadsSetUnitStateTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsSetUnitStateTaskData;
+
+	FNomadsSetUnitStateTask();
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Move To Order
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsMoveToOrderTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** The move this task started; used to tell when it ends. */
+	FAIRequestID MoveId;
+};
+
+/** Walks to the unit's last player order. Succeeds on arrival, fails if the way is blocked. */
+USTRUCT(meta = (DisplayName = "Unit: Move To Order", Category = "Nomads|Unit"))
+struct FNomadsMoveToOrderTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsMoveToOrderTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Wander
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsWanderTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Closest a wander point may be (cm). */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float MinRadius = 300.0f;
+
+	/** Furthest a wander point may be (cm). */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float MaxRadius = 800.0f;
+
+	/** While walking, look for resources within the unit's ResourceSightRadius. On spotting one, the unit takes it
+	 *  as its gather job and this task succeeds early (pair with a "Has Gather Job" transition). */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bLookForResources = false;
+
+	/** The point picked (bind it to other tasks if useful). */
+	UPROPERTY(EditAnywhere, Category = Output)
+	FVector WanderPoint = FVector::ZeroVector;
+
+	FAIRequestID MoveId;
+};
+
+/** Picks a random reachable NavMesh point around the unit and walks there. Succeeds on arrival
+ *  (or early, if Look For Resources is on and a resource is spotted). */
+USTRUCT(meta = (DisplayName = "Unit: Wander", Category = "Nomads|Unit"))
+struct FNomadsWanderTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsWanderTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Rest
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsRestTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+};
+
+/** Stands still and refills stamina (unit's StaminaRegenPerSecond). Succeeds when stamina is full. */
+USTRUCT(meta = (DisplayName = "Unit: Rest", Category = "Nomads|Unit"))
+struct FNomadsRestTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsRestTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Move To Resource
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsMoveToResourceTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Extra gap (cm) between the resource's edge and where the unit stands. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float StandGap = 15.0f;
+
+	/** Seconds without getting closer before the unit picks another spot (e.g. blocked by other nomads). */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0.1, Units = "s"))
+	float StuckSeconds = 1.0f;
+
+	/** How many new spots to try before giving up and dropping the job. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0))
+	int32 MaxRetries = 4;
+
+	FAIRequestID MoveId;
+	float BestGap = 0.0f;
+	float TimeSinceProgress = 0.0f;
+	int32 Retries = 0;
+};
+
+/** Walks next to the unit's gather job resource. Picks the nearest free spot around it (avoiding spots other nomads
+ *  have claimed or stand on) and tries another spot when blocked. Succeeds when within gather reach; fails (and drops
+ *  the job) if the resource is gone or no spot can be reached after MaxRetries. */
+USTRUCT(meta = (DisplayName = "Unit: Move To Resource", Category = "Nomads|Unit"))
+struct FNomadsMoveToResourceTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsMoveToResourceTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Harvest
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsHarvestTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Time gathered towards the next unit. */
+	float Progress = 0.0f;
+};
+
+/** Gathers from the unit's gather job resource: +1 carried unit every GatherSecondsPerUnit, drains stamina
+ *  (GatherStaminaDrainPerSecond). Succeeds when the bag is full (job kept) or the resource runs out (job cleared);
+ *  fails if it is out of reach. */
+USTRUCT(meta = (DisplayName = "Unit: Harvest", Category = "Nomads|Unit"))
+struct FNomadsHarvestTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsHarvestTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Drop Off
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsDropOffTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Where on the patch to aim, as a share of its radius from the centre towards the unit (keeps piles clear). */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, ClampMax = 1))
+	float AimFraction = 0.8f;
+
+	FAIRequestID MoveId;
+};
+
+/** Walks to the nearest resource patch and drops everything carried. Succeeds after dropping (or if the bag is
+ *  empty); fails if there is no patch or it can't be reached. */
+USTRUCT(meta = (DisplayName = "Unit: Drop Off", Category = "Nomads|Unit"))
+struct FNomadsDropOffTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsDropOffTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Is Carry Full (condition)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsIsCarryFullConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result: true when the bag is NOT full. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when the unit carries as much as its CarryCapacity allows. */
+USTRUCT(meta = (DisplayName = "Unit: Is Carry Full", Category = "Nomads|Unit"))
+struct FNomadsIsCarryFullCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsIsCarryFullConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Has Gather Job (condition)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsHasGatherJobConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result: true when the unit has NO gather job. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when the unit has a gather job whose resource still exists with units left. */
+USTRUCT(meta = (DisplayName = "Unit: Has Gather Job", Category = "Nomads|Unit"))
+struct FNomadsHasGatherJobCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsHasGatherJobConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Is Tired (condition)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsIsTiredConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result: true when the unit is NOT tired. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when the unit's stamina is at or below its tired level. */
+USTRUCT(meta = (DisplayName = "Unit: Is Tired", Category = "Nomads|Unit"))
+struct FNomadsIsTiredCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsIsTiredConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};

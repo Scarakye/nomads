@@ -13,12 +13,17 @@ public class nomads_v1 : ModuleRules
 			"InputCore",
 			"EnhancedInput",     // Input Actions + Mapping Context (rebindable controls)
 			"AIModule",          // AIController, crowd following (Detour Crowd)
-			"NavigationSystem"   // NavMesh queries (snap clicks and formation slots)
+			"NavigationSystem",  // NavMesh queries (snap clicks and formation slots)
+			"GameplayTags",      // Tags for unit states and StateTree events (Unit.State.*, Unit.Order.*)
+			"StateTreeModule",   // StateTree: tasks/conditions for the unit state system
+			"GameplayStateTreeModule" // StateTree AI component that runs a tree on the AI controller
 		});
 
 		PublicIncludePaths.AddRange(new string[] {
 			"nomads_v1",
-			"nomads_v1/RTS"
+			"nomads_v1/RTS",
+			"nomads_v1/AI",
+			"nomads_v1/Resources"
 		});
 	}
 }

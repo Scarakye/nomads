@@ -1,0 +1,579 @@
+#include "NomadsUnitStateTreeNodes.h"
+#include "nomads_v1.h"
+#include "AIController.h"
+#include "NavigationSystem.h"
+#include "NomadsUnit.h"
+#include "NomadsResource.h"
+#include "NomadsResourcePatch.h"
+#include "Components/CapsuleComponent.h"
+#include "StateTreeExecutionContext.h"
+#include "EngineUtils.h"
+
+#include UE_INLINE_GENERATED_CPP_BY_NAME(NomadsUnitStateTreeNodes)
+
+namespace
+{
+	/** The unit the AI controller is driving, or null. */
+	ANomadsUnit* GetUnit(const AAIController* AIController)
+	{
+		return AIController ? Cast<ANomadsUnit>(AIController->GetPawn()) : nullptr;
+	}
+
+	/** Shared by the move tasks: Running while the move goes on, then Succeeded/Failed. */
+	EStateTreeRunStatus MoveStatus(const ANomadsUnit* Unit, FAIRequestID MoveId)
+	{
+		if (!Unit)
+		{
+			return EStateTreeRunStatus::Failed;
+		}
+		bool bSucceeded = false;
+		if (Unit->HasMoveFinished(MoveId, bSucceeded))
+		{
+			return bSucceeded ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
+		}
+		return EStateTreeRunStatus::Running;
+	}
+
+	/** Shared by the move tasks: if the state ends early (e.g. new order, got tired), stop walking. */
+	void StopIfStillMoving(ANomadsUnit* Unit, FAIRequestID MoveId)
+	{
+		bool bSucceeded = false;
+		if (Unit && MoveId.IsValid() && !Unit->HasMoveFinished(MoveId, bSucceeded))
+		{
+			Unit->StopMove();
+		}
+	}
+}
+
+// --- Unit: Set State ----------------------------------------------------------------------------------------------
+
+FNomadsSetUnitStateTask::FNomadsSetUnitStateTask()
+{
+	// Does its work once on enter; no need to tick.
+	bShouldCallTick = false;
+}
+
+EStateTreeRunStatus FNomadsSetUnitStateTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	if (ANomadsUnit* Unit = GetUnit(Data.AIController))
+	{
+		Unit->SetUnitState(Data.StateTag);
+	}
+	// Keep running: the state's other tasks and transitions decide when it ends.
+	return EStateTreeRunStatus::Running;
+}
+
+// --- Unit: Move To Order ------------------------------------------------------------------------------------------
+
+EStateTreeRunStatus FNomadsMoveToOrderTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	Data.MoveId = Unit->StartMove(Unit->GetOrderGoal());
+	return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : EStateTreeRunStatus::Failed;
+}
+
+EStateTreeRunStatus FNomadsMoveToOrderTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	return MoveStatus(GetUnit(Data.AIController), Data.MoveId);
+}
+
+void FNomadsMoveToOrderTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
+}
+
+// --- Unit: Wander -------------------------------------------------------------------------------------------------
+
+EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const UNavigationSystemV1* NavSys = Unit ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(Unit->GetWorld()) : nullptr;
+	if (!NavSys)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+
+	// Already standing near a resource? Take it as the job straight away.
+	if (Data.bLookForResources && !Unit->IsCarryFull())
+	{
+		if (ANomadsResource* Seen = Unit->FindNearestResource(Unit->GetResourceSightRadius()))
+		{
+			Unit->SetGatherTarget(Seen);
+			return EStateTreeRunStatus::Succeeded;
+		}
+	}
+
+	// The NavMesh gives a random point within MaxRadius. Try a few times to get one at least MinRadius away,
+	// so wandering looks like walking somewhere, not shuffling on the spot.
+	const FVector Origin = Unit->GetActorLocation();
+	const float MaxRadius = FMath::Max(Data.MaxRadius, Data.MinRadius);
+	bool bFound = false;
+	FNavLocation Point;
+	for (int32 Try = 0; Try < 5; ++Try)
+	{
+		FNavLocation Candidate;
+		if (NavSys->GetRandomReachablePointInRadius(Origin, MaxRadius, Candidate))
+		{
+			Point = Candidate;
+			bFound = true;
+			if (FVector::Dist2D(Origin, Candidate.Location) >= Data.MinRadius)
+			{
+				break;
+			}
+		}
+	}
+	if (!bFound)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+
+	Data.WanderPoint = Point.Location;
+	Data.MoveId = Unit->StartMove(Point.Location);
+	return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : EStateTreeRunStatus::Failed;
+}
+
+EStateTreeRunStatus FNomadsWanderTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+
+	// "Comes across a resource": anything within sight while strolling becomes the gather job.
+	if (Unit && Data.bLookForResources && !Unit->IsCarryFull())
+	{
+		if (ANomadsResource* Seen = Unit->FindNearestResource(Unit->GetResourceSightRadius()))
+		{
+			Unit->SetGatherTarget(Seen);
+			return EStateTreeRunStatus::Succeeded; // ExitState stops the stroll
+		}
+	}
+	return MoveStatus(Unit, Data.MoveId);
+}
+
+void FNomadsWanderTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
+}
+
+// --- Unit: Rest ---------------------------------------------------------------------------------------------------
+
+EStateTreeRunStatus FNomadsRestTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	if (ANomadsUnit* Unit = GetUnit(Data.AIController))
+	{
+		Unit->StopMove();
+		return EStateTreeRunStatus::Running;
+	}
+	return EStateTreeRunStatus::Failed;
+}
+
+EStateTreeRunStatus FNomadsRestTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->AddStamina(Unit->GetStaminaRegenPerSecond() * DeltaTime);
+	return Unit->GetStamina() >= Unit->GetMaxStamina() ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Running;
+}
+
+// --- Unit: Move To Resource --------------------------------------------------------------------------------------
+
+namespace
+{
+	/** Picks a free spot next to the resource for Unit, claims it and starts walking there. False if no move started. */
+	bool StartMoveToFreeSpot(ANomadsUnit* Unit, ANomadsResource* Resource, float StandGap, FAIRequestID& OutMoveId)
+	{
+		const UWorld* World = Unit->GetWorld();
+		const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(World);
+		const float UnitRadius = Unit->GetCapsuleComponent()->GetScaledCapsuleRadius();
+		const FVector Here = Unit->GetActorLocation();
+		const FVector Centre = Resource->GetActorLocation();
+		const float Footprint = Resource->GetFootprintRadius();
+
+		// Spots other nomads on the same resource have claimed or are standing on.
+		TArray<FVector> Taken;
+		for (TActorIterator<ANomadsUnit> It(World); It; ++It)
+		{
+			if (*It == Unit || It->GetGatherTarget() != Resource)
+			{
+				continue;
+			}
+			FVector Claimed;
+			if (It->GetStandPoint(Claimed))
+			{
+				Taken.Add(Claimed);
+			}
+			if (It->IsInGatherReach(Resource))
+			{
+				Taken.Add(It->GetActorLocation());
+			}
+		}
+
+		// A ring of candidate spots: one every ~2.5 unit-widths around the resource (8 to 48 spots), plus the spot
+		// straight towards the unit. Each is just outside the real edge, so long shapes (the lake) work too.
+		const float Perimeter = 2.0f * PI * (Footprint + UnitRadius + StandGap);
+		const int32 NumSpots = FMath::Clamp(FMath::RoundToInt(Perimeter / (UnitRadius * 2.5f)), 8, 48);
+		TArray<FVector, TInlineAllocator<49>> Probes;
+		Probes.Add(Here);
+		for (int32 Index = 0; Index < NumSpots; ++Index)
+		{
+			const float Angle = 2.0f * PI * Index / NumSpots;
+			Probes.Add(Centre + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * (Footprint + 500.0f));
+		}
+
+		const float MinSpacing = UnitRadius * 2.2f; // two nomads side by side, with a little room
+		bool bFound = false;
+		FVector Best = FVector::ZeroVector;
+		float BestScore = TNumericLimits<float>::Max();
+		for (const FVector& Probe : Probes)
+		{
+			const FVector Edge = Resource->GetClosestPointTo(Probe);
+			FVector Out = (Probe - Edge).GetSafeNormal2D();
+			if (Out.IsNearlyZero())
+			{
+				Out = (Probe - Centre).GetSafeNormal2D();
+			}
+			if (Out.IsNearlyZero())
+			{
+				Out = FVector::ForwardVector;
+			}
+			// Look for the NavMesh at the unit's feet, with little height tolerance, so a spot never lands on top of
+			// something (a rock or a ledge) instead of on the ground beside it.
+			FVector Spot = Edge + Out * (UnitRadius + StandGap);
+			Spot.Z = Here.Z - Unit->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			if (NavSys)
+			{
+				FNavLocation NavPoint;
+				if (!NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(100.0f, 100.0f, 60.0f)))
+				{
+					continue; // nowhere to stand here (e.g. a wall or the water's far side)
+				}
+				Spot = NavPoint.Location;
+			}
+			// Nearest spot wins; a spot already taken costs a lot, so it's used only if every spot is taken.
+			float Score = FVector::Dist2D(Here, Spot);
+			for (const FVector& Other : Taken)
+			{
+				if (FVector::Dist2D(Other, Spot) < MinSpacing)
+				{
+					Score += 100000.0f;
+					break;
+				}
+			}
+			if (Score < BestScore)
+			{
+				BestScore = Score;
+				Best = Spot;
+				bFound = true;
+			}
+		}
+		if (!bFound)
+		{
+			return false;
+		}
+		Unit->SetStandPoint(Best);
+		OutMoveId = Unit->StartMove(Best);
+		return OutMoveId.IsValid();
+	}
+
+	/** How far (cm) the unit still has to walk to its claimed spot. Progress is measured against this, not the
+	 *  distance to the resource: walking around a rock to a far-side spot keeps the same distance to the rock. */
+	float DistanceToSpot(const ANomadsUnit* Unit)
+	{
+		FVector Spot;
+		return Unit->GetStandPoint(Spot) ? FVector::Dist2D(Unit->GetActorLocation(), Spot) : 0.0f;
+	}
+
+	/** Arrived (possibly early, partway along the walk): claim the spot actually stood on, so the planned spot is freed. */
+	void ClaimCurrentSpot(ANomadsUnit* Unit)
+	{
+		Unit->SetStandPoint(Unit->GetActorLocation());
+	}
+}
+
+EStateTreeRunStatus FNomadsMoveToResourceTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.MoveId = FAIRequestID::InvalidRequest;
+	Data.Retries = 0;
+	Data.TimeSinceProgress = 0.0f;
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit || !Unit->HasGatherTarget())
+	{
+		if (Unit)
+		{
+			Unit->ClearGatherTarget();
+		}
+		return EStateTreeRunStatus::Failed;
+	}
+	ANomadsResource* Resource = Unit->GetGatherTarget();
+	if (Unit->IsInGatherReach(Resource))
+	{
+		ClaimCurrentSpot(Unit);
+		return EStateTreeRunStatus::Succeeded;
+	}
+	if (!StartMoveToFreeSpot(Unit, Resource, Data.StandGap, Data.MoveId))
+	{
+		UE_LOG(LogNomads, Log, TEXT("%s gave up on %s: no reachable spot around it."), *Unit->GetName(), *Resource->GetName());
+		Unit->ClearGatherTarget();
+		return EStateTreeRunStatus::Failed;
+	}
+	Data.BestGap = DistanceToSpot(Unit);
+	return EStateTreeRunStatus::Running;
+}
+
+EStateTreeRunStatus FNomadsMoveToResourceTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	if (!Unit->HasGatherTarget())
+	{
+		Unit->ClearGatherTarget(); // someone else emptied it on the way
+		return EStateTreeRunStatus::Failed;
+	}
+	ANomadsResource* Resource = Unit->GetGatherTarget();
+	// Close enough counts as arrived, even mid-path (the crowd may keep the unit from the exact point).
+	if (Unit->IsInGatherReach(Resource))
+	{
+		ClaimCurrentSpot(Unit);
+		return EStateTreeRunStatus::Succeeded;
+	}
+
+	// Blocked? Either the walk ended short, or the unit hasn't got closer to its spot for StuckSeconds.
+	const float Gap = DistanceToSpot(Unit);
+	if (Gap < Data.BestGap - 10.0f)
+	{
+		Data.BestGap = Gap;
+		Data.TimeSinceProgress = 0.0f;
+	}
+	else
+	{
+		Data.TimeSinceProgress += DeltaTime;
+	}
+	bool bSucceeded = false;
+	const bool bMoveEnded = Unit->HasMoveFinished(Data.MoveId, bSucceeded);
+	if (!bMoveEnded && Data.TimeSinceProgress < Data.StuckSeconds)
+	{
+		return EStateTreeRunStatus::Running;
+	}
+
+	// Try another free spot (the crowd has changed since the last pick), up to MaxRetries times.
+	if (Data.Retries < Data.MaxRetries)
+	{
+		++Data.Retries;
+		Data.TimeSinceProgress = 0.0f;
+		Unit->ClearStandPoint(); // don't block our own old spot
+		if (StartMoveToFreeSpot(Unit, Resource, Data.StandGap, Data.MoveId))
+		{
+			Data.BestGap = DistanceToSpot(Unit);
+			return EStateTreeRunStatus::Running;
+		}
+	}
+	UE_LOG(LogNomads, Log, TEXT("%s gave up on %s after %d tries: still %.0f cm from the edge."),
+		*Unit->GetName(), *Resource->GetName(), Data.Retries,
+		FVector::Dist2D(Unit->GetActorLocation(), Resource->GetClosestPointTo(Unit->GetActorLocation())) - Unit->GetCapsuleComponent()->GetScaledCapsuleRadius());
+	Unit->ClearGatherTarget(); // no reachable spot: give up the job
+	return EStateTreeRunStatus::Failed;
+}
+
+void FNomadsMoveToResourceTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
+}
+
+// --- Unit: Harvest ------------------------------------------------------------------------------------------------
+
+EStateTreeRunStatus FNomadsHarvestTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.Progress = 0.0f;
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (Unit && Unit->IsCarryFull())
+	{
+		return EStateTreeRunStatus::Succeeded; // bag already full: deliver first (job kept)
+	}
+	if (!Unit || !Unit->HasGatherTarget() || !Unit->IsInGatherReach(Unit->GetGatherTarget()))
+	{
+		if (Unit)
+		{
+			Unit->ClearGatherTarget();
+		}
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->StopMove();
+
+	// Face the nearest part of the resource while working.
+	const FVector Here = Unit->GetActorLocation();
+	const FVector ToResource = (Unit->GetGatherTarget()->GetClosestPointTo(Here) - Here).GetSafeNormal2D();
+	if (!ToResource.IsNearlyZero())
+	{
+		Unit->SetActorRotation(ToResource.Rotation());
+	}
+	return EStateTreeRunStatus::Running;
+}
+
+EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	if (!Unit->HasGatherTarget())
+	{
+		Unit->ClearGatherTarget(); // ran out (maybe another nomad took the last unit): job done
+		return EStateTreeRunStatus::Succeeded;
+	}
+
+	Unit->AddStamina(-Unit->GetGatherStaminaDrainPerSecond() * DeltaTime);
+
+	Data.Progress += DeltaTime;
+	const float SecondsPerUnit = FMath::Max(0.05f, Unit->GetGatherSecondsPerUnit());
+	while (Data.Progress >= SecondsPerUnit)
+	{
+		Data.Progress -= SecondsPerUnit;
+		if (Unit->IsCarryFull())
+		{
+			return EStateTreeRunStatus::Succeeded; // full: go deliver, keep the job to come back
+		}
+		ANomadsResource* Resource = Unit->GetGatherTarget();
+		const ENomadsResourceType Type = Resource->GetResourceType(); // read before taking: the last unit removes it
+		const bool bLastUnit = Resource->GetAmount() <= 1;
+		Unit->AddCarried(Type, Resource->TakeUnits(1));
+		if (bLastUnit)
+		{
+			Unit->ClearGatherTarget();
+			return EStateTreeRunStatus::Succeeded;
+		}
+	}
+	// Finish as soon as the last unit fills the bag, instead of waiting for the next tick of work.
+	return Unit->IsCarryFull() ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Running;
+}
+
+// --- Unit: Drop Off -----------------------------------------------------------------------------------------------
+
+EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.MoveId = FAIRequestID::InvalidRequest;
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->ClearStandPoint(); // leaving the resource: free the spot for other nomads
+	if (Unit->GetCarriedTotal() == 0)
+	{
+		return EStateTreeRunStatus::Succeeded; // nothing to deliver
+	}
+	ANomadsResourcePatch* Patch = Unit->FindNearestPatch();
+	if (!Patch)
+	{
+		return EStateTreeRunStatus::Failed; // no patch in the level
+	}
+	if (Unit->IsInDropOffReach(Patch))
+	{
+		Unit->DropOffAll(Patch);
+		// Anything left didn't fit (patch slots all used): keep it and stop the job loop.
+		return Unit->GetCarriedTotal() == 0 ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
+	}
+
+	// Aim for the near side of the patch (not its centre, where the piles are).
+	const FVector Centre = Patch->GetActorLocation();
+	FVector Dir = (Unit->GetActorLocation() - Centre).GetSafeNormal2D();
+	if (Dir.IsNearlyZero())
+	{
+		Dir = FVector::ForwardVector;
+	}
+	FVector Aim = Centre + Dir * Patch->GetRadius() * Data.AimFraction;
+	if (const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(Unit->GetWorld()))
+	{
+		FNavLocation NavPoint;
+		if (NavSys->ProjectPointToNavigation(Aim, NavPoint, FVector(100.0f, 100.0f, 200.0f)))
+		{
+			Aim = NavPoint.Location;
+		}
+	}
+	Data.MoveId = Unit->StartMove(Aim);
+	return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : EStateTreeRunStatus::Failed;
+}
+
+EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	ANomadsResourcePatch* Patch = Unit ? Unit->FindNearestPatch() : nullptr;
+	if (!Patch)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	// Drop off as soon as the unit steps onto the patch, even before reaching the exact aim point.
+	if (Unit->IsInDropOffReach(Patch))
+	{
+		Unit->StopMove();
+		Unit->DropOffAll(Patch);
+		// Anything left didn't fit (patch slots all used): keep it and stop the job loop.
+		return Unit->GetCarriedTotal() == 0 ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
+	}
+	bool bSucceeded = false;
+	if (Unit->HasMoveFinished(Data.MoveId, bSucceeded))
+	{
+		return EStateTreeRunStatus::Failed; // the walk ended off the patch: unreachable
+	}
+	return EStateTreeRunStatus::Running;
+}
+
+void FNomadsDropOffTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
+}
+
+// --- Unit: Is Carry Full ------------------------------------------------------------------------------------------
+
+bool FNomadsIsCarryFullCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	const ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const bool bFull = Unit && Unit->IsCarryFull();
+	return bFull != Data.bInvert;
+}
+
+// --- Unit: Has Gather Job -----------------------------------------------------------------------------------------
+
+bool FNomadsHasGatherJobCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	const ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const bool bHasJob = Unit && Unit->HasGatherTarget();
+	return bHasJob != Data.bInvert;
+}
+
+// --- Unit: Is Tired -----------------------------------------------------------------------------------------------
+
+bool FNomadsIsTiredCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	const ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const bool bTired = Unit && Unit->IsTired();
+	return bTired != Data.bInvert;
+}

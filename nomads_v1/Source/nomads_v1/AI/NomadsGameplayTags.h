@@ -1,0 +1,24 @@
+#pragma once
+
+#include "NativeGameplayTags.h"
+
+/**
+ * Gameplay tags the C++ code relies on. They appear in the Editor's tag pickers automatically.
+ * Designers can add more tags (e.g. new Unit.State.* values) in Project Settings > Gameplay Tags without code.
+ */
+namespace NomadsTags
+{
+	/** StateTree event sent when the player orders a unit to move. The tree's root reacts to it. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Move);
+
+	/** StateTree event sent when the player orders a nomad to gather a resource. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Gather);
+
+	/** Unit states shown on the unit (label, Blueprint hook). Set by the "Unit: Set State" task. */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Idle);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Moving);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Wandering);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Resting);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Gathering);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Delivering);
+}

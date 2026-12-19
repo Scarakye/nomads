@@ -1,0 +1,166 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "Misc/EnumRange.h"
+#include "NomadsResource.generated.h"
+
+class UStaticMeshComponent;
+class UTextRenderComponent;
+
+/** What a resource gives when gathered. */
+UENUM(BlueprintType)
+enum class ENomadsResourceType : uint8
+{
+	Plants,
+	Wood,
+	Water,
+	Rock
+};
+// Lets C++ loop over every type: for (ENomadsResourceType T : TEnumRange<ENomadsResourceType>()). Keep Last up to date.
+ENUM_RANGE_BY_FIRST_AND_LAST(ENomadsResourceType, ENomadsResourceType::Plants, ENomadsResourceType::Rock);
+
+/**
+ * A gatherable object on the map (a rock, a tree, a bush, a pond...).
+ * Holds Amount units of ResourceType. Nomads take units from it; at 0 it is removed from the map.
+ * LMB-click inspects it (label above it); RMB-click with nomads selected orders them to gather it.
+ * Use the Blueprint child BP_NomadsResource for values and look. Design: Notes/unit-state-system-plan.md (Gathering).
+ */
+UCLASS(Blueprintable)
+class NOMADS_V1_API ANomadsResource : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ANomadsResource();
+
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	ENomadsResourceType GetResourceType() const { return ResourceType; }
+
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	int32 GetAmount() const { return Amount; }
+
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	bool IsDepleted() const { return Amount <= 0; }
+
+	/**
+	 * Removes up to Count units and returns how many were actually taken.
+	 * When the last unit is taken, calls OnDepleted and removes the resource from the map.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Resource")
+	int32 TakeUnits(int32 Count);
+
+	/** Shows or hides the inspect label, then calls OnInspectedChanged. */
+	UFUNCTION(BlueprintCallable, Category = "Resource")
+	void SetInspected(bool bNewInspected);
+
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	bool IsInspected() const { return bInspected; }
+
+	/** Rough radius (cm) of the resource on the ground, from its mesh bounds. */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	float GetFootprintRadius() const;
+
+	/**
+	 * The point on the resource's edge closest to Point (from its collision shape; falls back to its bounding box).
+	 * Nomads use it to stand next to the real edge of long or big resources (a lake, a big rock).
+	 */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	FVector GetClosestPointTo(const FVector& Point) const;
+
+	/** Display name of a resource type, e.g. "Rock". */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	static FString GetResourceTypeName(ENomadsResourceType Type);
+
+	/** Default placeholder colour of a type (shared by resources and piles). */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	static FLinearColor GetDefaultTypeColor(ENomadsResourceType Type);
+
+protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
+
+	// --- Blueprint hooks (implement in BP_NomadsResource) ---
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Resource")
+	void OnInspectedChanged(bool bNowInspected);
+
+	/** Some units were taken. NewAmount is what is left. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Resource")
+	void OnAmountChanged(int32 NewAmount);
+
+	/** The last unit was taken. The resource is removed right after this. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Resource")
+	void OnDepleted();
+
+	// --- Components ---
+
+	/** Placeholder look. Blocks the Visibility channel so mouse clicks find it, and shapes the NavMesh. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Resource")
+	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	/** Text above the resource, shown while inspected. Turns to face the camera. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Resource")
+	TObjectPtr<UTextRenderComponent> InspectLabel;
+
+	// --- Tuning (per instance) ---
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource")
+	ENomadsResourceType ResourceType = ENomadsResourceType::Rock;
+
+	/** Units left. Set per placed resource. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource", meta = (ClampMin = 0))
+	int32 Amount = 20;
+
+	/**
+	 * On: solid (blocks units, cuts the NavMesh), e.g. rocks, trees, water.
+	 * Off: walk-through (only mouse clicks hit it, NavMesh unaffected), e.g. grass.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource")
+	bool bBlocksMovement = true;
+
+	// --- Look ---
+
+	/** Tint the placeholder mesh by type (needs a material with a "Color" parameter, e.g. BasicShapeMaterial). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look")
+	bool bColorByType = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look")
+	TMap<ENomadsResourceType, FLinearColor> TypeColors;
+
+	/** Label height above the top of the mesh (cm). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look", meta = (Units = "cm"))
+	float LabelOffset = 40.0f;
+
+	// --- Depletion look ---
+
+	/** Shrink the mesh as units are taken (bottom stays on the ground). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Depletion")
+	bool bShrinkWhenDepleted = true;
+
+	/** Which axes shrink: 1 = shrinks, 0 = keeps its size. Rocks (1,1,1) get smaller; grass, trees, water (0,0,1) get shorter/lower. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Depletion")
+	FVector ShrinkAxes = FVector(1.0f, 1.0f, 1.0f);
+
+	/** Size (share of the full size) with only the last unit left. Shrinking is linear from full size down to this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Depletion", meta = (ClampMin = 0.01, ClampMax = 1))
+	float MinShrinkScale = 0.2f;
+
+	/** Units at the start of play (full size). */
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Resource|Depletion")
+	int32 StartAmount = 0;
+
+private:
+	bool bInspected = false;
+
+	void ApplyTypeColor();
+	void ApplyCollisionMode();
+	void UpdateLabel();
+	void PlaceLabel();
+	void UpdateDepletionLook();
+
+	/** Full-size mesh scale and location, captured at the start of play. */
+	FVector FullScale = FVector::OneVector;
+	FVector FullLocation = FVector::ZeroVector;
+};

@@ -3,6 +3,13 @@
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Components/StateTreeAIComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "EngineUtils.h"
+#include "NomadsGameplayTags.h"
+#include "NomadsResourcePatch.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -55,6 +62,26 @@ ANomadsUnit::ANomadsUnit()
 	SelectionRing->SetCastShadow(false);
 	SelectionRing->SetVisibility(false);
 
+	// --- State label (debug text above the head) ---
+	StateLabel = CreateDefaultSubobject<UTextRenderComponent>(TEXT("StateLabel"));
+	StateLabel->SetupAttachment(GetCapsuleComponent());
+	StateLabel->SetHorizontalAlignment(EHTA_Center);
+	StateLabel->SetVerticalAlignment(EVRTA_TextBottom);
+	StateLabel->SetWorldSize(24.0f);
+	StateLabel->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	StateLabel->SetCastShadow(false);
+	StateLabel->SetText(FText::GetEmpty());
+
+	// --- Carry label (what the unit holds), drawn above the state label ---
+	CarryLabel = CreateDefaultSubobject<UTextRenderComponent>(TEXT("CarryLabel"));
+	CarryLabel->SetupAttachment(GetCapsuleComponent());
+	CarryLabel->SetHorizontalAlignment(EHTA_Center);
+	CarryLabel->SetVerticalAlignment(EVRTA_TextBottom);
+	CarryLabel->SetWorldSize(20.0f);
+	CarryLabel->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	CarryLabel->SetCastShadow(false);
+	CarryLabel->SetText(FText::GetEmpty());
+
 	FitPlaceholderToCapsule();
 }
 
@@ -83,6 +110,16 @@ void ANomadsUnit::FitPlaceholderToCapsule()
 	const float RingScale = Radius * 2.0f * SelectionRingScale / 100.0f;
 	SelectionRing->SetRelativeLocation(FVector(0.0f, 0.0f, -HalfHeight + 2.0f));
 	SelectionRing->SetRelativeScale3D(FVector(RingScale, RingScale, 0.02f));
+
+	PlaceLabels();
+}
+
+void ANomadsUnit::PlaceLabels()
+{
+	const float HalfHeight = GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
+	StateLabel->SetRelativeLocation(FVector(0.0f, 0.0f, HalfHeight + StateLabelOffset));
+	// Bottom-aligned, so extra lines (more resource types) grow upwards.
+	CarryLabel->SetRelativeLocation(FVector(0.0f, 0.0f, HalfHeight + StateLabelOffset + 30.0f));
 }
 
 void ANomadsUnit::PossessedBy(AController* NewController)
@@ -101,6 +138,9 @@ void ANomadsUnit::PossessedBy(AController* NewController)
 
 void ANomadsUnit::HandleMoveFinished(FAIRequestID RequestID, const FPathFollowingResult& Result)
 {
+	// Remember which move ended and how, so StateTree tasks waiting on that move can finish.
+	LastFinishedMoveId = RequestID;
+	bLastMoveSucceeded = Result.IsSuccess();
 	OnMoveFinished(Result.IsSuccess());
 }
 
@@ -110,6 +150,309 @@ void ANomadsUnit::BeginPlay()
 	ApplyColor(BodyMesh, BodyColor);
 	ApplyColor(NoseMesh, BodyColor * 0.4f);
 	ApplyColor(SelectionRing, SelectionColor);
+
+	Stamina = MaxStamina;
+	StateLabel->SetTextRenderColor(StateLabelColor);
+	StateLabel->SetVisibility(bShowStateLabel);
+	UpdateStateLabel();
+	CarryLabel->SetTextRenderColor(FColor(255, 220, 120));
+	CarryLabel->SetVisibility(bShowStateLabel);
+	PlaceLabels();
+	UpdateCarryLabel();
+}
+
+void ANomadsUnit::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	// Walking tires the unit. "Walking" = moving along the ground faster than a shuffle.
+	if (StaminaDrainPerSecond > 0.0f && GetVelocity().Size2D() > 10.0f)
+	{
+		AddStamina(-StaminaDrainPerSecond * DeltaSeconds);
+	}
+
+	// The "next:" line can change mid-rest (e.g. another nomad empties the resource), so keep it current.
+	if (bShowStateLabel && UnitState == NomadsTags::Unit_State_Resting)
+	{
+		UpdateStateLabel();
+	}
+
+	if (bShowStateLabel)
+	{
+		FaceLabelsToCamera();
+	}
+}
+
+void ANomadsUnit::FaceLabelsToCamera()
+{
+	// Text render components are flat: turn the text so it faces the player's camera.
+	if (APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		const FVector CameraLocation = Camera->GetCameraLocation();
+		StateLabel->SetWorldRotation((CameraLocation - StateLabel->GetComponentLocation()).Rotation());
+		CarryLabel->SetWorldRotation((CameraLocation - CarryLabel->GetComponentLocation()).Rotation());
+	}
+}
+
+void ANomadsUnit::UpdateCarryLabel()
+{
+	// One line per type the unit holds, in enum order: "Wood: 5", "Rock: 2".
+	FString Text;
+	for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+	{
+		const int32 Count = GetCarriedAmount(Type);
+		if (Count > 0)
+		{
+			if (!Text.IsEmpty())
+			{
+				Text += TEXT("\n");
+			}
+			Text += FString::Printf(TEXT("%s: %d"), *ANomadsResource::GetResourceTypeName(Type), Count);
+		}
+	}
+	if (IsCarryFull())
+	{
+		Text += TEXT("\n(full)");
+	}
+	CarryLabel->SetText(FText::FromString(Text));
+}
+
+// ---------------------------------------------------------------------------
+// Gathering
+// ---------------------------------------------------------------------------
+
+void ANomadsUnit::GatherResource(ANomadsResource* Resource)
+{
+	if (!IsValid(Resource) || Resource->IsDepleted())
+	{
+		return;
+	}
+	GatherTarget = Resource;
+
+	// Like a move order: with a StateTree running, the order becomes an event the root reacts to.
+	if (UStateTreeAIComponent* Brain = GetRunningBrain())
+	{
+		Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Gather);
+	}
+	else
+	{
+		StartMove(Resource->GetActorLocation()); // no tree: just walk there
+	}
+	OnGatherOrdered(Resource);
+}
+
+bool ANomadsUnit::HasGatherTarget() const
+{
+	const ANomadsResource* Resource = GatherTarget.Get();
+	return IsValid(Resource) && !Resource->IsDepleted();
+}
+
+void ANomadsUnit::SetGatherTarget(ANomadsResource* Resource)
+{
+	GatherTarget = Resource;
+}
+
+ANomadsResource* ANomadsUnit::FindNearestResource(float Radius) const
+{
+	ANomadsResource* Best = nullptr;
+	float BestDistSq = FMath::Square(Radius);
+	const FVector Here = GetActorLocation();
+	// Fine for dozens of resources. With hundreds, switch to an overlap query or a spatial grid.
+	for (TActorIterator<ANomadsResource> It(GetWorld()); It; ++It)
+	{
+		if (IsValid(*It) && !It->IsDepleted())
+		{
+			// Cheap early-out by rough size, then measure to the resource's real edge (so a lake is "seen" from its shore).
+			if (FVector::Dist2D(Here, It->GetActorLocation()) - It->GetFootprintRadius() > Radius)
+			{
+				continue;
+			}
+			const float DistSq = FVector::DistSquared2D(Here, It->GetClosestPointTo(Here));
+			if (DistSq <= BestDistSq)
+			{
+				BestDistSq = DistSq;
+				Best = *It;
+			}
+		}
+	}
+	return Best;
+}
+
+bool ANomadsUnit::IsInGatherReach(const ANomadsResource* Resource) const
+{
+	if (!IsValid(Resource))
+	{
+		return false;
+	}
+	// Gap between the unit's capsule and the resource's real edge, measured flat (ignores height, e.g. water below the shore).
+	const FVector Here = GetActorLocation();
+	const float Gap = FVector::Dist2D(Here, Resource->GetClosestPointTo(Here)) - GetCapsuleComponent()->GetScaledCapsuleRadius();
+	return Gap <= GatherReach;
+}
+
+int32 ANomadsUnit::AddCarried(ENomadsResourceType Type, int32 Count)
+{
+	// Positive counts are capped by the free space in the bag; negative counts remove (never below 0).
+	int32& Held = Carried.FindOrAdd(Type);
+	const int32 Added = Count > 0
+		? FMath::Min(Count, FMath::Max(0, CarryCapacity - GetCarriedTotal()))
+		: FMath::Max(Count, -Held);
+	if (Added == 0)
+	{
+		return 0;
+	}
+	Held += Added;
+	UpdateCarryLabel();
+	OnCarriedChanged(Type, Held);
+	return Added;
+}
+
+int32 ANomadsUnit::GetCarriedTotal() const
+{
+	int32 Total = 0;
+	for (const TPair<ENomadsResourceType, int32>& Entry : Carried)
+	{
+		Total += Entry.Value;
+	}
+	return Total;
+}
+
+bool ANomadsUnit::IsCarryFull() const
+{
+	return GetCarriedTotal() >= CarryCapacity;
+}
+
+ANomadsResourcePatch* ANomadsUnit::FindNearestPatch() const
+{
+	ANomadsResourcePatch* Best = nullptr;
+	float BestDistSq = TNumericLimits<float>::Max();
+	for (TActorIterator<ANomadsResourcePatch> It(GetWorld()); It; ++It)
+	{
+		// Skip patches whose slots can't take any type in the bag.
+		bool bHasRoom = GetCarriedTotal() == 0;
+		for (const TPair<ENomadsResourceType, int32>& Entry : Carried)
+		{
+			bHasRoom |= Entry.Value > 0 && It->CanAccept(Entry.Key);
+		}
+		if (!bHasRoom)
+		{
+			continue;
+		}
+		const float DistSq = FVector::DistSquared2D(GetActorLocation(), It->GetActorLocation());
+		if (DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			Best = *It;
+		}
+	}
+	return Best;
+}
+
+bool ANomadsUnit::IsInDropOffReach(const ANomadsResourcePatch* Patch) const
+{
+	return IsValid(Patch)
+		&& FVector::Dist2D(GetActorLocation(), Patch->GetActorLocation()) <= Patch->GetRadius() + GetCapsuleComponent()->GetScaledCapsuleRadius();
+}
+
+int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
+{
+	if (!IsValid(Patch))
+	{
+		return 0;
+	}
+	int32 Dropped = 0;
+	for (TPair<ENomadsResourceType, int32>& Entry : Carried)
+	{
+		if (Entry.Value > 0)
+		{
+			const int32 Accepted = Patch->Deposit(Entry.Key, Entry.Value);
+			if (Accepted > 0)
+			{
+				Dropped += Accepted;
+				Entry.Value -= Accepted;
+				OnCarriedChanged(Entry.Key, Entry.Value);
+			}
+		}
+	}
+	UpdateCarryLabel();
+	return Dropped;
+}
+
+int32 ANomadsUnit::GetCarriedAmount(ENomadsResourceType Type) const
+{
+	const int32* Held = Carried.Find(Type);
+	return Held ? *Held : 0;
+}
+
+UStateTreeAIComponent* ANomadsUnit::GetRunningBrain() const
+{
+	if (const AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		UStateTreeAIComponent* Brain = AI->FindComponentByClass<UStateTreeAIComponent>();
+		if (Brain && Brain->IsRunning())
+		{
+			return Brain;
+		}
+	}
+	return nullptr;
+}
+
+void ANomadsUnit::UpdateStateLabel()
+{
+	// Show only the last part of the tag: "Unit.State.Wandering" -> "Wandering".
+	FString Text;
+	if (UnitState.IsValid())
+	{
+		UnitState.GetTagName().ToString().Split(TEXT("."), nullptr, &Text, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	}
+	if (bShowStateLabel && IsTired())
+	{
+		Text += TEXT(" (tired)");
+	}
+	// While resting, say what comes after (same rule as ST_Nomad's arrows out of Resting).
+	if (UnitState == NomadsTags::Unit_State_Resting)
+	{
+		if (!HasGatherTarget())
+		{
+			Text += TEXT("\nnext: idle");
+		}
+		else if (IsCarryFull())
+		{
+			Text += TEXT("\nnext: deliver");
+		}
+		else
+		{
+			Text += FString::Printf(TEXT("\nnext: gather %s"), *ANomadsResource::GetResourceTypeName(GetGatherTarget()->GetResourceType()));
+		}
+	}
+	StateLabel->SetText(FText::FromString(Text));
+}
+
+void ANomadsUnit::SetUnitState(FGameplayTag NewState)
+{
+	if (NewState == UnitState)
+	{
+		return;
+	}
+	const FGameplayTag OldState = UnitState;
+	UnitState = NewState;
+	UpdateStateLabel();
+	OnUnitStateChanged(NewState, OldState);
+}
+
+bool ANomadsUnit::IsTired() const
+{
+	return Stamina <= MaxStamina * TiredFraction;
+}
+
+void ANomadsUnit::AddStamina(float Amount)
+{
+	const bool bWasTired = IsTired();
+	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
+	if (bWasTired != IsTired())
+	{
+		UpdateStateLabel();
+	}
 }
 
 void ANomadsUnit::ApplyColor(UStaticMeshComponent* Visual, const FLinearColor& Color)
@@ -134,19 +477,65 @@ void ANomadsUnit::SetSelected(bool bNewSelected)
 
 void ANomadsUnit::MoveToLocation(const FVector& Goal)
 {
+	OrderGoal = Goal;
+	ClearGatherTarget(); // a move order replaces any gather job
+
+	// With a StateTree running, the order becomes an event: the tree's root switches to the Moving state,
+	// whatever the unit was doing (orders always win). The Moving state's task does the walking.
+	if (UStateTreeAIComponent* Brain = GetRunningBrain())
+	{
+		Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Move);
+		OnMoveOrdered(Goal);
+		return;
+	}
+
+	// No StateTree: walk straight away (behaviour before the state system).
+	if (StartMove(Goal).IsValid())
+	{
+		OnMoveOrdered(Goal);
+	}
+}
+
+FAIRequestID ANomadsUnit::StartMove(const FVector& Goal)
+{
+	AAIController* AI = Cast<AAIController>(GetController());
+	if (!AI)
+	{
+		return FAIRequestID::InvalidRequest;
+	}
+
+	FAIMoveRequest Request(Goal);
+	Request.SetAcceptanceRadius(AcceptanceRadius);
+	Request.SetUsePathfinding(true);
+	Request.SetProjectGoalLocation(true);
+	Request.SetAllowPartialPath(true);
+	Request.SetCanStrafe(false);
+	Request.SetReachTestIncludesAgentRadius(false);
+
+	const FPathFollowingRequestResult Result = AI->MoveTo(Request);
+	if (Result.Code == EPathFollowingRequestResult::AlreadyAtGoal)
+	{
+		// No move was started, so no "finished" callback will come. Report it as finished and successful.
+		LastFinishedMoveId = Result.MoveId;
+		bLastMoveSucceeded = true;
+	}
+	return Result.Code == EPathFollowingRequestResult::Failed ? FAIRequestID::InvalidRequest : Result.MoveId;
+}
+
+void ANomadsUnit::StopMove()
+{
 	if (AAIController* AI = Cast<AAIController>(GetController()))
 	{
-		const EPathFollowingRequestResult::Type Result = AI->MoveToLocation(Goal, AcceptanceRadius,
-			/*bStopOnOverlap*/ false,
-			/*bUsePathfinding*/ true,
-			/*bProjectDestinationToNavigation*/ true,
-			/*bCanStrafe*/ false,
-			/*FilterClass*/ nullptr,
-			/*bAllowPartialPath*/ true);
-
-		if (Result != EPathFollowingRequestResult::Failed)
-		{
-			OnMoveOrdered(Goal);
-		}
+		AI->StopMovement();
 	}
+}
+
+bool ANomadsUnit::HasMoveFinished(FAIRequestID MoveId, bool& bOutSucceeded) const
+{
+	if (MoveId.IsValid() && MoveId == LastFinishedMoveId)
+	{
+		bOutSucceeded = bLastMoveSucceeded;
+		return true;
+	}
+	return false;
 }

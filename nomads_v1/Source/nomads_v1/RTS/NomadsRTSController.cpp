@@ -3,6 +3,7 @@
 #include "NomadsCameraPawn.h"
 #include "NomadsHUD.h"
 #include "NomadsUnit.h"
+#include "NomadsResource.h"
 #include "DrawDebugHelpers.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -196,14 +197,48 @@ void ANomadsRTSController::SelectNearestToCursor(const FVector2D& Cursor, bool b
 		}
 	}
 
-	if (!bAdditive)
+	// No unit near the cursor: is it on a resource? Then inspect it (like selecting it), replacing the unit selection.
+	ANomadsResource* Resource = Best ? nullptr : GetResourceUnderCursor();
+	InspectResource(Resource);
+
+	if (!bAdditive || Resource)
 	{
-		ClearSelectionSilently(); // clicking empty ground clears the selection
+		ClearSelectionSilently(); // clicking empty ground or a resource clears the selection
 	}
 	if (Best)
 	{
 		AddToSelection(Best);
 	}
+}
+
+void ANomadsRTSController::InspectResource(ANomadsResource* Resource)
+{
+	ANomadsResource* Previous = InspectedResource.Get();
+	if (Previous == Resource)
+	{
+		return;
+	}
+	if (Previous)
+	{
+		Previous->SetInspected(false);
+	}
+	InspectedResource = Resource;
+	if (Resource)
+	{
+		Resource->SetInspected(true);
+	}
+	OnResourceInspected(Resource);
+}
+
+ANomadsResource* ANomadsRTSController::GetResourceUnderCursor() const
+{
+	// Units ignore the Visibility channel, so this trace passes through them and hits the resource behind.
+	FHitResult Hit;
+	if (GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ false, Hit))
+	{
+		return Cast<ANomadsResource>(Hit.GetActor());
+	}
+	return nullptr;
 }
 
 TArray<ANomadsUnit*> ANomadsRTSController::GetSelectedUnits() const
@@ -274,12 +309,38 @@ void ANomadsRTSController::BroadcastSelectionIfChanged()
 
 void ANomadsRTSController::OnCommandPressed()
 {
+	// RMB on a resource = gather it; anywhere else = move there.
+	if (ANomadsResource* Resource = GetResourceUnderCursor())
+	{
+		IssueGatherOrder(Resource);
+		return;
+	}
+
 	FVector Target;
 	if (GetCursorNavLocation(Target))
 	{
 		IssueMoveOrderTo(Target);
 	}
 	// else: clicked somewhere units can't stand (sky, water, wall top), so no order.
+}
+
+bool ANomadsRTSController::IssueGatherOrder(ANomadsResource* Resource)
+{
+	const TArray<ANomadsUnit*> Units = GetSelectedUnits();
+	if (Units.Num() == 0 || !IsValid(Resource) || Resource->IsDepleted())
+	{
+		return false;
+	}
+	for (ANomadsUnit* Unit : Units)
+	{
+		Unit->GatherResource(Resource);
+	}
+	if (bDebugOrders)
+	{
+		DrawDebugSphere(GetWorld(), Resource->GetActorLocation(), Resource->GetFootprintRadius() + 20.0f, 16, FColor::Yellow, false, 1.5f);
+	}
+	OnGatherOrderIssued(Resource, Units);
+	return true;
 }
 
 bool ANomadsRTSController::IssueMoveOrderTo(FVector WorldTarget)
