@@ -15,7 +15,7 @@ Decided 2026-12-19. Status: blockout gym level in progress.
 | Tier height | 400 uu | Well above step height, so only ramps join tiers. About 2× unit height. |
 | Ramp | 1 tier rise over 2 cells (800 uu) ≈ 26.6° | Under NavMesh/character max slope (~44.8°). |
 | Ramp widths | 1 cell (narrow choke), 2 cells (wide) | Tests crowd steering at chokes. |
-| Unit capsule | Template default (radius 42) | Sets NavMesh agent radius. |
+| Unit capsule | Radius 30, height 180 (see `unit-control-plan.md`) | Sets NavMesh agent: radius 32, height 180. |
 | Tiers in gym | 0, 1, 2 | |
 
 ## Requirement → system

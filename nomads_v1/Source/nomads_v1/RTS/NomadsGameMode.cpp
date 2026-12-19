@@ -1,0 +1,67 @@
+#include "NomadsGameMode.h"
+#include "nomads_v1.h"
+#include "NomadsCameraPawn.h"
+#include "NomadsHUD.h"
+#include "NomadsRTSController.h"
+#include "NomadsUnit.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerStart.h"
+#include "NavigationSystem.h"
+
+ANomadsGameMode::ANomadsGameMode()
+{
+	DefaultPawnClass = ANomadsCameraPawn::StaticClass();
+	PlayerControllerClass = ANomadsRTSController::StaticClass();
+	HUDClass = ANomadsHUD::StaticClass();
+	TestUnitClass = ANomadsUnit::StaticClass();
+}
+
+void ANomadsGameMode::StartPlay()
+{
+	Super::StartPlay();
+	SpawnTestUnits();
+}
+
+void ANomadsGameMode::SpawnTestUnits()
+{
+	if (NumTestUnits <= 0 || !TestUnitClass)
+	{
+		return;
+	}
+
+	FVector Centre = FVector::ZeroVector;
+	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+	{
+		Centre = It->GetActorLocation() + TestUnitOffset;
+		break;
+	}
+
+	UNavigationSystemV1* NavSys = UNavigationSystemV1::GetCurrent(GetWorld());
+	const float HalfHeight = GetDefault<ANomadsUnit>(TestUnitClass)->GetSimpleCollisionHalfHeight();
+
+	// Square block of units around Centre.
+	const int32 Columns = FMath::CeilToInt(FMath::Sqrt(static_cast<float>(NumTestUnits)));
+	int32 Spawned = 0;
+	for (int32 i = 0; i < NumTestUnits; ++i)
+	{
+		const int32 Row = i / Columns;
+		const int32 Col = i % Columns;
+		FVector Location = Centre + FVector((Row - (Columns - 1) * 0.5f) * TestUnitSpacing,
+		                                    (Col - (Columns - 1) * 0.5f) * TestUnitSpacing, 0.0f);
+
+		// Put the unit's feet on the NavMesh, so it starts somewhere it can walk from.
+		FNavLocation NavLocation;
+		if (NavSys && NavSys->ProjectPointToNavigation(Location, NavLocation, FVector(200.0f, 200.0f, 500.0f)))
+		{
+			Location = NavLocation.Location + FVector(0.0f, 0.0f, HalfHeight + 2.0f);
+		}
+
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		if (GetWorld()->SpawnActor<ANomadsUnit>(TestUnitClass, Location, FRotator::ZeroRotator, Params))
+		{
+			++Spawned;
+		}
+	}
+	UE_LOG(LogNomads, Log, TEXT("Spawned %d/%d test units around %s"), Spawned, NumTestUnits, *Centre.ToString());
+}

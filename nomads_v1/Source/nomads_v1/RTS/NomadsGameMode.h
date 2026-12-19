@@ -1,0 +1,41 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "NomadsGameMode.generated.h"
+
+class ANomadsUnit;
+
+/**
+ * RTS game mode for the gym: camera pawn + RTS controller + HUD,
+ * and it spawns a block of test units next to the PlayerStart.
+ * Set it per level in World Settings > GameMode Override (Lvl_Gym only for now).
+ */
+UCLASS()
+class NOMADS_V1_API ANomadsGameMode : public AGameModeBase
+{
+	GENERATED_BODY()
+
+public:
+	ANomadsGameMode();
+	virtual void StartPlay() override;
+
+protected:
+	UPROPERTY(EditAnywhere, Category = "Test Units")
+	TSubclassOf<ANomadsUnit> TestUnitClass;
+
+	/** How many units to spawn at the start. 0 = none (place them by hand instead). */
+	UPROPERTY(EditAnywhere, Category = "Test Units", meta = (ClampMin = 0, ClampMax = 100))
+	int32 NumTestUnits = 12;
+
+	/** Distance between spawned units. */
+	UPROPERTY(EditAnywhere, Category = "Test Units", meta = (ClampMin = 60, Units = "cm"))
+	float TestUnitSpacing = 120.0f;
+
+	/** Where the block of units is centred, relative to the PlayerStart. */
+	UPROPERTY(EditAnywhere, Category = "Test Units")
+	FVector TestUnitOffset = FVector(400.0f, 0.0f, 0.0f);
+
+private:
+	void SpawnTestUnits();
+};
