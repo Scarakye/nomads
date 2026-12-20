@@ -10,6 +10,9 @@
 #include "EngineUtils.h"
 #include "NomadsGameplayTags.h"
 #include "NomadsResourcePatch.h"
+#include "NomadGeneticsComponent.h"
+#include "Status/NomadsStatusComponent.h"
+#include "Knowledge/NomadsKnowledgeComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -82,6 +85,15 @@ ANomadsUnit::ANomadsUnit()
 	CarryLabel->SetCastShadow(false);
 	CarryLabel->SetText(FText::GetEmpty());
 
+	// --- Genetic traits (own component; rolls its genes at BeginPlay) ---
+	Genetics = CreateDefaultSubobject<UNomadGeneticsComponent>(TEXT("Genetics"));
+
+	// --- Status effects (own component; its text is added to the state label) ---
+	Status = CreateDefaultSubobject<UNomadsStatusComponent>(TEXT("Status"));
+
+	// --- Knowledge (own component; learns from gathering and status effects) ---
+	Knowledge = CreateDefaultSubobject<UNomadKnowledgeComponent>(TEXT("Knowledge"));
+
 	FitPlaceholderToCapsule();
 }
 
@@ -118,8 +130,10 @@ void ANomadsUnit::PlaceLabels()
 {
 	const float HalfHeight = GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
 	StateLabel->SetRelativeLocation(FVector(0.0f, 0.0f, HalfHeight + StateLabelOffset));
-	// Bottom-aligned, so extra lines (more resource types) grow upwards.
-	CarryLabel->SetRelativeLocation(FVector(0.0f, 0.0f, HalfHeight + StateLabelOffset + 30.0f));
+	// Bottom-aligned, so extra lines (more resource types) grow upwards. The state label grows upwards too
+	// (status effects, "next:" line), so the carry label sits one line height higher per extra line.
+	const float ExtraLines = FMath::Max(0, StateLabelLines - 1);
+	CarryLabel->SetRelativeLocation(FVector(0.0f, 0.0f, HalfHeight + StateLabelOffset + 30.0f + ExtraLines * LabelLineHeight));
 }
 
 void ANomadsUnit::PossessedBy(AController* NewController)
@@ -152,6 +166,11 @@ void ANomadsUnit::BeginPlay()
 	ApplyColor(SelectionRing, SelectionColor);
 
 	Stamina = MaxStamina;
+	if (Status)
+	{
+		// Redraw the debug text whenever a status effect's whole percent changes.
+		Status->OnDisplayChanged.AddUObject(this, &ANomadsUnit::UpdateStateLabel);
+	}
 	StateLabel->SetTextRenderColor(StateLabelColor);
 	StateLabel->SetVisibility(bShowStateLabel);
 	UpdateStateLabel();
@@ -260,7 +279,8 @@ ANomadsResource* ANomadsUnit::FindNearestResource(float Radius) const
 	// Fine for dozens of resources. With hundreds, switch to an overlap query or a spatial grid.
 	for (TActorIterator<ANomadsResource> It(GetWorld()); It; ++It)
 	{
-		if (IsValid(*It) && !It->IsDepleted())
+		// Work sites (points of interest) are only worked on when ordered, unless they opt in to wanderers.
+		if (IsValid(*It) && !It->IsDepleted() && !(It->IsWorkSite() && !It->DoWanderersWork()))
 		{
 			// Cheap early-out by rough size, then measure to the resource's real edge (so a lake is "seen" from its shore).
 			if (FVector::Dist2D(Here, It->GetActorLocation()) - It->GetFootprintRadius() > Radius)
@@ -425,7 +445,28 @@ void ANomadsUnit::UpdateStateLabel()
 			Text += FString::Printf(TEXT("\nnext: gather %s"), *ANomadsResource::GetResourceTypeName(GetGatherTarget()->GetResourceType()));
 		}
 	}
+	// Status effects go above the state line: "Wet 34%", one per line.
+	if (Status)
+	{
+		const FString StatusText = Status->GetStatusText();
+		if (!StatusText.IsEmpty())
+		{
+			Text = StatusText + TEXT("\n") + Text;
+		}
+	}
 	StateLabel->SetText(FText::FromString(Text));
+
+	// Keep the carry label clear of the taller state label.
+	int32 Lines = 1;
+	for (const TCHAR Char : Text)
+	{
+		Lines += (Char == TEXT('\n')) ? 1 : 0;
+	}
+	if (Lines != StateLabelLines)
+	{
+		StateLabelLines = Lines;
+		PlaceLabels();
+	}
 }
 
 void ANomadsUnit::SetUnitState(FGameplayTag NewState)

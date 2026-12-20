@@ -23,7 +23,9 @@ public class nomads_v1 : ModuleRules
 			"nomads_v1",
 			"nomads_v1/RTS",
 			"nomads_v1/AI",
-			"nomads_v1/Resources"
+			"nomads_v1/Resources",
+			"nomads_v1/Genetics",
+			"nomads_v1/SidePanel"
 		});
 	}
 }

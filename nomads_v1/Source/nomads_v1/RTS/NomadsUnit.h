@@ -12,6 +12,9 @@ class UTextRenderComponent;
 class UStateTree;
 class UStateTreeAIComponent;
 class ANomadsResourcePatch;
+class UNomadGeneticsComponent;
+class UNomadsStatusComponent;
+class UNomadKnowledgeComponent;
 struct FPathFollowingResult;
 
 /**
@@ -159,6 +162,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	float GetResourceSightRadius() const { return ResourceSightRadius; }
 
+	/** This nomad's genetic traits (see Notes/nomad-genetics.md). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Genetics")
+	UNomadGeneticsComponent* GetGenetics() const { return Genetics; }
+
+	UFUNCTION(BlueprintPure, Category = "Unit|Knowledge")
+	UNomadKnowledgeComponent* GetKnowledge() const { return Knowledge; }
+
+	/** This nomad's status effects: Hungry, Wet, Burned... (see Notes/nomad-status.md). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Status")
+	UNomadsStatusComponent* GetStatus() const { return Status; }
+
 	// --- Movement helpers for StateTree tasks (C++ only) ---
 
 	/** Starts walking to Goal without counting as a player order. Returns the move's id (invalid if it failed). */
@@ -223,6 +237,22 @@ protected:
 	/** Text above the state label listing carried resources, e.g. "Rock: 3". Turns to face the camera. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit")
 	TObjectPtr<UTextRenderComponent> CarryLabel;
+
+	/** Genetic traits: slots per body part, rolled at BeginPlay. Values live on the component (Config asset). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Genetics")
+	TObjectPtr<UNomadGeneticsComponent> Genetics;
+
+	/** What this nomad has learned (tags + % experience), see Notes/nomad-knowledge.md. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Knowledge")
+	TObjectPtr<UNomadKnowledgeComponent> Knowledge;
+
+	/** Status effects (percent 0..100), shown in the debug text above the head. Tuning lives on the component. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Status")
+	TObjectPtr<UNomadsStatusComponent> Status;
+
+	/** Height (cm) of one text line in the debug label; the carry label sits that far higher per extra line. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|State", meta = (ClampMin = 1, Units = "cm"))
+	float LabelLineHeight = 26.0f;
 
 	// --- Behaviour ---
 
@@ -320,6 +350,9 @@ protected:
 
 private:
 	bool bSelected = false;
+
+	/** Lines in the state label (status effects + state); the carry label is placed above them. */
+	int32 StateLabelLines = 1;
 
 	FVector OrderGoal = FVector::ZeroVector;
 
