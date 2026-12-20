@@ -293,6 +293,24 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	}
 }
 
+namespace
+{
+	/** "6 Water, 4 Plants": the hauling bag with types, for log lines (same helper in NomadsUnitStateTreeNodes.cpp). */
+	FString BagSummary(const ANomadsUnit* Unit)
+	{
+		FString Text;
+		for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+		{
+			const int32 Count = Unit->GetCarriedAmount(Type);
+			if (Count > 0)
+			{
+				Text += FString::Printf(TEXT("%s%d %s"), Text.IsEmpty() ? TEXT("") : TEXT(", "), Count, *ANomadsResource::GetResourceTypeName(Type));
+			}
+		}
+		return Text;
+	}
+}
+
 FString ANomadsUnit::GetHauledText() const
 {
 	FString Text;
@@ -333,9 +351,11 @@ void ANomadsUnit::GatherResource(ANomadsResource* Resource)
 	GatherTarget = Resource;
 	bGatherJobOrdered = true;
 	ClearMeetTarget();
-	AddLogEntry(FString::Printf(TEXT("Ordered: gather %s (%.0f m away)"),
+	// A full bag is delivered first (ST_Nomad Gathering > Deliver), then the nomad walks on to this target.
+	const FString DeliverNote = IsCarryFull() ? FString::Printf(TEXT(", delivering %s first"), *BagSummary(this)) : FString();
+	AddLogEntry(FString::Printf(TEXT("Ordered: gather %s (%.0f m away)%s"),
 		*ANomadsResource::GetResourceTypeName(Resource->GetResourceType()),
-		FVector::Dist2D(GetActorLocation(), Resource->GetClosestPointTo(GetActorLocation())) / 100.0f));
+		FVector::Dist2D(GetActorLocation(), Resource->GetClosestPointTo(GetActorLocation())) / 100.0f, *DeliverNote));
 
 	// Like a move order: with a StateTree running, the order becomes an event the root reacts to.
 	if (UStateTreeAIComponent* Brain = GetRunningBrain())
@@ -533,7 +553,7 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 	}
 	if (GetCarriedTotal() > 0)
 	{
-		AddLogEntry(FString::Printf(TEXT("Stockpile full: kept %d in the bag"), GetCarriedTotal()));
+		AddLogEntry(FString::Printf(TEXT("Stockpile full: kept %s in the bag"), *BagSummary(this)));
 	}
 	return Dropped;
 }
@@ -674,7 +694,11 @@ void ANomadsUnit::SetUnitState(FGameplayTag NewState)
 	// Explains a nomad that stops on its way to work (it walks on once rested).
 	if (NewState == NomadsTags::Unit_State_Resting && HasGatherTarget())
 	{
-		AddLogEntry(FString::Printf(TEXT("Too tired to work (stamina %.0f%%): resting first"), MaxStamina > 0.0f ? 100.0f * Stamina / MaxStamina : 0.0f));
+		// Resting > On Completed + Has Gather Job -> Gathering, so the job (ordered or not) is kept.
+		AddLogEntry(FString::Printf(TEXT("Too tired to work (stamina %.0f%%): resting first, then on to gather %s (%s)"),
+			MaxStamina > 0.0f ? 100.0f * Stamina / MaxStamina : 0.0f,
+			*ANomadsResource::GetResourceTypeName(GatherTarget->GetResourceType()),
+			bGatherJobOrdered ? TEXT("ordered") : TEXT("own choice")));
 	}
 	UpdateStateLabel();
 	OnUnitStateChanged(NewState, OldState);

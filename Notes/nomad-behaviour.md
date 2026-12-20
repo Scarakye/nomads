@@ -130,3 +130,79 @@ removed/renamed UPROPERTYs). New USTRUCT task → needs a full build + Editor re
 - Meeting walks straight at the target; the crowd spreads several senders around it (no stand-spot ring).
 - RMB on one of your own selected nomads is not a meet (so clicking beside your group still gathers / moves).
 - Meeting uses the normal 50 % need threshold, max one unit per type each way; orders win (needs don't interrupt it).
+
+# Fixes 2 (session "Behaviour fixes 2", started 2026-12-20)
+
+## Item 9: does a delivering nomad finish delivery before obeying a gather order?
+**Finding: partly yes, but not for the reason suspected.** The order is NOT ignored; it is accepted at once, then the bag rule wins.
+- Log (`nomads_v1.log` 3492-3494, 3496-3498, 3605-3606): "Ordered: gather Plants (23 m)" and in the same ms
+  "Heading to stockpile to deliver 10 (20 m)". Nomad 8 even gets two orders, both followed by a delivery walk.
+- Cause (by design, plan line 113): ST_Nomad *Gathering* has child **Deliver** first (enter condition *Is Carry Full*).
+  A gather order enters Gathering, the bag is full (10), so it delivers first, then walks to the ordered resource.
+  Nomads are full most of the time (many "Heading to stockpile to deliver 10"), so it looks like "ignores my order".
+- Delivery is not interrupted by a new order mid-walk either: re-entering Gathering restarts at Deliver again.
+- Likely real cause of the earlier far-resource "freeze": after the delivery (or instead of it) *Too tired (stamina 25%)*
+  sends the nomad to Resting. 100+ such lines in the log; far walks drain stamina. Not a bug, but looks like a freeze.
+- Not verified in `ST_Nomad` itself (no Editor slot taken); based on the plan note + log.
+
+## Proposed fix (needs approval, no code yet)
+A full bag cannot gather, so an order can't just skip the delivery. Options for the carried load:
+- **A (recommended, simplest):** an order **drops the load** (lost) and goes straight to the resource. Change: the order
+  clears the bag in `ANomadsUnit::GatherResource` (C++ only, no ST_Nomad edit, Live Coding ok). Log: "Ordered: gather X, dropped 10 Rock".
+- B: keep today's rule (deliver first) and only make it visible: log "Ordered: gather X (delivering 10 first)". No behaviour change.
+- C: order = deliver first, then go (as today) but the delivery cannot be cancelled by another order (no change).
+Tired nomads still rest first after an order (unchanged, logged).
+
+## Fixes 2: decision B applied (user, via Producer) — ready for build, NOT compiled
+- Target survives delivery: `FNomadsDropOffTask` never touches `GatherTarget`; ST_Nomad Deliver → Succeeded + Has Gather Job → Approach.
+  It is lost only if Deliver *fails* (no stockpile room / no path / leftover load) or the resource is depleted: those log lines exist.
+- `NomadsUnit.cpp` only (no header, no ST edit → **Live Coding ok**):
+  1. `GatherResource`: "Ordered: gather Plants (23 m away), delivering 10 first" when the bag is full.
+  2. Resting log: "Too tired to work (stamina 25%): resting first, then on to Plants (ordered)".
+- Playtest: fill a nomad's bag, order it to a far resource → log shows "delivering 10 first", then "Delivered", then
+  "Heading to X (ordered)". Order a tired nomad → "…then on to X (ordered)", walks on after resting.
+
+## Fixes 2: log lines name the resource type (ready for build, NOT compiled; `.cpp`-only → Live Coding ok)
+- New file-local helper `BagSummary(Unit)` ("6 Water, 4 Plants") in `NomadsUnit.cpp` and `NomadsUnitStateTreeNodes.cpp`.
+- Now typed: "Ordered: gather X (…), delivering 6 Water, 4 Plants first" · "Heading to stockpile to deliver 6 Water, 4 Plants (11 m)" ·
+  "Stockpile full: kept 4 Rock in the bag" · tired line "…resting first, then on to gather Wood (ordered)".
+- Checked all other lines with an amount: Delivered / Gathered / Took / Moved / Gave / Received / Drank / Ate already name the type;
+  Thirsty/Hungry % lines name the need. No more untyped amounts.
+
+## Where to tune (user reminder). Defaults are in code; any value set in `BP_NomadsUnit` overrides them (not checked in the Editor)
+Open `BP_NomadsUnit` → Class Defaults (Unit) or select a component → Details panel.
+| What | Where (Details category) | Value | Current |
+|---|---|---|---|
+| Stamina max | Unit → "Unit\|Stamina" `MaxStamina` | | 100 |
+| Stamina drain, walking | "Unit\|Stamina" `StaminaDrainPerSecond` | per s | 10 |
+| Stamina drain, gathering | "Unit\|Gathering" `GatherStaminaDrainPerSecond` | per s | 5 |
+| Tired threshold | "Unit\|Stamina" `TiredFraction` | share of max | 0.25 (25 %) |
+| Rest speed | "Unit\|Stamina" `StaminaRegenPerSecond` | per s | 25 |
+| Stop-resting threshold | "Unit\|Stamina" `RestUntilFraction` (NEW, built-not-compiled; kept above `TiredFraction`+1 %) | share of max | 1.0 (full) |
+| Thirsty/Hungry build-up (passive) | Status component → "Status" `EffectConfigs` → Hungry / Thirsty → `PassiveRisePerSecond` | %/s | Hungry 0.05, Thirsty 0.08 |
+| Hungry/Thirsty in a status area | same entry, `BuildPerSecond` (× area `TimeMultiplier`) | %/s | 3 |
+| Hungry/Thirsty act-on-own threshold | Survival component → "Survival" `ActThreshold` | % | 50 |
+| Urgent threshold (interrupts work) | "Survival" `UrgentThreshold` | % | 80 |
+| Stop eating/drinking below | "Survival" `StopBelow` | % | 10 |
+| Relief per unit eaten/drunk | "Survival" `RestorePerUnit` | % | 25 (`UseSeconds` 1 s) |
+| Hungry/Thirsty decay | none (they only fall by eating/drinking) | | — |
+| Cold / Hot / Wet / Poisoned / Burned / Insane | Status component `EffectConfigs` → effect → fields below | | see next table |
+Other: Survival supply `MaxSupplyPerType` 2, `RetryCooldown` 5 s; Unit `CarryCapacity` 10, `GatherSecondsPerUnit` 1 s.
+
+`EffectConfigs` per effect (columns = field names; times in s, amounts in %; there is no separate "need threshold" for these):
+`ExposureSecondsToTrigger` = exposure time before the first roll · `BaseStartChance` = roll chance · `StartAmount` = % on start · `BuildPerSecond` · `DecayPerSecond` (only if `bDecays`).
+| Effect | Decays | DecayPerSecond | ExposureSecondsToTrigger | BaseStartChance | StartAmount | BuildPerSecond |
+|---|---|---|---|---|---|---|
+| Cold | yes | 2 | 4 | 0.5 | 5 | 6 |
+| Hot | yes | 2 | 4 | 0.5 | 5 | 6 |
+| Wet | yes | 3 | 2 | 0.9 | 8 | 10 |
+| Poisoned | no | – | 4 | 0.4 | 5 | 4 |
+| Burned | no | – | 2 | 0.6 | 8 | 8 |
+| Insane | no | – | 6 | 0.3 | 3 | 3 |
+Also per effect: `ExposureCooldownPerSecond` 2 (exposure timer drain). Per status area actor (`ANomadsStatusArea`, "Status Area"):
+`TimeMultiplier` (default 1), `BonusChance` (0). All are placeholders (short times on purpose).
+
+## Fixes 2: `RestUntilFraction` (ready for build, NOT compiled; header change → full rebuild + Editor restart)
+- `RTS/NomadsUnit.h`: new `RestUntilFraction` (Unit|Stamina, default 1.0) + inline `GetRestUntilStamina()` (clamped above `TiredFraction`+0.01, else rest/tired would loop).
+- `AI/NomadsUnitStateTreeNodes.cpp` Rest task ends at that stamina and logs "Rested to 80%". Default 1.0 = old behaviour.
+- Playtest: set `RestUntilFraction` 0.6 on `BP_NomadsUnit`, make a nomad tired: log shows "Rested to 6x%" and it resumes work.

@@ -187,7 +187,12 @@ EStateTreeRunStatus FNomadsRestTask::Tick(FStateTreeExecutionContext& Context, c
 		return EStateTreeRunStatus::Failed;
 	}
 	Unit->AddStamina(Unit->GetStaminaRegenPerSecond() * DeltaTime);
-	return Unit->GetStamina() >= Unit->GetMaxStamina() ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Running;
+	if (Unit->GetStamina() >= Unit->GetRestUntilStamina())
+	{
+		Unit->AddLogEntry(FString::Printf(TEXT("Rested to %.0f%%"), 100.0f * Unit->GetStamina() / Unit->GetMaxStamina()));
+		return EStateTreeRunStatus::Succeeded;
+	}
+	return EStateTreeRunStatus::Running;
 }
 
 // --- Unit: Move To Resource --------------------------------------------------------------------------------------
@@ -295,6 +300,21 @@ namespace
 		Unit->SetStandPoint(Best);
 		OutMoveId = Unit->StartMove(Best);
 		return OutMoveId.IsValid();
+	}
+
+	/** "6 Water, 4 Plants": the hauling bag with types, for log lines (same helper in NomadsUnit.cpp). */
+	FString BagSummary(const ANomadsUnit* Unit)
+	{
+		FString Text;
+		for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+		{
+			const int32 Count = Unit->GetCarriedAmount(Type);
+			if (Count > 0)
+			{
+				Text += FString::Printf(TEXT("%s%d %s"), Text.IsEmpty() ? TEXT("") : TEXT(", "), Count, *ANomadsResource::GetResourceTypeName(Type));
+			}
+		}
+		return Text;
 	}
 
 	/** How far (cm) the unit still has to walk to its claimed spot. Progress is measured against this, not the
@@ -554,7 +574,7 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 		Unit->AddLogEntry(TEXT("Couldn't deliver: no path to the stockpile"));
 		return EStateTreeRunStatus::Failed;
 	}
-	Unit->AddLogEntry(FString::Printf(TEXT("Heading to stockpile to deliver %d (%.0f m)"), Unit->GetCarriedTotal(),
+	Unit->AddLogEntry(FString::Printf(TEXT("Heading to stockpile to deliver %s (%.0f m)"), *BagSummary(Unit),
 		FVector::Dist2D(Unit->GetActorLocation(), Aim) / 100.0f));
 	return EStateTreeRunStatus::Running;
 }

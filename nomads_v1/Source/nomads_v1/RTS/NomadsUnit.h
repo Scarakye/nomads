@@ -93,6 +93,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	float GetStaminaRegenPerSecond() const { return StaminaRegenPerSecond; }
+	/** Stamina at which resting stops: RestUntilFraction of max, but always above the tired level. */
+	float GetRestUntilStamina() const { return MaxStamina * FMath::Clamp(RestUntilFraction, FMath::Min(TiredFraction + 0.01f, 1.0f), 1.0f); }
 
 	// --- Gathering ---
 
@@ -396,6 +398,10 @@ protected:
 	/** Tired when stamina is at or below this share of MaxStamina (0.25 = 25 %). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0, ClampMax = 1))
 	float TiredFraction = 0.25f;
+
+	/** A Rest task ends when stamina reaches this share of MaxStamina (1 = full). Kept above TiredFraction, else the unit would rest forever. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0, ClampMax = 1))
+	float RestUntilFraction = 1.0f;
 
 	// --- Gathering ---
 
