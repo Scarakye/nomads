@@ -257,7 +257,14 @@ namespace
 			if (NavSys)
 			{
 				FNavLocation NavPoint;
-				if (!NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(100.0f, 100.0f, 60.0f)))
+				bool bOnNav = NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(100.0f, 100.0f, 60.0f));
+				if (!bOnNav)
+				{
+					// Resource on another tier (a pit, a plateau)? Look at its own height instead of the unit's feet.
+					Spot.Z = Centre.Z + 5.0f;
+					bOnNav = NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(100.0f, 100.0f, 60.0f));
+				}
+				if (!bOnNav)
 				{
 					continue; // nowhere to stand here (e.g. a wall or the water's far side)
 				}
@@ -406,7 +413,8 @@ EStateTreeRunStatus FNomadsHarvestTask::EnterState(FStateTreeExecutionContext& C
 	FInstanceDataType& Data = Context.GetInstanceData(*this);
 	Data.Progress = 0.0f;
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
-	if (Unit && Unit->IsCarryFull())
+	const bool bWorkSite = Unit && Unit->HasGatherTarget() && Unit->GetGatherTarget()->IsWorkSite();
+	if (Unit && Unit->IsCarryFull() && !bWorkSite)
 	{
 		return EStateTreeRunStatus::Succeeded; // bag already full: deliver first (job kept)
 	}
@@ -445,6 +453,12 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 	}
 
 	Unit->AddStamina(-Unit->GetGatherStaminaDrainPerSecond() * DeltaTime);
+
+	// Point of interest: just work (tires the unit; status modifiers apply). Nothing is taken. Runs until tired or re-ordered.
+	if (Unit->GetGatherTarget()->IsWorkSite())
+	{
+		return EStateTreeRunStatus::Running;
+	}
 
 	Data.Progress += DeltaTime;
 	const float SecondsPerUnit = FMath::Max(0.05f, Unit->GetGatherSecondsPerUnit());

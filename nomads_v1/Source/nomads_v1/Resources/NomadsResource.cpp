@@ -179,7 +179,16 @@ void ANomadsResource::Tick(float DeltaSeconds)
 
 void ANomadsResource::UpdateLabel()
 {
-	InspectLabel->SetText(FText::FromString(FString::Printf(TEXT("%s\n%d left"), *GetResourceTypeName(ResourceType), Amount)));
+	FString Text = bWorkSite
+		? WorkSiteName
+		: FString::Printf(TEXT("%s\n%d left"), *GetResourceTypeName(ResourceType), Amount);
+	// One line per status boost, e.g. "Poisoned +25% x2".
+	for (const FNomadsStatusModifier& Mod : StatusModifiers)
+	{
+		Text += FString::Printf(TEXT("\n%s +%d%% chance, x%.1f time"), *UEnum::GetDisplayValueAsText(Mod.Effect).ToString(),
+			FMath::RoundToInt(Mod.BonusChance * 100.0f), Mod.TimeMultiplier);
+	}
+	InspectLabel->SetText(FText::FromString(Text));
 }
 
 void ANomadsResource::SetInspected(bool bNewInspected)

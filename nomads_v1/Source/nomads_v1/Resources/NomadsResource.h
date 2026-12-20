@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Misc/EnumRange.h"
+#include "Status/NomadsStatusTypes.h"
 #include "NomadsResource.generated.h"
 
 class UStaticMeshComponent;
@@ -68,6 +69,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Resource")
 	FVector GetClosestPointTo(const FVector& Point) const;
 
+	/** Work site = a point of interest: nomads work at it (Gathering state) but nothing is taken from it. */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	bool IsWorkSite() const { return bWorkSite; }
+
+	/** True if wandering nomads also pick this work site on their own (otherwise only on player orders). */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	bool DoWanderersWork() const { return bWanderersWork; }
+
+	/** Status effect boosts for nomads working here (bonus start chance, time multiplier). */
+	const TArray<FNomadsStatusModifier>& GetStatusModifiers() const { return StatusModifiers; }
+
 	/** Display name of a resource type, e.g. "Rock". */
 	UFUNCTION(BlueprintPure, Category = "Resource")
 	static FString GetResourceTypeName(ENomadsResourceType Type);
@@ -119,6 +131,28 @@ protected:
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource")
 	bool bBlocksMovement = true;
+
+	// --- Point of interest (work site) ---
+
+	/**
+	 * On: this is a point of interest. Nomads can be ordered to work at it (RMB, same as gathering) and keep working until
+	 * tired or re-ordered; nothing is taken, it never runs out, no bag space is used. Use Status Modifiers below to make
+	 * working here more likely to cause a status effect.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Point of Interest")
+	bool bWorkSite = false;
+
+	/** Name shown in the inspect label of a work site. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Point of Interest", meta = (EditCondition = "bWorkSite"))
+	FString WorkSiteName = TEXT("Point of interest");
+
+	/** On: wandering nomads that spot it start working here by themselves (can trap them until they are re-ordered). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Point of Interest", meta = (EditCondition = "bWorkSite"))
+	bool bWanderersWork = false;
+
+	/** Status effect boosts for nomads working at this resource or point of interest. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Status")
+	TArray<FNomadsStatusModifier> StatusModifiers;
 
 	// --- Look ---
 
