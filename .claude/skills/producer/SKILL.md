@@ -29,6 +29,11 @@ Read `CLAUDE.md` sections "Autonomous mode (Unreal)" and "Parallel sessions" bef
   Sessions you started keep working after a refresh, but report to nobody: archive or re-brief them from the new Producer.
 
 ## 1. Status updates: frequent and brief
+**One inbox (user, 2026-12-20):** the user answers every session's questions and plan approvals here in the Producer.
+When a report waits on the user, show its question + a ≤6-line plan summary in your reply. Relay the answer to the session
+quoting the user, and switch its model for the next phase at the same time (§2 Feature lifecycle). Briefs tell sessions to
+put the full plan in their feature note and end their report with the exact question, so you never read transcripts for it.
+
 On every wake-up (a session ended a turn, the user asks, `/producer`):
 1. Read the report in the wake-up note. Update the board.
 2. Reply with at most one line per changed session, then **Up next**:
