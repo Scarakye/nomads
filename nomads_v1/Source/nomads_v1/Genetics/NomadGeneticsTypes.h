@@ -20,6 +20,29 @@ enum class ENomadBodyPart : uint8
 };
 ENUM_RANGE_BY_FIRST_AND_LAST(ENomadBodyPart, ENomadBodyPart::Head, ENomadBodyPart::ExtraLimbs);
 
+/** Default parts every nomad has (Head + 4 limbs); Extra parts are optional additions. Fixed in code, not in the asset. */
+UENUM(BlueprintType)
+enum class ENomadPartGroup : uint8
+{
+	Default UMETA(DisplayName = "Default"),
+	Extra   UMETA(DisplayName = "Extra"),
+};
+
+inline ENomadPartGroup GetPartGroup(ENomadBodyPart Part)
+{
+	switch (Part)
+	{
+	case ENomadBodyPart::Head:
+	case ENomadBodyPart::LeftArm:
+	case ENomadBodyPart::RightArm:
+	case ENomadBodyPart::LeftLeg:
+	case ENomadBodyPart::RightLeg:
+		return ENomadPartGroup::Default;
+	default:
+		return ENomadPartGroup::Extra;
+	}
+}
+
 /** Exclusive: a body part holds at most ONE of these (cat head OR dog head). Additive: any number (spiky, furry). */
 UENUM(BlueprintType)
 enum class ENomadTraitKind : uint8
@@ -62,25 +85,25 @@ struct FNomadTraitPoolEntry
 };
 
 /**
- * Chance for bonus slots from FromBonusSlot upwards, until the next tier starts.
- * Bonus slots are counted from 0 after the mandatory ones.
- * Example: {0, 100}, {3, 50} = bonus slots 0-2 always fill, 3 and up fill half the time.
+ * Chance for extra slots from FromExtraSlot upwards, until the next tier starts.
+ * Extra slots are counted from 0 after the default ones.
+ * Example: {0, 100}, {3, 50} = extra slots 0-2 always fill, 3 and up fill half the time.
  */
 USTRUCT(BlueprintType)
-struct FNomadBonusChanceTier
+struct FNomadExtraChanceTier
 {
 	GENERATED_BODY()
 
-	/** First bonus slot (0 = the first slot after the mandatory ones) this chance applies to. */
+	/** First extra slot (0 = the first slot after the default ones) this chance applies to. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chance", meta = (ClampMin = 0))
-	int32 FromBonusSlot = 0;
+	int32 FromExtraSlot = 0;
 
-	/** Odds that each bonus slot in this tier is filled, in percent. */
+	/** Odds that each extra slot in this tier is filled, in percent. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chance", meta = (ClampMin = 0, ClampMax = 100, Units = "Percent"))
 	float ChancePercent = 100.0f;
 };
 
-/** Slot counts, bonus chances and trait pool of one body part. */
+/** Slot counts, extra chances and trait pool of one body part. */
 USTRUCT(BlueprintType)
 struct FNomadBodyPartRules
 {
@@ -89,17 +112,17 @@ struct FNomadBodyPartRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body Part")
 	ENomadBodyPart BodyPart = ENomadBodyPart::Head;
 
-	/** Total slots (mandatory + bonus). */
+	/** Total slots (default + extra). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body Part", meta = (ClampMin = 0))
 	int32 SlotCount = 1;
 
-	/** The first slots are always filled at spawn (with an exclusive trait if the pool has one). The rest are bonus slots. */
+	/** The first slots are always filled at spawn (with an exclusive trait if the pool has one). The rest are extra slots. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body Part", meta = (ClampMin = 0))
-	int32 MandatorySlots = 0;
+	int32 DefaultSlots = 0;
 
-	/** Fill chances for the bonus slots. No tiers = bonus slots never fill. */
+	/** Fill chances for the extra slots. No tiers = extra slots never fill. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body Part")
-	TArray<FNomadBonusChanceTier> BonusChanceTiers;
+	TArray<FNomadExtraChanceTier> ExtraChanceTiers;
 
 	/** Traits this body part can roll. A trait may be in several pools. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Body Part")
@@ -115,7 +138,7 @@ struct FNomadGene
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gene")
 	ENomadBodyPart BodyPart = ENomadBodyPart::Head;
 
-	/** 0-based slot on the body part. Slots below MandatorySlots are mandatory. */
+	/** 0-based slot on the body part. Slots below DefaultSlots are default. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gene")
 	int32 SlotIndex = 0;
 
@@ -123,5 +146,5 @@ struct FNomadGene
 	FName TraitId;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gene")
-	bool bMandatory = false;
+	bool bDefault = false;
 };

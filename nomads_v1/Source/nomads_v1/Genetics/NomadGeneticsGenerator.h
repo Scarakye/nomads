@@ -13,8 +13,8 @@ class UNomadGeneticsConfig;
 struct FNomadGenerationHooks
 {
 	TFunction<int32(ENomadBodyPart)> GetSlotCount;
-	TFunction<int32(ENomadBodyPart)> GetMandatorySlotCount;
-	TFunction<float(ENomadBodyPart, int32)> GetBonusChancePercent;
+	TFunction<int32(ENomadBodyPart)> GetDefaultSlotCount;
+	TFunction<float(ENomadBodyPart, int32)> GetExtraChancePercent;
 
 	/** Optional seeded random stream (repeatable tests). Null = FMath::FRand like the game. */
 	FRandomStream* Random = nullptr;
@@ -23,18 +23,18 @@ struct FNomadGenerationHooks
 /** The pure genetics rules: no actors, no components. Used by the game (component) and the editor tool. */
 namespace NomadGeneticsGenerator
 {
-	/** Rolls a full set of genes: mandatory slots first, then bonus slots by their chances. */
+	/** Rolls a full set of genes: default slots first, then extra slots by their chances. */
 	NOMADS_V1_API void GenerateGenes(const UNomadGeneticsConfig& Config, TArray<FNomadGene>& OutGenes, const FNomadGenerationHooks& Hooks = FNomadGenerationHooks());
 
 	/** Weighted random pick of a trait for one slot, or NAME_None if nothing fits. */
-	NOMADS_V1_API FName PickTrait(const FNomadBodyPartRules& Rules, const UNomadGeneticsConfig& Config, const TSet<FName>& Used, bool bHasExclusive, bool bMandatory, FRandomStream* Random = nullptr);
+	NOMADS_V1_API FName PickTrait(const FNomadBodyPartRules& Rules, const UNomadGeneticsConfig& Config, const TSet<FName>& Used, bool bHasExclusive, bool bDefault, FRandomStream* Random = nullptr);
 
 	/**
 	 * Could this trait be placed in this slot of a nomad that has Genes? (Used by manual picking.)
 	 * Rules: trait must be in the body part's pool; no duplicate on the part; max one exclusive per part;
-	 * a mandatory slot must hold an exclusive trait if the pool has one. The slot's own current gene is ignored.
+	 * a default slot must hold an exclusive trait if the pool has one. The slot's own current gene is ignored.
 	 */
-	NOMADS_V1_API bool CanPlaceTrait(const UNomadGeneticsConfig& Config, const TArray<FNomadGene>& Genes, ENomadBodyPart Part, int32 SlotIndex, bool bMandatory, FName TraitId, FText& OutReason);
+	NOMADS_V1_API bool CanPlaceTrait(const UNomadGeneticsConfig& Config, const TArray<FNomadGene>& Genes, ENomadBodyPart Part, int32 SlotIndex, bool bDefault, FName TraitId, FText& OutReason);
 
 	/** Placeholder syllable name ("Korvani"). THE one name generator: swap it here when real names exist. */
 	NOMADS_V1_API FString GenerateName(FRandomStream* Random = nullptr);

@@ -15,11 +15,11 @@ struct FNomadGenSlotView
 
 	UPROPERTY(BlueprintReadOnly, Category = "Slot") ENomadBodyPart BodyPart = ENomadBodyPart::Head;
 	UPROPERTY(BlueprintReadOnly, Category = "Slot") int32 SlotIndex = 0;
-	UPROPERTY(BlueprintReadOnly, Category = "Slot") bool bMandatory = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Slot") bool bDefault = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Slot") bool bFilled = false;
 	UPROPERTY(BlueprintReadOnly, Category = "Slot") FName TraitId;
 	UPROPERTY(BlueprintReadOnly, Category = "Slot") ENomadTraitKind Kind = ENomadTraitKind::Exclusive;
-	/** Chance (percent) this slot fills on a random roll. 100 for mandatory slots. */
+	/** Chance (percent) this slot fills on a random roll. 100 for default slots. */
 	UPROPERTY(BlueprintReadOnly, Category = "Slot") float FillChancePercent = 100.0f;
 };
 
@@ -121,11 +121,11 @@ public:
 	int32 GetSlotCount(ENomadBodyPart Part) const;
 
 	UFUNCTION(BlueprintPure, Category = "NomadGen")
-	int32 GetMandatoryCount(ENomadBodyPart Part) const;
+	int32 GetDefaultCount(ENomadBodyPart Part) const;
 
-	/** Configured fill chance (percent) of a bonus slot (0 = first after the mandatory ones). */
+	/** Configured fill chance (percent) of a extra slot (0 = first after the default ones). */
 	UFUNCTION(BlueprintPure, Category = "NomadGen")
-	float GetBonusChancePercent(ENomadBodyPart Part, int32 BonusSlot) const;
+	float GetExtraChancePercent(ENomadBodyPart Part, int32 ExtraSlot) const;
 
 	/** Checks the current nomad against every rule a real generated nomad obeys. Empty array = valid. For tests. */
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
@@ -141,21 +141,21 @@ public:
 	int32 GetTierCount(ENomadBodyPart Part) const;
 
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
-	bool GetTier(ENomadBodyPart Part, int32 TierIndex, int32& OutFromBonusSlot, float& OutChancePercent) const;
+	bool GetTier(ENomadBodyPart Part, int32 TierIndex, int32& OutFromExtraSlot, float& OutChancePercent) const;
 
 	/** Edits one tier of the config. Returns false if the tier does not exist. */
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
-	bool SetTier(ENomadBodyPart Part, int32 TierIndex, int32 FromBonusSlot, float ChancePercent);
+	bool SetTier(ENomadBodyPart Part, int32 TierIndex, int32 FromExtraSlot, float ChancePercent);
 
 	// --- Slot counts, per-slot chances, trait table (round 2) ---
 
-	/** Sets total and mandatory slot counts of a body part (mandatory is clamped to total). Drops/updates genes that no longer fit. */
+	/** Sets total and default slot counts of a body part (default is clamped to total). Drops/updates genes that no longer fit. */
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
-	bool SetSlotCounts(ENomadBodyPart Part, int32 TotalSlots, int32 MandatorySlots);
+	bool SetSlotCounts(ENomadBodyPart Part, int32 TotalSlots, int32 DefaultSlots);
 
-	/** Sets the fill chance of ONE bonus slot (0 = first after the mandatory ones). Rewrites the tiers so no other slot changes. */
+	/** Sets the fill chance of ONE extra slot (0 = first after the default ones). Rewrites the tiers so no other slot changes. */
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
-	bool SetBonusSlotChance(ENomadBodyPart Part, int32 BonusSlot, float ChancePercent);
+	bool SetExtraSlotChance(ENomadBodyPart Part, int32 ExtraSlot, float ChancePercent);
 
 	/** Every pool entry of every body part. PartFilter / KindFilter: -1 = all, else the enum value. */
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")

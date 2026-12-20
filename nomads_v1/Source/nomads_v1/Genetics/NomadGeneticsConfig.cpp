@@ -25,12 +25,12 @@ FText UNomadGeneticsConfig::GetTraitDisplayName(FName Id) const
 	return (Trait && !Trait->DisplayName.IsEmpty()) ? Trait->DisplayName : FText::FromName(Id);
 }
 
-float UNomadGeneticsConfig::GetBonusChancePercent(const FNomadBodyPartRules& Rules, int32 BonusSlot)
+float UNomadGeneticsConfig::GetExtraChancePercent(const FNomadBodyPartRules& Rules, int32 ExtraSlot)
 {
-	const FNomadBonusChanceTier* Best = nullptr;
-	for (const FNomadBonusChanceTier& Tier : Rules.BonusChanceTiers)
+	const FNomadExtraChanceTier* Best = nullptr;
+	for (const FNomadExtraChanceTier& Tier : Rules.ExtraChanceTiers)
 	{
-		if (Tier.FromBonusSlot <= BonusSlot && (!Best || Tier.FromBonusSlot > Best->FromBonusSlot))
+		if (Tier.FromExtraSlot <= ExtraSlot && (!Best || Tier.FromExtraSlot > Best->FromExtraSlot))
 		{
 			Best = &Tier;
 		}
@@ -86,21 +86,21 @@ void UNomadGeneticsConfig::PopulateDummyData()
 		return Result;
 	};
 
-	auto AddPart = [this, &Pool](ENomadBodyPart Part, int32 Slots, int32 Mandatory,
-		std::initializer_list<FNomadBonusChanceTier> Tiers, std::initializer_list<const TCHAR*> PoolIds)
+	auto AddPart = [this, &Pool](ENomadBodyPart Part, int32 Slots, int32 Default,
+		std::initializer_list<FNomadExtraChanceTier> Tiers, std::initializer_list<const TCHAR*> PoolIds)
 	{
 		FNomadBodyPartRules Rules;
 		Rules.BodyPart = Part;
 		Rules.SlotCount = Slots;
-		Rules.MandatorySlots = Mandatory;
-		Rules.BonusChanceTiers = TArray<FNomadBonusChanceTier>(Tiers);
+		Rules.DefaultSlots = Default;
+		Rules.ExtraChanceTiers = TArray<FNomadExtraChanceTier>(Tiers);
 		Rules.Pool = Pool(PoolIds);
 		BodyParts.Add(Rules);
 	};
 	auto Tier = [](int32 From, float Percent)
 	{
-		FNomadBonusChanceTier T;
-		T.FromBonusSlot = From;
+		FNomadExtraChanceTier T;
+		T.FromExtraSlot = From;
 		T.ChancePercent = Percent;
 		return T;
 	};

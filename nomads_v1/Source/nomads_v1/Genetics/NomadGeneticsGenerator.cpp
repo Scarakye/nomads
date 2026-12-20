@@ -20,13 +20,13 @@ void NomadGeneticsGenerator::GenerateGenes(const UNomadGeneticsConfig& Config, T
 	{
 		return Hooks.GetSlotCount ? Hooks.GetSlotCount(Part) : FMath::Max(0, Rules.SlotCount);
 	};
-	auto MandatoryOf = [&](ENomadBodyPart Part, const FNomadBodyPartRules& Rules, int32 SlotCount)
+	auto DefaultOf = [&](ENomadBodyPart Part, const FNomadBodyPartRules& Rules, int32 SlotCount)
 	{
-		return Hooks.GetMandatorySlotCount ? Hooks.GetMandatorySlotCount(Part) : FMath::Clamp(Rules.MandatorySlots, 0, SlotCount);
+		return Hooks.GetDefaultSlotCount ? Hooks.GetDefaultSlotCount(Part) : FMath::Clamp(Rules.DefaultSlots, 0, SlotCount);
 	};
-	auto ChanceOf = [&](ENomadBodyPart Part, const FNomadBodyPartRules& Rules, int32 BonusSlot)
+	auto ChanceOf = [&](ENomadBodyPart Part, const FNomadBodyPartRules& Rules, int32 ExtraSlot)
 	{
-		return Hooks.GetBonusChancePercent ? Hooks.GetBonusChancePercent(Part, BonusSlot) : UNomadGeneticsConfig::GetBonusChancePercent(Rules, BonusSlot);
+		return Hooks.GetExtraChancePercent ? Hooks.GetExtraChancePercent(Part, ExtraSlot) : UNomadGeneticsConfig::GetExtraChancePercent(Rules, ExtraSlot);
 	};
 
 	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
@@ -38,23 +38,23 @@ void NomadGeneticsGenerator::GenerateGenes(const UNomadGeneticsConfig& Config, T
 		}
 
 		const int32 SlotCount = SlotCountOf(Part, *Rules);
-		const int32 Mandatory = MandatoryOf(Part, *Rules, SlotCount);
+		const int32 Default = DefaultOf(Part, *Rules, SlotCount);
 		TSet<FName> Used;           // a trait never appears twice on one body part
 		bool bHasExclusive = false; // at most one exclusive trait per body part
 
 		for (int32 Slot = 0; Slot < SlotCount; ++Slot)
 		{
-			const bool bMandatory = Slot < Mandatory;
-			if (!bMandatory)
+			const bool bDefault = Slot < Default;
+			if (!bDefault)
 			{
-				// Bonus slot: roll against its tier's chance. FRand is [0,1), so 100 % always fills and 0 % never does.
-				if (Rand01(Hooks.Random) * 100.0f >= ChanceOf(Part, *Rules, Slot - Mandatory))
+				// Extra slot: roll against its tier's chance. FRand is [0,1), so 100 % always fills and 0 % never does.
+				if (Rand01(Hooks.Random) * 100.0f >= ChanceOf(Part, *Rules, Slot - Default))
 				{
 					continue;
 				}
 			}
 
-			const FName Picked = PickTrait(*Rules, Config, Used, bHasExclusive, bMandatory, Hooks.Random);
+			const FName Picked = PickTrait(*Rules, Config, Used, bHasExclusive, bDefault, Hooks.Random);
 			if (Picked.IsNone())
 			{
 				continue; // pool ran dry: slot stays empty
@@ -68,13 +68,13 @@ void NomadGeneticsGenerator::GenerateGenes(const UNomadGeneticsConfig& Config, T
 			Gene.BodyPart = Part;
 			Gene.SlotIndex = Slot;
 			Gene.TraitId = Picked;
-			Gene.bMandatory = bMandatory;
+			Gene.bDefault = bDefault;
 			OutGenes.Add(Gene);
 		}
 	}
 }
 
-FName NomadGeneticsGenerator::PickTrait(const FNomadBodyPartRules& Rules, const UNomadGeneticsConfig& Config, const TSet<FName>& Used, bool bHasExclusive, bool bMandatory, FRandomStream* Random)
+FName NomadGeneticsGenerator::PickTrait(const FNomadBodyPartRules& Rules, const UNomadGeneticsConfig& Config, const TSet<FName>& Used, bool bHasExclusive, bool bDefault, FRandomStream* Random)
 {
 	struct FCandidate { FName Id; float Weight; bool bExclusive; };
 	TArray<FCandidate> Candidates;
@@ -101,8 +101,8 @@ FName NomadGeneticsGenerator::PickTrait(const FNomadBodyPartRules& Rules, const 
 		bAnyExclusive |= bExclusive;
 	}
 
-	// A mandatory slot gets an exclusive trait whenever the pool has one (the nomad's "main" look for that part).
-	if (bMandatory && bAnyExclusive)
+	// A default slot gets an exclusive trait whenever the pool has one (the nomad's "main" look for that part).
+	if (bDefault && bAnyExclusive)
 	{
 		Candidates.RemoveAll([](const FCandidate& C) { return !C.bExclusive; });
 	}
@@ -130,7 +130,7 @@ FName NomadGeneticsGenerator::PickTrait(const FNomadBodyPartRules& Rules, const 
 	return Candidates.Last().Id;
 }
 
-bool NomadGeneticsGenerator::CanPlaceTrait(const UNomadGeneticsConfig& Config, const TArray<FNomadGene>& Genes, ENomadBodyPart Part, int32 SlotIndex, bool bMandatory, FName TraitId, FText& OutReason)
+bool NomadGeneticsGenerator::CanPlaceTrait(const UNomadGeneticsConfig& Config, const TArray<FNomadGene>& Genes, ENomadBodyPart Part, int32 SlotIndex, bool bDefault, FName TraitId, FText& OutReason)
 {
 	const FNomadBodyPartRules* Rules = Config.FindRules(Part);
 	const FNomadTraitDef* Def = Config.FindTrait(TraitId);
@@ -164,14 +164,14 @@ bool NomadGeneticsGenerator::CanPlaceTrait(const UNomadGeneticsConfig& Config, c
 		}
 	}
 
-	if (bMandatory && Def->Kind == ENomadTraitKind::Additive)
+	if (bDefault && Def->Kind == ENomadTraitKind::Additive)
 	{
 		for (const FNomadTraitPoolEntry& Entry : Rules->Pool)
 		{
 			const FNomadTraitDef* PoolDef = Config.FindTrait(Entry.TraitId);
 			if (Entry.Weight > 0.0f && PoolDef && PoolDef->Kind == ENomadTraitKind::Exclusive)
 			{
-				OutReason = FText::FromString(TEXT("A mandatory slot must hold an exclusive trait (this pool has some)."));
+				OutReason = FText::FromString(TEXT("A default slot must hold an exclusive trait (this pool has some)."));
 				return false;
 			}
 		}

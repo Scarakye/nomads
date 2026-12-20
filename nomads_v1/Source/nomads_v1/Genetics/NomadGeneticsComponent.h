@@ -12,7 +12,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnNomadGenesGenerated);
 
 /**
  * A nomad's genetic traits. Lives on ANomadsUnit (GetGenetics()).
- * At BeginPlay it fills every mandatory slot, then rolls the bonus slots using the chances in the config asset.
+ * At BeginPlay it fills every default slot, then rolls the extra slots using the chances in the config asset.
  * Labels only for now: traits have no gameplay effect yet.
  * Also shows itself in the left-edge panel of selected nomads (INomadsSidePanelSource, section order 100).
  * Design and hooks: Notes/nomad-genetics.md.
@@ -47,11 +47,11 @@ public:
 	int32 GetSlotCount(ENomadBodyPart Part) const;
 
 	UFUNCTION(BlueprintPure, Category = "Genetics")
-	int32 GetMandatorySlotCount(ENomadBodyPart Part) const;
+	int32 GetDefaultSlotCount(ENomadBodyPart Part) const;
 
-	/** Fill chance (percent) of a bonus slot (0 = first slot after the mandatory ones). */
+	/** Fill chance (percent) of a extra slot (0 = first slot after the default ones). */
 	UFUNCTION(BlueprintPure, Category = "Genetics")
-	float GetBonusChancePercent(ENomadBodyPart Part, int32 BonusSlot) const;
+	float GetExtraChancePercent(ENomadBodyPart Part, int32 ExtraSlot) const;
 
 	/** The data in use: the assigned Config, or a built-in dummy set if none is assigned. */
 	const UNomadGeneticsConfig* GetConfig() const;

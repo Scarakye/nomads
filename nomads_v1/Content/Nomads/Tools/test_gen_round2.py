@@ -9,12 +9,12 @@ def check(name, cond):
     out.append(("PASS " if cond else "FAIL ") + name)
 
 def chances(part):
-    n = s.get_slot_count(part) - s.get_mandatory_count(part)
-    return [round(s.get_bonus_chance_percent(part, i), 3) for i in range(n + 2)]
+    n = s.get_slot_count(part) - s.get_default_count(part)
+    return [round(s.get_extra_chance_percent(part, i), 3) for i in range(n + 2)]
 
-# 1. one bonus slot changes, others untouched
+# 1. one extra slot changes, others untouched
 before = chances(P.EXTRA_LIMBS)
-s.set_bonus_slot_chance(P.EXTRA_LIMBS, 1, 77.0)
+s.set_extra_slot_chance(P.EXTRA_LIMBS, 1, 77.0)
 after = chances(P.EXTRA_LIMBS)
 check("per-slot chance: only slot 1 changed", [i for i in range(len(before)) if before[i] != after[i]] == [1] and after[1] == 77.0)
 check("unsaved marker set", s.has_unsaved_changes())
@@ -23,12 +23,12 @@ check("reset restores chances + clears marker", chances(P.EXTRA_LIMBS) == before
 
 # 2. slot counts prune genes
 s.randomise_genes_seeded(7)
-tot, man = s.get_slot_count(P.HEAD), s.get_mandatory_count(P.HEAD)
+tot, man = s.get_slot_count(P.HEAD), s.get_default_count(P.HEAD)
 s.set_slot_counts(P.HEAD, 1, 5)
-check("slot counts clamp mandatory to total", s.get_slot_count(P.HEAD) == 1 and s.get_mandatory_count(P.HEAD) == 1)
+check("slot counts clamp default to total", s.get_slot_count(P.HEAD) == 1 and s.get_default_count(P.HEAD) == 1)
 check("genes beyond new total dropped", all(g.slot_index < 1 for g in s.genes if g.body_part == P.HEAD))
 s.reset_to_saved()
-check("reset restores counts", (s.get_slot_count(P.HEAD), s.get_mandatory_count(P.HEAD)) == (tot, man))
+check("reset restores counts", (s.get_slot_count(P.HEAD), s.get_default_count(P.HEAD)) == (tot, man))
 
 # 3. trait rows + name/kind
 rows = s.get_trait_rows(-1, -1)
@@ -58,7 +58,7 @@ if target is not None:
     check("reset undoes move", s.get_trait_rows(-1, -1) == rows)
 
 # 5. generation stays valid after edits
-s.set_bonus_slot_chance(P.HEAD, 0, 100.0)
+s.set_extra_slot_chance(P.HEAD, 0, 100.0)
 bad = 0
 for i in range(300):
     s.randomise_all()

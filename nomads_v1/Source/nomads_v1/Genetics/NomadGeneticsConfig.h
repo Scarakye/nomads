@@ -6,7 +6,7 @@
 #include "NomadGeneticsConfig.generated.h"
 
 /**
- * All the editable genetics data in one asset: the trait library, plus slot counts, bonus chances and trait pool
+ * All the editable genetics data in one asset: the trait library, plus slot counts, extra chances and trait pool
  * for each body part. A new asset starts filled with dummy animal traits (see PopulateDummyData).
  * Create one: Content Browser > Miscellaneous > Data Asset > NomadGeneticsConfig. Assign it on the nomad's Genetics component.
  */
@@ -22,7 +22,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Genetics")
 	TArray<FNomadTraitDef> Traits;
 
-	/** One entry per body part: slots, bonus chances, pool. A body part with no entry gets no genes. */
+	/** One entry per body part: slots, extra chances, pool. A body part with no entry gets no genes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Genetics")
 	TArray<FNomadBodyPartRules> BodyParts;
 
@@ -32,8 +32,8 @@ public:
 	/** Display name of a trait, or its Id if it has none. */
 	FText GetTraitDisplayName(FName Id) const;
 
-	/** Fill chance (percent) of a bonus slot: the tier with the highest FromBonusSlot that is <= BonusSlot. 0 if none. */
-	static float GetBonusChancePercent(const FNomadBodyPartRules& Rules, int32 BonusSlot);
+	/** Fill chance (percent) of a extra slot: the tier with the highest FromExtraSlot that is <= ExtraSlot. 0 if none. */
+	static float GetExtraChancePercent(const FNomadBodyPartRules& Rules, int32 ExtraSlot);
 
 	/** Replaces everything with the dummy animal data (cat, dog, reptile...). Placeholder until the real list exists. */
 	UFUNCTION(CallInEditor, Category = "Genetics")

@@ -272,7 +272,7 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildNomadTab()
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 4)[Label(TEXT("SLOTS"))]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 4)[Label(TEXT("exclusive"), ExclusiveColor)]
 					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 4)[Label(TEXT("additive"), AdditiveColor)]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 0, 4)[Label(TEXT("[M] = mandatory"), DimColor)]
+					+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 0, 4)[Label(TEXT("[D] = default slot"), DimColor)]
 				]
 				+ SVerticalBox::Slot().FillHeight(1.0f)[SlotsBox.ToSharedRef()]
 			]
@@ -349,19 +349,27 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildSlotsPanel()
 	{
 		if (bFirst || View.BodyPart != LastPart)
 		{
+			// Group heading when the group changes (parts come in enum order: Default parts first, then Extra).
+			if (bFirst || GetPartGroup(View.BodyPart) != GetPartGroup(LastPart))
+			{
+				List->AddSlot().AutoHeight().Padding(0, bFirst ? 0 : 12, 0, 2)
+				[
+					Label(GetPartGroup(View.BodyPart) == ENomadPartGroup::Default ? TEXT("DEFAULT PARTS") : TEXT("EXTRA PARTS"), FLinearColor(0.5f, 0.8f, 1.0f))
+				];
+			}
 			const int32 Total = Session->GetSlotCount(View.BodyPart);
-			const int32 Mandatory = Session->GetMandatoryCount(View.BodyPart);
+			const int32 Default = Session->GetDefaultCount(View.BodyPart);
 			List->AddSlot().AutoHeight().Padding(0, bFirst ? 0 : 8, 0, 2)
 			[
-				Label(FString::Printf(TEXT("%s  (%d slots, %d mandatory)"), *PartLabel(View.BodyPart), Total, Mandatory), FLinearColor(0.9f, 0.9f, 0.5f))
+				Label(FString::Printf(TEXT("%s  (%d slots, %d default)"), *PartLabel(View.BodyPart), Total, Default), FLinearColor(0.9f, 0.9f, 0.5f))
 			];
 			bFirst = false;
 			LastPart = View.BodyPart;
 		}
 
 		const bool bSelected = SelectedSlot == View.SlotIndex && SelectedPart == View.BodyPart;
-		const FString Prefix = FString::Printf(TEXT("%d %s  "), View.SlotIndex + 1, View.bMandatory ? TEXT("[M]") : TEXT("   "));
-		const FString Chance = View.bMandatory ? FString() : FString::Printf(TEXT("  (%g%% to fill)"), View.FillChancePercent);
+		const FString Prefix = FString::Printf(TEXT("%d %s  "), View.SlotIndex + 1, View.bDefault ? TEXT("[D]") : TEXT("   "));
+		const FString Chance = View.bDefault ? FString() : FString::Printf(TEXT("  (%g%% to fill)"), View.FillChancePercent);
 
 		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 		Row->AddSlot().AutoWidth()[Label(Prefix, DimColor)];
@@ -405,10 +413,10 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildPoolPanel()
 		return SNew(SScrollBox) + SScrollBox::Slot()[List];
 	}
 
-	const bool bMandatory = SelectedSlot < Session->GetMandatoryCount(SelectedPart);
+	const bool bDefault = SelectedSlot < Session->GetDefaultCount(SelectedPart);
 	List->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 	[
-		Label(FString::Printf(TEXT("POOL: %s slot %d (%s). Click a trait to pick it."), *PartLabel(SelectedPart), SelectedSlot + 1, bMandatory ? TEXT("mandatory") : TEXT("bonus")), FLinearColor(0.9f, 0.9f, 0.5f))
+		Label(FString::Printf(TEXT("POOL: %s slot %d (%s). Click a trait to pick it."), *PartLabel(SelectedPart), SelectedSlot + 1, bDefault ? TEXT("default") : TEXT("extra")), FLinearColor(0.9f, 0.9f, 0.5f))
 	];
 	List->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 	[
@@ -496,13 +504,17 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildSaveBar()
 		];
 }
 
-// Tab 2: per body part, slot counts, then every slot with its fill chance. Mandatory = locked 100 %.
+// Tab 2: per body part, slot counts, then every slot with its fill chance. Default = locked 100 %.
 TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 {
-	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	// Two columns: Default parts (left), Extra parts (right).
+	TSharedRef<SVerticalBox> DefaultList = SNew(SVerticalBox);
+	TSharedRef<SVerticalBox> ExtraList = SNew(SVerticalBox);
+	DefaultList->AddSlot().AutoHeight().Padding(0, 0, 0, 2)[Label(TEXT("DEFAULT PARTS"), FLinearColor(0.5f, 0.8f, 1.0f))];
+	ExtraList->AddSlot().AutoHeight().Padding(0, 0, 0, 2)[Label(TEXT("EXTRA PARTS"), FLinearColor(0.5f, 0.8f, 1.0f))];
 	if (!Session)
 	{
-		return SNew(SScrollBox) + SScrollBox::Slot()[List];
+		return SNew(SScrollBox) + SScrollBox::Slot()[DefaultList];
 	}
 
 	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
@@ -512,7 +524,8 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 			continue;
 		}
 		const int32 Total = Session->GetSlotCount(Part);
-		const int32 Mandatory = Session->GetMandatoryCount(Part);
+		const int32 Default = Session->GetDefaultCount(Part);
+		TSharedRef<SVerticalBox> List = GetPartGroup(Part) == ENomadPartGroup::Default ? DefaultList : ExtraList;
 
 		// Counts are applied on commit (the rows below change, so the tab redraws).
 		List->AddSlot().AutoHeight().Padding(0, 8, 0, 2)
@@ -527,16 +540,16 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 					SNew(SSpinBox<int32>).MinValue(0).MaxValue(20).MinSliderValue(0).MaxSliderValue(20).Value(Total)
 					.OnValueCommitted_Lambda([this, Part](int32 NewValue, ETextCommit::Type)
 					{
-						if (Session) { Session->SetSlotCounts(Part, NewValue, Session->GetMandatoryCount(Part)); RefreshProbabilityPanel(); }
+						if (Session) { Session->SetSlotCounts(Part, NewValue, Session->GetDefaultCount(Part)); RefreshProbabilityPanel(); }
 					})
 				]
 			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 6, 0)[Label(TEXT("mandatory"), DimColor)]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 6, 0)[Label(TEXT("default"), DimColor)]
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
 				SNew(SBox).WidthOverride(60.0f)
 				[
-					SNew(SSpinBox<int32>).MinValue(0).MaxValue(20).MinSliderValue(0).MaxSliderValue(20).Value(Mandatory)
+					SNew(SSpinBox<int32>).MinValue(0).MaxValue(20).MinSliderValue(0).MaxSliderValue(20).Value(Default)
 					.OnValueCommitted_Lambda([this, Part](int32 NewValue, ETextCommit::Type)
 					{
 						if (Session) { Session->SetSlotCounts(Part, Session->GetSlotCount(Part), NewValue); RefreshProbabilityPanel(); }
@@ -547,16 +560,16 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 
 		for (int32 Slot_ = 0; Slot_ < Total; ++Slot_)
 		{
-			const bool bMandatory = Slot_ < Mandatory;
-			const int32 BonusSlot = Slot_ - Mandatory;
+			const bool bDefault = Slot_ < Default;
+			const int32 ExtraSlot = Slot_ - Default;
 			TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 			Row->AddSlot().AutoWidth().Padding(16, 0, 8, 0).VAlign(VAlign_Center)
 			[
-				SNew(SBox).WidthOverride(90.0f)[Label(FString::Printf(TEXT("Slot %d %s"), Slot_ + 1, bMandatory ? TEXT("[M]") : TEXT("")), DimColor)]
+				SNew(SBox).WidthOverride(90.0f)[Label(FString::Printf(TEXT("Slot %d %s"), Slot_ + 1, bDefault ? TEXT("[D]") : TEXT("")), DimColor)]
 			];
-			if (bMandatory)
+			if (bDefault)
 			{
-				Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[Label(TEXT("100 %  (mandatory: always fills)"), DimColor)];
+				Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[Label(TEXT("100 %  (default: always fills)"), DimColor)];
 			}
 			else
 			{
@@ -565,11 +578,11 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 					SNew(SBox).WidthOverride(80.0f)
 					[
 						SNew(SSpinBox<float>).MinValue(0.0f).MaxValue(100.0f).MinSliderValue(0.0f).MaxSliderValue(100.0f)
-						.Value(Session->GetBonusChancePercent(Part, BonusSlot))
-						.OnValueChanged_Lambda([this, Part, BonusSlot](float NewValue) { if (Session) { Session->SetBonusSlotChance(Part, BonusSlot, NewValue); } })
-						.OnValueCommitted_Lambda([this, Part, BonusSlot](float NewValue, ETextCommit::Type)
+						.Value(Session->GetExtraChancePercent(Part, ExtraSlot))
+						.OnValueChanged_Lambda([this, Part, ExtraSlot](float NewValue) { if (Session) { Session->SetExtraSlotChance(Part, ExtraSlot, NewValue); } })
+						.OnValueCommitted_Lambda([this, Part, ExtraSlot](float NewValue, ETextCommit::Type)
 						{
-							if (Session) { Session->SetBonusSlotChance(Part, BonusSlot, NewValue); RefreshNomadPanels(); }
+							if (Session) { Session->SetExtraSlotChance(Part, ExtraSlot, NewValue); RefreshNomadPanels(); }
 						})
 					]
 				];
@@ -581,7 +594,15 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 
 	return SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[BuildSaveBar()]
-		+ SVerticalBox::Slot().FillHeight(1.0f)[SNew(SScrollBox) + SScrollBox::Slot()[List]];
+		+ SVerticalBox::Slot().FillHeight(1.0f)
+		[
+			SNew(SScrollBox) + SScrollBox::Slot()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(0, 0, 12, 0)[DefaultList]
+				+ SHorizontalBox::Slot().FillWidth(1.0f)[ExtraList]
+			]
+		];
 }
 
 // Tab 3: one row per pool entry (trait x body part). Name/kind edit the trait everywhere; weight and slot type edit the entry.

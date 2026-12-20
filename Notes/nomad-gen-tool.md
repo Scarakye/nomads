@@ -88,3 +88,44 @@ Approved by the user via the Producer ("Approve the plan"). Asked and answered: 
 **Test log round 2 (2026-12-20):** `test_gen_round2.py` 18/18 PASS (per-slot % changes only that slot; counts clamp + drop genes; filters; rename/kind/weight; move; reset restores everything incl. unsaved marker; 300 nomads valid after edits). Nothing saved to the asset.
 Python gotcha: a UFUNCTION with a bool return AND an `FString&` out-param returns ONLY the out string to Python (`""` = success), not a tuple; enums need `.value`, not `int()`.
 **User window checklist (tab by tab):** see report. Open: Content/Nomads/Tools/EUW_NomadGenTool > Run Editor Utility Widget (a tab is already open from the test).
+
+## Fixes 1 (2026-12-20): Default vs Bonus slots. STATUS: BUILT in code, NOT compiled/tested (full rebuild needed: `NomadGeneticsTypes.h` changed)
+User: Default = Head, Left/Right Arm, Left/Right Leg (left column in Slot Chances); Bonus = Tail, Wings, Passives, Extra Limbs (right column). Must be in game code too.
+Mapping: "Default/Bonus" = a group of each **body part**. Today's mandatory/bonus split is *inside* a part (Head: 1 mandatory + 2 chance slots) and stays.
+**Plan** (recommended answers assumed)
+1. `Genetics/NomadGeneticsTypes.h`: new enum `ENomadSlotGroup { Default, Bonus }` + `GetSlotGroup(Part)` (fixed in code: the 5 parts above = Default). No asset/save change; genes untouched.
+2. `Genetics/NomadGeneticsComponent.cpp`: Genetics panel lists "Default" parts, then "Bonus" parts (two sub-headings). Lines are built here, so **no HUD file changes**.
+3. `Tools/NomadGenToolWidget.*`: Slot Chances tab = two columns by group. Nomad tab slot list and All Traits filter grouped the same way.
+4. On-screen words only: inner "mandatory"/"bonus slot" → "Guaranteed"/"Chance" (avoids two meanings of "Bonus"). Asset fields `MandatorySlots`/`BonusChanceTiers` keep their names (UPROPERTY data kept).
+5. Test: extend `test_gen_round2.py` (group per part, 300 valid nomads); full build (header change = Editor restart). Files outside my claims: none.
+
+**Final calls (user said "Call them Default and Extra"; Producer relayed):**
+- Groups are **Default** / **Extra** (not "Bonus"). Fixed in code: `ENomadSlotGroup` + inline `GetSlotGroup(Part)` in `Genetics/NomadGeneticsTypes.h`. No asset or gene change.
+- Grouping only, no new rule. Inner words "mandatory"/"bonus slot" kept (assumption: no clash now; user can still ask for the rename).
+- Done: Slot Chances tab = 2 columns (Default left, Extra right); Nomad tab slot list has DEFAULT/EXTRA SLOTS headings; Genetics side panel lists Default parts then Extra under "-- Default --" / "-- Extra --" lines (built in the component, no HUD edit; headings only appear if the group has genes).
+- Not done: All Traits filter buttons not grouped; Python test not extended (`GetSlotGroup` is not Python-exposed).
+**User check:** open Slot Chances (left = Head/arms/legs, right = Tail/Wings/Passives/Extra Limbs); Nomad tab headings; in PIE select a nomad and read the right-edge Genetics panel.
+
+## Fixes 2 (2026-12-20): rename slots "mandatory"→"default", "bonus"→"extra". STATUS: BUILT in code (approved), NOT compiled. Full rebuild needed; then re-save `DA_NomadGenetics`
+User: "mandatory" slots = **default** slots, "bonus" slots = **extra** slots, internally and going forward.
+**Plan**
+1. **Saved data (needs a file outside my claims):** add Core Redirects to `Config/DefaultEngine.ini` `[CoreRedirects]`: properties `MandatorySlots→DefaultSlots`, `BonusChanceTiers→ExtraChanceTiers`, `FromBonusSlot→FromExtraSlot`, `bMandatory→bDefault`; struct `NomadBonusChanceTier→NomadExtraChanceTier`. Old values load into the new names. Genes are runtime-only (rolled at BeginPlay), so only `DA_NomadGenetics` matters.
+2. **Name clash:** rename my new enum `ENomadSlotGroup`→`ENomadPartGroup` (code-only, never saved): body parts are "Default parts / Extra parts", slots inside a part are "default slots / extra slots". On screen: "DEFAULT PARTS"/"EXTRA PARTS" headings; "default"/"extra" for slots. (Recommended; alternative = rename the slots only and keep the enum.)
+3. **Scope (all inside my claims):** `Genetics/` (Types, Config, Component, Generator), `Tools/` (Session, Widget), `Content/Nomads/Tools/test_gen_round2.py`, `Notes/nomad-genetics.md` + `nomad-gen-tool.md`. Function names follow (`GetMandatorySlotCount`→`GetDefaultSlotCount`, `SetBonusSlotChance`→`SetExtraSlotChance` …, Python names change too). Checked: no use outside `Genetics/`/`Tools/` (Status/Resources "bonus" is an unrelated status-effect word; HUD untouched).
+4. **Build cost:** full rebuild + Editor restart (headers). After the first launch, open `DA_NomadGenetics` once and **re-save it in the Editor** so the redirect is baked in (then the ini lines are optional). Side check: `EUW_NomadGenTool` has no saved fields to migrate.
+
+**Built (Fixes 2):** blind rename over `Genetics/`, `Tools/`, `test_gen_round2.py` (identifiers, UI text, Python names: `get_default_count`, `set_extra_slot_chance`, `get_extra_chance_percent`). Group enum is now `ENomadPartGroup` / `GetPartGroup`; headings "DEFAULT PARTS"/"EXTRA PARTS"; slot tag `[D]`. Core Redirects added to `Config/DefaultEngine.ini` `[CoreRedirects]` (struct `NomadBonusChanceTier`→`NomadExtraChanceTier`; `MandatorySlots`→`DefaultSlots`, `BonusChanceTiers`→`ExtraChanceTiers`, `FromBonusSlot`→`FromExtraSlot`, `bMandatory`→`bDefault`). Earlier sections of this note still use the old words (history).
+**Risk:** the redirect for the renamed struct's inner field is listed under both old and new struct names; if `DA_NomadGenetics` loads with empty chance tiers, the redirect did not bite: restore via `PopulateDummyData` or re-enter the % in the tool.
+**User check:** after the rebuild, open `DA_NomadGenetics` > chance tiers still filled? Then **re-save it** (Content Browser > right-click > Save, or Ctrl+S in the asset). Open the tool: Slot Chances columns "DEFAULT PARTS"/"EXTRA PARTS", `default` spin box per part, `[D]` tags.
+
+## Where to tune
+| What | Where in the Editor | Current value |
+|---|---|---|
+| Slots per body part (total) | `Content/Nomads/Data/DA_NomadGenetics` > Body Parts > [part] > Body Part > Slot Count; or tool: Slot Chances > "slots" | Head 3, arms/legs 2, Tail 1, Wings 1, Passives 3, Extra Limbs 4 |
+| Default slots per part (always filled) | `DA_NomadGenetics` > Body Parts > [part] > Default Slots; or tool: Slot Chances > "default" | Head/arms/legs 1, others 0 |
+| Extra slot fill chance (%) | `DA_NomadGenetics` > Body Parts > [part] > Extra Chance Tiers (From Extra Slot + Chance Percent); or tool: Slot Chances, one % per extra slot | Head 70, 35; arms/legs 50; Tail 50; Wings 20; Passives 60/30/15; Extra Limbs 25/25/10/10 |
+| Trait pool + weights per part | `DA_NomadGenetics` > Body Parts > [part] > Pool (Trait Id, Weight); or tool: All Traits > Weight / slot-type dropdown | all weights 1 (dummy animal pools) |
+| Trait name / Exclusive vs Additive | `DA_NomadGenetics` > Traits (Id, Display Name, Kind); or tool: All Traits | dummy list |
+| Which parts are Default / Extra parts | Code only: `GetPartGroup` in `Genetics/NomadGeneticsTypes.h` | Default = Head, arms, legs |
+| Chance edits take effect in game | Tool: **Save to asset** (the game reads the saved asset) | - |
+Values marked as the dummy set are from `PopulateDummyData`; the asset may differ if edited since (the tool shows the live numbers).

@@ -36,16 +36,16 @@ int32 UNomadGeneticsComponent::GetSlotCount(ENomadBodyPart Part) const
 	return Rules ? FMath::Max(0, Rules->SlotCount) : 0;
 }
 
-int32 UNomadGeneticsComponent::GetMandatorySlotCount(ENomadBodyPart Part) const
+int32 UNomadGeneticsComponent::GetDefaultSlotCount(ENomadBodyPart Part) const
 {
 	const FNomadBodyPartRules* Rules = GetConfig()->FindRules(Part);
-	return Rules ? FMath::Clamp(Rules->MandatorySlots, 0, GetSlotCount(Part)) : 0;
+	return Rules ? FMath::Clamp(Rules->DefaultSlots, 0, GetSlotCount(Part)) : 0;
 }
 
-float UNomadGeneticsComponent::GetBonusChancePercent(ENomadBodyPart Part, int32 BonusSlot) const
+float UNomadGeneticsComponent::GetExtraChancePercent(ENomadBodyPart Part, int32 ExtraSlot) const
 {
 	const FNomadBodyPartRules* Rules = GetConfig()->FindRules(Part);
-	return Rules ? UNomadGeneticsConfig::GetBonusChancePercent(*Rules, BonusSlot) : 0.0f;
+	return Rules ? UNomadGeneticsConfig::GetExtraChancePercent(*Rules, ExtraSlot) : 0.0f;
 }
 
 void UNomadGeneticsComponent::GenerateGenes()
@@ -54,8 +54,8 @@ void UNomadGeneticsComponent::GenerateGenes()
 	// so future modifiers that change slot counts and chances here still apply.
 	FNomadGenerationHooks Hooks;
 	Hooks.GetSlotCount = [this](ENomadBodyPart Part) { return GetSlotCount(Part); };
-	Hooks.GetMandatorySlotCount = [this](ENomadBodyPart Part) { return GetMandatorySlotCount(Part); };
-	Hooks.GetBonusChancePercent = [this](ENomadBodyPart Part, int32 BonusSlot) { return GetBonusChancePercent(Part, BonusSlot); };
+	Hooks.GetDefaultSlotCount = [this](ENomadBodyPart Part) { return GetDefaultSlotCount(Part); };
+	Hooks.GetExtraChancePercent = [this](ENomadBodyPart Part, int32 ExtraSlot) { return GetExtraChancePercent(Part, ExtraSlot); };
 
 	NomadGeneticsGenerator::GenerateGenes(*GetConfig(), Genes, Hooks);
 
@@ -93,8 +93,16 @@ void UNomadGeneticsComponent::GetSidePanelLines(TArray<FNomadsPanelLine>& OutLin
 {
 	// One line per body part that has genes: "Head: 1 Cat, 2 +Spiky". Number = slot used, "+" = additive trait.
 	const UNomadGeneticsConfig& Cfg = *GetConfig();
+	// Default parts first, then Extra parts, each group under a small heading (heading only if the group has genes).
+	for (const ENomadPartGroup Group : { ENomadPartGroup::Default, ENomadPartGroup::Extra })
+	{
+	bool bHeadingAdded = false;
 	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
 	{
+		if (GetPartGroup(Part) != Group)
+		{
+			continue;
+		}
 		FString Line;
 		for (const FNomadGene& Gene : Genes)
 		{
@@ -112,10 +120,16 @@ void UNomadGeneticsComponent::GetSidePanelLines(TArray<FNomadsPanelLine>& OutLin
 		}
 		if (!Line.IsEmpty())
 		{
+			if (!bHeadingAdded)
+			{
+				bHeadingAdded = true;
+				OutLines.Add({ Group == ENomadPartGroup::Default ? TEXT("-- Default --") : TEXT("-- Extra --"), FColor(160, 160, 160) });
+			}
 			FNomadsPanelLine Out;
 			Out.Text = FString::Printf(TEXT("%s: %s"), *StaticEnum<ENomadBodyPart>()->GetDisplayNameTextByValue(static_cast<int64>(Part)).ToString(), *Line);
 			OutLines.Add(Out);
 		}
+	}
 	}
 	if (OutLines.IsEmpty())
 	{
