@@ -11,9 +11,26 @@ short lines, the next action first, no walls of text. Run this session on Sonnet
 Files: `Notes/producer/board.md` (the board, source of truth; keep it current after every change).
 Read `CLAUDE.md` sections "Autonomous mode (Unreal)" and "Parallel sessions" before acting.
 
+## 0. Stay cheap (every wake-up re-reads your whole conversation)
+- **Top-level only.** The Producer must be a session the user starts themself (not started by another session):
+  only then can it start sessions over Remote Control, and no parent session pays to relay its reports.
+- **Board = current state, ≤ ~60 lines.** When something finishes, delete its rows; append history to
+  `Notes/producer/log-<dates>.md` (write-only, never read routinely). Don't re-read the board if you just wrote it.
+- **The wake-up note is the report.** Don't call `list_sessions`, `list_events` or `get_session` unless the note is
+  unclear or a session looks stuck. Never read transcripts routinely.
+- **Heavy reads go to a subagent** (Haiku): `git status`/diffs, logs, test reports, long notes. Ask it for ≤5 lines back,
+  so the bulk never enters your context.
+- **Quiet wake-ups get one line** ("No change; next: …"). Scheduled wake-ups only while everything is paused.
+- `get_usage` at most hourly, or before starting new work.
+- **Refresh yourself.** Check your own context with `get_usage` (self) every ~10 wake-ups. At **≥40 %**, or at end of day:
+  1. wait for a quiet point (no session you started is working; their reports would go to the old Producer),
+  2. bring the board fully up to date,
+  3. tell the user: "♻️ Refresh me: archive this session, start a new top-level session in the Nomads folder, type `/producer`."
+  Sessions you started keep working after a refresh, but report to nobody: archive or re-brief them from the new Producer.
+
 ## 1. Status updates: frequent and brief
 On every wake-up (a session ended a turn, the user asks, `/producer`):
-1. `list_sessions` (linked) + read changed sessions' last report. Update the board.
+1. Read the report in the wake-up note. Update the board.
 2. Reply with at most one line per changed session, then **Up next**:
    - `✅ <name>: <what finished> → <what it waits on>` · `⚠️ <name>: <issue>` · `⏳ <name>: working`
    - **Up next** = ordered list of where the user should be, each with a time estimate and a session link:
@@ -41,6 +58,18 @@ Worktrees are **not** used: Unreal copies need their own build and Editor, and `
 Start sessions yourself when the user names a feature; give every brief: goal, owned files, done-criteria, stop points,
 "read the board, only edit owned files, ask the Producer before taking new files", its feature note path
 (`Notes/<feature>.md`), and a **Read first** list (below).
+
+### Feature lifecycle (token habits, CLAUDE.md "Token habits")
+- **Plan → build:** start feature sessions on Opus for the question round and plan. Once the user approves the plan,
+  switch the session to Sonnet/medium (`set_session_model`, `set_session_effort`: allowed without a prompt for
+  sessions you started). Switch back to Opus only for a tricky bug or a design question.
+- **Compact reminders:** a worker report with `🗜️ Run /compact` goes in Up next as `1 min — run /compact in [name](#…)`.
+- **Done → archive:** when a feature is done and committed (or listed for commit) and its note is current, archive
+  its session (the user agreed to this policy 2026-12-20). Update the board.
+- **Fix rounds start fresh:** when the user gives playtest feedback or bugs for a finished feature, start a **new**
+  session (fresh, Sonnet/medium) titled `<feature> fixes N`. Brief = the user's feedback verbatim + Read first
+  (the feature note, the test report if any) + the claims. Never revive the old, long session for fixes.
+  If you can't start it (automated turn), make it the first Up next item.
 
 ### Context for new sessions
 Knowledge lives in `Notes/`, not in transcripts. Before writing a brief:
@@ -77,13 +106,16 @@ may commit their own claimed files at safe points (so the user can undo) and lis
 its decisions are in `Notes/`, then offer to archive it.
 
 ## 5. Tokens and models
-- Budget: uncapped, but **never use extra usage / usage credits**. Check `get_usage` on each update.
+- Budget: uncapped, but **never use extra usage / usage credits**. Check `get_usage` hourly or before new work.
   At ≥85 % of the 5-hour or weekly limit: warn and pause non-urgent sessions. At ≥95 %: stop starting work and pause all
   autonomous work until the reset.
 - Model tiers (ids as the app's model picker lists them; check with `get_session`):
   - Design-heavy / new systems / tricky bugs → Opus, high effort.
   - Routine C++ following an agreed plan, Editor scripting → Sonnet, medium.
   - Notes, board, summaries, read-only review → Haiku or Sonnet, low.
+- **Pausing:** stopping a session runs its next queued message, so stop repeatedly until it is idle, then verify with
+  `get_session`. Don't message a paused session: any message starts a turn. Set a scheduled wake-up for the reset,
+  since no session reports will wake you while everything is paused.
 - Drop an idle session you started to a cheaper tier; raise it again when the user returns to it.
   You can only lower models/effort on sessions you started without a prompt; anything else, propose it.
 
@@ -94,6 +126,8 @@ Then send each session its brief, **quoting the user verbatim** and stating "Aut
 While away:
 - On each session report: send the next step from its brief, start queued work that now fits, run the Editor-slot queue.
 - Push a notification (`PushNotification`) for blockers, failures, or a finished brief. Any time is fine.
+- The app refuses to start new sessions from automated turns (wake-ups, session reports). So **before the user leaves**,
+  start every session the away plan will need (including Testing) as idle standby sessions; later, send each its brief.
 - Nobody asks the user anything: sessions decide, log assumptions, and skip "leave for me" points.
 - Start away-mode sessions in `auto` permission mode (you can only give your own mode or lower, so the Producer
   session itself must run in auto). A session still blocked on an app permission prompt: you can't approve it;

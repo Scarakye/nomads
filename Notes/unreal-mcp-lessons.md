@@ -75,6 +75,21 @@ Workflow (ask before every compile, per CLAUDE.md):
 - After the Editor exits, port 8000 can stay unbindable for ~20 s; relaunching too fast gives an Editor with no MCP server.
   Check the log for `unable to bind`. `[skill]`
 
+## 5b. Keep tool output small (tokens)
+Every line a tool returns is re-read on every later turn of the session. Filter at the source. Agreed 2026-12-20.
+- **Builds:** never stream the build into the conversation. Send it to a file, then show only what matters:
+  `Build.bat ... > Saved/Logs/build-latest.txt 2>&1`, then
+  `grep -E "error|warning C[0-9]+|Result:|Total execution" Saved/Logs/build-latest.txt | tail -40`.
+  Read more of the file only to diagnose a specific error.
+- **Editor / Python readbacks:** print only the values being checked, one line each (`slot 3 = Cat ✔`).
+  No whole-object, whole-actor or asset-registry dumps; cap lists (`[:20]`) and print a count.
+- **Screenshots:** check behaviour with text readbacks. One small screenshot (scale ≤ 0.5) for the final visual check
+  only, or when a text check can't answer the question.
+- **Logs:** search, don't read: `grep -E "Error|Warning" Saved/Logs/nomads_v1.log | tail -30`, filtered to the feature's
+  category where possible.
+- **Code:** read the function or line range you need, guided by the feature notes; don't read whole files to explore.
+- **MCP tool lists:** call `describe_tools` for one toolset when needed, not all toolsets.
+
 ## 6. Look and packaging
 - `r.RayTracing=True` needs `r.SkinCache.CompileShaders=True`. Both are already set in `DefaultEngine.ini`. `[verified]`
 - Imported meshes become Nanite; in packaged builds their materials can draw grey until given the Nanite usage flag. `[skill]`

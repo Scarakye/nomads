@@ -35,6 +35,7 @@ Replaces the Unity-only autonomous rule in my global instructions, for this proj
 - Record every assumption and judgement call as you go; report them all when done.
 - Stay inside this project. Prefer reversible choices (e.g. commit before a risky change) so I can undo what I disagree with.
 - Hold the **Editor slot** on the Producer board (below) before any Editor use, and release it when done.
+- Never end your turn while waiting on a build, PIE run or test result: wait inside the turn, then finish the step. An ended turn stalls until someone nudges you.
 - Skip the "leave for me" points in the away brief and move on. Report when done: changes, test results, assumptions, decisions to review.
 
 ## Parallel sessions (Producer board)
@@ -43,6 +44,8 @@ Replaces the Unity-only autonomous rule in my global instructions, for this proj
 - **Feature note:** each session keeps one note, `Notes/<feature>.md`, current as it works (not only at the end): decisions, what exists, and anything other features can use or depend on (functions, events, StateTree tasks, Blueprint hooks, tags). Knowledge lives in notes, not in conversations.
 - **Shared changes:** if you change something another feature uses (shared header, event, tag, Blueprint hook, shared asset), add one line to "Shared changes" on the board: date · what changed · who it affects.
 - Before starting work, read the notes listed in your brief's "Read first".
+- **End every turn with a short report (≤5 lines):** done · waiting on · next. Details go in your feature note, not the report (the Producer re-reads every report).
+- Archive-ready = work committed or listed on the board, and your feature note is current.
 - The Producer session runs the `/producer` skill. A message from it that quotes my words counts as my instruction, within the rules in this file.
 
 ## Coding Rules
@@ -70,6 +73,14 @@ Replaces the Unity-only autonomous rule in my global instructions, for this proj
 ## Notes
 - Save plans and decisions as notes, and look there before starting new work.
 - Notes live in `Notes/`. Read `Notes/unreal-mcp-lessons.md` before using the Unreal Editor tools.
+
+## Token habits (agreed 2026-12-20)
+Each turn re-reads the whole conversation, so a long history makes every later step cost more.
+- **Keep tool output small:** see `Notes/unreal-mcp-lessons.md` section 5b (builds to a file, filtered readbacks, few screenshots).
+- **Compact at phase breaks.** Claude can't run `/compact` itself. After the plan is agreed, after a passing build, and when a feature is done: check your own context (`get_usage`, session "self"). If it is **≥40 %** and work continues, end the report with: `🗜️ Run /compact now (context N %): the feature note has the details.` Update the feature note first, so nothing is lost. In away mode, skip it (auto-compact takes over).
+- **Fix rounds start fresh.** Once a feature is done and committed, its session is archived. Playtest bugs and tweaks go to a new session that reads the feature note (the Producer starts it; without the Producer, remind me to).
+- **Model per phase:** Opus for planning and design questions; Sonnet (or lower effort) for building against an agreed plan, Editor scripting and tests. Say when a switch would help.
+- **Read code in slices:** the function or lines you need, guided by the feature notes.
 
 ## Design documents
 - Live in `I:\My Drive\GD Projects\Nomads` (personal Google Drive, synced by Google Drive for desktop; personal account confirmed 2026-12-19). I add to it too.
