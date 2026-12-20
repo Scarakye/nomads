@@ -60,3 +60,49 @@ Set `HudWidgetClass` on a `BP_NomadsHUD` child and that HUD class on the game mo
 - Verified (script-driven): 3 nomads selected (1, 2, 7) -> panel + status widget + list highlight show only Nomad 7 (the last). Panel shrinks to fit.
 - Lesson: never create a UMG widget with a repeated explicit name; use NAME_None or reuse widgets.
 - NOT verified: real mouse clicks on the list/toggle button, click-through blocking, box-select showing the last nomad, the 0.5 s glide look, 30-line cap.
+
+## Round 2 (2026-12-20) — built OK (full build), BP_NomadsUnit Show State Label unticked + saved, NOT playtested
+User asked: 1) status effects as progress bars; 2) stamina bar in the status widget; 3) replace the overhead debug text with
+bars + label; 4) swap Knowledge/Genetics panel and status widget. The status widget is now called the **Character Panel**.
+Done = code written and compiled; user playtests (Claude does not run PIE this round).
+Answers: overhead = name + task text + stamina bar + one bar per active effect (amount > 0), on ALL nomads.
+Old debug text hidden via the existing `bShowStateLabel` tick box on `BP_NomadsUnit` (not HUD-owned: user/Producer unticks it).
+Layout: Character Panel top-right, Knowledge + Genetics bottom-right.
+
+Plan:
+- New `UI/NomadsOverheadWidget.*`: small UMG widget (name, task, stamina bar, effect bars) for ONE nomad.
+- HUD adds a screen-space `UWidgetComponent` to each nomad at runtime (no change to `NomadsUnit.*`); it follows the nomad smoothly.
+- Character Panel: `EffectsText` replaced by a bar list (stamina first, then active effects), reusing a fixed pool of bars.
+- Swap anchors: Character Panel top-right, info panel bottom-right (grows upward).
+- Data used (no new unit getters): `GetStamina/GetMaxStamina`, `GetNomadName`, `GetTaskText`, `Status->GetAmount/GetEffectName` over `TEnumRange<ENomadsStatusEffect>`.
+- Header changes (new members + new class) => one full rebuild with the Editor closed.
+
+### Round 2 as built (changed from plan: no WidgetComponent)
+- Overhead bars use the HUD canvas, not a `UWidgetComponent`: `UNomadsHudWidget` keeps an `OverheadLayer` (full-screen, click-through)
+  and projects each nomad's head to the screen every frame (`UpdateOverheadPositions`, `ProjectWorldLocationToWidgetPosition`).
+  Reason: simpler, no per-nomad component, no unit change. Nomads are found each refresh (0.1 s) by actor iteration.
+- New `UI/NomadsBarsWidget.*` (`UNomadsBarsWidget`): optional header (name, task) + Stamina bar + 8 effect bars (shown only while
+  `HasEffect`). `Setup(bHeader, BarW, BarH, Font)` once after CreateWidget, then `SetUnit` / `Refresh`. Used overhead (header on) and
+  in the Character Panel (header off). Colours per effect: `EffectColor()` in the .cpp (placeholders).
+- Character Panel = old status widget, now TOP-right; info panel (Knowledge + Genetics) now BOTTOM-right (grows upward, may overlap the
+  Character Panel on small screens with many lines). `EffectsText` member removed (replaced by `PanelBars`).
+- New tuning on the HUD widget: `OverheadHeight/BarWidth/BarHeight/FontSize`, `PanelBarWidth/Height`.
+- Header changes: NEW `UI/NomadsBarsWidget.h`; `UI/NomadsHudWidget.h` (EffectsText removed, new members/functions). Full rebuild needed.
+- Old overhead debug text: untick `bShowStateLabel` on `BP_NomadsUnit` (behaviour session / Producer; not touched here).
+- To verify after build (user): bars above all nomads follow them; Stamina drops while walking; effect bars appear at >= MinShownAmount;
+  panel layout swap; bars don't block clicks; the overhead bars vs the old debug text if still on (overlap).
+
+## Fixes 1 (2026-12-20) — code written, NOT compiled (gen-tool holds the Editor; Producer batches the rebuild)
+User feedback after the round 2 playtest. Plan:
+- Character Panel: each bar gets a "45%/100%" text at its end (`UNomadsBarsWidget::Setup(..., bShowPercent)`); text column widened by `PanelPercentWidth` (80 px).
+- Activity log: NEW UMG panel bottom-left in `UNomadsHudWidget` (`BuildLogPanel/RefreshLog`): scroll box (scroll bar), newest line at the BOTTOM,
+  auto-follows the newest line unless the user scrolled up, "Activity log" toggle button. Reads `Unit->GetActivityLog()->GetLines()` (reversed). Size `LogWidth/LogHeight`.
+- Cheat panel centre-left with a "Cheats" toggle button: Min/Max Stamina, Min/Max Hungry, Min/Max Thirsty, "Bar labels: ON/OFF" (hides the "Stamina/Hungry" text in front of the OVERHEAD bars via `UNomadsBarsWidget::SetLabelsVisible`).
+Decisions / assumptions:
+- "X%/Y%" read as current%/100% (e.g. "45%/100%"). Effect bars only show while active (>= MinShownAmount), so Min Hungry/Thirsty hides them.
+- Cheats apply to ALL selected nomads. Stamina uses `AddStamina(+-Max)` (clamps). Hungry/Thirsty use the existing `UNomadsStatusComponent::SetAmount(Effect, 0 or 100)`: no new behaviour setters needed.
+- Log is one multi-line text block (not a row pool); wraps at `LogWidth`. Shows the shown nomad's log (empty with no selection); capacity (40) and content are behaviour's.
+- Old Slate log panel (centre-right, `NomadsRTSController`) is removed by behaviour, not here: until then two logs show.
+- Buttons use one UFUNCTION each (UMG button delegates have no parameters).
+- Header changes: `UI/NomadsHudWidget.h` (new members/functions, includes `Status/NomadsStatusTypes.h`), `UI/NomadsBarsWidget.h` (Setup param, SetLabelsVisible, FBarRow fields). Full rebuild.
+- To verify (user): percent labels, widened panel; log bottom-left newest at bottom + scroll + toggle; cheat buttons change bars; label toggle; buttons don't leak clicks to the world.

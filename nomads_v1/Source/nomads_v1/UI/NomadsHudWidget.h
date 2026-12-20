@@ -2,11 +2,14 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "Status/NomadsStatusTypes.h"
 #include "NomadsHudWidget.generated.h"
 
 class ANomadsUnit;
 class UButton;
 class UImage;
+class UCanvasPanel;
+class UNomadsBarsWidget;
 class UNomadsListRowWidget;
 class UScrollBox;
 class UTextBlock;
@@ -16,9 +19,11 @@ class UWidget;
 /**
  * The whole in-game HUD as one UMG widget (created by ANomadsHUD):
  *  - top-left "Nomads" button: toggles the Nomads list (left edge, scrolls). Click a name = select that nomad + camera glide to it.
- *  - right edge: info panel for ONE nomad (the last one in the selection): its name, then every INomadsSidePanelSource
+ *  - right edge (bottom): info panel for ONE nomad (the last one in the selection): its name, then every INomadsSidePanelSource
  *    section sorted by order (Knowledge 100, Genetics 200). Capped at MaxInfoLines.
- *  - bottom-right: status widget: portrait, name, current task, status effects with %.
+ *  - top-right: Character Panel: portrait, name, current task, stamina + status effect bars, hauling/supply.
+ *  - bottom-right: the info panel (grows upward).
+ *  - floating above EVERY nomad: name, task, stamina + effect bars (UNomadsBarsWidget), projected to the screen each frame.
  *
  * It polls every RefreshInterval seconds (no event wiring): the selection, the nomad list and the texts.
  *
@@ -60,7 +65,7 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UVerticalBox> InfoLinesBox;
 
-	/** The whole bottom-right status widget (hidden when nothing is selected). */
+	/** The whole Character Panel (top-right; hidden when nothing is selected). */
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> StatusPanel;
 
@@ -72,9 +77,6 @@ protected:
 
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UTextBlock> TaskText;
-
-	UPROPERTY(meta = (BindWidgetOptional))
-	TObjectPtr<UTextBlock> EffectsText;
 
 	/** Haul (hauling bag) and personal supply of the shown nomad. */
 	UPROPERTY(meta = (BindWidgetOptional))
@@ -117,6 +119,43 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Look", meta = (ClampMin = 6))
 	int32 FontSize = 14;
 
+	/** Overhead bars (above every nomad): height above the top of the capsule (cm), bar size (px), font size. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Overhead", meta = (Units = "cm"))
+	float OverheadHeight = 25.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Overhead", meta = (ClampMin = 10))
+	float OverheadBarWidth = 70.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Overhead", meta = (ClampMin = 2))
+	float OverheadBarHeight = 7.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Overhead", meta = (ClampMin = 6))
+	int32 OverheadFontSize = 11;
+
+	/** Character Panel bar size (px). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Look", meta = (ClampMin = 10))
+	float PanelBarWidth = 120.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Look", meta = (ClampMin = 2))
+	float PanelBarHeight = 12.0f;
+
+	/** Extra width of the Character Panel text column for the "45%/100%" labels (px). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Look", meta = (ClampMin = 0))
+	float PanelPercentWidth = 80.0f;
+
+	/** Activity log panel (bottom-left): size (px). Shows the log of the shown nomad, newest line at the bottom. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Log", meta = (ClampMin = 100))
+	float LogWidth = 380.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Log", meta = (ClampMin = 50))
+	float LogHeight = 260.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Log")
+	bool bLogStartsOpen = true;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Cheats")
+	bool bCheatsStartOpen = true;
+
 	UPROPERTY(EditAnywhere, Category = "HUD|Look")
 	FLinearColor PanelColor = FLinearColor(0.0f, 0.0f, 0.0f, 0.6f);
 
@@ -134,11 +173,35 @@ private:
 	void RefreshInfo(ANomadsUnit* Active);
 	void RefreshStatus(ANomadsUnit* Active);
 
+	/** Every frame: one bars widget per nomad, moved to its screen position. Every refresh: contents + add/remove. */
+	void UpdateOverheadPositions();
+	void SyncOverheadWidgets();
+
 	/** The nomad the HUD shows: the LAST one in the player's selection, or null. */
 	ANomadsUnit* GetActiveUnit() const;
 
 	UFUNCTION()
 	void HandleNomadsButtonClicked();
+
+	// Activity log (bottom-left)
+	void BuildLogPanel(class UCanvasPanel* Canvas);
+	void RefreshLog(ANomadsUnit* Active);
+	UFUNCTION()
+	void HandleLogToggleClicked();
+
+	// Cheat panel (centre-left): applies to every selected nomad.
+	void BuildCheatPanel(class UCanvasPanel* Canvas);
+	class UButton* MakeCheatButton(class UVerticalBox* Column, const TCHAR* Caption);
+	void SetStaminaForSelected(bool bFull);
+	void SetStatusForSelected(ENomadsStatusEffect Effect, bool bFull);
+	UFUNCTION() void HandleCheatToggleClicked();
+	UFUNCTION() void HandleStaminaMin();
+	UFUNCTION() void HandleStaminaMax();
+	UFUNCTION() void HandleHungryMin();
+	UFUNCTION() void HandleHungryMax();
+	UFUNCTION() void HandleThirstyMin();
+	UFUNCTION() void HandleThirstyMax();
+	UFUNCTION() void HandleLabelsToggle();
 
 	void HandleRowClicked(ANomadsUnit* Unit);
 	static void SetTextIfChanged(UTextBlock* Block, const FText& NewText);
@@ -147,6 +210,37 @@ private:
 	TArray<TObjectPtr<UNomadsListRowWidget>> Rows;
 
 	TArray<TWeakObjectPtr<ANomadsUnit>> ListedUnits;
+
+	/** Layer the overhead widgets live on (behind the panels). Null with a restyled Blueprint root = no overhead bars. */
+	UPROPERTY()
+	TObjectPtr<UCanvasPanel> OverheadLayer;
+
+	/** Bars inside the Character Panel (code layout only). */
+	UPROPERTY()
+	TObjectPtr<UNomadsBarsWidget> PanelBars;
+
+	UPROPERTY()
+	TArray<TObjectPtr<UNomadsBarsWidget>> OverheadWidgets;
+
+	// Activity log widgets (code layout only)
+	UPROPERTY()
+	TObjectPtr<UWidget> LogPanel;
+	UPROPERTY()
+	TObjectPtr<UScrollBox> LogScroll;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> LogText;
+	TWeakObjectPtr<ANomadsUnit> LoggedUnit;
+	int32 LoggedVersion = -1;
+	bool bLogOpen = true;
+	bool bLogScrollPending = false;
+
+	// Cheat widgets
+	UPROPERTY()
+	TObjectPtr<UWidget> CheatPanel;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> LabelsToggleText;
+	bool bCheatsOpen = true;
+	bool bOverheadLabels = true;
 	FString LastInfoSignature;
 	bool bListOpen = true;
 	bool bPortraitHasTexture = false;

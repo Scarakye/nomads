@@ -1,10 +1,13 @@
 #include "NomadsHudWidget.h"
 #include "nomads_v1.h"
+#include "NomadsBarsWidget.h"
 #include "NomadsListRowWidget.h"
 #include "NomadsRTSController.h"
 #include "NomadsUnit.h"
 #include "NomadsSidePanelSource.h"
 #include "Status/NomadsStatusComponent.h"
+#include "Log/NomadsActivityLogComponent.h"
+#include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
@@ -45,6 +48,8 @@ void UNomadsHudWidget::NativeOnInitialized()
 	}
 
 	bListOpen = bListStartsOpen;
+	bLogOpen = bLogStartsOpen;
+	bCheatsOpen = bCheatsStartOpen;
 	if (NomadListPanel)
 	{
 		NomadListPanel->SetVisibility(bListOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
@@ -76,6 +81,15 @@ void UNomadsHudWidget::BuildDefaultLayout()
 	{
 		Canvas = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("RootCanvas"));
 		WidgetTree->RootWidget = Canvas;
+	}
+
+	// Overhead layer first, so it is drawn behind the panels. Full-screen, never blocks clicks.
+	OverheadLayer = WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), TEXT("OverheadLayer"));
+	OverheadLayer->SetVisibility(ESlateVisibility::HitTestInvisible);
+	if (UCanvasPanelSlot* LayerSlot = Canvas->AddChildToCanvas(OverheadLayer))
+	{
+		LayerSlot->SetAnchors(FAnchors(0.0f, 0.0f, 1.0f, 1.0f));
+		LayerSlot->SetOffsets(FMargin(0.0f));
 	}
 
 	// ---- Top-left: "Nomads" button, with the list under it ----
@@ -120,13 +134,13 @@ void UNomadsHudWidget::BuildDefaultLayout()
 	InfoPanel = InfoBorder;
 	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(InfoBorder))
 	{
-		CanvasSlot->SetAnchors(FAnchors(1.0f, 0.0f, 1.0f, 0.0f));
-		CanvasSlot->SetAlignment(FVector2D(1.0f, 0.0f));
-		CanvasSlot->SetPosition(FVector2D(-EdgeMargin, EdgeMargin));
+		CanvasSlot->SetAnchors(FAnchors(1.0f, 1.0f, 1.0f, 1.0f));
+		CanvasSlot->SetAlignment(FVector2D(1.0f, 1.0f));
+		CanvasSlot->SetPosition(FVector2D(-EdgeMargin, -EdgeMargin));
 		CanvasSlot->SetAutoSize(true);
 	}
 
-	// ---- Bottom-right: status widget (portrait | task + status effects) ----
+	// ---- Top-right: Character Panel (portrait | task + bars + inventory) ----
 	UBorder* StatusBorder = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("StatusPanel"));
 	StatusBorder->SetBrushColor(PanelColor);
 	StatusBorder->SetPadding(FMargin(8.0f));
@@ -150,10 +164,14 @@ void UNomadsHudWidget::BuildDefaultLayout()
 	UVerticalBox* TextColumn = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("TextColumn"));
 	TaskText = MakeText(TEXT("TaskText"), TEXT(""), SectionTitleColor);
 	TextColumn->AddChildToVerticalBox(TaskText);
-	EffectsText = MakeText(TEXT("EffectsText"), TEXT(""), FColor::White);
-	if (UVerticalBoxSlot* EffectsSlot = TextColumn->AddChildToVerticalBox(EffectsText))
+	PanelBars = CreateWidget<UNomadsBarsWidget>(this, UNomadsBarsWidget::StaticClass());
+	if (PanelBars)
 	{
-		EffectsSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+		PanelBars->Setup(false, PanelBarWidth, PanelBarHeight, FontSize - 2, true);
+		if (UVerticalBoxSlot* BarsSlot = TextColumn->AddChildToVerticalBox(PanelBars))
+		{
+			BarsSlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+		}
 	}
 	InventoryText = MakeText(TEXT("InventoryText"), TEXT(""), FColor(190, 230, 160));
 	if (UVerticalBoxSlot* InventorySlot = TextColumn->AddChildToVerticalBox(InventoryText))
@@ -161,7 +179,7 @@ void UNomadsHudWidget::BuildDefaultLayout()
 		InventorySlot->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
 	}
 	USizeBox* TextSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("StatusTextSize"));
-	TextSize->SetMinDesiredWidth(150.0f);
+	TextSize->SetMinDesiredWidth(PanelBarWidth + FontSize * 4.0f + PanelPercentWidth);
 	TextSize->AddChild(TextColumn);
 	if (UHorizontalBoxSlot* TextSlot = Row->AddChildToHorizontalBox(TextSize))
 	{
@@ -172,10 +190,224 @@ void UNomadsHudWidget::BuildDefaultLayout()
 	StatusPanel = StatusBorder;
 	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(StatusBorder))
 	{
-		CanvasSlot->SetAnchors(FAnchors(1.0f, 1.0f, 1.0f, 1.0f));
-		CanvasSlot->SetAlignment(FVector2D(1.0f, 1.0f));
-		CanvasSlot->SetPosition(FVector2D(-EdgeMargin, -EdgeMargin));
+		CanvasSlot->SetAnchors(FAnchors(1.0f, 0.0f, 1.0f, 0.0f));
+		CanvasSlot->SetAlignment(FVector2D(1.0f, 0.0f));
+		CanvasSlot->SetPosition(FVector2D(-EdgeMargin, EdgeMargin));
 		CanvasSlot->SetAutoSize(true);
+	}
+
+	BuildLogPanel(Canvas);
+	BuildCheatPanel(Canvas);
+}
+
+// ---------------------------------------------------------------------------
+// Activity log (bottom-left) + cheat panel (centre-left)
+// ---------------------------------------------------------------------------
+
+void UNomadsHudWidget::BuildLogPanel(UCanvasPanel* Canvas)
+{
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("LogColumn"));
+
+	// Panel (above the button): scroll box with ONE multi-line text block. Newest line is last; the scroll bar is the box's own.
+	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("LogPanel"));
+	Border->SetBrushColor(PanelColor);
+	Border->SetPadding(FMargin(6.0f));
+	USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("LogSize"));
+	Size->SetWidthOverride(LogWidth);
+	Size->SetHeightOverride(LogHeight);
+	LogScroll = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass(), TEXT("LogScroll"));
+	LogText = MakeText(TEXT("LogText"), TEXT(""), FColor(220, 220, 220));
+	LogText->SetAutoWrapText(true);
+	LogScroll->AddChild(LogText);
+	Size->AddChild(LogScroll);
+	Border->SetContent(Size);
+	LogPanel = Border;
+	Border->SetVisibility(bLogOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	Column->AddChildToVerticalBox(Border);
+
+	UButton* Toggle = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("LogToggleButton"));
+	Toggle->AddChild(MakeText(TEXT("LogToggleText"), TEXT("Activity log"), FColor::White));
+	Toggle->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleLogToggleClicked);
+	if (UVerticalBoxSlot* S = Column->AddChildToVerticalBox(Toggle))
+	{
+		S->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+		S->SetHorizontalAlignment(HAlign_Left);
+	}
+
+	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(Column))
+	{
+		CanvasSlot->SetAnchors(FAnchors(0.0f, 1.0f, 0.0f, 1.0f));
+		CanvasSlot->SetAlignment(FVector2D(0.0f, 1.0f));
+		CanvasSlot->SetPosition(FVector2D(EdgeMargin, -EdgeMargin));
+		CanvasSlot->SetAutoSize(true);
+	}
+}
+
+UButton* UNomadsHudWidget::MakeCheatButton(UVerticalBox* Column, const TCHAR* Caption)
+{
+	UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass());
+	Button->AddChild(MakeText(TEXT(""), Caption, FColor::White));
+	if (UVerticalBoxSlot* S = Column->AddChildToVerticalBox(Button))
+	{
+		S->SetPadding(FMargin(0.0f, 2.0f));
+	}
+	return Button;
+}
+
+void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
+{
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("CheatColumn"));
+
+	UButton* Toggle = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("CheatToggleButton"));
+	Toggle->AddChild(MakeText(TEXT("CheatToggleText"), TEXT("Cheats"), FColor::White));
+	Toggle->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleCheatToggleClicked);
+	Column->AddChildToVerticalBox(Toggle);
+
+	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("CheatPanel"));
+	Border->SetBrushColor(PanelColor);
+	Border->SetPadding(FMargin(6.0f));
+	UVerticalBox* Buttons = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("CheatButtons"));
+	MakeCheatButton(Buttons, TEXT("Min Stamina"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleStaminaMin);
+	MakeCheatButton(Buttons, TEXT("Max Stamina"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleStaminaMax);
+	MakeCheatButton(Buttons, TEXT("Min Hungry"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleHungryMin);
+	MakeCheatButton(Buttons, TEXT("Max Hungry"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleHungryMax);
+	MakeCheatButton(Buttons, TEXT("Min Thirsty"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleThirstyMin);
+	MakeCheatButton(Buttons, TEXT("Max Thirsty"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleThirstyMax);
+	UButton* LabelsButton = MakeCheatButton(Buttons, TEXT("Bar labels: ON"));
+	LabelsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleLabelsToggle);
+	LabelsToggleText = Cast<UTextBlock>(LabelsButton->GetChildAt(0));
+	Border->SetContent(Buttons);
+	CheatPanel = Border;
+	Border->SetVisibility(bCheatsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	if (UVerticalBoxSlot* S = Column->AddChildToVerticalBox(Border))
+	{
+		S->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+	}
+
+	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(Column))
+	{
+		CanvasSlot->SetAnchors(FAnchors(0.0f, 0.5f, 0.0f, 0.5f));
+		CanvasSlot->SetAlignment(FVector2D(0.0f, 0.5f));
+		CanvasSlot->SetPosition(FVector2D(EdgeMargin, 0.0f));
+		CanvasSlot->SetAutoSize(true);
+	}
+}
+
+void UNomadsHudWidget::RefreshLog(ANomadsUnit* Active)
+{
+	if (!LogText || !LogScroll)
+	{
+		return;
+	}
+	const UNomadsActivityLogComponent* Log = Active ? Active->GetActivityLog() : nullptr;
+	if (!Log)
+	{
+		if (LoggedUnit.IsValid())
+		{
+			LoggedUnit.Reset();
+			LoggedVersion = -1;
+			LogText->SetText(FText::GetEmpty());
+		}
+		return;
+	}
+
+	const bool bNewUnit = LoggedUnit.Get() != Active;
+	if (bNewUnit || Log->GetVersion() != LoggedVersion)
+	{
+		// Keep following the newest line only if the player was already at the bottom (or switched nomad).
+		const bool bWasAtBottom = bNewUnit || LogScroll->GetScrollOffset() >= LogScroll->GetScrollOffsetOfEnd() - 8.0f;
+		LoggedUnit = Active;
+		LoggedVersion = Log->GetVersion();
+
+		// GetLines() is newest FIRST; the panel wants newest LAST.
+		const TArray<FString> Lines = Log->GetLines();
+		FString All;
+		for (int32 i = Lines.Num() - 1; i >= 0; --i)
+		{
+			All += Lines[i];
+			if (i > 0)
+			{
+				All += TEXT("\n");
+			}
+		}
+		LogText->SetText(FText::FromString(All));
+		bLogScrollPending = bWasAtBottom;
+	}
+	if (bLogScrollPending)
+	{
+		// ScrollToEnd is applied by the scroll box on its next layout pass, after the new text is measured.
+		LogScroll->ScrollToEnd();
+		bLogScrollPending = false;
+	}
+}
+
+void UNomadsHudWidget::HandleLogToggleClicked()
+{
+	bLogOpen = !bLogOpen;
+	if (LogPanel)
+	{
+		LogPanel->SetVisibility(bLogOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+}
+
+void UNomadsHudWidget::HandleCheatToggleClicked()
+{
+	bCheatsOpen = !bCheatsOpen;
+	if (CheatPanel)
+	{
+		CheatPanel->SetVisibility(bCheatsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+}
+
+void UNomadsHudWidget::SetStaminaForSelected(bool bFull)
+{
+	if (const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
+	{
+		for (ANomadsUnit* Unit : Controller->GetSelectedUnits())
+		{
+			if (Unit)
+			{
+				// AddStamina clamps to 0..Max, so a Max-sized step either way fills or empties the bar.
+				Unit->AddStamina(bFull ? Unit->GetMaxStamina() : -Unit->GetMaxStamina());
+			}
+		}
+	}
+}
+
+void UNomadsHudWidget::SetStatusForSelected(ENomadsStatusEffect Effect, bool bFull)
+{
+	if (const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
+	{
+		for (ANomadsUnit* Unit : Controller->GetSelectedUnits())
+		{
+			if (UNomadsStatusComponent* Status = Unit ? Unit->GetStatus() : nullptr)
+			{
+				Status->SetAmount(Effect, bFull ? 100.0f : 0.0f);
+			}
+		}
+	}
+}
+
+void UNomadsHudWidget::HandleStaminaMin() { SetStaminaForSelected(false); }
+void UNomadsHudWidget::HandleStaminaMax() { SetStaminaForSelected(true); }
+void UNomadsHudWidget::HandleHungryMin() { SetStatusForSelected(ENomadsStatusEffect::Hungry, false); }
+void UNomadsHudWidget::HandleHungryMax() { SetStatusForSelected(ENomadsStatusEffect::Hungry, true); }
+void UNomadsHudWidget::HandleThirstyMin() { SetStatusForSelected(ENomadsStatusEffect::Thirsty, false); }
+void UNomadsHudWidget::HandleThirstyMax() { SetStatusForSelected(ENomadsStatusEffect::Thirsty, true); }
+
+void UNomadsHudWidget::HandleLabelsToggle()
+{
+	bOverheadLabels = !bOverheadLabels;
+	if (LabelsToggleText)
+	{
+		LabelsToggleText->SetText(FText::FromString(bOverheadLabels ? TEXT("Bar labels: ON") : TEXT("Bar labels: OFF")));
+	}
+	for (UNomadsBarsWidget* Bars : OverheadWidgets)
+	{
+		if (Bars)
+		{
+			Bars->SetLabelsVisible(bOverheadLabels);
+		}
 	}
 }
 
@@ -186,6 +418,8 @@ void UNomadsHudWidget::BuildDefaultLayout()
 void UNomadsHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	UpdateOverheadPositions(); // every frame, so the bars stick to moving nomads
 
 	RefreshTimer += InDeltaTime;
 	if (RefreshTimer < RefreshInterval)
@@ -198,6 +432,8 @@ void UNomadsHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshList(Active);
 	RefreshInfo(Active);
 	RefreshStatus(Active);
+	RefreshLog(Active);
+	SyncOverheadWidgets();
 }
 
 ANomadsUnit* UNomadsHudWidget::GetActiveUnit() const
@@ -383,16 +619,11 @@ void UNomadsHudWidget::RefreshStatus(ANomadsUnit* Active)
 	SetTextIfChanged(PortraitNameText, Active->GetNomadName());
 	SetTextIfChanged(TaskText, FText::FromString(TEXT("Task: ") + Active->GetTaskText().ToString()));
 
-	FString Effects = TEXT("No status effects");
-	if (const UNomadsStatusComponent* Status = Active->GetStatus())
+	if (PanelBars)
 	{
-		const FString StatusText = Status->GetStatusText();
-		if (!StatusText.IsEmpty())
-		{
-			Effects = StatusText;
-		}
+		PanelBars->SetUnit(Active);
+		PanelBars->Refresh();
 	}
-	SetTextIfChanged(EffectsText, FText::FromString(Effects));
 
 	// Inventory: the hauling bag and the personal supply, each as a heading plus indented lines ("-" = empty).
 	auto Section = [](const TCHAR* Heading, FString Body)
@@ -441,5 +672,88 @@ void UNomadsHudWidget::HandleRowClicked(ANomadsUnit* Unit)
 	if (ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
 	{
 		Controller->SelectAndFocusUnit(Unit);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Overhead bars (above every nomad)
+// ---------------------------------------------------------------------------
+
+void UNomadsHudWidget::SyncOverheadWidgets()
+{
+	if (!OverheadLayer || !GetWorld())
+	{
+		return;
+	}
+
+	// Drop widgets of nomads that no longer exist.
+	for (int32 i = OverheadWidgets.Num() - 1; i >= 0; --i)
+	{
+		if (!OverheadWidgets[i] || !OverheadWidgets[i]->GetUnit())
+		{
+			if (OverheadWidgets[i])
+			{
+				OverheadWidgets[i]->RemoveFromParent();
+			}
+			OverheadWidgets.RemoveAtSwap(i);
+		}
+	}
+
+	// One widget per nomad; new nomads get one here.
+	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
+	{
+		ANomadsUnit* Unit = *It;
+		const bool bHas = OverheadWidgets.ContainsByPredicate([Unit](const UNomadsBarsWidget* W) { return W->GetUnit() == Unit; });
+		if (bHas)
+		{
+			continue;
+		}
+		UNomadsBarsWidget* Bars = CreateWidget<UNomadsBarsWidget>(this, UNomadsBarsWidget::StaticClass());
+		if (!Bars)
+		{
+			continue;
+		}
+		Bars->Setup(true, OverheadBarWidth, OverheadBarHeight, OverheadFontSize);
+		Bars->SetUnit(Unit);
+		Bars->SetLabelsVisible(bOverheadLabels);
+		if (UCanvasPanelSlot* BarsSlot = OverheadLayer->AddChildToCanvas(Bars))
+		{
+			BarsSlot->SetAutoSize(true);
+			BarsSlot->SetAlignment(FVector2D(0.5f, 1.0f)); // bottom-centre sits on the nomad's head
+		}
+		OverheadWidgets.Add(Bars);
+	}
+
+	for (UNomadsBarsWidget* Bars : OverheadWidgets)
+	{
+		Bars->Refresh();
+	}
+}
+
+void UNomadsHudWidget::UpdateOverheadPositions()
+{
+	APlayerController* PC = GetOwningPlayer();
+	if (!PC)
+	{
+		return;
+	}
+	for (UNomadsBarsWidget* Bars : OverheadWidgets)
+	{
+		const ANomadsUnit* Unit = Bars ? Bars->GetUnit() : nullptr;
+		if (!Unit)
+		{
+			continue;
+		}
+		const FVector Head = Unit->GetActorLocation() + FVector(0.0f, 0.0f, Unit->GetSimpleCollisionHalfHeight() + OverheadHeight);
+		FVector2D ScreenPos;
+		const bool bOnScreen = UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(PC, Head, ScreenPos, false);
+		Bars->SetVisibility(bOnScreen ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+		if (bOnScreen)
+		{
+			if (UCanvasPanelSlot* BarsSlot = Cast<UCanvasPanelSlot>(Bars->Slot))
+			{
+				BarsSlot->SetPosition(ScreenPos);
+			}
+		}
 	}
 }
