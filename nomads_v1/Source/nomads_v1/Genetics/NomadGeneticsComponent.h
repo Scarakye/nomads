@@ -62,7 +62,7 @@ public:
 
 	// INomadsSidePanelSource
 	virtual FText GetSidePanelTitle() const override;
-	virtual int32 GetSidePanelOrder() const override { return 100; }
+	virtual int32 GetSidePanelOrder() const override { return 200; } // Knowledge is 100: shown first
 	virtual void GetSidePanelLines(TArray<FNomadsPanelLine>& OutLines) const override;
 
 protected:
@@ -84,7 +84,4 @@ private:
 	/** Used when Config is empty. Created on first use. */
 	UPROPERTY(Transient)
 	mutable TObjectPtr<UNomadGeneticsConfig> FallbackConfig;
-
-	/** Picks a trait for one slot, or NAME_None if nothing fits. */
-	FName PickTrait(const FNomadBodyPartRules& Rules, const UNomadGeneticsConfig& Cfg, const TSet<FName>& Used, bool bHasExclusive, bool bMandatory) const;
 };
