@@ -17,6 +17,7 @@ class UNomadGeneticsComponent;
 class UNomadsStatusComponent;
 class UNomadKnowledgeComponent;
 class UNomadsSurvivalComponent;
+class UNomadsActivityLogComponent;
 struct FPathFollowingResult;
 
 /**
@@ -119,9 +120,30 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	ANomadsResource* FindNearestResource(float Radius) const;
 
-	/** True if the unit is close enough to the resource to gather from it. */
+	/** True if the unit is close enough to the resource to gather from it: within GatherReach of its edge, or standing
+	 *  on the spot it claimed by its gather job (the nearest place it can stand, which may be further when the NavMesh
+	 *  stops short of a big rock). */
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	bool IsInGatherReach(const ANomadsResource* Resource) const;
+
+	/** True when the current gather job came from a player order (false: the nomad chose it while wandering). */
+	bool IsGatherJobOrdered() const { return bGatherJobOrdered; }
+
+	// --- Meeting (player order: go to another nomad and trade water / plants) ---
+
+	/** Order: walk to Target; on arrival both check whether either needs something the other can spare. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Orders")
+	void MeetNomad(ANomadsUnit* Target);
+
+	UFUNCTION(BlueprintPure, Category = "Unit|Orders")
+	ANomadsUnit* GetMeetTarget() const { return MeetTarget.Get(); }
+
+	void ClearMeetTarget() { MeetTarget = nullptr; }
+
+	// --- Activity log ---
+
+	/** One line into this nomad's activity log, also printed to LogNomads (Output Log) with the nomad's name. */
+	void AddLogEntry(const FString& Text) const;
 
 	/** Adds carried units of a type, up to CarryCapacity in total. Returns how many were added. Calls OnCarriedChanged. */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Gathering")
@@ -178,6 +200,10 @@ public:
 	/** Eating / drinking and the personal supply (see Notes/nomad-survival.md). */
 	UFUNCTION(BlueprintPure, Category = "Unit|Survival")
 	UNomadsSurvivalComponent* GetSurvival() const { return Survival; }
+
+	/** The last 20 things that happened to this nomad (shown in the log panel while selected). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Log")
+	UNomadsActivityLogComponent* GetActivityLog() const { return ActivityLog; }
 
 	/**
 	 * Player order: eat / drink at this stockpile (the needier of Water -> Thirsty, Plants -> Hungry).
@@ -306,6 +332,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Survival")
 	TObjectPtr<UNomadsSurvivalComponent> Survival;
 
+	/** What happened to this nomad, newest first (see Notes/nomad-behaviour.md). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Log")
+	TObjectPtr<UNomadsActivityLogComponent> ActivityLog;
+
 	/** Set a name here (or with SetNomadName) to replace the placeholder "Nomad N". */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Unit|Identity")
 	FText NomadName;
@@ -385,6 +415,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0, Units = "cm"))
 	float GatherReach = 60.0f;
 
+	/** Standing within this distance (cm) of its claimed spot by the resource also counts as in reach. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0, Units = "cm"))
+	float StandSpotTolerance = 30.0f;
+
 	/** Most units the unit can carry, all types together. Full = walks to a resource patch to drop off. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 1))
 	int32 CarryCapacity = 10;
@@ -399,6 +433,9 @@ protected:
 
 	FVector StandPoint = FVector::ZeroVector;
 	bool bHasStandPoint = false;
+	bool bGatherJobOrdered = false;
+
+	TWeakObjectPtr<ANomadsUnit> MeetTarget;
 
 	// --- Tuning ---
 

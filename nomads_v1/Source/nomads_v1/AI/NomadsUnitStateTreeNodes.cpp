@@ -305,6 +305,13 @@ namespace
 		return Unit->GetStandPoint(Spot) ? FVector::Dist2D(Unit->GetActorLocation(), Spot) : 0.0f;
 	}
 
+	/** "Water", "Wood"... of the unit's gather job (empty if none). */
+	FString JobTypeName(const ANomadsUnit* Unit)
+	{
+		const ANomadsResource* Resource = Unit ? Unit->GetGatherTarget() : nullptr;
+		return Resource ? ANomadsResource::GetResourceTypeName(Resource->GetResourceType()) : FString();
+	}
+
 	/** Arrived (possibly early, partway along the walk): claim the spot actually stood on, so the planned spot is freed. */
 	void ClaimCurrentSpot(ANomadsUnit* Unit)
 	{
@@ -336,10 +343,13 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::EnterState(FStateTreeExecutionCon
 	if (!StartMoveToFreeSpot(Unit, Resource, Data.StandGap, Data.MoveId))
 	{
 		UE_LOG(LogNomads, Log, TEXT("%s gave up on %s: no reachable spot around it."), *Unit->GetName(), *Resource->GetName());
+		Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s: no spot to stand on (gave up the job)"), *JobTypeName(Unit)));
 		Unit->ClearGatherTarget();
 		return EStateTreeRunStatus::Failed;
 	}
 	Data.BestGap = DistanceToSpot(Unit);
+	Unit->AddLogEntry(FString::Printf(TEXT("Heading to %s (%s, %.0f m)"), *JobTypeName(Unit),
+		Unit->IsGatherJobOrdered() ? TEXT("ordered") : TEXT("own choice"), Data.BestGap / 100.0f));
 	return EStateTreeRunStatus::Running;
 }
 
@@ -397,6 +407,7 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::Tick(FStateTreeExecutionContext& 
 	UE_LOG(LogNomads, Log, TEXT("%s gave up on %s after %d tries: still %.0f cm from the edge."),
 		*Unit->GetName(), *Resource->GetName(), Data.Retries,
 		FVector::Dist2D(Unit->GetActorLocation(), Resource->GetClosestPointTo(Unit->GetActorLocation())) - Unit->GetCapsuleComponent()->GetScaledCapsuleRadius());
+	Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s after %d tries (gave up the job)"), *JobTypeName(Unit), Data.Retries));
 	Unit->ClearGatherTarget(); // no reachable spot: give up the job
 	return EStateTreeRunStatus::Failed;
 }
@@ -423,6 +434,10 @@ EStateTreeRunStatus FNomadsHarvestTask::EnterState(FStateTreeExecutionContext& C
 	{
 		if (Unit)
 		{
+			if (Unit->HasGatherTarget())
+			{
+				Unit->AddLogEntry(FString::Printf(TEXT("Not close enough to %s to gather (gave up the job)"), *JobTypeName(Unit)));
+			}
 			Unit->ClearGatherTarget();
 		}
 		return EStateTreeRunStatus::Failed;
@@ -503,7 +518,8 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 	ANomadsResourcePatch* Patch = Unit->FindNearestPatch();
 	if (!Patch)
 	{
-		return EStateTreeRunStatus::Failed; // no patch in the level
+		Unit->AddLogEntry(TEXT("Couldn't deliver: no stockpile has room"));
+		return EStateTreeRunStatus::Failed; // no patch in the level, or all full
 	}
 	if (Unit->IsInDropOffReach(Patch))
 	{
@@ -533,7 +549,14 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 		}
 	}
 	Data.MoveId = Unit->StartMove(Aim);
-	return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : EStateTreeRunStatus::Failed;
+	if (!Data.MoveId.IsValid())
+	{
+		Unit->AddLogEntry(TEXT("Couldn't deliver: no path to the stockpile"));
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->AddLogEntry(FString::Printf(TEXT("Heading to stockpile to deliver %d (%.0f m)"), Unit->GetCarriedTotal(),
+		FVector::Dist2D(Unit->GetActorLocation(), Aim) / 100.0f));
+	return EStateTreeRunStatus::Running;
 }
 
 EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
@@ -543,6 +566,10 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 	ANomadsResourcePatch* Patch = Unit ? Unit->FindNearestPatch() : nullptr;
 	if (!Patch)
 	{
+		if (Unit)
+		{
+			Unit->AddLogEntry(TEXT("Couldn't deliver: no stockpile has room"));
+		}
 		return EStateTreeRunStatus::Failed;
 	}
 	// Drop off as soon as the unit steps onto the patch, even before reaching the exact aim point.
@@ -560,6 +587,7 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 	bool bSucceeded = false;
 	if (Unit->HasMoveFinished(Data.MoveId, bSucceeded))
 	{
+		Unit->AddLogEntry(TEXT("Couldn't reach the stockpile"));
 		return EStateTreeRunStatus::Failed; // the walk ended off the patch: unreachable
 	}
 	return EStateTreeRunStatus::Running;
@@ -667,7 +695,6 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 	{
 		return EStateTreeRunStatus::Failed;
 	}
-	Unit->ClearGatherTarget(); // eating / drinking replaces any gather job
 	Unit->ClearStandPoint();
 
 	// 1) Player order: use the ordered stockpile, whichever of Water / Plants is needed more.
@@ -675,6 +702,7 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 	ANomadsUnit* Carrier = nullptr;
 	if (ANomadsResourcePatch* Ordered = Survival->TakeOrderedPatch())
 	{
+		Unit->ClearGatherTarget(); // a player order replaces any gather job (needs do NOT: the nomad returns to work after eating)
 		if (!Survival->ChooseOrderedAction(Ordered, Data.Type))
 		{
 			return EStateTreeRunStatus::Failed; // nothing to satisfy, or nothing suitable stored: back to Idle
@@ -694,6 +722,7 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 		Data.Patch = Patch;
 	}
 
+	Survival->NotifyStarted(Data.Type, Source);
 	switch (Source)
 	{
 	case ENomadsSurvivalSource::OwnSupply:
@@ -804,6 +833,10 @@ EStateTreeRunStatus FNomadsSurviveTask::Tick(FStateTreeExecutionContext& Context
 	{
 		bUsed = Survival->ConsumeFromSupply(Data.Type);
 	}
+	if (bUsed)
+	{
+		Survival->NotifyUsed(Data.Type, Patch != nullptr);
+	}
 	Data.bConsumedAny |= bUsed;
 	if (!bUsed || !Survival->NeedsMore(Data.Type))
 	{
@@ -837,7 +870,108 @@ bool FNomadsHasSurvivalNeedCondition::TestCondition(FStateTreeExecutionContext& 
 		ENomadsSurvivalSource Source;
 		ANomadsResourcePatch* Patch = nullptr;
 		ANomadsUnit* Carrier = nullptr;
-		bNeed = Survival->ChooseAction(Type, Source, Patch, Carrier);
+		bNeed = Survival->ChooseAction(Type, Source, Patch, Carrier, Data.bUrgentOnly);
 	}
 	return bNeed != Data.bInvert;
+}
+
+// --- Unit: Meet Nomad ---------------------------------------------------------------------------------------------
+
+namespace
+{
+	/** Gap (cm) between the two nomads' capsules, flat. */
+	float MeetGap(const ANomadsUnit* A, const ANomadsUnit* B)
+	{
+		return FVector::Dist2D(A->GetActorLocation(), B->GetActorLocation())
+			- A->GetCapsuleComponent()->GetScaledCapsuleRadius() - B->GetCapsuleComponent()->GetScaledCapsuleRadius();
+	}
+
+	/** Both nomads trade what they need (survival gift code), then the task ends. */
+	EStateTreeRunStatus FinishMeeting(ANomadsUnit* Unit, ANomadsUnit* Target)
+	{
+		Unit->StopMove();
+		if (UNomadsSurvivalComponent* Survival = Unit->GetSurvival())
+		{
+			Survival->MeetWith(Target);
+		}
+		Unit->ClearMeetTarget();
+		return EStateTreeRunStatus::Succeeded;
+	}
+}
+
+EStateTreeRunStatus FNomadsMeetNomadTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.MoveId = FAIRequestID::InvalidRequest;
+	Data.Timer = 0.0f;
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	ANomadsUnit* Target = Unit ? Unit->GetMeetTarget() : nullptr;
+	if (!Unit || !IsValid(Target))
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->ClearStandPoint();
+	if (MeetGap(Unit, Target) <= Data.MeetReach)
+	{
+		return FinishMeeting(Unit, Target);
+	}
+	Data.Heading = Target->GetActorLocation();
+	Data.MoveId = Unit->StartMove(Data.Heading);
+	if (!Data.MoveId.IsValid())
+	{
+		Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s: no path"), *Target->GetNomadName().ToString()));
+		Unit->ClearMeetTarget();
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->AddLogEntry(FString::Printf(TEXT("Heading to %s (ordered, %.0f m)"), *Target->GetNomadName().ToString(),
+		FVector::Dist2D(Unit->GetActorLocation(), Data.Heading) / 100.0f));
+	return EStateTreeRunStatus::Running;
+}
+
+EStateTreeRunStatus FNomadsMeetNomadTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	ANomadsUnit* Target = Unit ? Unit->GetMeetTarget() : nullptr;
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	if (!IsValid(Target))
+	{
+		Unit->ClearMeetTarget();
+		return EStateTreeRunStatus::Failed;
+	}
+	if (MeetGap(Unit, Target) <= Data.MeetReach)
+	{
+		return FinishMeeting(Unit, Target);
+	}
+	Data.Timer += DeltaTime;
+	if (Data.Timer >= Data.Timeout)
+	{
+		Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s in time (gave up)"), *Target->GetNomadName().ToString()));
+		Unit->ClearMeetTarget();
+		return EStateTreeRunStatus::Failed;
+	}
+	// The other nomad moved on, or our walk ended short (crowd): walk again towards where it is now.
+	bool bSucceeded = false;
+	const bool bMoveEnded = Unit->HasMoveFinished(Data.MoveId, bSucceeded);
+	if (bMoveEnded || FVector::Dist2D(Data.Heading, Target->GetActorLocation()) > Data.RepathDistance)
+	{
+		Data.Heading = Target->GetActorLocation();
+		Data.MoveId = Unit->StartMove(Data.Heading);
+		if (!Data.MoveId.IsValid())
+		{
+			Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s: no path"), *Target->GetNomadName().ToString()));
+			Unit->ClearMeetTarget();
+			return EStateTreeRunStatus::Failed;
+		}
+	}
+	return EStateTreeRunStatus::Running;
+}
+
+void FNomadsMeetNomadTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
 }

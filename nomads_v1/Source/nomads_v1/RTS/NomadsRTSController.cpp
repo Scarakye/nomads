@@ -179,7 +179,7 @@ void ANomadsRTSController::SelectInScreenRect(const FVector2D& A, const FVector2
 	}
 }
 
-void ANomadsRTSController::SelectNearestToCursor(const FVector2D& Cursor, bool bAdditive)
+ANomadsUnit* ANomadsRTSController::GetUnitNearCursor(const FVector2D& Cursor) const
 {
 	ANomadsUnit* Best = nullptr;
 	float BestDistSq = FMath::Square(ClickSelectRadius);
@@ -197,6 +197,12 @@ void ANomadsRTSController::SelectNearestToCursor(const FVector2D& Cursor, bool b
 			}
 		}
 	}
+	return Best;
+}
+
+void ANomadsRTSController::SelectNearestToCursor(const FVector2D& Cursor, bool bAdditive)
+{
+	ANomadsUnit* Best = GetUnitNearCursor(Cursor);
 
 	// No unit near the cursor: is it on a resource? Then inspect it (like selecting it), replacing the unit selection.
 	ANomadsResource* Resource = Best ? nullptr : GetResourceUnderCursor();
@@ -324,6 +330,14 @@ void ANomadsRTSController::BroadcastSelectionIfChanged()
 
 void ANomadsRTSController::OnCommandPressed()
 {
+	// RMB on an unselected nomad (same pick as a select click) = go and meet it. Like left-click, a nomad wins over a
+	// resource. Selected nomads are skipped, so clicking right beside your own nomads still gathers / moves.
+	ANomadsUnit* Clicked = GetUnitNearCursor(LastMouse);
+	if (Clicked && !GetSelectedUnits().Contains(Clicked))
+	{
+		IssueMeetOrder(Clicked);
+		return;
+	}
 	// RMB on a resource = gather it; anywhere else = move there.
 	if (ANomadsResource* Resource = GetResourceUnderCursor())
 	{
@@ -362,6 +376,28 @@ bool ANomadsRTSController::IssueGatherOrder(ANomadsResource* Resource)
 	}
 	OnGatherOrderIssued(Resource, Units);
 	return true;
+}
+
+bool ANomadsRTSController::IssueMeetOrder(ANomadsUnit* Target)
+{
+	if (!IsValid(Target))
+	{
+		return false;
+	}
+	bool bSent = false;
+	for (ANomadsUnit* Unit : GetSelectedUnits())
+	{
+		if (Unit != Target)
+		{
+			Unit->MeetNomad(Target);
+			bSent = true;
+		}
+	}
+	if (bSent && bDebugOrders)
+	{
+		DrawDebugSphere(GetWorld(), Target->GetActorLocation(), 80.0f, 12, FColor::Cyan, false, 1.5f);
+	}
+	return bSent;
 }
 
 ANomadsResourcePatch* ANomadsRTSController::GetPatchUnderCursor() const

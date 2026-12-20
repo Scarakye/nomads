@@ -405,6 +405,10 @@ struct FNomadsHasSurvivalNeedConditionData
 	/** Flip the result: true when there is NO survival need to act on. */
 	UPROPERTY(EditAnywhere, Category = Parameter)
 	bool bInvert = false;
+
+	/** Only count needs at or above the Survival component's UrgentThreshold (80 %): use this on Gathering / Delivering to interrupt work. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bUrgentOnly = false;
 };
 
 /** True when the unit is Thirsty / Hungry past its threshold AND has a way to fix it (own supply, a stockpile in range or a carrier),
@@ -418,4 +422,49 @@ struct FNomadsHasSurvivalNeedCondition : public FStateTreeAIConditionBase
 
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Meet Nomad
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsMeetNomadTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Arrived when the gap between the two nomads' capsules is at most this (cm). */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float MeetReach = 120.0f;
+
+	/** Walk again when the other nomad has moved this far (cm) from where we were heading. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float RepathDistance = 150.0f;
+
+	/** Give up after this many seconds without arriving. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 1, Units = "s"))
+	float Timeout = 30.0f;
+
+	FAIRequestID MoveId;
+	FVector Heading = FVector::ZeroVector;
+	float Timer = 0.0f;
+};
+
+/** Player order: walks to the unit's meet target (re-aims if it moves). On arrival both nomads check whether either
+ *  needs Water / Plants the other can spare, and a gift starts (survival give code). Succeeds on arrival; fails if
+ *  the target is gone, unreachable or not reached in Timeout. */
+USTRUCT(meta = (DisplayName = "Unit: Meet Nomad", Category = "Nomads|Unit"))
+struct FNomadsMeetNomadTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsMeetNomadTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
 };

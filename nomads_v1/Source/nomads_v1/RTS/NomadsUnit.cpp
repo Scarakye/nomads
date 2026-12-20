@@ -1,4 +1,5 @@
 #include "NomadsUnit.h"
+#include "nomads_v1.h"
 #include "NomadsUnitAIController.h"
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
@@ -14,6 +15,7 @@
 #include "Status/NomadsStatusComponent.h"
 #include "Knowledge/NomadsKnowledgeComponent.h"
 #include "Survival/NomadsSurvivalComponent.h"
+#include "Log/NomadsActivityLogComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -97,6 +99,7 @@ ANomadsUnit::ANomadsUnit()
 
 	// --- Survival (own component; eating, drinking, personal supply, giving and requesting) ---
 	Survival = CreateDefaultSubobject<UNomadsSurvivalComponent>(TEXT("Survival"));
+	ActivityLog = CreateDefaultSubobject<UNomadsActivityLogComponent>(TEXT("ActivityLog"));
 
 	FitPlaceholderToCapsule();
 }
@@ -277,6 +280,7 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	}
 	Survival->SetOrderedPatch(Patch);
 	ClearGatherTarget(); // eating / drinking replaces any gather job
+	ClearMeetTarget();
 
 	// Like the other orders: with a StateTree running it becomes an event the root reacts to (interrupts anything).
 	if (UStateTreeAIComponent* Brain = GetRunningBrain())
@@ -327,6 +331,11 @@ void ANomadsUnit::GatherResource(ANomadsResource* Resource)
 		return;
 	}
 	GatherTarget = Resource;
+	bGatherJobOrdered = true;
+	ClearMeetTarget();
+	AddLogEntry(FString::Printf(TEXT("Ordered: gather %s (%.0f m away)"),
+		*ANomadsResource::GetResourceTypeName(Resource->GetResourceType()),
+		FVector::Dist2D(GetActorLocation(), Resource->GetClosestPointTo(GetActorLocation())) / 100.0f));
 
 	// Like a move order: with a StateTree running, the order becomes an event the root reacts to.
 	if (UStateTreeAIComponent* Brain = GetRunningBrain())
@@ -349,6 +358,37 @@ bool ANomadsUnit::HasGatherTarget() const
 void ANomadsUnit::SetGatherTarget(ANomadsResource* Resource)
 {
 	GatherTarget = Resource;
+	bGatherJobOrdered = false; // chosen by the nomad itself (e.g. spotted while wandering)
+}
+
+void ANomadsUnit::MeetNomad(ANomadsUnit* Target)
+{
+	if (!IsValid(Target) || Target == this)
+	{
+		return;
+	}
+	MeetTarget = Target;
+	ClearGatherTarget(); // an order replaces any gather job
+	AddLogEntry(FString::Printf(TEXT("Ordered: meet %s (%.0f m away)"),
+		*Target->GetNomadName().ToString(), FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) / 100.0f));
+
+	if (UStateTreeAIComponent* Brain = GetRunningBrain())
+	{
+		Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Meet);
+	}
+	else
+	{
+		StartMove(Target->GetActorLocation()); // no tree: just walk there
+	}
+}
+
+void ANomadsUnit::AddLogEntry(const FString& Text) const
+{
+	if (ActivityLog)
+	{
+		ActivityLog->AddEntry(Text);
+	}
+	UE_LOG(LogNomads, Log, TEXT("%s (%s): %s"), *GetNomadName().ToString(), *GetName(), *Text);
 }
 
 ANomadsResource* ANomadsUnit::FindNearestResource(float Radius) const
@@ -387,7 +427,12 @@ bool ANomadsUnit::IsInGatherReach(const ANomadsResource* Resource) const
 	// Gap between the unit's capsule and the resource's real edge, measured flat (ignores height, e.g. water below the shore).
 	const FVector Here = GetActorLocation();
 	const float Gap = FVector::Dist2D(Here, Resource->GetClosestPointTo(Here)) - GetCapsuleComponent()->GetScaledCapsuleRadius();
-	return Gap <= GatherReach;
+	if (Gap <= GatherReach)
+	{
+		return true;
+	}
+	// On its claimed spot: that spot is the nearest place a nomad can stand (the NavMesh can stop short of the edge).
+	return Resource == GatherTarget.Get() && bHasStandPoint && FVector::Dist2D(Here, StandPoint) <= StandSpotTolerance;
 }
 
 int32 ANomadsUnit::AddCarried(ENomadsResourceType Type, int32 Count)
@@ -404,6 +449,11 @@ int32 ANomadsUnit::AddCarried(ENomadsResourceType Type, int32 Count)
 	Held += Added;
 	UpdateCarryLabel();
 	OnCarriedChanged(Type, Held);
+	// Water / Plants gathered into the bag move straight into the personal supply while it has room.
+	if (Added > 0 && Survival)
+	{
+		Survival->MoveBagToSupply();
+	}
 	return Added;
 }
 
@@ -461,6 +511,7 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 		return 0;
 	}
 	int32 Dropped = 0;
+	FString Delivered; // "3 Wood, 2 Rock"
 	for (TPair<ENomadsResourceType, int32>& Entry : Carried)
 	{
 		if (Entry.Value > 0)
@@ -471,10 +522,19 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 				Dropped += Accepted;
 				Entry.Value -= Accepted;
 				OnCarriedChanged(Entry.Key, Entry.Value);
+				Delivered += FString::Printf(TEXT("%s%d %s"), Delivered.IsEmpty() ? TEXT("") : TEXT(", "), Accepted, *ANomadsResource::GetResourceTypeName(Entry.Key));
 			}
 		}
 	}
 	UpdateCarryLabel();
+	if (!Delivered.IsEmpty())
+	{
+		AddLogEntry(TEXT("Delivered ") + Delivered);
+	}
+	if (GetCarriedTotal() > 0)
+	{
+		AddLogEntry(FString::Printf(TEXT("Stockpile full: kept %d in the bag"), GetCarriedTotal()));
+	}
 	return Dropped;
 }
 
@@ -605,6 +665,17 @@ void ANomadsUnit::SetUnitState(FGameplayTag NewState)
 	}
 	const FGameplayTag OldState = UnitState;
 	UnitState = NewState;
+	if (ActivityLog)
+	{
+		const ANomadsResource* Job = GatherTarget.Get();
+		ActivityLog->OnStateChanged(NewState, OldState, GetCarriedTotal() + (Survival ? Survival->GetSupplyTotal() : 0),
+			Job ? ANomadsResource::GetResourceTypeName(Job->GetResourceType()) : FString());
+	}
+	// Explains a nomad that stops on its way to work (it walks on once rested).
+	if (NewState == NomadsTags::Unit_State_Resting && HasGatherTarget())
+	{
+		AddLogEntry(FString::Printf(TEXT("Too tired to work (stamina %.0f%%): resting first"), MaxStamina > 0.0f ? 100.0f * Stamina / MaxStamina : 0.0f));
+	}
 	UpdateStateLabel();
 	OnUnitStateChanged(NewState, OldState);
 }
@@ -648,6 +719,8 @@ void ANomadsUnit::MoveToLocation(const FVector& Goal)
 {
 	OrderGoal = Goal;
 	ClearGatherTarget(); // a move order replaces any gather job
+	ClearMeetTarget();
+	AddLogEntry(FString::Printf(TEXT("Ordered: move to target (%.0f m away)"), FVector::Dist2D(GetActorLocation(), Goal) / 100.0f));
 
 	// With a StateTree running, the order becomes an event: the tree's root switches to the Moving state,
 	// whatever the unit was doing (orders always win). The Moving state's task does the walking.

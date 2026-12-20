@@ -81,7 +81,17 @@ public:
 	 *   1) own supply  2) a stockpile within StockpileSeekRadius that has that type  3) a carrier within HelpRadius.
 	 * If the first type has no source, the other type is tried. Returns false when there is nothing to do (also while on cooldown).
 	 */
-	bool ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier) const;
+	bool ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier, bool bUrgentOnly = false) const;
+
+	/** True when Thirsty or Hungry is at or above UrgentThreshold (the level that interrupts gathering and hauling). */
+	bool IsUrgent() const;
+
+	/** Moves Water / Plants from the hauling bag into the personal supply, as far as the supply has room. Called when the bag gains units. */
+	void MoveBagToSupply();
+
+	// --- Activity log hooks (the unit's ActivityLog gets one line each) ---
+	void NotifyStarted(ENomadsResourceType Type, ENomadsSurvivalSource Source);
+	void NotifyUsed(ENomadsResourceType Type, bool bFromStockpile);
 
 	/** Player order "use the stockpile": the type is the higher need among types the patch holds. Returns false if nothing fits. */
 	bool ChooseOrderedAction(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType) const;
@@ -114,6 +124,10 @@ public:
 	/** Needy side: ask Carrier for one unit of Type. Shows "asking X for Water". True if accepted. */
 	bool RequestFrom(ANomadsUnit* Carrier, ENomadsResourceType Type);
 
+	/** Ordered meeting: for Water and Plants, whichever of the two is needy gets one unit from the other if it can
+	 *  spare it (a normal gift). Logs the result on both nomads. True if any gift started. */
+	bool MeetWith(ANomadsUnit* Other);
+
 	/** Set / clear the text shown under "what it is doing" (the unit redraws its label). */
 	void SetActivity(const FString& Text);
 
@@ -139,6 +153,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, ClampMax = 100))
 	float ActThreshold = 50.0f;
 
+	/** At or above this percent Thirsty / Hungry interrupts gathering and hauling (condition "Unit: Has Survival Need" with Urgent Only on). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, ClampMax = 100))
+	float UrgentThreshold = 80.0f;
+
 	/** It keeps eating / drinking until the need is below this percent (or the supply / stockpile runs out). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, ClampMax = 100))
 	float StopBelow = 10.0f;
@@ -151,7 +169,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Supply", meta = (ClampMin = 0))
 	int32 MaxSupplyPerType = 2;
 
-	/** Chance (0..1) that a nomad takes supplies on a stockpile visit. Placeholder rule inside ShouldPickUpSupplies. */
+	/** NOT USED any more (nomads always fill their supply). Kept so values set in Blueprints are not lost. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Supply", meta = (ClampMin = 0, ClampMax = 1))
 	float PickUpChance = 0.5f;
 
@@ -189,6 +207,8 @@ protected:
 
 private:
 	ANomadsUnit* GetUnit() const;
+	/** One line into the unit's activity log (no-op if there is none). */
+	void LogEvent(const FString& Text) const;
 	/** The need is high enough to act on (at or above ActThreshold). */
 	bool IsNeedy(ENomadsResourceType Type) const { return IsSupplyType(Type) && GetNeedAmount(Type) >= ActThreshold; }
 	/** Can hand one unit of Type to someone: holds 2+, or holds 1 and is not itself needy for it. */

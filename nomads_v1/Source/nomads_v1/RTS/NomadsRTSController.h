@@ -16,7 +16,8 @@ struct FInputActionValue;
  * RTS-style player input (default bindings live in the Input Mapping Context asset, IMC_RTS):
  *   Select (LMB)              click = select one unit (empty ground clears; a resource = inspect it); drag = box-select
  *   Select Add (Shift held)   add to the selection instead of replacing it
- *   Command (RMB)             on a resource: selected nomads gather it; on ground: move, spread in a grid around the point
+ *   Command (RMB)             on another nomad: meet it (trade needed water / plants); on a resource: gather it;
+ *                             on a stockpile: eat / drink; on ground: move, spread in a grid around the point
  *   Pan (WASD) / screen edges pan camera;  Zoom (mouse wheel);  Elevate (E up / Q down)
  *   Camera Rotate (MMB)       hold + move: left/right = turn, up/down = tilt;  click = reset turn and tilt
  *
@@ -56,6 +57,10 @@ public:
 	/** Order the selected units to eat / drink at a stockpile (each uses its higher need: Water -> Thirsty, Plants -> Hungry). */
 	UFUNCTION(BlueprintCallable, Category = "Orders")
 	bool IssueConsumeOrder(ANomadsResourcePatch* Patch);
+
+	/** Selected nomads (except Target itself) walk to Target and trade what either needs. False if nobody was sent. */
+	UFUNCTION(BlueprintCallable, Category = "Orders")
+	bool IssueMeetOrder(ANomadsUnit* Target);
 
 	/** Show a resource's inspect label (null = inspect nothing). Only one resource is inspected at a time. */
 	UFUNCTION(BlueprintCallable, Category = "Selection")
@@ -201,6 +206,9 @@ private:
 	TArray<TWeakObjectPtr<ANomadsUnit>> SelectedUnits;
 	TWeakObjectPtr<ANomadsResource> InspectedResource;
 	bool bSelectionDirty = false;
+
+	/** Nearest nomad to Cursor on screen, within ClickSelectRadius (the same pick as a select click), or null. */
+	ANomadsUnit* GetUnitNearCursor(const FVector2D& Cursor) const;
 
 	bool bSelectAddHeld = false;
 	bool bLeftDown = false;

@@ -3,6 +3,7 @@
 #include "NomadsUnit.h"
 #include "NomadsResourcePatch.h"
 #include "Status/NomadsStatusComponent.h"
+#include "Log/NomadsActivityLogComponent.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 
@@ -23,6 +24,17 @@ UNomadsSurvivalComponent::UNomadsSurvivalComponent()
 ANomadsUnit* UNomadsSurvivalComponent::GetUnit() const
 {
 	return Cast<ANomadsUnit>(GetOwner());
+}
+
+void UNomadsSurvivalComponent::LogEvent(const FString& Text) const
+{
+	if (const ANomadsUnit* Unit = GetUnit())
+	{
+		if (UNomadsActivityLogComponent* Log = Unit->GetActivityLog())
+		{
+			Log->AddEntry(Text);
+		}
+	}
 }
 
 void UNomadsSurvivalComponent::BeginPlay()
@@ -98,6 +110,10 @@ FString UNomadsSurvivalComponent::GetActivityText() const
 	if (const ANomadsUnit* Target = GiveTarget.Get())
 	{
 		return FString::Printf(TEXT("giving %s to %s"), *ANomadsResource::GetResourceTypeName(GiveType), *Target->GetNomadName().ToString());
+	}
+	if (!ActivityText.IsEmpty() && IsUrgent())
+	{
+		return ActivityText + TEXT(" (urgent)");
 	}
 	return ActivityText;
 }
@@ -234,7 +250,7 @@ bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomads
 	return false;
 }
 
-bool UNomadsSurvivalComponent::ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier) const
+bool UNomadsSurvivalComponent::ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier, bool bUrgentOnly) const
 {
 	OutSource = ENomadsSurvivalSource::None;
 	OutPatch = nullptr;
@@ -252,13 +268,60 @@ bool UNomadsSurvivalComponent::ChooseAction(ENomadsResourceType& OutType, ENomad
 	}
 	for (const ENomadsResourceType Type : Order)
 	{
-		if (IsNeedy(Type) && ChooseSourceFor(Type, OutSource, OutPatch, OutCarrier))
+		const bool bNeedy = bUrgentOnly ? (GetNeedAmount(Type) >= UrgentThreshold) : IsNeedy(Type);
+		if (bNeedy && ChooseSourceFor(Type, OutSource, OutPatch, OutCarrier))
 		{
 			OutType = Type;
 			return true;
 		}
 	}
 	return false;
+}
+
+bool UNomadsSurvivalComponent::IsUrgent() const
+{
+	return GetNeedAmount(ENomadsResourceType::Water) >= UrgentThreshold || GetNeedAmount(ENomadsResourceType::Plants) >= UrgentThreshold;
+}
+
+void UNomadsSurvivalComponent::MoveBagToSupply()
+{
+	ANomadsUnit* Unit = GetUnit();
+	if (!Unit)
+	{
+		return;
+	}
+	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+	{
+		const int32 Room = MaxSupplyPerType - GetSupply(Type);
+		const int32 InBag = Unit->GetCarriedAmount(Type);
+		if (Room <= 0 || InBag <= 0)
+		{
+			continue;
+		}
+		// Negative count removes from the bag (AddCarried never recurses back here: only gains call this function).
+		const int32 Moved = AddSupply(Type, -Unit->AddCarried(Type, -FMath::Min(Room, InBag)));
+		if (Moved > 0)
+		{
+			LogEvent(FString::Printf(TEXT("Moved %d %s from bag to supply"), Moved, *ANomadsResource::GetResourceTypeName(Type)));
+		}
+	}
+}
+
+void UNomadsSurvivalComponent::NotifyStarted(ENomadsResourceType Type, ENomadsSurvivalSource Source)
+{
+	const TCHAR* Where = Source == ENomadsSurvivalSource::OwnSupply ? TEXT("using own supply")
+		: Source == ENomadsSurvivalSource::Stockpile ? TEXT("heading to the stockpile") : TEXT("asking a carrier");
+	// "stopped work" only when a gather job was interrupted (idle / wandering nomads have none).
+	const ANomadsUnit* Unit = GetUnit();
+	const TCHAR* Urgent = !IsUrgent() ? TEXT("") : (Unit && Unit->HasGatherTarget()) ? TEXT(" (urgent, stopped work)") : TEXT(" (urgent)");
+	LogEvent(FString::Printf(TEXT("%s %.0f%%%s: %s"), Type == ENomadsResourceType::Water ? TEXT("Thirsty") : TEXT("Hungry"),
+		GetNeedAmount(Type), Urgent, Where));
+}
+
+void UNomadsSurvivalComponent::NotifyUsed(ENomadsResourceType Type, bool bFromStockpile)
+{
+	LogEvent(FString::Printf(TEXT("%s 1 %s from %s"), Type == ENomadsResourceType::Water ? TEXT("Drank") : TEXT("Ate"),
+		*ANomadsResource::GetResourceTypeName(Type), bFromStockpile ? TEXT("the stockpile") : TEXT("own supply")));
 }
 
 bool UNomadsSurvivalComponent::ChooseOrderedAction(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType) const
@@ -289,8 +352,8 @@ bool UNomadsSurvivalComponent::ChooseOrderedAction(ANomadsResourcePatch* Patch, 
 
 bool UNomadsSurvivalComponent::ShouldPickUpSupplies_Implementation(ANomadsResourcePatch* Patch, ENomadsResourceType Type) const
 {
-	// PLACEHOLDER: pure chance. Later: only when the area is dangerous, the trip is long, the nomad is worried, etc.
-	return FMath::FRand() < PickUpChance;
+	// Round 2 (user): nomads always try to fill their supply. Later: only when the area is dangerous, the trip is long, etc.
+	return true;
 }
 
 void UNomadsSurvivalComponent::TryPickUpSupplies(ANomadsResourcePatch* Patch)
@@ -307,6 +370,10 @@ void UNomadsSurvivalComponent::TryPickUpSupplies(ANomadsResourcePatch* Patch)
 			continue;
 		}
 		const int32 Taken = AddSupply(Type, Patch->Withdraw(Type, Room));
+		if (Taken > 0)
+		{
+			LogEvent(FString::Printf(TEXT("Took %d %s from the stockpile into supply"), Taken, *ANomadsResource::GetResourceTypeName(Type)));
+		}
 		if (bLogEvents && Taken > 0)
 		{
 			UE_LOG(LogNomads, Log, TEXT("%s picked up %d %s from the stockpile."), *GetOwner()->GetName(), Taken, *ANomadsResource::GetResourceTypeName(Type));
@@ -345,7 +412,41 @@ bool UNomadsSurvivalComponent::RequestFrom(ANomadsUnit* Carrier, ENomadsResource
 		UE_LOG(LogNomads, Log, TEXT("%s asked %s for %s: accepted."), *GetOwner()->GetName(), *Carrier->GetName(), *ANomadsResource::GetResourceTypeName(Type));
 	}
 	SetActivity(FString::Printf(TEXT("asking %s for %s"), *Carrier->GetNomadName().ToString(), *ANomadsResource::GetResourceTypeName(Type)));
+	LogEvent(FString::Printf(TEXT("Asked %s for %s"), *Carrier->GetNomadName().ToString(), *ANomadsResource::GetResourceTypeName(Type)));
 	return true;
+}
+
+bool UNomadsSurvivalComponent::MeetWith(ANomadsUnit* Other)
+{
+	ANomadsUnit* Unit = GetUnit();
+	UNomadsSurvivalComponent* OtherSurvival = IsValid(Other) ? Other->GetSurvival() : nullptr;
+	if (!Unit || !OtherSurvival)
+	{
+		return false;
+	}
+	// One gift at a time per giver (the give code holds one target), so each side gives at most one unit.
+	FString Result; // e.g. "Nomad 2 gives Water"
+	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+	{
+		const FString TypeName = ANomadsResource::GetResourceTypeName(Type);
+		if (IsNeedy(Type) && !OtherSurvival->GiveTarget.IsValid() && OtherSurvival->CanSpare(Type))
+		{
+			OtherSurvival->BeginGive(Unit, Type);
+			Result += FString::Printf(TEXT("%s%s gives %s"), Result.IsEmpty() ? TEXT("") : TEXT("; "), *Other->GetNomadName().ToString(), *TypeName);
+		}
+		if (OtherSurvival->IsNeedy(Type) && !GiveTarget.IsValid() && CanSpare(Type))
+		{
+			BeginGive(Other, Type);
+			Result += FString::Printf(TEXT("%s%s gives %s"), Result.IsEmpty() ? TEXT("") : TEXT("; "), *Unit->GetNomadName().ToString(), *TypeName);
+		}
+	}
+	if (Result.IsEmpty())
+	{
+		Result = TEXT("nothing needed");
+	}
+	LogEvent(FString::Printf(TEXT("Met %s: %s"), *Other->GetNomadName().ToString(), *Result));
+	OtherSurvival->LogEvent(FString::Printf(TEXT("Met %s: %s"), *Unit->GetNomadName().ToString(), *Result));
+	return Result != TEXT("nothing needed");
 }
 
 void UNomadsSurvivalComponent::BeginGive(ANomadsUnit* Target, ENomadsResourceType Type)
@@ -413,6 +514,8 @@ void UNomadsSurvivalComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 				&& Receiver->AddSupply(GiveType, 1) > 0)
 			{
 				--Supplies.FindOrAdd(GiveType);
+				LogEvent(FString::Printf(TEXT("Gave 1 %s to %s"), *ANomadsResource::GetResourceTypeName(GiveType), *Target->GetNomadName().ToString()));
+				Receiver->LogEvent(FString::Printf(TEXT("Received 1 %s from %s"), *ANomadsResource::GetResourceTypeName(GiveType), *Unit->GetNomadName().ToString()));
 				if (bLogEvents)
 				{
 					UE_LOG(LogNomads, Log, TEXT("%s gave 1 %s to %s."), *GetOwner()->GetName(), *ANomadsResource::GetResourceTypeName(GiveType), *Target->GetName());
