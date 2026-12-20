@@ -240,6 +240,45 @@ int32 ANomadsResourcePatch::Deposit(ENomadsResourceType Type, int32 Count)
 	return Accepted;
 }
 
+int32 ANomadsResourcePatch::Withdraw(ENomadsResourceType Type, int32 Count)
+{
+	if (Count <= 0)
+	{
+		return 0;
+	}
+	int32 Left = Count;
+
+	// Empty the last slots first, so earlier piles stay put.
+	for (int32 Slot = SlotPiles.Num() - 1; Slot >= 0 && Left > 0; --Slot)
+	{
+		ANomadsResourcePile* Pile = SlotPiles[Slot];
+		if (!IsValid(Pile) || Pile->GetResourceType() != Type)
+		{
+			continue;
+		}
+		const int32 Taken = FMath::Min(Left, Pile->GetAmount());
+		Left -= Taken;
+		if (Taken >= Pile->GetAmount())
+		{
+			Pile->Destroy();
+			SlotPiles[Slot] = nullptr; // slot is free again
+		}
+		else
+		{
+			Pile->SetAmount(Pile->GetAmount() - Taken);
+		}
+	}
+
+	const int32 Withdrawn = Count - Left;
+	if (Withdrawn > 0)
+	{
+		int32& Stored = Stock.FindOrAdd(Type);
+		Stored = FMath::Max(0, Stored - Withdrawn);
+		OnStockChanged(Type, Stored);
+	}
+	return Withdrawn;
+}
+
 int32 ANomadsResourcePatch::GetStoredAmount(ENomadsResourceType Type) const
 {
 	const int32* Stored = Stock.Find(Type);

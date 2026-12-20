@@ -4,6 +4,7 @@ namespace NomadsTags
 {
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Move, "Unit.Order.Move", "Player ordered the unit to move (StateTree event).");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Gather, "Unit.Order.Gather", "Player ordered the unit to gather a resource (StateTree event).");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Consume, "Unit.Order.Consume", "Player ordered the unit to eat or drink at a stockpile (StateTree event).");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Idle, "Unit.State.Idle", "Standing around, waiting.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Moving, "Unit.State.Moving", "Walking to a player order.");
@@ -11,4 +12,5 @@ namespace NomadsTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Resting, "Unit.State.Resting", "Recovering stamina.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Gathering, "Unit.State.Gathering", "Walking to or gathering a resource.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Delivering, "Unit.State.Delivering", "Carrying a full load to a resource patch.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Consuming, "Unit.State.Consuming", "Eating or drinking (own supply, stockpile or a gift).");
 }

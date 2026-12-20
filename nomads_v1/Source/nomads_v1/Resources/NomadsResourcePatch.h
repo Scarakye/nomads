@@ -28,6 +28,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Patch")
 	int32 Deposit(ENomadsResourceType Type, int32 Count);
 
+	/** Takes up to Count units of a type out of the piles (last pile first; an emptied pile is removed and its slot freed).
+	 *  Returns how many were taken. Used by nomads that eat, drink or pick up supplies. */
+	UFUNCTION(BlueprintCallable, Category = "Patch")
+	int32 Withdraw(ENomadsResourceType Type, int32 Count);
+
 	/** True if at least one more unit of this type fits (a non-full pile of it, or a free slot). */
 	UFUNCTION(BlueprintPure, Category = "Patch")
 	bool CanAccept(ENomadsResourceType Type) const;

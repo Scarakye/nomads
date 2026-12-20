@@ -14,6 +14,9 @@ namespace NomadsTags
 	/** StateTree event sent when the player orders a nomad to gather a resource. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Gather);
 
+	/** StateTree event sent when the player orders a nomad to eat / drink at a resource patch (stockpile). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Consume);
+
 	/** Unit states shown on the unit (label, Blueprint hook). Set by the "Unit: Set State" task. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Idle);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Moving);
@@ -21,4 +24,5 @@ namespace NomadsTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Resting);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Gathering);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Delivering);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Consuming);
 }

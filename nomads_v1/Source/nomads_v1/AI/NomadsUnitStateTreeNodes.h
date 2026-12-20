@@ -3,11 +3,13 @@
 #include "CoreMinimal.h"
 #include "AITypes.h"
 #include "GameplayTagContainer.h"
+#include "NomadsResource.h"
 #include "Tasks/StateTreeAITask.h"
 #include "Conditions/StateTreeAIConditionBase.h"
 #include "NomadsUnitStateTreeNodes.generated.h"
 
 class AAIController;
+class ANomadsResourcePatch;
 
 /**
  * Reusable StateTree building blocks for any ANomadsUnit (nomads, animals, raiders, caravans).
@@ -342,6 +344,77 @@ struct FNomadsIsTiredCondition : public FStateTreeAIConditionBase
 	GENERATED_BODY()
 
 	using FInstanceDataType = FNomadsIsTiredConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Survive (eat / drink)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsSurviveTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Where the walk to the stockpile aims, as a share of the patch radius from its centre towards the unit. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, ClampMax = 1))
+	float AimFraction = 0.8f;
+
+	// Progress of the run (not editable).
+	uint8 Phase = 0; // 0 = walk to stockpile, 1 = wait for a gift, 2 = eating / drinking (named in the .cpp)
+	ENomadsResourceType Type = ENomadsResourceType::Water;
+	TWeakObjectPtr<ANomadsResourcePatch> Patch;   // set when the units come from a stockpile
+	float Timer = 0.0f;
+	bool bConsumedAny = false;
+	FAIRequestID MoveId;
+};
+
+/** Eats or drinks. With a player order (Unit.Order.Consume): walks to the ordered stockpile and uses the needier of Water / Plants.
+ *  On its own: asks the unit's Survival component for a source (own supply, a stockpile in range, else a nearby carrier).
+ *  Succeeds when the need is low enough or the source runs dry; fails (and starts a retry cooldown) if nothing worked. */
+USTRUCT(meta = (DisplayName = "Unit: Survive", Category = "Nomads|Unit"))
+struct FNomadsSurviveTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsSurviveTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Has Survival Need (condition)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsHasSurvivalNeedConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result: true when there is NO survival need to act on. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when the unit is Thirsty / Hungry past its threshold AND has a way to fix it (own supply, a stockpile in range or a carrier),
+ *  and is not waiting out a retry cooldown. Use it on Idle / Wandering transitions into the Surviving state. */
+USTRUCT(meta = (DisplayName = "Unit: Has Survival Need", Category = "Nomads|Unit"))
+struct FNomadsHasSurvivalNeedCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsHasSurvivalNeedConditionData;
 
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;

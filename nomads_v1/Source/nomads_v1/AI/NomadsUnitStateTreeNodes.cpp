@@ -5,6 +5,7 @@
 #include "NomadsUnit.h"
 #include "NomadsResource.h"
 #include "NomadsResourcePatch.h"
+#include "Survival/NomadsSurvivalComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "StateTreeExecutionContext.h"
 #include "EngineUtils.h"
@@ -507,6 +508,10 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 	if (Unit->IsInDropOffReach(Patch))
 	{
 		Unit->DropOffAll(Patch);
+		if (UNomadsSurvivalComponent* Survival = Unit->GetSurvival())
+		{
+			Survival->TryPickUpSupplies(Patch); // stockpile visit: maybe take some water / plants along
+		}
 		// Anything left didn't fit (patch slots all used): keep it and stop the job loop.
 		return Unit->GetCarriedTotal() == 0 ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
 	}
@@ -545,6 +550,10 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 	{
 		Unit->StopMove();
 		Unit->DropOffAll(Patch);
+		if (UNomadsSurvivalComponent* Survival = Unit->GetSurvival())
+		{
+			Survival->TryPickUpSupplies(Patch); // stockpile visit: maybe take some water / plants along
+		}
 		// Anything left didn't fit (patch slots all used): keep it and stop the job loop.
 		return Unit->GetCarriedTotal() == 0 ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
 	}
@@ -590,4 +599,245 @@ bool FNomadsIsTiredCondition::TestCondition(FStateTreeExecutionContext& Context)
 	const ANomadsUnit* Unit = GetUnit(Data.AIController);
 	const bool bTired = Unit && Unit->IsTired();
 	return bTired != Data.bInvert;
+}
+
+// --- Unit: Survive ------------------------------------------------------------------------------------------------
+
+namespace
+{
+	// Phases of FNomadsSurviveTaskData::Phase.
+	constexpr uint8 PhaseWalk = 0;
+	constexpr uint8 PhaseWait = 1;
+	constexpr uint8 PhaseUse = 2;
+
+	/** Walks towards the near side of the patch (like Drop Off). Returns the move id (invalid if it could not start). */
+	FAIRequestID StartMoveToPatch(ANomadsUnit* Unit, const ANomadsResourcePatch* Patch, float AimFraction)
+	{
+		const FVector Centre = Patch->GetActorLocation();
+		FVector Dir = (Unit->GetActorLocation() - Centre).GetSafeNormal2D();
+		if (Dir.IsNearlyZero())
+		{
+			Dir = FVector::ForwardVector;
+		}
+		FVector Aim = Centre + Dir * Patch->GetRadius() * AimFraction;
+		if (const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(Unit->GetWorld()))
+		{
+			FNavLocation NavPoint;
+			if (NavSys->ProjectPointToNavigation(Aim, NavPoint, FVector(100.0f, 100.0f, 200.0f)))
+			{
+				Aim = NavPoint.Location;
+			}
+		}
+		return Unit->StartMove(Aim);
+	}
+
+	/** "drinking" / "eating" for the label. */
+	FString UseText(ENomadsResourceType Type)
+	{
+		return Type == ENomadsResourceType::Water ? TEXT("drinking") : TEXT("eating");
+	}
+
+	/** Ends the run: a failed run (nothing eaten or drunk) starts the retry cooldown. A stockpile visit ends with the pick-up roll. */
+	EStateTreeRunStatus FinishSurvive(ANomadsUnit* Unit, UNomadsSurvivalComponent* Survival, FNomadsSurviveTaskData& Data)
+	{
+		if (ANomadsResourcePatch* Patch = Data.Patch.Get())
+		{
+			Survival->TryPickUpSupplies(Patch);
+		}
+		if (!Data.bConsumedAny)
+		{
+			Survival->StartCooldown();
+			return EStateTreeRunStatus::Failed;
+		}
+		return EStateTreeRunStatus::Succeeded;
+	}
+}
+
+EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.Timer = 0.0f;
+	Data.bConsumedAny = false;
+	Data.Patch = nullptr;
+	Data.MoveId = FAIRequestID::InvalidRequest;
+
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	UNomadsSurvivalComponent* Survival = Unit ? Unit->GetSurvival() : nullptr;
+	if (!Survival)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->ClearGatherTarget(); // eating / drinking replaces any gather job
+	Unit->ClearStandPoint();
+
+	// 1) Player order: use the ordered stockpile, whichever of Water / Plants is needed more.
+	ENomadsSurvivalSource Source = ENomadsSurvivalSource::None;
+	ANomadsUnit* Carrier = nullptr;
+	if (ANomadsResourcePatch* Ordered = Survival->TakeOrderedPatch())
+	{
+		if (!Survival->ChooseOrderedAction(Ordered, Data.Type))
+		{
+			return EStateTreeRunStatus::Failed; // nothing to satisfy, or nothing suitable stored: back to Idle
+		}
+		Data.Patch = Ordered;
+		Source = ENomadsSurvivalSource::Stockpile;
+	}
+	// 2) Its own choice: own supply, a stockpile in range, or a nearby carrier.
+	else
+	{
+		ANomadsResourcePatch* Patch = nullptr;
+		if (!Survival->ChooseAction(Data.Type, Source, Patch, Carrier))
+		{
+			Survival->StartCooldown();
+			return EStateTreeRunStatus::Failed;
+		}
+		Data.Patch = Patch;
+	}
+
+	switch (Source)
+	{
+	case ENomadsSurvivalSource::OwnSupply:
+		Unit->StopMove();
+		Data.Phase = PhaseUse;
+		Survival->SetActivity(UseText(Data.Type));
+		return EStateTreeRunStatus::Running;
+
+	case ENomadsSurvivalSource::Stockpile:
+		if (Unit->IsInDropOffReach(Data.Patch.Get()))
+		{
+			Unit->StopMove();
+			Data.Phase = PhaseUse;
+			Survival->SetActivity(UseText(Data.Type));
+			return EStateTreeRunStatus::Running;
+		}
+		Data.MoveId = StartMoveToPatch(Unit, Data.Patch.Get(), Data.AimFraction);
+		if (!Data.MoveId.IsValid())
+		{
+			Survival->StartCooldown();
+			return EStateTreeRunStatus::Failed;
+		}
+		Data.Phase = PhaseWalk;
+		Survival->SetActivity(TEXT("walking to stockpile"));
+		return EStateTreeRunStatus::Running;
+
+	case ENomadsSurvivalSource::Carrier:
+		Unit->StopMove();
+		if (!Survival->RequestFrom(Carrier, Data.Type))
+		{
+			Survival->StartCooldown();
+			return EStateTreeRunStatus::Failed;
+		}
+		Data.Phase = PhaseWait; // RequestFrom already set the "asking X for Water" text
+		return EStateTreeRunStatus::Running;
+
+	default:
+		return EStateTreeRunStatus::Failed;
+	}
+}
+
+EStateTreeRunStatus FNomadsSurviveTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	UNomadsSurvivalComponent* Survival = Unit ? Unit->GetSurvival() : nullptr;
+	if (!Survival)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+
+	if (Data.Phase == PhaseWalk)
+	{
+		ANomadsResourcePatch* Patch = Data.Patch.Get();
+		if (!Patch || Patch->GetStoredAmount(Data.Type) <= 0)
+		{
+			return FinishSurvive(Unit, Survival, Data); // someone emptied it on the way
+		}
+		if (Unit->IsInDropOffReach(Patch))
+		{
+			Unit->StopMove();
+			Data.Phase = PhaseUse;
+			Data.Timer = 0.0f;
+			Survival->SetActivity(UseText(Data.Type));
+			return EStateTreeRunStatus::Running;
+		}
+		bool bSucceeded = false;
+		if (Unit->HasMoveFinished(Data.MoveId, bSucceeded))
+		{
+			return FinishSurvive(Unit, Survival, Data); // the walk ended off the patch: unreachable
+		}
+		return EStateTreeRunStatus::Running;
+	}
+
+	if (Data.Phase == PhaseWait)
+	{
+		// The gift arrives in the personal supply; then use it like any own supply.
+		if (Survival->GetSupply(Data.Type) > 0)
+		{
+			Data.Phase = PhaseUse;
+			Data.Timer = 0.0f;
+			Survival->SetActivity(UseText(Data.Type));
+			return EStateTreeRunStatus::Running;
+		}
+		Data.Timer += DeltaTime;
+		return Data.Timer >= Survival->GetRequestTimeout() ? FinishSurvive(Unit, Survival, Data) : EStateTreeRunStatus::Running;
+	}
+
+	// PhaseUse: one unit every UseSeconds, from the stockpile (if that is where we are) or the personal supply.
+	Data.Timer += DeltaTime;
+	if (Data.Timer < Survival->GetUseSeconds())
+	{
+		return EStateTreeRunStatus::Running;
+	}
+	Data.Timer -= Survival->GetUseSeconds();
+
+	ANomadsResourcePatch* Patch = Data.Patch.Get();
+	bool bUsed = false;
+	if (Patch)
+	{
+		bUsed = Patch->Withdraw(Data.Type, 1) > 0;
+		if (bUsed)
+		{
+			Survival->ApplyRestore(Data.Type);
+		}
+	}
+	else
+	{
+		bUsed = Survival->ConsumeFromSupply(Data.Type);
+	}
+	Data.bConsumedAny |= bUsed;
+	if (!bUsed || !Survival->NeedsMore(Data.Type))
+	{
+		return FinishSurvive(Unit, Survival, Data);
+	}
+	return EStateTreeRunStatus::Running;
+}
+
+void FNomadsSurviveTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	StopIfStillMoving(Unit, Data.MoveId);
+	if (Unit && Unit->GetSurvival())
+	{
+		Unit->GetSurvival()->SetActivity(FString()); // also covers being interrupted by an order or by tiredness
+	}
+}
+
+// --- Unit: Has Survival Need --------------------------------------------------------------------------------------
+
+bool FNomadsHasSurvivalNeedCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	const ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const UNomadsSurvivalComponent* Survival = Unit ? Unit->GetSurvival() : nullptr;
+	bool bNeed = false;
+	if (Survival)
+	{
+		ENomadsResourceType Type;
+		ENomadsSurvivalSource Source;
+		ANomadsResourcePatch* Patch = nullptr;
+		ANomadsUnit* Carrier = nullptr;
+		bNeed = Survival->ChooseAction(Type, Source, Patch, Carrier);
+	}
+	return bNeed != Data.bInvert;
 }
