@@ -35,6 +35,11 @@ user questions/approvals, uses the Editor, or owns files on the board. Otherwise
 **Refresh in T3:** children belong to the Producer thread that started them; a new Producer can't `task_status` them,
 and their reports go to the old thread. So refresh only when no child is running. Top-level threads survive a refresh:
 put every thread's id + `link` on the board; the new Producer reads each one's last message (`limit: 1`) to catch up.
+**Auto-refresh in T3 (standing permission from the user, 2026-12-20):** no `get_usage`, so use your own thread's
+`itemCount` (`t3_thread_list`, `limit: 1`) as the context proxy. Check every ~10 wake-ups. At **≥150 items** (placeholder
+to tune) or at end of day: wait until no child is running, bring the board fully up to date, then without asking:
+`t3_thread_launch` a new Producer (title "Producer", same model, `message: "/producer"`), give the user its `link`,
+and `t3_thread_organize` to settle this thread.
 Model ids (from `orchestrator_capabilities`): `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`; effort `low`…`max`.
 Differences: any T3 thread can start children (no "top-level only" rule). T3 cannot see or message desktop-app sessions.
 
