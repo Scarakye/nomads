@@ -72,6 +72,7 @@ Workflow (ask before every compile, per CLAUDE.md):
 5. **Console variables** for values worth tweaking live during PIE (e.g. `nomads.CameraSpeed`).
 - **Live Coding reinstancing** (Editor Preferences → Live Coding → Enable Reinstancing) can apply some header changes
   without a restart, but can break Blueprints derived from the class. Off unless the user agrees, and only after a commit.
+- Closing the Editor can stall on a Save dialog Claude can't see. Ask the user to close it; never force-kill. `[verified]`
 - After the Editor exits, port 8000 can stay unbindable for ~20 s; relaunching too fast gives an Editor with no MCP server.
   Check the log for `unable to bind`. `[skill]`
 

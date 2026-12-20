@@ -11,6 +11,33 @@ short lines, the next action first, no walls of text. Run this session on Sonnet
 Files: `Notes/producer/board.md` (the board, source of truth; keep it current after every change).
 Read `CLAUDE.md` sections "Autonomous mode (Unreal)" and "Parallel sessions" before acting.
 
+## Running in T3 Code (tool translation)
+This skill was written for the Claude desktop app. If your tools are named `mcp__t3-code__*` (no `list_sessions`),
+you are in T3 Code: read every desktop tool below as its T3 equivalent. "Session" = T3 thread.
+| Desktop app | T3 Code |
+|---|---|
+| Start a **feature** session (user choice 2026-12-20: visible in the sidebar) | `t3_thread_launch` (`notifyOnCompletion: true`, `modelSelection`, `runtimeMode`). Wakes you once, after its first turn only. Later turns: the user says "check <name>" (or you check when idle) → `t3_thread_read` with `limit: 1`, `maxCharsPerItem: 3000` (reads just the report). |
+| Start a **small job** (diagnose, one edit, review; shows in the subagents panel) | `delegate_task` (`mode: async`, `isolation: shared`, `title` = session name, `target: {providerInstanceId: claudeAgent, model, options: {effort}}`). Keep its `taskId`. Its completion wakes you = the wake-up note. |
+| Message a session | `t3_thread_send` (`mode: auto`). To a finished child it starts a new task: keep the new `taskId`. |
+| `list_sessions` | `t3_thread_list` (`includeSubagents: true`, filter `statuses`) |
+| `get_session` / `list_events` | `task_status` (your children) or `t3_thread_read` (`limit` small) |
+| `set_session_model` / `set_session_effort` | `t3_thread_configure` with `modelSelection: {instanceId: claudeAgent, model, options: {effort}}` |
+| Stop / pause a session | `task_cancel` (your children) · `t3_thread_interrupt` (top-level threads only) |
+| Archive a session | `t3_thread_organize` (settle the thread) |
+| Fork a session | No fork: start fresh with `delegate_task` + a handoff note in `Notes/` |
+| Scheduled wake-up | `schedule_task` |
+| `PushNotification` | `PushNotification` (same tool, Claude Code harness) |
+| `get_usage` | None in T3. Ask the user to read `/usage` (or the app's usage panel) and paste the numbers. |
+| Session link `(#local_…)` | The `link` field T3 returns, verbatim |
+**Which kind (Producer decides; user can override):** top-level if any is true: more than one turn expected, needs
+user questions/approvals, uses the Editor, or owns files on the board. Otherwise (one turn, read-only or one small edit)
+→ child. If a child turns out bigger, cancel it and relaunch top-level with its findings in the brief.
+**Refresh in T3:** children belong to the Producer thread that started them; a new Producer can't `task_status` them,
+and their reports go to the old thread. So refresh only when no child is running. Top-level threads survive a refresh:
+put every thread's id + `link` on the board; the new Producer reads each one's last message (`limit: 1`) to catch up.
+Model ids (from `orchestrator_capabilities`): `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`; effort `low`…`max`.
+Differences: any T3 thread can start children (no "top-level only" rule). T3 cannot see or message desktop-app sessions.
+
 ## 0. Stay cheap (every wake-up re-reads your whole conversation)
 - **Top-level only.** The Producer must be a session the user starts themself (not started by another session):
   only then can it start sessions over Remote Control, and no parent session pays to relay its reports.
@@ -104,6 +131,10 @@ Keep a queue on the board. **Batch:**
   so the user opens PIE once.
 
 ## 4. Commit guard
+**Order (user, 2026-12-20):** answers → tweaks → the user approves them in a playtest → then commit. Never offer a commit before that.
+**Tuning doc:** before each commit, refresh `Notes/tuning-values.md` from each feature note's "Where to tune" table
+(one writer: you, or a Haiku subagent; sessions only edit their own note). Include it in the commit. Briefs tell every
+session to keep its "Where to tune" table current.
 All sessions share one working tree. When a feature reaches a good point, suggest a commit with:
 the exact file list (from its claims), a one-line message, and any files in `git status` that belong to someone else
 (to leave out). Never commit or push yourself unless the user asks (CLAUDE.md) — except in away mode, where sessions
