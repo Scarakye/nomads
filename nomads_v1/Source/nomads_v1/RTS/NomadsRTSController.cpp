@@ -4,6 +4,7 @@
 #include "NomadsHUD.h"
 #include "NomadsUnit.h"
 #include "NomadsResource.h"
+#include "NomadsResourcePatch.h"
 #include "DrawDebugHelpers.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -270,6 +271,20 @@ void ANomadsRTSController::ClearSelection()
 	BroadcastSelectionIfChanged();
 }
 
+void ANomadsRTSController::SelectAndFocusUnit(ANomadsUnit* Unit)
+{
+	if (!IsValid(Unit))
+	{
+		return;
+	}
+	InspectResource(nullptr);
+	SelectUnit(Unit, /*bAdditive*/ false);
+	if (ANomadsCameraPawn* CameraPawn = GetPawn<ANomadsCameraPawn>())
+	{
+		CameraPawn->FocusOnLocation(Unit->GetActorLocation(), FocusDuration);
+	}
+}
+
 void ANomadsRTSController::ClearSelectionSilently()
 {
 	for (const TWeakObjectPtr<ANomadsUnit>& Unit : SelectedUnits)
@@ -315,6 +330,12 @@ void ANomadsRTSController::OnCommandPressed()
 		IssueGatherOrder(Resource);
 		return;
 	}
+	// RMB on a stockpile (patch or one of its piles) = eat / drink there.
+	if (ANomadsResourcePatch* Patch = GetPatchUnderCursor())
+	{
+		IssueConsumeOrder(Patch);
+		return;
+	}
 
 	FVector Target;
 	if (GetCursorNavLocation(Target))
@@ -340,6 +361,39 @@ bool ANomadsRTSController::IssueGatherOrder(ANomadsResource* Resource)
 		DrawDebugSphere(GetWorld(), Resource->GetActorLocation(), Resource->GetFootprintRadius() + 20.0f, 16, FColor::Yellow, false, 1.5f);
 	}
 	OnGatherOrderIssued(Resource, Units);
+	return true;
+}
+
+ANomadsResourcePatch* ANomadsRTSController::GetPatchUnderCursor() const
+{
+	FHitResult Hit;
+	if (GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ false, Hit) && Hit.GetActor())
+	{
+		if (ANomadsResourcePatch* Patch = Cast<ANomadsResourcePatch>(Hit.GetActor()))
+		{
+			return Patch;
+		}
+		// A pile is spawned with the patch as its owner.
+		return Cast<ANomadsResourcePatch>(Hit.GetActor()->GetOwner());
+	}
+	return nullptr;
+}
+
+bool ANomadsRTSController::IssueConsumeOrder(ANomadsResourcePatch* Patch)
+{
+	const TArray<ANomadsUnit*> Units = GetSelectedUnits();
+	if (Units.Num() == 0 || !IsValid(Patch))
+	{
+		return false;
+	}
+	for (ANomadsUnit* Unit : Units)
+	{
+		Unit->ConsumeAtPatch(Patch);
+	}
+	if (bDebugOrders)
+	{
+		DrawDebugSphere(GetWorld(), Patch->GetActorLocation(), Patch->GetRadius(), 16, FColor::Blue, false, 1.5f);
+	}
 	return true;
 }
 

@@ -6,6 +6,7 @@
 
 class ANomadsUnit;
 class ANomadsResource;
+class ANomadsResourcePatch;
 class ANomadsCameraPawn;
 class UInputAction;
 class UInputMappingContext;
@@ -40,6 +41,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Selection")
 	void ClearSelection();
 
+	/** Select only this unit (like a click on it) and glide the camera to it. Used by the Nomads list. */
+	UFUNCTION(BlueprintCallable, Category = "Selection")
+	void SelectAndFocusUnit(ANomadsUnit* Unit);
+
 	/** Order the selected units to a world point (snapped to the NavMesh). Returns false if nothing was ordered. */
 	UFUNCTION(BlueprintCallable, Category = "Orders")
 	bool IssueMoveOrderTo(FVector WorldTarget);
@@ -47,6 +52,10 @@ public:
 	/** Order the selected units to gather a resource. Returns false if nothing was ordered. */
 	UFUNCTION(BlueprintCallable, Category = "Orders")
 	bool IssueGatherOrder(ANomadsResource* Resource);
+
+	/** Order the selected units to eat / drink at a stockpile (each uses its higher need: Water -> Thirsty, Plants -> Hungry). */
+	UFUNCTION(BlueprintCallable, Category = "Orders")
+	bool IssueConsumeOrder(ANomadsResourcePatch* Patch);
 
 	/** Show a resource's inspect label (null = inspect nothing). Only one resource is inspected at a time. */
 	UFUNCTION(BlueprintCallable, Category = "Selection")
@@ -127,6 +136,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Orders")
 	FVector SlotNavSnapExtent = FVector(50.0f, 50.0f, 150.0f);
 
+	/** Seconds the camera takes to glide to a nomad picked in the Nomads list. 0 = instant. */
+	UPROPERTY(EditAnywhere, Category = "Camera", meta = (ClampMin = 0, Units = "s"))
+	float FocusDuration = 0.5f;
+
 	/** Pan the camera when the cursor is within this many pixels of the screen edge. 0 = off. */
 	UPROPERTY(EditAnywhere, Category = "Camera", meta = (ClampMin = 0))
 	float EdgePanMargin = 12.0f;
@@ -173,6 +186,8 @@ private:
 	// --- Orders ---
 	bool GetCursorNavLocation(FVector& OutLocation) const;
 	ANomadsResource* GetResourceUnderCursor() const;
+	/** The stockpile under the cursor (its disc or one of its piles), or null. */
+	ANomadsResourcePatch* GetPatchUnderCursor() const;
 	TArray<FVector> BuildGridSlots(const FVector& Target, const FVector& Forward, int32 Count) const;
 	void AssignSlots(const TArray<ANomadsUnit*>& Units, const TArray<FVector>& Slots) const;
 

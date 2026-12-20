@@ -9,12 +9,14 @@
 
 class UStaticMeshComponent;
 class UTextRenderComponent;
+class UTexture2D;
 class UStateTree;
 class UStateTreeAIComponent;
 class ANomadsResourcePatch;
 class UNomadGeneticsComponent;
 class UNomadsStatusComponent;
 class UNomadKnowledgeComponent;
+class UNomadsSurvivalComponent;
 struct FPathFollowingResult;
 
 /**
@@ -173,6 +175,56 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Status")
 	UNomadsStatusComponent* GetStatus() const { return Status; }
 
+	/** Eating / drinking and the personal supply (see Notes/nomad-survival.md). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Survival")
+	UNomadsSurvivalComponent* GetSurvival() const { return Survival; }
+
+	/**
+	 * Player order: eat / drink at this stockpile (the needier of Water -> Thirsty, Plants -> Hungry).
+	 * Stores the patch and sends the event Unit.Order.Consume; the tree's Surviving state walks there and uses it.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Survival")
+	void ConsumeAtPatch(ANomadsResourcePatch* Patch);
+
+	// --- Inventory text for the HUD status widget (hauled load + personal supply) ---
+
+	/** The hauling bag, one line per type, e.g. "Rock: 3". Empty if nothing is carried. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Inventory")
+	FString GetHauledText() const;
+
+	/** The personal supply, e.g. "Water 2/2\nPlants 1/2". Empty if nothing is held. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Inventory")
+	FString GetSupplyText() const;
+
+	/** Both together with headings: "Hauling: Rock: 3 | Supply: Water 2/2, Plants 1/2". Never empty ("Nothing"). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Inventory")
+	FString GetInventoryText() const;
+
+	// --- Identity (read by the HUD; the name generation tool will replace the placeholders) ---
+
+	/** Display name. Placeholder "Nomad 1", "Nomad 2"... until a name is set with SetNomadName. The HUD always reads this getter. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Identity")
+	FText GetNomadName() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Unit|Identity")
+	void SetNomadName(const FText& NewName) { NomadName = NewName; }
+
+	/** 1, 2, 3... in spawn order (placeholder numbering, also the list order in the Nomads list). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Identity")
+	int32 GetNomadNumber() const { return NomadNumber; }
+
+	/** Portrait picture, or null (the HUD then shows GetPortraitColor as a square). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Identity")
+	UTexture2D* GetPortraitTexture() const { return PortraitTexture; }
+
+	/** Placeholder portrait colour: PortraitColor if its alpha is above 0, else a colour made from the nomad's number. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Identity")
+	FLinearColor GetPortraitColor() const;
+
+	/** Current task as short text for the HUD: "Idle", "Resting", "Gathering (tired)"... */
+	UFUNCTION(BlueprintPure, Category = "Unit|State")
+	FText GetTaskText() const;
+
 	// --- Movement helpers for StateTree tasks (C++ only) ---
 
 	/** Starts walking to Goal without counting as a player order. Returns the move's id (invalid if it failed). */
@@ -249,6 +301,26 @@ protected:
 	/** Status effects (percent 0..100), shown in the debug text above the head. Tuning lives on the component. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Status")
 	TObjectPtr<UNomadsStatusComponent> Status;
+
+	/** Eating, drinking, personal supply, giving and requesting. Tuning lives on the component. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Survival")
+	TObjectPtr<UNomadsSurvivalComponent> Survival;
+
+	/** Set a name here (or with SetNomadName) to replace the placeholder "Nomad N". */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Unit|Identity")
+	FText NomadName;
+
+	/** Optional portrait picture (the generation tool fills this later). Empty = coloured square. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Unit|Identity")
+	TObjectPtr<UTexture2D> PortraitTexture;
+
+	/** Placeholder portrait colour. Alpha 0 = pick one automatically from the nomad's number. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Unit|Identity")
+	FLinearColor PortraitColor = FLinearColor(0.0f, 0.0f, 0.0f, 0.0f);
+
+	/** Set at BeginPlay: one more than the highest number already in the level. */
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Unit|Identity")
+	int32 NomadNumber = 0;
 
 	/** Height (cm) of one text line in the debug label; the carry label sits that far higher per extra line. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|State", meta = (ClampMin = 1, Units = "cm"))
@@ -362,6 +434,8 @@ private:
 
 	void UpdateStateLabel();
 	void UpdateCarryLabel();
+	/** The Survival component's supply or activity text changed: redraw both labels. */
+	void OnSurvivalDisplayChanged();
 	void FaceLabelsToCamera();
 	void PlaceLabels();
 

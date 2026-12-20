@@ -13,6 +13,7 @@
 #include "NomadGeneticsComponent.h"
 #include "Status/NomadsStatusComponent.h"
 #include "Knowledge/NomadsKnowledgeComponent.h"
+#include "Survival/NomadsSurvivalComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -94,6 +95,9 @@ ANomadsUnit::ANomadsUnit()
 	// --- Knowledge (own component; learns from gathering and status effects) ---
 	Knowledge = CreateDefaultSubobject<UNomadKnowledgeComponent>(TEXT("Knowledge"));
 
+	// --- Survival (own component; eating, drinking, personal supply, giving and requesting) ---
+	Survival = CreateDefaultSubobject<UNomadsSurvivalComponent>(TEXT("Survival"));
+
 	FitPlaceholderToCapsule();
 }
 
@@ -161,6 +165,18 @@ void ANomadsUnit::HandleMoveFinished(FAIRequestID RequestID, const FPathFollowin
 void ANomadsUnit::BeginPlay()
 {
 	Super::BeginPlay();
+
+	// Placeholder numbering: one above the highest number already taken in this level.
+	int32 HighestNumber = 0;
+	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
+	{
+		if (*It != this)
+		{
+			HighestNumber = FMath::Max(HighestNumber, It->NomadNumber);
+		}
+	}
+	NomadNumber = HighestNumber + 1;
+
 	ApplyColor(BodyMesh, BodyColor);
 	ApplyColor(NoseMesh, BodyColor * 0.4f);
 	ApplyColor(SelectionRing, SelectionColor);
@@ -170,6 +186,11 @@ void ANomadsUnit::BeginPlay()
 	{
 		// Redraw the debug text whenever a status effect's whole percent changes.
 		Status->OnDisplayChanged.AddUObject(this, &ANomadsUnit::UpdateStateLabel);
+	}
+	if (Survival)
+	{
+		// Redraw the labels when the personal supply or the "asking / giving / drinking" text changes.
+		Survival->OnDisplayChanged.AddUObject(this, &ANomadsUnit::OnSurvivalDisplayChanged);
 	}
 	StateLabel->SetTextRenderColor(StateLabelColor);
 	StateLabel->SetVisibility(bShowStateLabel);
@@ -233,7 +254,66 @@ void ANomadsUnit::UpdateCarryLabel()
 	{
 		Text += TEXT("\n(full)");
 	}
+	// Personal supply (water / plants kept for eating and drinking) under the hauled load.
+	const FString SupplyText = GetSupplyText();
+	if (!SupplyText.IsEmpty())
+	{
+		Text += (Text.IsEmpty() ? TEXT("") : TEXT("\n")) + SupplyText;
+	}
 	CarryLabel->SetText(FText::FromString(Text));
+}
+
+void ANomadsUnit::OnSurvivalDisplayChanged()
+{
+	UpdateStateLabel();
+	UpdateCarryLabel();
+}
+
+void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
+{
+	if (!IsValid(Patch) || !Survival)
+	{
+		return;
+	}
+	Survival->SetOrderedPatch(Patch);
+	ClearGatherTarget(); // eating / drinking replaces any gather job
+
+	// Like the other orders: with a StateTree running it becomes an event the root reacts to (interrupts anything).
+	if (UStateTreeAIComponent* Brain = GetRunningBrain())
+	{
+		Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Consume);
+	}
+	else
+	{
+		StartMove(Patch->GetActorLocation()); // no tree: just walk there
+	}
+}
+
+FString ANomadsUnit::GetHauledText() const
+{
+	FString Text;
+	for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+	{
+		const int32 Count = GetCarriedAmount(Type);
+		if (Count > 0)
+		{
+			Text += FString::Printf(TEXT("%s%s: %d"), Text.IsEmpty() ? TEXT("") : TEXT("\n"), *ANomadsResource::GetResourceTypeName(Type), Count);
+		}
+	}
+	return Text;
+}
+
+FString ANomadsUnit::GetSupplyText() const
+{
+	return Survival ? Survival->GetSupplyText() : FString();
+}
+
+FString ANomadsUnit::GetInventoryText() const
+{
+	const FString Hauled = GetHauledText().Replace(TEXT("\n"), TEXT(", "));
+	const FString Supply = GetSupplyText().Replace(TEXT("\n"), TEXT(", "));
+	return FString::Printf(TEXT("Hauling: %s | Supply: %s"),
+		Hauled.IsEmpty() ? TEXT("nothing") : *Hauled, Supply.IsEmpty() ? TEXT("nothing") : *Supply);
 }
 
 // ---------------------------------------------------------------------------
@@ -445,6 +525,15 @@ void ANomadsUnit::UpdateStateLabel()
 			Text += FString::Printf(TEXT("\nnext: gather %s"), *ANomadsResource::GetResourceTypeName(GetGatherTarget()->GetResourceType()));
 		}
 	}
+	// What it is doing about its needs: "drinking", "asking Nomad 3 for Water", "giving Plants to Nomad 2".
+	if (Survival)
+	{
+		const FString Activity = Survival->GetActivityText();
+		if (!Activity.IsEmpty())
+		{
+			Text += TEXT("\n") + Activity;
+		}
+	}
 	// Status effects go above the state line: "Wet 34%", one per line.
 	if (Status)
 	{
@@ -467,6 +556,45 @@ void ANomadsUnit::UpdateStateLabel()
 		StateLabelLines = Lines;
 		PlaceLabels();
 	}
+}
+
+FText ANomadsUnit::GetNomadName() const
+{
+	if (!NomadName.IsEmpty())
+	{
+		return NomadName;
+	}
+	return FText::FromString(FString::Printf(TEXT("Nomad %d"), NomadNumber));
+}
+
+FLinearColor ANomadsUnit::GetPortraitColor() const
+{
+	if (PortraitColor.A > 0.0f)
+	{
+		return PortraitColor;
+	}
+	// Spread the hue with the golden ratio so neighbouring numbers look different.
+	const float Hue = FMath::Frac(NomadNumber * 0.618034f) * 360.0f;
+	return FLinearColor::MakeFromHSV8(static_cast<uint8>(Hue / 360.0f * 255.0f), 160, 220);
+}
+
+FText ANomadsUnit::GetTaskText() const
+{
+	FString Text = TEXT("Idle");
+	if (UnitState.IsValid())
+	{
+		UnitState.GetTagName().ToString().Split(TEXT("."), nullptr, &Text, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
+	}
+	// Eating / drinking: say which ("drinking", "asking Nomad 3 for Water") instead of the generic "Consuming".
+	if (Survival && UnitState == NomadsTags::Unit_State_Consuming && !Survival->GetActivityText().IsEmpty())
+	{
+		Text = Survival->GetActivityText();
+	}
+	if (IsTired())
+	{
+		Text += TEXT(" (tired)");
+	}
+	return FText::FromString(Text);
 }
 
 void ANomadsUnit::SetUnitState(FGameplayTag NewState)
