@@ -145,7 +145,11 @@ protected:
 
 	/** Activity log panel (bottom-left): size (px). Shows the log of the shown nomad, newest line at the bottom. */
 	UPROPERTY(EditAnywhere, Category = "HUD|Log", meta = (ClampMin = 100))
-	float LogWidth = 380.0f;
+	float LogWidth = 600.0f;
+
+	/** Log font size = FontSize + this (negative = smaller than the rest of the HUD). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Log")
+	int32 LogFontOffset = -3;
 
 	UPROPERTY(EditAnywhere, Category = "HUD|Log", meta = (ClampMin = 50))
 	float LogHeight = 260.0f;

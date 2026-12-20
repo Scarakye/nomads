@@ -106,3 +106,38 @@ Decisions / assumptions:
 - Buttons use one UFUNCTION each (UMG button delegates have no parameters).
 - Header changes: `UI/NomadsHudWidget.h` (new members/functions, includes `Status/NomadsStatusTypes.h`), `UI/NomadsBarsWidget.h` (Setup param, SetLabelsVisible, FBarRow fields). Full rebuild.
 - To verify (user): percent labels, widened panel; log bottom-left newest at bottom + scroll + toggle; cheat buttons change bars; label toggle; buttons don't leak clicks to the world.
+
+## Fixes 2 (2026-12-20) — `.cpp`-only (Live Coding OK), NOT compiled
+- Activity log: now ALWAYS scrolls to the bottom on a new line. Cause of the old miss: `ScrollToEnd()` ran before the scroll box measured the new text. Now called on the new line and again on the next refresh (reuses `bLogScrollPending`). The "stay put if user scrolled up" rule is gone (user asked for always-down).
+- Cheat panel moved top-left, right of the Nomads list: x = `EdgeMargin + ListMinWidth + 28`. Fixed offset, so if a name makes the list wider than `ListMinWidth` they could touch (simplest option; a shared horizontal box would fix it).
+- To verify (user): log stays pinned to bottom as events arrive; both panels open = side by side, no overlap.
+
+### Fixes 2b — log width/font (`.cpp`-only, not compiled)
+User: log lines overran. Width now `max(LogWidth, 600)` (was 380); log font = `FontSize - 3` (min 8). Wrapping stays on, so longer lines wrap instead of overrunning.
+Chose not to add new UPROPERTYs (header = full rebuild): `LogWidth` already editable and works as a floor. Constants `LogMinWidth`/`LogFontShrink` are in `BuildLogPanel`; promote to UPROPERTYs at the next header batch.
+
+### Fixes 2c — log tuning as properties (HEADER change: `UI/NomadsHudWidget.h`, full rebuild)
+`LogWidth` default now 600 (the 600 floor in the .cpp is gone). New `LogFontOffset` (default -3): log font = `FontSize + LogFontOffset` (min 6).
+
+## Where to tune
+All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_NomadsHud` (Content Browser → Nomads/UI) → Class Defaults → Details, category shown below. (Bars widgets take their sizes from these values.) Values in the Details panel override the defaults here.
+| What | Where in the Editor | Current value |
+|---|---|---|
+| HUD default font size | WBP_NomadsHud → HUD\|Look → Font Size | 14 |
+| Panel background colour | HUD\|Look → Panel Color | black, alpha 0.6 |
+| Section title colour (info panel) | HUD\|Look → Section Title Color | 255,210,90 |
+| Nomad name colour | HUD\|Look → Nomad Name Color | 140,200,255 |
+| Character Panel bar width / height | HUD\|Look → Panel Bar Width / Panel Bar Height | 120 / 12 px |
+| Character Panel % label column | HUD\|Look → Panel Percent Width | 80 px |
+| Distance of panels from screen edges | HUD\|Layout → Edge Margin | 16 px |
+| Nomads list max height (then scrolls) / min width | HUD\|Layout → List Max Height / List Min Width | 420 / 150 px |
+| Info panel min width / max lines | HUD\|Layout → Info Panel Min Width / Max Info Lines | 240 px / 30 |
+| Portrait square size | HUD\|Layout → Portrait Size | 96 px |
+| Overhead bars: height above nomad | HUD\|Overhead → Overhead Height | 25 cm |
+| Overhead bars: width / height / font | HUD\|Overhead → Overhead Bar Width / Overhead Bar Height / Overhead Font Size | 70 / 7 px / 11 |
+| Activity log width / height | HUD\|Log → Log Width / Log Height | 600 / 260 px |
+| Activity log font (relative to Font Size) | HUD\|Log → Log Font Offset | -3 (= 11) |
+| Nomads list / log / cheat panels start open | HUD → List Starts Open; HUD\|Log → Log Starts Open; HUD\|Cheats → Cheats Start Open | true / true / true |
+| Cheat panel position (right of Nomads list) | not a property: `BuildCheatPanel` in `NomadsHudWidget.cpp` (x = Edge Margin + List Min Width + 28) | — |
+| Effect bar colours | not a property: `EffectColor()` in `NomadsBarsWidget.cpp` | placeholders |
+| Camera glide time | `BP_NomadsRTSController` (or its class defaults) → Focus Duration | 0.5 s |

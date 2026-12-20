@@ -218,6 +218,11 @@ void UNomadsHudWidget::BuildLogPanel(UCanvasPanel* Canvas)
 	LogScroll = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass(), TEXT("LogScroll"));
 	LogText = MakeText(TEXT("LogText"), TEXT(""), FColor(220, 220, 220));
 	LogText->SetAutoWrapText(true);
+	{
+		FSlateFontInfo LogFont = LogText->GetFont();
+		LogFont.Size = FMath::Max(6, FontSize + LogFontOffset);
+		LogText->SetFont(LogFont);
+	}
 	LogScroll->AddChild(LogText);
 	Size->AddChild(LogScroll);
 	Border->SetContent(Size);
@@ -286,9 +291,10 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 
 	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(Column))
 	{
-		CanvasSlot->SetAnchors(FAnchors(0.0f, 0.5f, 0.0f, 0.5f));
-		CanvasSlot->SetAlignment(FVector2D(0.0f, 0.5f));
-		CanvasSlot->SetPosition(FVector2D(EdgeMargin, 0.0f));
+		// Top-left, to the right of the Nomads list (list width + its 12 px border padding + a gap).
+		CanvasSlot->SetAnchors(FAnchors(0.0f, 0.0f, 0.0f, 0.0f));
+		CanvasSlot->SetAlignment(FVector2D(0.0f, 0.0f));
+		CanvasSlot->SetPosition(FVector2D(EdgeMargin + ListMinWidth + 12.0f + 16.0f, EdgeMargin));
 		CanvasSlot->SetAutoSize(true);
 	}
 }
@@ -314,8 +320,6 @@ void UNomadsHudWidget::RefreshLog(ANomadsUnit* Active)
 	const bool bNewUnit = LoggedUnit.Get() != Active;
 	if (bNewUnit || Log->GetVersion() != LoggedVersion)
 	{
-		// Keep following the newest line only if the player was already at the bottom (or switched nomad).
-		const bool bWasAtBottom = bNewUnit || LogScroll->GetScrollOffset() >= LogScroll->GetScrollOffsetOfEnd() - 8.0f;
 		LoggedUnit = Active;
 		LoggedVersion = Log->GetVersion();
 
@@ -331,11 +335,13 @@ void UNomadsHudWidget::RefreshLog(ANomadsUnit* Active)
 			}
 		}
 		LogText->SetText(FText::FromString(All));
-		bLogScrollPending = bWasAtBottom;
+		// Always follow the newest line. Scroll now AND once more on the next refresh: the first call
+		// runs before the scroll box has measured the longer text, so it lands short of the real end.
+		LogScroll->ScrollToEnd();
+		bLogScrollPending = true;
 	}
-	if (bLogScrollPending)
+	else if (bLogScrollPending)
 	{
-		// ScrollToEnd is applied by the scroll box on its next layout pass, after the new text is measured.
 		LogScroll->ScrollToEnd();
 		bLogScrollPending = false;
 	}
