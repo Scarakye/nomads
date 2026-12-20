@@ -10,6 +10,9 @@
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SScrollBox.h"
+#include "Widgets/Layout/SWidgetSwitcher.h"
+#include "Widgets/Input/SComboButton.h"
+#include "Framework/MultiBox/MultiBoxBuilder.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Input/SSpinBox.h"
@@ -156,12 +159,44 @@ TSharedRef<SWidget> UNomadGenToolWidget::RebuildWidget()
 	SlotsBox = SNew(SBox);
 	PoolBox = SNew(SBox);
 	ProbabilityBox = SNew(SBox);
+	TraitsBox = SNew(SBox);
 	RefreshNomadPanels();
 	RefreshProbabilityPanel();
+	RefreshTraitsPanel();
+
+	// Tab buttons: the active one is blue. Clicking switches the page shown below.
+	auto TabButton = [this](const TCHAR* Text, int32 Index) -> TSharedRef<SWidget>
+	{
+		return SNew(SButton).Text(FText::FromString(Text))
+			.ButtonColorAndOpacity_Lambda([this, Index]() { return FSlateColor(ActiveTab == Index ? FLinearColor(0.3f, 0.5f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f)); })
+			.OnClicked_Lambda([this, Index]() { ActiveTab = Index; return FReply::Handled(); });
+	};
 
 	return SNew(SBorder)
 		.Padding(8.0f)
 		[
+			SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 6)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[TabButton(TEXT("Nomad"), 0)]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 4, 0)[TabButton(TEXT("Slot Chances"), 1)]
+				+ SHorizontalBox::Slot().AutoWidth()[TabButton(TEXT("All Traits"), 2)]
+			]
+			+ SVerticalBox::Slot().FillHeight(1.0f)
+			[
+				SNew(SWidgetSwitcher)
+				.WidgetIndex_Lambda([this]() { return ActiveTab; })
+				+ SWidgetSwitcher::Slot()[BuildNomadTab()]
+				+ SWidgetSwitcher::Slot()[ProbabilityBox.ToSharedRef()]
+				+ SWidgetSwitcher::Slot()[TraitsBox.ToSharedRef()]
+			]
+		];
+}
+
+TSharedRef<SWidget> UNomadGenToolWidget::BuildNomadTab()
+{
+	return
 			SNew(SHorizontalBox)
 
 			// Left: preview, name, big buttons
@@ -213,6 +248,18 @@ TSharedRef<SWidget> UNomadGenToolWidget::RebuildWidget()
 					.Text_Lambda([this]() { return MessageText; })
 					.ColorAndOpacity_Lambda([this]() { return FSlateColor(MessageColor); })
 				]
+				// Config edits (kind, slot counts) can make the nomad break the rules: say so, don't change it.
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+				[
+					SNew(STextBlock).AutoWrapText(true)
+					.Text_Lambda([this]()
+					{
+						const TArray<FString> Problems = Session ? Session->ValidateNomad() : TArray<FString>();
+						return Problems.Num() == 0 ? FText::GetEmpty()
+							: FText::FromString(FString::Printf(TEXT("WARNING: nomad breaks the current rules (%d): %s"), Problems.Num(), *Problems[0]));
+					})
+					.ColorAndOpacity(FSlateColor(FLinearColor(1.0f, 0.5f, 0.2f)))
+				]
 			]
 
 			// Middle: slots
@@ -230,14 +277,12 @@ TSharedRef<SWidget> UNomadGenToolWidget::RebuildWidget()
 				+ SVerticalBox::Slot().FillHeight(1.0f)[SlotsBox.ToSharedRef()]
 			]
 
-			// Right: pool + probabilities
+			// Right: pool
 			+ SHorizontalBox::Slot().FillWidth(0.40f)
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().FillHeight(0.5f)[PoolBox.ToSharedRef()]
-				+ SVerticalBox::Slot().FillHeight(0.5f).Padding(0, 8, 0, 0)[ProbabilityBox.ToSharedRef()]
+				PoolBox.ToSharedRef()
 			]
-		];
+		;
 }
 
 void UNomadGenToolWidget::ReleaseSlateResources(bool bReleaseChildren)
@@ -252,6 +297,7 @@ void UNomadGenToolWidget::ReleaseSlateResources(bool bReleaseChildren)
 	SlotsBox.Reset();
 	PoolBox.Reset();
 	ProbabilityBox.Reset();
+	TraitsBox.Reset();
 }
 
 void UNomadGenToolWidget::ShowMessage(const FString& Text, bool bError)
@@ -272,12 +318,21 @@ void UNomadGenToolWidget::RefreshNomadPanels()
 	}
 }
 
+void UNomadGenToolWidget::RefreshTraitsPanel()
+{
+	if (TraitsBox.IsValid())
+	{
+		TraitsBox->SetContent(BuildTraitsPanel());
+	}
+}
+
 void UNomadGenToolWidget::RefreshProbabilityPanel()
 {
 	if (ProbabilityBox.IsValid())
 	{
 		ProbabilityBox->SetContent(BuildProbabilityPanel());
 	}
+	RefreshTraitsPanel(); // also runs after Reset to saved, which changes both tabs
 }
 
 TSharedRef<SWidget> UNomadGenToolWidget::BuildSlotsPanel()
@@ -396,6 +451,52 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildPoolPanel()
 	return SNew(SScrollBox) + SScrollBox::Slot()[List];
 }
 
+TSharedRef<SWidget> UNomadGenToolWidget::BuildSaveBar()
+{
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 2)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+			[
+				SNew(STextBlock)
+				.Text_Lambda([this]()
+				{
+					return FText::FromString(Session && Session->HasUnsavedChanges() ? TEXT("* UNSAVED (the game still uses the saved values)") : TEXT("saved"));
+				})
+				.ColorAndOpacity_Lambda([this]()
+				{
+					return FSlateColor(Session && Session->HasUnsavedChanges() ? FLinearColor(1.0f, 0.5f, 0.2f) : DimColor);
+				})
+			]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0)
+			[
+				SNew(SButton).Text(FText::FromString(TEXT("Save to asset")))
+				.OnClicked_Lambda([this]()
+				{
+					if (Session)
+					{
+						const bool bOk = Session->SaveConfig();
+						ShowMessage(bOk ? TEXT("Saved DA_NomadGenetics. The game now uses these values.") : TEXT("Save failed (see Output Log)."), !bOk);
+					}
+					return FReply::Handled();
+				})
+			]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SButton).Text(FText::FromString(TEXT("Reset to saved")))
+				.OnClicked_Lambda([this]() { if (Session) { Session->ResetToSaved(); ShowMessage(TEXT("Everything reset to the saved values."), false); } return FReply::Handled(); })
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 4)
+		[
+			SNew(STextBlock).AutoWrapText(true)
+			.Text_Lambda([this]() { return MessageText; })
+			.ColorAndOpacity_Lambda([this]() { return FSlateColor(MessageColor); })
+		];
+}
+
+// Tab 2: per body part, slot counts, then every slot with its fill chance. Mandatory = locked 100 %.
 TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 {
 	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
@@ -404,99 +505,216 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 		return SNew(SScrollBox) + SScrollBox::Slot()[List];
 	}
 
-	// Header: unsaved marker + save / reset
-	List->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
-	[
-		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0).VAlign(VAlign_Center)[Label(TEXT("BONUS-SLOT CHANCES"), FLinearColor(0.9f, 0.9f, 0.5f))]
-		+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
-		[
-			SNew(STextBlock)
-			.Text_Lambda([this]()
-			{
-				return FText::FromString(Session && Session->HasUnsavedChanges() ? TEXT("* UNSAVED (the game still uses the saved values)") : TEXT("saved"));
-			})
-			.ColorAndOpacity_Lambda([this]()
-			{
-				return FSlateColor(Session && Session->HasUnsavedChanges() ? FLinearColor(1.0f, 0.5f, 0.2f) : DimColor);
-			})
-		]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0)
-		[
-			SNew(SButton).Text(FText::FromString(TEXT("Save to asset")))
-			.OnClicked_Lambda([this]()
-			{
-				if (Session)
-				{
-					const bool bOk = Session->SaveConfig();
-					ShowMessage(bOk ? TEXT("Saved DA_NomadGenetics. The game now uses these chances.") : TEXT("Save failed (see Output Log)."), !bOk);
-				}
-				return FReply::Handled();
-			})
-		]
-		+ SHorizontalBox::Slot().AutoWidth()
-		[
-			SNew(SButton).Text(FText::FromString(TEXT("Reset to saved")))
-			.OnClicked_Lambda([this]() { if (Session) { Session->ResetToSaved(); ShowMessage(TEXT("Chances reset to the saved values."), false); } return FReply::Handled(); })
-		]
-	];
-
 	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
 	{
-		const int32 Tiers = Session->GetTierCount(Part);
-		const int32 BonusSlots = Session->GetSlotCount(Part) - Session->GetMandatoryCount(Part);
-		if (Tiers == 0 && BonusSlots <= 0)
+		if (!Session->GetConfig() || !Session->GetConfig()->FindRules(Part))
 		{
 			continue;
 		}
-		List->AddSlot().AutoHeight().Padding(0, 4, 0, 0)
+		const int32 Total = Session->GetSlotCount(Part);
+		const int32 Mandatory = Session->GetMandatoryCount(Part);
+
+		// Counts are applied on commit (the rows below change, so the tab redraws).
+		List->AddSlot().AutoHeight().Padding(0, 8, 0, 2)
 		[
-			Label(FString::Printf(TEXT("%s  (%d bonus slots)%s"), *PartLabel(Part), FMath::Max(0, BonusSlots), Tiers == 0 ? TEXT("  no chances set: bonus slots never fill") : TEXT("")), FLinearColor::White)
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 12, 0)[Label(PartLabel(Part), FLinearColor(0.9f, 0.9f, 0.5f))]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[Label(TEXT("slots"), DimColor)]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(60.0f)
+				[
+					SNew(SSpinBox<int32>).MinValue(0).MaxValue(20).MinSliderValue(0).MaxSliderValue(20).Value(Total)
+					.OnValueCommitted_Lambda([this, Part](int32 NewValue, ETextCommit::Type)
+					{
+						if (Session) { Session->SetSlotCounts(Part, NewValue, Session->GetMandatoryCount(Part)); RefreshProbabilityPanel(); }
+					})
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(12, 0, 6, 0)[Label(TEXT("mandatory"), DimColor)]
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				SNew(SBox).WidthOverride(60.0f)
+				[
+					SNew(SSpinBox<int32>).MinValue(0).MaxValue(20).MinSliderValue(0).MaxSliderValue(20).Value(Mandatory)
+					.OnValueCommitted_Lambda([this, Part](int32 NewValue, ETextCommit::Type)
+					{
+						if (Session) { Session->SetSlotCounts(Part, Session->GetSlotCount(Part), NewValue); RefreshProbabilityPanel(); }
+					})
+				]
+			]
 		];
 
-		for (int32 TierIndex = 0; TierIndex < Tiers; ++TierIndex)
+		for (int32 Slot_ = 0; Slot_ < Total; ++Slot_)
 		{
-			int32 From = 0;
-			float Chance = 0.0f;
-			Session->GetTier(Part, TierIndex, From, Chance);
-
-			// Spin boxes edit the config live (the dirty marker reads it); the slot list redraws when an edit is committed.
-			List->AddSlot().AutoHeight().Padding(12, 1, 0, 1)
+			const bool bMandatory = Slot_ < Mandatory;
+			const int32 BonusSlot = Slot_ - Mandatory;
+			TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+			Row->AddSlot().AutoWidth().Padding(16, 0, 8, 0).VAlign(VAlign_Center)
 			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 6, 0)[Label(TEXT("from bonus slot"), DimColor)]
-				+ SHorizontalBox::Slot().AutoWidth()
-				[
-					SNew(SBox).WidthOverride(70.0f)
-					[
-						SNew(SSpinBox<int32>).MinValue(0).MaxValue(20).MinSliderValue(0).MaxSliderValue(20).Value(From)
-						.OnValueChanged_Lambda([this, Part, TierIndex](int32 NewValue)
-						{
-							int32 F; float C;
-							if (Session && Session->GetTier(Part, TierIndex, F, C)) { Session->SetTier(Part, TierIndex, NewValue, C); }
-						})
-						.OnValueCommitted_Lambda([this](int32, ETextCommit::Type) { RefreshNomadPanels(); })
-					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(10, 0, 6, 0)[Label(TEXT("chance"), DimColor)]
-				+ SHorizontalBox::Slot().AutoWidth()
+				SNew(SBox).WidthOverride(90.0f)[Label(FString::Printf(TEXT("Slot %d %s"), Slot_ + 1, bMandatory ? TEXT("[M]") : TEXT("")), DimColor)]
+			];
+			if (bMandatory)
+			{
+				Row->AddSlot().AutoWidth().VAlign(VAlign_Center)[Label(TEXT("100 %  (mandatory: always fills)"), DimColor)];
+			}
+			else
+			{
+				Row->AddSlot().AutoWidth()
 				[
 					SNew(SBox).WidthOverride(80.0f)
 					[
-						SNew(SSpinBox<float>).MinValue(0.0f).MaxValue(100.0f).MinSliderValue(0.0f).MaxSliderValue(100.0f).Value(Chance)
-						.OnValueChanged_Lambda([this, Part, TierIndex](float NewValue)
+						SNew(SSpinBox<float>).MinValue(0.0f).MaxValue(100.0f).MinSliderValue(0.0f).MaxSliderValue(100.0f)
+						.Value(Session->GetBonusChancePercent(Part, BonusSlot))
+						.OnValueChanged_Lambda([this, Part, BonusSlot](float NewValue) { if (Session) { Session->SetBonusSlotChance(Part, BonusSlot, NewValue); } })
+						.OnValueCommitted_Lambda([this, Part, BonusSlot](float NewValue, ETextCommit::Type)
 						{
-							int32 F; float C;
-							if (Session && Session->GetTier(Part, TierIndex, F, C)) { Session->SetTier(Part, TierIndex, F, NewValue); }
+							if (Session) { Session->SetBonusSlotChance(Part, BonusSlot, NewValue); RefreshNomadPanels(); }
 						})
-						.OnValueCommitted_Lambda([this](float, ETextCommit::Type) { RefreshNomadPanels(); })
 					]
-				]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(4, 0, 0, 0)[Label(TEXT("%"), DimColor)]
-			];
+				];
+				Row->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(4, 0, 0, 0)[Label(TEXT("% to fill"), DimColor)];
+			}
+			List->AddSlot().AutoHeight().Padding(0, 1)[Row];
 		}
 	}
-	return SNew(SScrollBox) + SScrollBox::Slot()[List];
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[BuildSaveBar()]
+		+ SVerticalBox::Slot().FillHeight(1.0f)[SNew(SScrollBox) + SScrollBox::Slot()[List]];
+}
+
+// Tab 3: one row per pool entry (trait x body part). Name/kind edit the trait everywhere; weight and slot type edit the entry.
+TSharedRef<SWidget> UNomadGenToolWidget::BuildTraitsPanel()
+{
+	TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	if (!Session)
+	{
+		return SNew(SScrollBox) + SScrollBox::Slot()[List];
+	}
+
+	auto FilterButton = [this](const FString& Text, int32& Filter, int32 Value) -> TSharedRef<SWidget>
+	{
+		int32* FilterPtr = &Filter;
+		return SNew(SButton).Text(FText::FromString(Text))
+			.ButtonColorAndOpacity_Lambda([FilterPtr, Value]() { return FSlateColor(*FilterPtr == Value ? FLinearColor(0.3f, 0.5f, 1.0f) : FLinearColor(1.0f, 1.0f, 1.0f)); })
+			.OnClicked_Lambda([this, FilterPtr, Value]() { *FilterPtr = Value; RefreshTraitsPanel(); return FReply::Handled(); });
+	};
+
+	TSharedRef<SHorizontalBox> PartFilters = SNew(SHorizontalBox);
+	PartFilters->AddSlot().AutoWidth().Padding(0, 0, 8, 0).VAlign(VAlign_Center)[Label(TEXT("Slot type:"), DimColor)];
+	PartFilters->AddSlot().AutoWidth().Padding(0, 0, 3, 0)[FilterButton(TEXT("All"), FilterPart, -1)];
+	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
+	{
+		PartFilters->AddSlot().AutoWidth().Padding(0, 0, 3, 0)[FilterButton(PartLabel(Part), FilterPart, static_cast<int32>(Part))];
+	}
+	TSharedRef<SHorizontalBox> KindFilters = SNew(SHorizontalBox);
+	KindFilters->AddSlot().AutoWidth().Padding(0, 0, 8, 0).VAlign(VAlign_Center)[Label(TEXT("Trait type:"), DimColor)];
+	KindFilters->AddSlot().AutoWidth().Padding(0, 0, 3, 0)[FilterButton(TEXT("All"), FilterKind, -1)];
+	KindFilters->AddSlot().AutoWidth().Padding(0, 0, 3, 0)[FilterButton(TEXT("Exclusive"), FilterKind, static_cast<int32>(ENomadTraitKind::Exclusive))];
+	KindFilters->AddSlot().AutoWidth().Padding(0, 0, 3, 0)[FilterButton(TEXT("Additive"), FilterKind, static_cast<int32>(ENomadTraitKind::Additive))];
+
+	// Column header
+	List->AddSlot().AutoHeight().Padding(0, 4, 0, 2)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[SNew(SBox).WidthOverride(200.0f)[Label(TEXT("Name (all uses)"), DimColor)]]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[SNew(SBox).WidthOverride(130.0f)[Label(TEXT("Slot type (move)"), DimColor)]]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[SNew(SBox).WidthOverride(110.0f)[Label(TEXT("Trait type (click)"), DimColor)]]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)[SNew(SBox).WidthOverride(90.0f)[Label(TEXT("Weight"), DimColor)]]
+		+ SHorizontalBox::Slot().AutoWidth()[Label(TEXT("Id"), DimColor)]
+	];
+
+	for (const FNomadGenTraitRow& Row : Session->GetTraitRows(FilterPart, FilterKind))
+	{
+		const FName TraitId = Row.TraitId;
+		const ENomadBodyPart Part = Row.BodyPart;
+		const ENomadTraitKind Kind = Row.Kind;
+
+		List->AddSlot().AutoHeight().Padding(0, 1)
+		[
+			SNew(SHorizontalBox)
+			// Name
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
+			[
+				SNew(SBox).WidthOverride(200.0f)
+				[
+					SNew(SEditableTextBox).Text(FText::FromString(Row.DisplayName))
+					.OnTextCommitted_Lambda([this, TraitId](const FText& NewText, ETextCommit::Type)
+					{
+						if (Session) { Session->SetTraitDisplayName(TraitId, NewText.ToString()); RefreshTraitsPanel(); }
+					})
+				]
+			]
+			// Slot type: dropdown of body parts; picking one moves this entry to that pool
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
+			[
+				SNew(SBox).WidthOverride(130.0f)
+				[
+					SNew(SComboButton)
+					.ButtonContent()[Label(PartLabel(Part))]
+					.OnGetMenuContent_Lambda([this, TraitId, Part]() -> TSharedRef<SWidget>
+					{
+						FMenuBuilder Menu(true, nullptr);
+						for (const ENomadBodyPart Target : TEnumRange<ENomadBodyPart>())
+						{
+							Menu.AddMenuEntry(FText::FromString(PartLabel(Target)), FText::GetEmpty(), FSlateIcon(),
+								FUIAction(FExecuteAction::CreateLambda([this, TraitId, Part, Target]()
+								{
+									if (!Session) { return; }
+									FString Reason;
+									if (Session->MovePoolEntry(Part, TraitId, Target, Reason))
+									{
+										if (Part != Target) { ShowMessage(FString::Printf(TEXT("Moved %s to %s."), *TraitId.ToString(), *PartLabel(Target)), false); }
+									}
+									else
+									{
+										ShowMessage(TEXT("Not moved: ") + Reason, true);
+									}
+									RefreshTraitsPanel();
+								})));
+						}
+						return Menu.MakeWidget();
+					})
+				]
+			]
+			// Kind: click toggles exclusive/additive
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
+			[
+				SNew(SBox).WidthOverride(110.0f)
+				[
+					SNew(SButton).Text(FText::FromString(KindLabel(Kind)))
+					.ButtonColorAndOpacity(KindColor(Kind))
+					.OnClicked_Lambda([this, TraitId, Kind]()
+					{
+						if (Session)
+						{
+							Session->SetTraitKind(TraitId, Kind == ENomadTraitKind::Exclusive ? ENomadTraitKind::Additive : ENomadTraitKind::Exclusive);
+							RefreshTraitsPanel();
+						}
+						return FReply::Handled();
+					})
+				]
+			]
+			// Weight (this pool only)
+			+ SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 8, 0)
+			[
+				SNew(SBox).WidthOverride(90.0f)
+				[
+					SNew(SSpinBox<float>).MinValue(0.0f).MaxValue(1000.0f).MinSliderValue(0.0f).MaxSliderValue(10.0f).Value(Row.Weight)
+					.OnValueChanged_Lambda([this, Part, TraitId](float NewValue) { if (Session) { Session->SetPoolWeight(Part, TraitId, NewValue); } })
+					.OnValueCommitted_Lambda([this, Part, TraitId](float NewValue, ETextCommit::Type) { if (Session) { Session->SetPoolWeight(Part, TraitId, NewValue); } })
+				]
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label(TraitId.ToString(), DimColor)]
+		];
+	}
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[BuildSaveBar()]
+		+ SVerticalBox::Slot().AutoHeight()[PartFilters]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[KindFilters]
+		+ SVerticalBox::Slot().FillHeight(1.0f)[SNew(SScrollBox) + SScrollBox::Slot()[List]];
 }
 
 #endif // WITH_EDITOR

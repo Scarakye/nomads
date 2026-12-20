@@ -35,21 +35,33 @@ protected:
 private:
 	TSharedRef<SWidget> BuildSlotsPanel();
 	TSharedRef<SWidget> BuildPoolPanel();
-	TSharedRef<SWidget> BuildProbabilityPanel();
+	TSharedRef<SWidget> BuildProbabilityPanel();   // tab 2: Slot Chances
+	TSharedRef<SWidget> BuildTraitsPanel();        // tab 3: All Traits
+	TSharedRef<SWidget> BuildSaveBar();            // unsaved marker + Save / Reset + message line (tabs 2 and 3)
+	TSharedRef<SWidget> BuildNomadTab();           // tab 1
 
 	/** Redraws slots + pool (after any change to the nomad). */
 	void RefreshNomadPanels();
 	void RefreshProbabilityPanel();
+	void RefreshTraitsPanel();
 	void ShowMessage(const FString& Text, bool bError);
 
 	TSharedPtr<SBox> SlotsBox;
 	TSharedPtr<SBox> PoolBox;
 	TSharedPtr<SBox> ProbabilityBox;
+	TSharedPtr<SBox> TraitsBox;
 	TSharedPtr<SNomadPreviewViewport> PreviewViewport;
 
 	/** Slot clicked in the list (-1 = none). */
 	ENomadBodyPart SelectedPart = ENomadBodyPart::Head;
 	int32 SelectedSlot = -1;
+
+	/** 0 = Nomad, 1 = Slot Chances, 2 = All Traits. */
+	int32 ActiveTab = 0;
+
+	/** All Traits filters: -1 = all, else the enum value. */
+	int32 FilterPart = -1;
+	int32 FilterKind = -1;
 
 	FText MessageText;
 	FLinearColor MessageColor = FLinearColor::White;

@@ -66,3 +66,25 @@ Content Browser > `Content/Nomads/Tools/EUW_NomadGenTool` > right-click > **Run 
 - Bonus-slot fill rates vs configured chance, max deviation 2.6 points (1000 rolls: ~1.6 pt is one standard deviation). Examples: Head slot 2 expected 70 % got 71.2; Head slot 3 35 / 34.9; Passives 60 / 61.2, 30 / 29.3, 15 / 14.6; Extra Limbs 25 / 25.5, 25 / 23.6, 10 / 10.6, 10 / 11.5; Wings 20 / 21.4; Tail 50 / 52.6; arms and legs 50 / 49-51.
 - `randomise_genes_seeded(42)` twice gave identical nomads.
 - Python gotchas: `execute_python` takes `script` as `{"language": "Python", "content": "..."}`; bodypart enum values are upper-case (`unreal.NomadBodyPart.HEAD`); the factory's parent class is set through `parent_class` on `EditorUtilityWidgetBlueprintFactory` (reading `parent_class` back from the blueprint fails: use `load_blueprint_class`).
+
+## Round 2 (2026-12-20): three tabs. STATUS: built (full build OK, first try) + Python test 18/18 PASS; window opens with no log errors. NOT yet checked by a human eye
+Approved by the user via the Producer ("Approve the plan"). Asked and answered: Slot Chances edits counts + per-slot %; trait type filter = Exclusive/Additive; All Traits = one row per pool entry.
+
+**Plan**
+1. Session logic (`Tools/NomadGenSession.*`, Python-testable): `SetSlotCounts`, `SetBonusSlotChance`, `GetTraitRows(partFilter, kindFilter)`, `SetTraitDisplayName`, `SetTraitKind`, `SetPoolWeight`, `MovePoolEntry`. Unsaved marker + Reset now cover the whole config (traits, slots, chances, pools).
+2. Window (`Tools/NomadGenToolWidget.*`): tab bar. **Nomad** (preview, slots, pool; warning line if the nomad breaks rules after a config edit) · **Slot Chances** (per body part: total + mandatory spin boxes, every slot listed, mandatory = locked 100 %, bonus = editable %) · **All Traits** (filter by slot type and Exclusive/Additive; per row: name, slot-type dropdown that moves the entry, kind toggle, weight). Save/Reset/unsaved marker on tabs 2 and 3.
+3. Test with `Content/Nomads/Tools/test_gen_round2.py` (run in the Editor; never saves, undoes with `reset_to_saved`), then the user looks at the window.
+
+**Calls made (tie-break: simpler option)**
+- Per-slot % is stored as tiers: setting one slot expands the tiers to one value per slot, changes one, merges equal neighbours. Game roll code and asset format unchanged. The last tier still applies to every higher slot.
+- Rename = display name only (Id stays: pools/genes use it). Name and kind edits apply to the trait everywhere; weight and slot type are per pool entry.
+- A config edit can break the current nomad (e.g. kind change): Nomad tab shows a warning, nomad is not changed. Lowering slot counts DOES drop genes in removed slots and refreshes their mandatory flag.
+- Moving an entry into a pool that already has the trait is refused with a message. No add/delete trait or slot-pool editing yet.
+- Mandatory slots stay 100 % (not editable).
+- Slot-type dropdown = SComboButton + FMenuBuilder.
+
+**Header changes (need full build + Editor restart):** `NomadGenSession.h` (new struct `FNomadGenTraitRow`, 7 new UFUNCTIONs, `SavedTraits`, `SameRules`/`SameTraits`/`FindRulesMutable`; `SameTiers` removed), `NomadGenToolWidget.h` (tab state, filters, `TraitsBox`, 3 builders). No change to Generator, Component, Build.cs or any shared header.
+
+**Test log round 2 (2026-12-20):** `test_gen_round2.py` 18/18 PASS (per-slot % changes only that slot; counts clamp + drop genes; filters; rename/kind/weight; move; reset restores everything incl. unsaved marker; 300 nomads valid after edits). Nothing saved to the asset.
+Python gotcha: a UFUNCTION with a bool return AND an `FString&` out-param returns ONLY the out string to Python (`""` = success), not a tuple; enums need `.value`, not `int()`.
+**User window checklist (tab by tab):** see report. Open: Content/Nomads/Tools/EUW_NomadGenTool > Run Editor Utility Widget (a tab is already open from the test).

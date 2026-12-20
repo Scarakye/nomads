@@ -342,7 +342,178 @@ bool UNomadGenSession::SetTier(ENomadBodyPart Part, int32 TierIndex, int32 FromB
 	return true;
 }
 
-bool UNomadGenSession::SameTiers(const TArray<FNomadBodyPartRules>& A, const TArray<FNomadBodyPartRules>& B)
+FNomadBodyPartRules* UNomadGenSession::FindRulesMutable(ENomadBodyPart Part) const
+{
+	return Config ? const_cast<FNomadBodyPartRules*>(Config->FindRules(Part)) : nullptr;
+}
+
+// --- Slot counts, per-slot chances, trait table ---
+
+bool UNomadGenSession::SetSlotCounts(ENomadBodyPart Part, int32 TotalSlots, int32 MandatorySlots)
+{
+	FNomadBodyPartRules* Rules = FindRulesMutable(Part);
+	if (!Rules)
+	{
+		return false;
+	}
+	Config->Modify();
+	Rules->SlotCount = FMath::Max(0, TotalSlots);
+	Rules->MandatorySlots = FMath::Clamp(MandatorySlots, 0, Rules->SlotCount);
+	// Keep the nomad in step: drop genes in slots that no longer exist, refresh their mandatory flag.
+	Genes.RemoveAll([&](const FNomadGene& G) { return G.BodyPart == Part && G.SlotIndex >= Rules->SlotCount; });
+	for (FNomadGene& G : Genes)
+	{
+		if (G.BodyPart == Part)
+		{
+			G.bMandatory = G.SlotIndex < Rules->MandatorySlots;
+		}
+	}
+	OnGenesChanged.Broadcast();
+	return true;
+}
+
+bool UNomadGenSession::SetBonusSlotChance(ENomadBodyPart Part, int32 BonusSlot, float ChancePercent)
+{
+	FNomadBodyPartRules* Rules = FindRulesMutable(Part);
+	if (!Rules || BonusSlot < 0)
+	{
+		return false;
+	}
+	// Expand the tiers to one value per bonus slot, change one, then merge equal neighbours back into tiers.
+	// The last tier keeps applying to every slot above it, so the game's roll code needs no change.
+	int32 Highest = FMath::Max(BonusSlot, FMath::Max(0, Rules->SlotCount - Rules->MandatorySlots - 1));
+	for (const FNomadBonusChanceTier& Tier : Rules->BonusChanceTiers)
+	{
+		Highest = FMath::Max(Highest, Tier.FromBonusSlot);
+	}
+	TArray<float> PerSlot;
+	for (int32 i = 0; i <= Highest; ++i)
+	{
+		PerSlot.Add(UNomadGeneticsConfig::GetBonusChancePercent(*Rules, i));
+	}
+	PerSlot[BonusSlot] = FMath::Clamp(ChancePercent, 0.0f, 100.0f);
+
+	Config->Modify();
+	Rules->BonusChanceTiers.Reset();
+	for (int32 i = 0; i < PerSlot.Num(); ++i)
+	{
+		if (i == 0 || !FMath::IsNearlyEqual(PerSlot[i], PerSlot[i - 1]))
+		{
+			FNomadBonusChanceTier Tier;
+			Tier.FromBonusSlot = i;
+			Tier.ChancePercent = PerSlot[i];
+			Rules->BonusChanceTiers.Add(Tier);
+		}
+	}
+	return true;
+}
+
+TArray<FNomadGenTraitRow> UNomadGenSession::GetTraitRows(int32 PartFilter, int32 KindFilter) const
+{
+	TArray<FNomadGenTraitRow> Rows;
+	if (!Config)
+	{
+		return Rows;
+	}
+	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
+	{
+		if (PartFilter >= 0 && static_cast<int32>(Part) != PartFilter)
+		{
+			continue;
+		}
+		const FNomadBodyPartRules* Rules = Config->FindRules(Part);
+		if (!Rules)
+		{
+			continue;
+		}
+		for (const FNomadTraitPoolEntry& Entry : Rules->Pool)
+		{
+			const FNomadTraitDef* Def = Config->FindTrait(Entry.TraitId);
+			const ENomadTraitKind Kind = Def ? Def->Kind : ENomadTraitKind::Exclusive;
+			if (KindFilter >= 0 && static_cast<int32>(Kind) != KindFilter)
+			{
+				continue;
+			}
+			FNomadGenTraitRow Row;
+			Row.TraitId = Entry.TraitId;
+			Row.DisplayName = Config->GetTraitDisplayName(Entry.TraitId).ToString();
+			Row.Kind = Kind;
+			Row.BodyPart = Part;
+			Row.Weight = Entry.Weight;
+			Rows.Add(Row);
+		}
+	}
+	return Rows;
+}
+
+bool UNomadGenSession::SetTraitDisplayName(FName TraitId, const FString& NewName)
+{
+	FNomadTraitDef* Def = Config ? const_cast<FNomadTraitDef*>(Config->FindTrait(TraitId)) : nullptr;
+	if (!Def)
+	{
+		return false;
+	}
+	Config->Modify();
+	Def->DisplayName = FText::FromString(NewName);
+	OnGenesChanged.Broadcast(); // slot list shows names
+	return true;
+}
+
+bool UNomadGenSession::SetTraitKind(FName TraitId, ENomadTraitKind NewKind)
+{
+	FNomadTraitDef* Def = Config ? const_cast<FNomadTraitDef*>(Config->FindTrait(TraitId)) : nullptr;
+	if (!Def)
+	{
+		return false;
+	}
+	Config->Modify();
+	Def->Kind = NewKind;
+	OnGenesChanged.Broadcast();
+	return true;
+}
+
+bool UNomadGenSession::SetPoolWeight(ENomadBodyPart Part, FName TraitId, float NewWeight)
+{
+	FNomadBodyPartRules* Rules = FindRulesMutable(Part);
+	FNomadTraitPoolEntry* Entry = Rules ? Rules->Pool.FindByPredicate([&](const FNomadTraitPoolEntry& E) { return E.TraitId == TraitId; }) : nullptr;
+	if (!Entry)
+	{
+		return false;
+	}
+	Config->Modify();
+	Entry->Weight = FMath::Max(0.0f, NewWeight);
+	OnGenesChanged.Broadcast(); // pool panel shows weights
+	return true;
+}
+
+bool UNomadGenSession::MovePoolEntry(ENomadBodyPart FromPart, FName TraitId, ENomadBodyPart ToPart, FString& OutReason)
+{
+	OutReason.Reset();
+	if (FromPart == ToPart)
+	{
+		return true;
+	}
+	FNomadBodyPartRules* From = FindRulesMutable(FromPart);
+	FNomadBodyPartRules* To = FindRulesMutable(ToPart);
+	const int32 Index = From ? From->Pool.IndexOfByPredicate([&](const FNomadTraitPoolEntry& E) { return E.TraitId == TraitId; }) : INDEX_NONE;
+	if (Index == INDEX_NONE || !To)
+	{
+		OutReason = TEXT("Entry or target body part not found.");
+		return false;
+	}
+	if (To->Pool.ContainsByPredicate([&](const FNomadTraitPoolEntry& E) { return E.TraitId == TraitId; }))
+	{
+		OutReason = FString::Printf(TEXT("%s is already in the %s pool."), *TraitId.ToString(), *PartName(ToPart));
+		return false;
+	}
+	Config->Modify();
+	To->Pool.Add(From->Pool[Index]);
+	From->Pool.RemoveAt(Index);
+	OnGenesChanged.Broadcast();
+	return true;
+}
+
+bool UNomadGenSession::SameRules(const TArray<FNomadBodyPartRules>& A, const TArray<FNomadBodyPartRules>& B)
 {
 	if (A.Num() != B.Num())
 	{
@@ -350,15 +521,24 @@ bool UNomadGenSession::SameTiers(const TArray<FNomadBodyPartRules>& A, const TAr
 	}
 	for (int32 i = 0; i < A.Num(); ++i)
 	{
-		const TArray<FNomadBonusChanceTier>& TA = A[i].BonusChanceTiers;
-		const TArray<FNomadBonusChanceTier>& TB = B[i].BonusChanceTiers;
-		if (TA.Num() != TB.Num())
+		const FNomadBodyPartRules& RA = A[i];
+		const FNomadBodyPartRules& RB = B[i];
+		if (RA.BodyPart != RB.BodyPart || RA.SlotCount != RB.SlotCount || RA.MandatorySlots != RB.MandatorySlots
+			|| RA.BonusChanceTiers.Num() != RB.BonusChanceTiers.Num() || RA.Pool.Num() != RB.Pool.Num())
 		{
 			return false;
 		}
-		for (int32 t = 0; t < TA.Num(); ++t)
+		for (int32 t = 0; t < RA.BonusChanceTiers.Num(); ++t)
 		{
-			if (TA[t].FromBonusSlot != TB[t].FromBonusSlot || !FMath::IsNearlyEqual(TA[t].ChancePercent, TB[t].ChancePercent))
+			if (RA.BonusChanceTiers[t].FromBonusSlot != RB.BonusChanceTiers[t].FromBonusSlot
+				|| !FMath::IsNearlyEqual(RA.BonusChanceTiers[t].ChancePercent, RB.BonusChanceTiers[t].ChancePercent))
+			{
+				return false;
+			}
+		}
+		for (int32 e = 0; e < RA.Pool.Num(); ++e)
+		{
+			if (RA.Pool[e].TraitId != RB.Pool[e].TraitId || !FMath::IsNearlyEqual(RA.Pool[e].Weight, RB.Pool[e].Weight))
 			{
 				return false;
 			}
@@ -367,14 +547,31 @@ bool UNomadGenSession::SameTiers(const TArray<FNomadBodyPartRules>& A, const TAr
 	return true;
 }
 
+bool UNomadGenSession::SameTraits(const TArray<FNomadTraitDef>& A, const TArray<FNomadTraitDef>& B)
+{
+	if (A.Num() != B.Num())
+	{
+		return false;
+	}
+	for (int32 i = 0; i < A.Num(); ++i)
+	{
+		if (A[i].Id != B[i].Id || A[i].Kind != B[i].Kind || !A[i].DisplayName.EqualTo(B[i].DisplayName))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 bool UNomadGenSession::HasUnsavedChanges() const
 {
-	return Config && !SameTiers(Config->BodyParts, SavedBodyParts);
+	return Config && (!SameRules(Config->BodyParts, SavedBodyParts) || !SameTraits(Config->Traits, SavedTraits));
 }
 
 void UNomadGenSession::TakeSnapshot()
 {
 	SavedBodyParts = Config ? Config->BodyParts : TArray<FNomadBodyPartRules>();
+	SavedTraits = Config ? Config->Traits : TArray<FNomadTraitDef>();
 }
 
 void UNomadGenSession::ResetToSaved()
@@ -383,16 +580,12 @@ void UNomadGenSession::ResetToSaved()
 	{
 		return;
 	}
-	// Only the chances are editable in this tool, so only they are restored (slots/pools stay as they are).
-	for (const FNomadBodyPartRules& Saved : SavedBodyParts)
-	{
-		if (FNomadBodyPartRules* Rules = const_cast<FNomadBodyPartRules*>(Config->FindRules(Saved.BodyPart)))
-		{
-			Rules->BonusChanceTiers = Saved.BonusChanceTiers;
-		}
-	}
+	Config->BodyParts = SavedBodyParts;
+	Config->Traits = SavedTraits;
+	// Drop genes in slots that no longer exist after the reset.
+	Genes.RemoveAll([&](const FNomadGene& G) { return G.SlotIndex >= GetSlotCount(G.BodyPart); });
 	OnProbabilitiesReloaded.Broadcast();
-	OnGenesChanged.Broadcast(); // slot rows show fill chances
+	OnGenesChanged.Broadcast();
 }
 
 bool UNomadGenSession::SaveConfig()

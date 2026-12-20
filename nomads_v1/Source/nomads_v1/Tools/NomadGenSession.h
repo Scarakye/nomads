@@ -39,6 +39,19 @@ struct FNomadGenPoolView
 	UPROPERTY(BlueprintReadOnly, Category = "Pool") FString BlockedReason;
 };
 
+/** One row of the All Traits tab: one trait inside one body part's pool. */
+USTRUCT(BlueprintType)
+struct FNomadGenTraitRow
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Row") FName TraitId;
+	UPROPERTY(BlueprintReadOnly, Category = "Row") FString DisplayName;
+	UPROPERTY(BlueprintReadOnly, Category = "Row") ENomadTraitKind Kind = ENomadTraitKind::Exclusive;
+	UPROPERTY(BlueprintReadOnly, Category = "Row") ENomadBodyPart BodyPart = ENomadBodyPart::Head;
+	UPROPERTY(BlueprintReadOnly, Category = "Row") float Weight = 1.0f;
+};
+
 /**
  * The state behind the nomad generation tool: one nomad being designed (name + genes) plus editing of the real
  * genetics config. All rules come from NomadGeneticsGenerator, the same code the game uses.
@@ -134,11 +147,41 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
 	bool SetTier(ENomadBodyPart Part, int32 TierIndex, int32 FromBonusSlot, float ChancePercent);
 
-	/** True if the chances differ from what was last loaded/saved. */
+	// --- Slot counts, per-slot chances, trait table (round 2) ---
+
+	/** Sets total and mandatory slot counts of a body part (mandatory is clamped to total). Drops/updates genes that no longer fit. */
+	UFUNCTION(BlueprintCallable, Category = "NomadGen")
+	bool SetSlotCounts(ENomadBodyPart Part, int32 TotalSlots, int32 MandatorySlots);
+
+	/** Sets the fill chance of ONE bonus slot (0 = first after the mandatory ones). Rewrites the tiers so no other slot changes. */
+	UFUNCTION(BlueprintCallable, Category = "NomadGen")
+	bool SetBonusSlotChance(ENomadBodyPart Part, int32 BonusSlot, float ChancePercent);
+
+	/** Every pool entry of every body part. PartFilter / KindFilter: -1 = all, else the enum value. */
+	UFUNCTION(BlueprintCallable, Category = "NomadGen")
+	TArray<FNomadGenTraitRow> GetTraitRows(int32 PartFilter, int32 KindFilter) const;
+
+	/** Changes the shown name of a trait (its Id, used by pools and genes, stays). Applies everywhere the trait is used. */
+	UFUNCTION(BlueprintCallable, Category = "NomadGen")
+	bool SetTraitDisplayName(FName TraitId, const FString& NewName);
+
+	/** Exclusive/additive. Applies everywhere the trait is used; the current nomad may become invalid (see ValidateNomad). */
+	UFUNCTION(BlueprintCallable, Category = "NomadGen")
+	bool SetTraitKind(FName TraitId, ENomadTraitKind NewKind);
+
+	/** Weight of a trait inside one body part's pool. */
+	UFUNCTION(BlueprintCallable, Category = "NomadGen")
+	bool SetPoolWeight(ENomadBodyPart Part, FName TraitId, float NewWeight);
+
+	/** Moves a pool entry to another body part's pool. Refused if the target pool already has the trait. */
+	UFUNCTION(BlueprintCallable, Category = "NomadGen")
+	bool MovePoolEntry(ENomadBodyPart FromPart, FName TraitId, ENomadBodyPart ToPart, FString& OutReason);
+
+	/** True if anything in the config (traits, slots, chances, pools) differs from what was last loaded/saved. */
 	UFUNCTION(BlueprintPure, Category = "NomadGen")
 	bool HasUnsavedChanges() const;
 
-	/** Puts the chances back to the last saved values. */
+	/** Puts the whole config back to the last saved values. */
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
 	void ResetToSaved();
 
@@ -160,6 +203,12 @@ private:
 	UPROPERTY(Transient)
 	TArray<FNomadBodyPartRules> SavedBodyParts;
 
-	static bool SameTiers(const TArray<FNomadBodyPartRules>& A, const TArray<FNomadBodyPartRules>& B);
+	/** Same for the trait library. */
+	UPROPERTY(Transient)
+	TArray<FNomadTraitDef> SavedTraits;
+
+	static bool SameRules(const TArray<FNomadBodyPartRules>& A, const TArray<FNomadBodyPartRules>& B);
+	static bool SameTraits(const TArray<FNomadTraitDef>& A, const TArray<FNomadTraitDef>& B);
+	FNomadBodyPartRules* FindRulesMutable(ENomadBodyPart Part) const;
 	void TakeSnapshot();
 };
