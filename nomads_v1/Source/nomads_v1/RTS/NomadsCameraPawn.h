@@ -40,6 +40,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Camera")
 	void Elevate(float Direction, float DeltaSeconds);
 
+	/**
+	 * Glide so WorldPoint ends up in the centre of the screen. Keeps zoom, turn, tilt and height; only moves sideways.
+	 * Takes Duration seconds (0 = instant). Any manual pan cancels it. No following afterwards.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Camera")
+	void FocusOnLocation(const FVector& WorldPoint, float Duration);
+
 	/** Height (cm) above or below where the camera started. */
 	UFUNCTION(BlueprintPure, Category = "Camera")
 	float GetHeightOffset() const { return GetActorLocation().Z - StartHeight; }
@@ -99,6 +106,13 @@ protected:
 
 private:
 	void ApplyRotation();
+
+	// Smooth focus move (FocusOnLocation)
+	bool bFocusing = false;
+	FVector2D FocusStart = FVector2D::ZeroVector;
+	FVector2D FocusTarget = FVector2D::ZeroVector;
+	float FocusDuration = 0.0f;
+	float FocusElapsed = 0.0f;
 
 	float TargetArmLength = 0.0f;
 	float StartHeight = 0.0f;

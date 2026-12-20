@@ -88,7 +88,7 @@ public:
 
 	// --- INomadsSidePanelSource: section "Knowledge" in the left-edge panel, below Genetics (order 200) ---
 	virtual FText GetSidePanelTitle() const override;
-	virtual int32 GetSidePanelOrder() const override { return 200; }
+	virtual int32 GetSidePanelOrder() const override { return 100; } // shown before Genetics (200)
 	virtual void GetSidePanelLines(TArray<FNomadsPanelLine>& OutLines) const override;
 
 	/** Fires when an entry is created or grows. */

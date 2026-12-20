@@ -23,9 +23,10 @@ class UNomadsSidePanelSource : public UInterface
  * each selected unit that implements this interface.
  *
  * Sections are stacked top to bottom by GetSidePanelOrder (low = higher up). Used so far:
- *   100  Genetics  (UNomadGeneticsComponent)
- *   200  Knowledge (UNomadKnowledgeComponent, planned)
- * Inside a section the HUD prints each selected nomad's name, then that nomad's lines.
+ *   100  Knowledge (UNomadKnowledgeComponent)
+ *   200  Genetics  (UNomadGeneticsComponent)
+ * Since the UMG HUD (UI/NomadsHudWidget) the panel sits at the RIGHT edge and shows only the LAST selected nomad:
+ * its name, then each section's title and lines.
  */
 class NOMADS_V1_API INomadsSidePanelSource
 {
