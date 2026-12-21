@@ -3,6 +3,78 @@
 #include "Animation/AnimSequence.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/CollisionProfile.h"
+#include "Materials/MaterialInterface.h"
+#include "HAL/IConsoleManager.h"
+#include "UObject/StrongObjectPtr.h"
+#include "RTS/NomadsUnit.h"
+
+// Nomad outline (look-dev, provisional). The overlay is ONE shared material instance made in the Editor
+// (MI_NomadInk: Width 5 cm, Ink colour). Kept in this .cpp so no header change is needed. Notes/look-dev.md.
+namespace
+{
+	/** nomads.Outline 1/0: the on/off switch. Takes effect within a frame, in PIE too. */
+	TAutoConsoleVariable<int32> CVarNomadOutline(TEXT("nomads.Outline"), 1,
+		TEXT("1 = draw the ink outline on map nomads (needs /Game/Nomads/LookDev/MI_NomadInk), 0 = off (base materials only)."),
+		ECVF_Default);
+
+	/** nomads.OutlineBand 1 = screen-space exterior band (post-process, needs custom stencil); this turns the hull off. */
+	TAutoConsoleVariable<int32> CVarNomadOutlineBand(TEXT("nomads.OutlineBand"), 0,
+		TEXT("1 = nomads write the custom stencil for the exterior outline band and the hull overlay is hidden. 0 = hull baseline (nomads.Outline)."),
+		ECVF_Default);
+
+	/** nomads.OutlineBandShared 1 = every nomad writes stencil 1 (one merged mask); 0 = one stencil value per unit. */
+	TAutoConsoleVariable<int32> CVarNomadOutlineBandShared(TEXT("nomads.OutlineBandShared"), 1,
+		TEXT("1 = all nomads share one stencil value (touching nomads merge), 0 = per-unit stencil values (touching nomads get a line)."),
+		ECVF_Default);
+
+	const TCHAR* InkPath = TEXT("/Game/Nomads/LookDev/MI_NomadInk.MI_NomadInk");
+	TStrongObjectPtr<UMaterialInterface> InkMaterial; // null = asset missing; nullable by design
+
+	UMaterialInterface* GetInk(bool bTryLoad)
+	{
+		if (!InkMaterial.IsValid() && bTryLoad)
+		{
+			InkMaterial.Reset(Cast<UMaterialInterface>(StaticLoadObject(UMaterialInterface::StaticClass(), nullptr, InkPath, nullptr, LOAD_NoWarn | LOAD_Quiet)));
+		}
+		return InkMaterial.Get();
+	}
+
+	/** Puts the outline on (or takes it off) one part. Only touches an empty overlay slot or one that already holds the ink. */
+	void SyncOutline(USkeletalMeshComponent* Comp, bool bTryLoad)
+	{
+		UMaterialInterface* Current = Comp->GetOverlayMaterial();
+		UMaterialInterface* Ink = GetInk(bTryLoad);
+		const bool bIsInk = Current && Ink && Current->GetMaterial() == Ink->GetMaterial(); // the instance or a variant of it
+		const ANomadsUnit* Unit = Cast<ANomadsUnit>(Comp->GetOwner()); // visible nomad parts only, not the tool preview
+		const bool bVisiblePart = Unit && Comp->GetSkeletalMeshAsset();
+		const bool bBand = bVisiblePart && CVarNomadOutlineBand.GetValueOnGameThread() != 0;
+		const bool bWanted = CVarNomadOutline.GetValueOnGameThread() != 0 && Ink && bVisiblePart && !bBand; // the band replaces the hull
+
+		// Band mask: the whole assembled nomad writes custom stencil (the post-process material reads it).
+		// Value 1 for everyone, or 1..200 per unit. The setters do nothing when the value is unchanged.
+		if (Comp->bRenderCustomDepth != bBand)
+		{
+			Comp->SetRenderCustomDepth(bBand);
+		}
+		if (bBand)
+		{
+			const int32 Stencil = CVarNomadOutlineBandShared.GetValueOnGameThread() != 0 ? 1 : 1 + static_cast<int32>(Unit->GetUniqueID() % 200);
+			if (Comp->CustomDepthStencilValue != Stencil)
+			{
+				Comp->SetCustomDepthStencilValue(Stencil);
+			}
+		}
+
+		if (bWanted && !Current)
+		{
+			Comp->SetOverlayMaterial(Ink);
+		}
+		else if (!bWanted && bIsInk)
+		{
+			Comp->SetOverlayMaterial(nullptr);
+		}
+	}
+}
 
 void FNomadBipedRig::Build(UObject* Outer, const UNomadBipedLookup* InLookup, const FTransform& BaseTransform, const FAttachFn& Attach)
 {
@@ -53,6 +125,7 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 			Comp->SetSkeletalMeshAsset(Choices[i].Mesh);
 		}
 		Comp->SetVisibility(Choices[i].Mesh != nullptr);
+		SyncOutline(Comp, true); // new / changed parts get the outline; emptied parts lose it
 	}
 
 	// Followers copy the Torso's pose. Re-applied after the meshes change so the bone map is rebuilt.
@@ -71,6 +144,11 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 
 void FNomadBipedRig::UpdateMotion(float GroundSpeed)
 {
+	// Cheap pointer checks, so flipping nomads.Outline in PIE shows up at once.
+	for (USkeletalMeshComponent* Comp : Parts)
+	{
+		SyncOutline(Comp, false);
+	}
 	if (!IsBuilt() || !Parts[0]->GetSkeletalMeshAsset())
 	{
 		return;

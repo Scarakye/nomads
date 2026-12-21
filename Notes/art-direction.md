@@ -21,3 +21,7 @@ These are interpretations to explore. The designer has not picked a favourite.
 - Neon White — study how quickly the eye finds the target through light and dark contrast. Try a gentler version with coloured outlines.
 
 At the 55° gameplay camera, can a player find a particular nomad in a group, spot a resource and recognise a landmark without labels? Compare the same scene with different line weights before judging a whole style.
+
+## Additional reference
+
+- Cult of the Lamb — in the designer's shrine reference, the followers share red outfits and remain distinguishable through different head silhouettes and colours. For Nomads, explore a shared marking alongside distinct ear and tail shapes. Try clustering detailed foliage in quieter walking areas so it leaves gameplay silhouettes clear. These are exploration ideas.

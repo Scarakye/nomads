@@ -9,6 +9,13 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 
 **Advisor launch rights (reported by Codex Advisor, 2026-12-21; CONFIRMED by user, scope in roles.md "Advisor autonomy"):** Advisors may start top-level Codex threads for specialist planning/research/art (GPT-6.2 Sol default; GPT-6.3 Astra for art asset creation). Details in `roles.md`.
 
+**Editor slot 2026-12-21 (latest): FREE.** Dog Head re-imported (saved, uncommitted: `SK_Biped_Dog_Head`, `Notes/biped.md`); awaiting user eye-check. look-dev-2 (`mcp:1510b709-a70d-43d1-8d27-2b35401c3076`, Sonnet/med) started from `Notes/art-look-dev-implementation.md`: CP1 outline, CP2 Gym preset; must ask me for the slot before Editor use. cheats-fixes-2 done (committed).
+
+**EDITOR QUEUE (2026-12-21, late):** holder rock-proof-1 (`mcp:98a1dafc-708a-42c7-843e-c344d9f23cfd`, temp rock swap in Lvl_Gym, unsaved) → look-dev-2 (`mcp:1510b709-…`, outline review captures for the Advisor, PIE only) → terrain-proof-1 (`mcp:9b7d0c54-0348-4e5a-807b-6f1250501b9d`, temp terrain transition proof, Lvl_Gym unsaved). Unbuilt code: none (full build done). Uncommitted: outline code/meshes/material, Gym look preset, notes.
+
+**AWAY MODE ON (2026-12-21, user verbatim): "I'm away from pc right now. You can save what's there and continue with remaining tasks, I'll playtest everything together when I'm back."** Autonomous mode (Unreal) per CLAUDE.md. Plan: (1) rock-proof-1 saves Lvl_Gym with the rock swap + rebuilt navmesh → Producer commits all as a safe point; (2) terrain-proof-1 runs its temp proof, rolls back, saves nothing; (3) look-dev-2 closes Editor (discard), full build, relaunch, band prototype tests; commit its work; (4) end: one combined playtest checklist for the user. Assumptions/decisions logged below.
+Away assumptions: A1 "save what's there" = save Lvl_Gym incl. rock swap (Res_Rock_2 uses SM_Rock_Medium) + rebuilt navmesh; commits make it undoable. A2 terrain proof is NOT saved (temporary by plan).
+
 **cheats-fixes-2** (`mcp:31e9ad74-e75b-42e4-b969-a496d7222659`, Sonnet/med, started 2026-12-21): 4 user fixes to cheat buttons/panel text. Owns `UI/NomadsHudWidget.*`, `Status/NomadsStatusComponent.*`, `Notes/cheats-fixes.md`; holds Editor slot while compiling. cheats-fixes-1 retired.
 
 **Handoff 2026-12-21: current threads, queue and Up next are in `Notes/producer/handoff-2026-12-21.md` (read it first).**

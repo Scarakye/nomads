@@ -101,3 +101,7 @@ Every line a tool returns is re-read on every later turn of the session. Filter 
 - **Make the game testable by Claude:** give each input a console-variable twin and expose debug state as
   `VisibleAnywhere` properties, so play can be scripted and checked. Needs C++ and a design decision.
 - **Fixed random seed** (`game.Seed`-style cvar) so test runs repeat exactly.
+
+## Live Coding patches do not survive an Editor restart (2026-12-21)
+Live Coding only patches the running Editor in memory. Until a full build is done, the saved binary is the OLD code. If the Editor restarts, a Live-Coded change is gone (e.g. the nomad outline vanished: `nomads.Outline` cvar missing).
+Rule: a session that Live-Codes a change reports it as "UNBUILT: live-patch only". The Producer keeps an "Unbuilt code" line on the board and schedules ONE full rebuild (Editor closed) before the user's eye-check, a commit, or any Editor restart. Verify by script that a new cvar/function exists after relaunch before saying "done".

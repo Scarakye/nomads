@@ -12,6 +12,8 @@ The user talks directly to the Codex Advisor for art tasks. The Claude Producer 
 Codex Advisors use GPT-6.2 Sol. The Advisor may launch top-level Codex threads for specialist planning, research and art creation, keeping the Advisor thread for coordination. Choose the specialist model based on task difficulty. Always use GPT-6.3 Astra for actual art asset creation.
 
 ## Advisor autonomy (user, 2026-12-21, confirmed)
+
+The outgoing Advisor may launch its own top-level GPT-6.2 Sol replacement. Claude updates the board and specialist report routing once the new Advisor is ready.
 The Codex Advisor may start its own threads and do whatever it needs for its tasks, as long as it doesn't conflict with Claude sessions (Git, editing existing code, using the Editor). If it would conflict, it writes an implementation plan and passes it to the Claude Producer.
 
 ## ChatGPT Producer limits (apply to the Advisor)
