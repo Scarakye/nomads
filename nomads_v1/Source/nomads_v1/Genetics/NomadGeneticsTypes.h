@@ -17,8 +17,10 @@ enum class ENomadBodyPart : uint8
 	Wings      UMETA(DisplayName = "Wings"),
 	Passives   UMETA(DisplayName = "Passives"),
 	ExtraLimbs UMETA(DisplayName = "Extra Limbs"),
+	/** Appended last so saved values of the others stay valid. Default part (see GetPartGroup). */
+	Torso      UMETA(DisplayName = "Torso"),
 };
-ENUM_RANGE_BY_FIRST_AND_LAST(ENomadBodyPart, ENomadBodyPart::Head, ENomadBodyPart::ExtraLimbs);
+ENUM_RANGE_BY_FIRST_AND_LAST(ENomadBodyPart, ENomadBodyPart::Head, ENomadBodyPart::Torso);
 
 /** Default parts every nomad has (Head + 4 limbs); Extra parts are optional additions. Fixed in code, not in the asset. */
 UENUM(BlueprintType)
@@ -37,6 +39,7 @@ inline ENomadPartGroup GetPartGroup(ENomadBodyPart Part)
 	case ENomadBodyPart::RightArm:
 	case ENomadBodyPart::LeftLeg:
 	case ENomadBodyPart::RightLeg:
+	case ENomadBodyPart::Torso:
 		return ENomadPartGroup::Default;
 	default:
 		return ENomadPartGroup::Extra;

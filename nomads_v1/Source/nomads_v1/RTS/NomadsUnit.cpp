@@ -12,6 +12,7 @@
 #include "NomadsGameplayTags.h"
 #include "NomadsResourcePatch.h"
 #include "NomadGeneticsComponent.h"
+#include "Appearance/NomadBipedAppearanceComponent.h"
 #include "Status/NomadsStatusComponent.h"
 #include "Knowledge/NomadsKnowledgeComponent.h"
 #include "Survival/NomadsSurvivalComponent.h"
@@ -91,6 +92,9 @@ ANomadsUnit::ANomadsUnit()
 	// --- Genetic traits (own component; rolls its genes at BeginPlay) ---
 	Genetics = CreateDefaultSubobject<UNomadGeneticsComponent>(TEXT("Genetics"));
 
+	// --- Biped appearance (own component; does nothing until its Lookup is set on the Blueprint) ---
+	Appearance = CreateDefaultSubobject<UNomadBipedAppearanceComponent>(TEXT("Appearance"));
+
 	// --- Status effects (own component; its text is added to the state label) ---
 	Status = CreateDefaultSubobject<UNomadsStatusComponent>(TEXT("Status"));
 
@@ -131,6 +135,12 @@ void ANomadsUnit::FitPlaceholderToCapsule()
 	SelectionRing->SetRelativeScale3D(FVector(RingScale, RingScale, 0.02f));
 
 	PlaceLabels();
+}
+
+void ANomadsUnit::SetPlaceholderBodyVisible(bool bVisible)
+{
+	BodyMesh->SetVisibility(bVisible);
+	NoseMesh->SetVisibility(bVisible);
 }
 
 void ANomadsUnit::PlaceLabels()

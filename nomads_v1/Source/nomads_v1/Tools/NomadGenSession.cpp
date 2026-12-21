@@ -143,8 +143,14 @@ TArray<FNomadGenSlotView> UNomadGenSession::GetSlotViews() const
 	{
 		return Result;
 	}
+	// Default parts first, then Extra parts (Torso is appended last in the enum but belongs to Default).
+	for (const ENomadPartGroup Group : { ENomadPartGroup::Default, ENomadPartGroup::Extra })
 	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
 	{
+		if (GetPartGroup(Part) != Group)
+		{
+			continue;
+		}
 		const int32 Default = GetDefaultCount(Part);
 		for (int32 Slot = 0; Slot < GetSlotCount(Part); ++Slot)
 		{

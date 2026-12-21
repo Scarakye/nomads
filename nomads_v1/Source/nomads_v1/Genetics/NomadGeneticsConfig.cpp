@@ -48,6 +48,39 @@ TArray<FName> UNomadGeneticsConfig::GetTraitIdOptions() const
 	return Options;
 }
 
+void UNomadGeneticsConfig::PopulateProofData()
+{
+	Traits.Reset();
+	BodyParts.Reset();
+
+	for (const TCHAR* Animal : { TEXT("Cat"), TEXT("Dog"), TEXT("Rabbit") })
+	{
+		FNomadTraitDef Def;
+		Def.Id = FName(Animal);
+		Def.DisplayName = FText::FromString(Animal);
+		Def.Kind = ENomadTraitKind::Exclusive;
+		Traits.Add(Def);
+	}
+
+	// Seven parts, one guaranteed (default) slot each, equal weights, no extra slots. Left and right are separate parts, so they roll independently.
+	for (const ENomadBodyPart Part : { ENomadBodyPart::Head, ENomadBodyPart::Torso, ENomadBodyPart::LeftArm, ENomadBodyPart::RightArm,
+		ENomadBodyPart::LeftLeg, ENomadBodyPart::RightLeg, ENomadBodyPart::Tail })
+	{
+		FNomadBodyPartRules Rules;
+		Rules.BodyPart = Part;
+		Rules.SlotCount = 1;
+		Rules.DefaultSlots = 1;
+		for (const FNomadTraitDef& Trait : Traits)
+		{
+			FNomadTraitPoolEntry Entry;
+			Entry.TraitId = Trait.Id;
+			Entry.Weight = 1.0f;
+			Rules.Pool.Add(Entry);
+		}
+		BodyParts.Add(Rules);
+	}
+}
+
 void UNomadGeneticsConfig::PopulateDummyData()
 {
 	Traits.Reset();

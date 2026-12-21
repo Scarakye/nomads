@@ -14,6 +14,7 @@ class UStateTree;
 class UStateTreeAIComponent;
 class ANomadsResourcePatch;
 class UNomadGeneticsComponent;
+class UNomadBipedAppearanceComponent;
 class UNomadsStatusComponent;
 class UNomadKnowledgeComponent;
 class UNomadsSurvivalComponent;
@@ -192,6 +193,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Genetics")
 	UNomadGeneticsComponent* GetGenetics() const { return Genetics; }
 
+	/** The seven-part biped body built from the genes (inactive unless its Lookup is set). Notes/biped.md. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Appearance")
+	UNomadBipedAppearanceComponent* GetAppearance() const { return Appearance; }
+
+	/** Shows or hides the cylinder and nose placeholder (the biped appearance hides them). Capsule, ring and labels are not affected. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Appearance")
+	void SetPlaceholderBodyVisible(bool bVisible);
+
 	UFUNCTION(BlueprintPure, Category = "Unit|Knowledge")
 	UNomadKnowledgeComponent* GetKnowledge() const { return Knowledge; }
 
@@ -321,6 +330,10 @@ protected:
 	/** Genetic traits: slots per body part, rolled at BeginPlay. Values live on the component (Config asset). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Genetics")
 	TObjectPtr<UNomadGeneticsComponent> Genetics;
+
+	/** Biped body from the genes. Set its Lookup on BP_NomadsUnit to turn it on. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Appearance")
+	TObjectPtr<UNomadBipedAppearanceComponent> Appearance;
 
 	/** What this nomad has learned (tags + % experience), see Notes/nomad-knowledge.md. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Knowledge")

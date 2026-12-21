@@ -5,6 +5,8 @@
 #include "NomadGenSession.h"
 #include "NomadGeneticsConfig.h"
 #include "NomadsUnit.h"
+#include "Appearance/NomadBipedLookup.h"
+#include "Appearance/NomadBipedRig.h"
 
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBox.h"
@@ -20,7 +22,7 @@
 #include "SEditorViewport.h"
 #include "EditorViewportClient.h"
 #include "PreviewScene.h"
-#include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -54,10 +56,10 @@ namespace
 }
 
 // ---------------------------------------------------------------------------
-// 3D preview: the nomad's placeholder (a cylinder body + cube nose, sized from BP_NomadsUnit's capsule)
+// 3D preview: the assembled biped (same FNomadBipedRig the map units use), standing, at the capsule's size
 // ---------------------------------------------------------------------------
 
-class SNomadPreviewViewport : public SEditorViewport, public FGCObject
+class SNomadPreviewViewport : public SEditorViewport
 {
 public:
 	SLATE_BEGIN_ARGS(SNomadPreviewViewport) {}
@@ -66,7 +68,7 @@ public:
 	void Construct(const FArguments& InArgs)
 	{
 		PreviewScene = MakeUnique<FPreviewScene>(FPreviewScene::ConstructionValues());
-		BuildNomad();
+		BuildRig();
 		SEditorViewport::Construct(SEditorViewport::FArguments());
 	}
 
@@ -78,9 +80,15 @@ public:
 		}
 	}
 
-	// FGCObject
-	virtual void AddReferencedObjects(FReferenceCollector& Collector) override { Collector.AddReferencedObjects(Components); }
-	virtual FString GetReferencerName() const override { return TEXT("SNomadPreviewViewport"); }
+	/** Shows these genes. Returns "Part / Trait" for every gene whose mesh is missing in the lookup. */
+	TArray<FString> ShowGenes(const TArray<FNomadGene>& Genes)
+	{
+		TArray<FString> Missing;
+		Rig.Apply(Genes, Missing);
+		return Missing;
+	}
+
+	bool HasLookup() const { return bHasLookup; }
 
 protected:
 	virtual TSharedRef<FEditorViewportClient> MakeEditorViewportClient() override
@@ -97,45 +105,32 @@ protected:
 	}
 
 private:
-	void BuildNomad()
+	void BuildRig()
 	{
-		// Same dimensions as the real nomad: read them from BP_NomadsUnit's capsule (fallback: typical values).
-		float Radius = 35.0f;
+		// Same height as the real nomad: read it from BP_NomadsUnit's capsule (fallback: typical value). Used for the camera.
 		HalfHeight = 90.0f;
 		if (const UClass* UnitClass = LoadClass<ANomadsUnit>(nullptr, TEXT("/Game/Nomads/Blueprints/BP_NomadsUnit.BP_NomadsUnit_C")))
 		{
 			if (const ANomadsUnit* Unit = UnitClass->GetDefaultObject<ANomadsUnit>())
 			{
-				Radius = Unit->GetCapsuleComponent()->GetUnscaledCapsuleRadius();
 				HalfHeight = Unit->GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight();
 			}
 		}
 
-		UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-		UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
-		const FLinearColor BodyColor(0.85f, 0.75f, 0.55f);
-
-		auto AddPart = [this](UStaticMesh* Mesh, const FTransform& Transform, const FLinearColor& Color)
+		const UNomadBipedLookup* Lookup = LoadObject<UNomadBipedLookup>(nullptr, NomadBiped::LookupPath);
+		bHasLookup = Lookup != nullptr;
+		// The preview's origin is the feet (the lookup's MeshOffset/MeshYaw are applied by the rig, as on the map).
+		Rig.Build(GetTransientPackage(), Lookup, FTransform::Identity, [this](USkeletalMeshComponent* Comp, const FTransform& Transform)
 		{
-			UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(GetTransientPackage(), NAME_None, RF_Transient);
-			Comp->SetStaticMesh(Mesh);
-			if (UMaterialInstanceDynamic* MID = Comp->CreateDynamicMaterialInstance(0))
-			{
-				MID->SetVectorParameterValue(TEXT("Color"), Color); // BasicShapeMaterial's colour parameter, as in the game
-			}
 			PreviewScene->AddComponent(Comp, Transform);
-			Components.Add(Comp);
-		};
-
-		// Same maths as ANomadsUnit::FitPlaceholderToCapsule. The actor origin is the capsule centre, so lift by HalfHeight.
-		AddPart(Cylinder, FTransform(FRotator::ZeroRotator, FVector(0.0f, 0.0f, HalfHeight), FVector(Radius * 2.0f / 100.0f, Radius * 2.0f / 100.0f, HalfHeight * 2.0f / 100.0f)), BodyColor);
-		AddPart(Cube, FTransform(FRotator::ZeroRotator, FVector(Radius, 0.0f, HalfHeight * 1.5f), FVector(Radius / 120.0f, Radius / 150.0f, Radius / 150.0f)), BodyColor * 0.4f);
+		});
 	}
 
 	TUniquePtr<FPreviewScene> PreviewScene;
 	TSharedPtr<FEditorViewportClient> Client;
-	TArray<TObjectPtr<UStaticMeshComponent>> Components;
+	FNomadBipedRig Rig;
 	float HalfHeight = 90.0f;
+	bool bHasLookup = false;
 };
 
 // ---------------------------------------------------------------------------
@@ -147,7 +142,8 @@ TSharedRef<SWidget> UNomadGenToolWidget::RebuildWidget()
 	if (!Session)
 	{
 		Session.Reset(NewObject<UNomadGenSession>(this));
-		Session->Initialize(nullptr);
+		// The biped proof data (Cat/Dog/Rabbit on seven parts). If it does not exist yet, falls back to DA_NomadGenetics.
+		Session->Initialize(LoadObject<UNomadGeneticsConfig>(nullptr, NomadBiped::ProofConfigPath));
 		Session->RandomiseName(); // start with a random nomad name; genes start empty
 	}
 	Session->OnGenesChanged.RemoveAll(this);
@@ -232,7 +228,8 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildNomadTab()
 						SNew(SButton).HAlign(HAlign_Center).Text(FText::FromString(TEXT("Randomise All")))
 						.OnClicked_Lambda([this]()
 						{
-							if (Session) { Session->RandomiseAll(); ShowMessage(TEXT("Rolled a new nomad with the configured chances."), false); }
+							// (No success message here: the preview refresh may have just named missing meshes in that line.)
+							if (Session) { Session->RandomiseAll(); }
 							return FReply::Handled();
 						})
 					]
@@ -308,6 +305,19 @@ void UNomadGenToolWidget::ShowMessage(const FString& Text, bool bError)
 
 void UNomadGenToolWidget::RefreshNomadPanels()
 {
+	// Preview first: it follows every change of the genes (randomise, manual pick, clear). Missing meshes are named by part + trait.
+	if (PreviewViewport.IsValid() && Session)
+	{
+		const TArray<FString> Missing = PreviewViewport->ShowGenes(Session->Genes);
+		if (!PreviewViewport->HasLookup())
+		{
+			ShowMessage(TEXT("No DA_NomadBipedLookup found (/Game/Nomads/Data): the preview stays empty."), true);
+		}
+		else if (Missing.Num() > 0)
+		{
+			ShowMessage(FString::Printf(TEXT("No mesh for: %s"), *FString::Join(Missing, TEXT(", "))), true);
+		}
+	}
 	if (SlotsBox.IsValid())
 	{
 		SlotsBox->SetContent(BuildSlotsPanel());

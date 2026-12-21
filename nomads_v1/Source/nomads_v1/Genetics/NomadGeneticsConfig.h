@@ -39,6 +39,13 @@ public:
 	UFUNCTION(CallInEditor, Category = "Genetics")
 	void PopulateDummyData();
 
+	/**
+	 * Biped proof data: traits Cat/Dog/Rabbit (exclusive, equal weight); Head, Torso, both arms, both legs and Tail each
+	 * get ONE guaranteed slot with that pool. No other body part has rules. Used by the gen tool and the map test units.
+	 */
+	UFUNCTION(CallInEditor, Category = "Genetics")
+	void PopulateProofData();
+
 	/** Trait Ids for the dropdown in pool entries. */
 	UFUNCTION()
 	TArray<FName> GetTraitIdOptions() const;
