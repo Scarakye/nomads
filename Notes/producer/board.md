@@ -4,14 +4,15 @@ Current state only. Keep under ~60 lines: history goes to `Notes/producer/log-*.
 Every session: read before editing, only edit files you own. Last updated: 2026-12-20 (Producer handoff, end of session 2).
 
 ## Editor slot
-- **Held by:** nobody. Editor open on `Lvl_Gym`, latest full build (all committed work). `DA_NomadGenetics` re-saved with new names.
+- **Held by:** nobody (biped-code-1 idle at checkpoint 1, waiting for art). Editor open on `Lvl_Gym`, latest full build. User closes it before full rebuilds.
 - **Queue:** —
 
 ## Sessions
 | Session | Feature | Owns | Status | Needs you? |
 |---|---|---|---|---|
-| — | | | | |
-All feature sessions archived 2026-12-20. Everything is committed up to `cfb3a52`.
+| biped-code-1 ([thread](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/mcp:0a9563c5-d56c-4a20-a71b-a2e4c8385758)) | Biped steps 2+3 code (Sonnet/med, top-level) | `Genetics/`, `Tools/`, `Content/Nomads/Tools/`, `DA_NomadGenetics`, `RTS/NomadsGameMode.*`, `RTS/NomadsUnit.*`, `BP_NomadsUnit`, `Lvl_Gym`, new `Appearance/` | Built OK, PIE script-checked (12 units, Manny torso, cylinder hidden, move/turn OK). STOPPED at checkpoint 1: needs ART. Open: `Lvl_Gym` navmesh was stale (RebuildNavigation fixed, level not saved) | Yes: eye-check tool + PIE; send art |
+| biped-art (not started) | Skeleton, 21 pieces, walk cycle | art files, outside Unreal sources | Separate session by the user | Send art to Producer when ready |
+All other feature sessions archived. Everything committed up to `cfb3a52`. Note: `Notes/biped.md` + `biped-implementation-plan.md` are new/uncommitted.
 
 ## Claims to hand out with the next sessions (last owners)
 - **HUD:** `UI/`, `Content/Nomads/UI/`, `RTS/NomadsHUD.*`, `RTS/NomadsCameraPawn.*`, `SidePanel/`, `BP_NomadsGameMode`
