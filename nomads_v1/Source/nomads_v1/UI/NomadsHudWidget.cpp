@@ -25,6 +25,40 @@
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
 
+// Cheat toggle buttons: caption "Name: ON/OFF" and a green (ON) / red (OFF) tint. Tune the colours here.
+static const FLinearColor ToggleOnColor(0.10f, 0.55f, 0.15f, 1.0f);
+static const FLinearColor ToggleOffColor(0.65f, 0.12f, 0.12f, 1.0f);
+
+static void StyleToggleButton(UButton* Button, const TCHAR* Name, bool bOn)
+{
+	if (!Button)
+	{
+		return;
+	}
+	Button->SetBackgroundColor(bOn ? ToggleOnColor : ToggleOffColor);
+	if (UTextBlock* Caption = Cast<UTextBlock>(Button->GetChildAt(0)))
+	{
+		const FText NewText = FText::FromString(FString::Printf(TEXT("%s: %s"), Name, bOn ? TEXT("ON") : TEXT("OFF")));
+		if (!Caption->GetText().EqualTo(NewText))
+		{
+			Caption->SetText(NewText);
+		}
+	}
+}
+
+// Hold still / Freeze status buttons show the state of the nomad shown in the panel (the last selected one).
+static void RefreshToggleButtons(UWidgetTree* Tree, const ANomadsUnit* Active)
+{
+	if (!Tree)
+	{
+		return;
+	}
+	const bool bHeld = Active && Active->IsHeldStill();
+	const bool bFrozen = Active && Active->GetStatus() && Active->GetStatus()->IsFrozen();
+	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("HoldStillButton")), TEXT("Hold still"), bHeld);
+	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("FreezeStatusButton")), TEXT("Freeze status"), bFrozen);
+}
+
 UNomadsHudWidget::UNomadsHudWidget(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
@@ -278,9 +312,18 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 	MakeCheatButton(Buttons, TEXT("Max Hungry"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleHungryMax);
 	MakeCheatButton(Buttons, TEXT("Min Thirsty"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleThirstyMin);
 	MakeCheatButton(Buttons, TEXT("Max Thirsty"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleThirstyMax);
-	UButton* LabelsButton = MakeCheatButton(Buttons, TEXT("Bar labels: ON"));
+	UButton* HoldButton = MakeCheatButton(Buttons, TEXT("Hold still: OFF"));
+	HoldButton->Rename(TEXT("HoldStillButton"), WidgetTree); // named so RefreshToggleButtons can find it
+	HoldButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleHoldToggle);
+	UButton* FreezeButton = MakeCheatButton(Buttons, TEXT("Freeze status: OFF"));
+	FreezeButton->Rename(TEXT("FreezeStatusButton"), WidgetTree);
+	FreezeButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleFreezeToggle);
+	UButton* LabelsButton = MakeCheatButton(Buttons, TEXT("Bar labels: OFF"));
 	LabelsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleLabelsToggle);
 	LabelsToggleText = Cast<UTextBlock>(LabelsButton->GetChildAt(0));
+	StyleToggleButton(HoldButton, TEXT("Hold still"), false);
+	StyleToggleButton(FreezeButton, TEXT("Freeze status"), false);
+	StyleToggleButton(LabelsButton, TEXT("Bar labels"), bOverheadLabels);
 	Border->SetContent(Buttons);
 	CheatPanel = Border;
 	Border->SetVisibility(bCheatsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
@@ -374,7 +417,8 @@ void UNomadsHudWidget::SetStaminaForSelected(bool bFull)
 			if (Unit)
 			{
 				// AddStamina clamps to 0..Max, so a Max-sized step either way fills or empties the bar.
-				Unit->AddStamina(bFull ? Unit->GetMaxStamina() : -Unit->GetMaxStamina());
+				// (true = works even while the unit's status is frozen: this is a cheat, not gameplay)
+				Unit->AddStamina(bFull ? Unit->GetMaxStamina() : -Unit->GetMaxStamina(), true);
 			}
 		}
 	}
@@ -401,12 +445,55 @@ void UNomadsHudWidget::HandleHungryMax() { SetStatusForSelected(ENomadsStatusEff
 void UNomadsHudWidget::HandleThirstyMin() { SetStatusForSelected(ENomadsStatusEffect::Thirsty, false); }
 void UNomadsHudWidget::HandleThirstyMax() { SetStatusForSelected(ENomadsStatusEffect::Thirsty, true); }
 
+void UNomadsHudWidget::ToggleHeldForSelected()
+{
+	if (const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
+	{
+		const TArray<ANomadsUnit*> Selected = Controller->GetSelectedUnits();
+		if (Selected.IsEmpty() || !Selected.Last())
+		{
+			return;
+		}
+		const bool bNewValue = !Selected.Last()->IsHeldStill();
+		for (ANomadsUnit* Unit : Selected)
+		{
+			if (Unit)
+			{
+				Unit->SetHeldStill(bNewValue);
+			}
+		}
+	}
+}
+
+void UNomadsHudWidget::ToggleFrozenForSelected()
+{
+	if (const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
+	{
+		const TArray<ANomadsUnit*> Selected = Controller->GetSelectedUnits();
+		if (Selected.IsEmpty() || !Selected.Last() || !Selected.Last()->GetStatus())
+		{
+			return;
+		}
+		const bool bNewValue = !Selected.Last()->GetStatus()->IsFrozen();
+		for (ANomadsUnit* Unit : Selected)
+		{
+			if (UNomadsStatusComponent* Status = Unit ? Unit->GetStatus() : nullptr)
+			{
+				Status->SetFrozen(bNewValue);
+			}
+		}
+	}
+}
+
+void UNomadsHudWidget::HandleHoldToggle() { ToggleHeldForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
+void UNomadsHudWidget::HandleFreezeToggle() { ToggleFrozenForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
+
 void UNomadsHudWidget::HandleLabelsToggle()
 {
 	bOverheadLabels = !bOverheadLabels;
 	if (LabelsToggleText)
 	{
-		LabelsToggleText->SetText(FText::FromString(bOverheadLabels ? TEXT("Bar labels: ON") : TEXT("Bar labels: OFF")));
+		StyleToggleButton(Cast<UButton>(LabelsToggleText->GetParent()), TEXT("Bar labels"), bOverheadLabels);
 	}
 	for (UNomadsBarsWidget* Bars : OverheadWidgets)
 	{
@@ -438,6 +525,7 @@ void UNomadsHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshList(Active);
 	RefreshInfo(Active);
 	RefreshStatus(Active);
+	RefreshToggleButtons(WidgetTree, Active);
 	RefreshLog(Active);
 	SyncOverheadWidgets();
 }

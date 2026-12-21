@@ -26,6 +26,10 @@
 #include "Components/CapsuleComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/TextureCube.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+#include "InputKeyEventArgs.h"
 
 namespace
 {
@@ -59,6 +63,143 @@ namespace
 // 3D preview: the assembled biped (same FNomadBipedRig the map units use), standing, at the capsule's size
 // ---------------------------------------------------------------------------
 
+// Tuning values for the preview. Console variables, so they can be changed live (type in the Editor console) without a rebuild.
+static TAutoConsoleVariable<float> CVarPreviewOrbitSpeed(TEXT("Nomads.Preview.OrbitSpeed"), 0.3f,
+	TEXT("Gen Tool preview: degrees the camera orbits per pixel of left/right-drag."));
+static TAutoConsoleVariable<float> CVarPreviewPanSpeed(TEXT("Nomads.Preview.PanSpeed"), 0.002f,
+	TEXT("Gen Tool preview: middle-drag pan, as a fraction of the camera distance per pixel."));
+static TAutoConsoleVariable<float> CVarPreviewExposure(TEXT("Nomads.Preview.ExposureEV100"), 1.0f,
+	TEXT("Gen Tool preview: fixed exposure (EV100). Higher = darker. Live."));
+static TAutoConsoleVariable<float> CVarPreviewKeyLight(TEXT("Nomads.Preview.KeyLight"), 3.14f,
+	TEXT("Gen Tool preview: brightness of the single directional key light (engine preview default 3.14)."));
+static TAutoConsoleVariable<float> CVarPreviewSkyLight(TEXT("Nomads.Preview.SkyLight"), 1.0f,
+	TEXT("Gen Tool preview: brightness of the soft ambient sky light that fills the shadow side."));
+
+/**
+ * Viewport client for the Gen Tool preview. Differs from the stock editor client in three ways:
+ * 1. Ticks its own preview world every frame (Epic's mesh/material/animation previews all do this; the stock client does not).
+ * 2. Fixed exposure instead of auto-exposure (auto-exposure brightened the mostly empty frame until the model blew out).
+ * 3. Its own bounded orbit camera instead of the free-fly editor camera, so the model can never be lost.
+ */
+class FNomadPreviewClient : public FEditorViewportClient
+{
+public:
+	FNomadPreviewClient(FPreviewScene* InScene, const TSharedRef<SEditorViewport>& InWidget, float InHalfHeight)
+		: FEditorViewportClient(nullptr, InScene, InWidget)
+		, HalfHeight(InHalfHeight)
+	{
+		ResetCamera();
+	}
+
+	/** Back to the default framed view (called by the Reset camera button and the F key). */
+	void ResetCamera()
+	{
+		Target = DefaultTarget();
+		Yaw = 135.0f;
+		Pitch = -14.0f;
+		Distance = HalfHeight * 5.0f;
+		ApplyCamera();
+	}
+
+	virtual void Tick(float DeltaSeconds) override
+	{
+		FEditorViewportClient::Tick(DeltaSeconds);
+		if (PreviewScene)
+		{
+			PreviewScene->GetWorld()->Tick(LEVELTICK_All, DeltaSeconds);
+		}
+		ExposureSettings.bFixed = true;
+		ExposureSettings.FixedEV100 = CVarPreviewExposure.GetValueOnGameThread();
+		ApplyCamera(); // after the base tick, so nothing else can move the camera
+	}
+
+	virtual bool InputKey(const FInputKeyEventArgs& Args) override
+	{
+		const FKey& Key = Args.Key;
+		const bool bDown = Args.Event == IE_Pressed || Args.Event == IE_Repeat;
+
+		// Mouse buttons: only used as "drag held" flags (read in InputAxis). Swallowed so the fly camera never starts.
+		if (Key == EKeys::LeftMouseButton || Key == EKeys::RightMouseButton || Key == EKeys::MiddleMouseButton)
+		{
+			return true;
+		}
+		if (Key == EKeys::MouseScrollUp || Key == EKeys::MouseScrollDown)
+		{
+			Zoom(Key == EKeys::MouseScrollUp ? 0.9f : 1.1f);
+			return true;
+		}
+		if (Key == EKeys::W || Key == EKeys::S || Key == EKeys::A || Key == EKeys::D || Key == EKeys::Q || Key == EKeys::E || Key == EKeys::F)
+		{
+			if (bDown)
+			{
+				if (Key == EKeys::W) { Zoom(0.9f); }
+				if (Key == EKeys::S) { Zoom(1.1f); }
+				if (Key == EKeys::A) { Orbit(-10.0f, 0.0f); }
+				if (Key == EKeys::D) { Orbit(10.0f, 0.0f); }
+				if (Key == EKeys::Q) { Orbit(0.0f, -10.0f); }
+				if (Key == EKeys::E) { Orbit(0.0f, 10.0f); }
+				if (Key == EKeys::F) { ResetCamera(); }
+			}
+			return true;
+		}
+		return FEditorViewportClient::InputKey(Args);
+	}
+
+	virtual bool InputAxis(const FInputKeyEventArgs& Args) override
+	{
+		if (Args.Key != EKeys::MouseX && Args.Key != EKeys::MouseY)
+		{
+			return FEditorViewportClient::InputAxis(Args);
+		}
+		const float Delta = Args.AmountDepressed; // pixels; Y is positive when the mouse moves up
+		const bool bX = Args.Key == EKeys::MouseX;
+		if (Viewport && Viewport->KeyState(EKeys::MiddleMouseButton))
+		{
+			// Pan: drag the model around the screen. Target stays within 1.5 x half-height of the model's centre.
+			const FRotator Rot(Pitch, Yaw, 0.0f);
+			const FVector Move = (bX ? FRotationMatrix(Rot).GetUnitAxis(EAxis::Y) : FRotationMatrix(Rot).GetUnitAxis(EAxis::Z))
+				* Delta * Distance * CVarPreviewPanSpeed.GetValueOnGameThread();
+			Target = DefaultTarget() + (Target - Move - DefaultTarget()).GetClampedToMaxSize(HalfHeight * 1.5f);
+		}
+		else if (Viewport && (Viewport->KeyState(EKeys::LeftMouseButton) || Viewport->KeyState(EKeys::RightMouseButton)))
+		{
+			const float Deg = Delta * CVarPreviewOrbitSpeed.GetValueOnGameThread();
+			Orbit(bX ? Deg : 0.0f, bX ? 0.0f : Deg);
+		}
+		return true; // mouse movement never reaches the stock (free-fly) camera
+	}
+
+private:
+	FVector DefaultTarget() const { return FVector(0.0f, 0.0f, HalfHeight); }
+
+	void Orbit(float DeltaYaw, float DeltaPitch)
+	{
+		Yaw = FRotator::NormalizeAxis(Yaw + DeltaYaw);
+		Pitch = FMath::Clamp(Pitch + DeltaPitch, -80.0f, 60.0f);
+		ApplyCamera();
+	}
+
+	void Zoom(float Factor)
+	{
+		Distance = FMath::Clamp(Distance * Factor, HalfHeight * 1.0f, HalfHeight * 10.0f);
+		ApplyCamera();
+	}
+
+	/** Camera sits Distance away from Target, looking at it. Every input only changes Yaw/Pitch/Distance/Target, all clamped. */
+	void ApplyCamera()
+	{
+		const FRotator Rot(Pitch, Yaw, 0.0f);
+		SetViewLocation(Target - Rot.Vector() * Distance);
+		SetViewRotation(Rot);
+	}
+
+	float HalfHeight;
+	FVector Target = FVector::ZeroVector;
+	float Yaw = 135.0f;
+	float Pitch = -14.0f;
+	float Distance = 450.0f;
+};
+
 class SNomadPreviewViewport : public SEditorViewport
 {
 public:
@@ -68,6 +209,18 @@ public:
 	void Construct(const FArguments& InArgs)
 	{
 		PreviewScene = MakeUnique<FPreviewScene>(FPreviewScene::ConstructionValues());
+
+		// Lighting: the default scene has a strong key light and a sky light with NO cubemap (= no ambient fill), which gave
+		// the harsh bright/dark split. Give the sky a real cubemap (soft fill from all sides) and dim the key light.
+		PreviewScene->SetLightBrightness(CVarPreviewKeyLight.GetValueOnGameThread());
+		PreviewScene->SetLightDirection(FRotator(-45.0f, 135.0f, 0.0f));
+		if (UTextureCube* Sky = LoadObject<UTextureCube>(nullptr, TEXT("/Engine/EditorMaterials/AssetViewer/EpicQuadPanorama_CC+EV1.EpicQuadPanorama_CC+EV1")))
+		{
+			PreviewScene->SetSkyCubemap(Sky);
+		}
+		PreviewScene->SetSkyBrightness(CVarPreviewSkyLight.GetValueOnGameThread());
+		PreviewScene->UpdateCaptureContents();
+
 		BuildRig();
 		SEditorViewport::Construct(SEditorViewport::FArguments());
 	}
@@ -90,16 +243,29 @@ public:
 
 	bool HasLookup() const { return bHasLookup; }
 
+	void ResetCamera()
+	{
+		if (Client.IsValid())
+		{
+			Client->ResetCamera();
+		}
+	}
+
 protected:
 	virtual TSharedRef<FEditorViewportClient> MakeEditorViewportClient() override
 	{
-		Client = MakeShared<FEditorViewportClient>(nullptr, PreviewScene.Get(), SharedThis(this));
-		const FVector Center(0.0f, 0.0f, HalfHeight);
-		const FVector Position = Center + FVector(0.7f, -0.7f, 0.25f).GetSafeNormal() * HalfHeight * 5.0f;
-		Client->SetViewLocation(Position);
-		Client->SetViewRotation((Center - Position).Rotation());
+		Client = MakeShared<FNomadPreviewClient>(PreviewScene.Get(), SharedThis(this), HalfHeight);
 		Client->SetViewMode(VMI_Lit);
 		Client->SetRealtime(true);
+		Client->ExposureSettings.bFixed = true;
+		Client->ExposureSettings.FixedEV100 = CVarPreviewExposure.GetValueOnGameThread();
+
+		// The tiny preview needs no Lumen GI/reflections or AO: the sky light's cubemap gives the soft fill.
+		FEngineShowFlags& Flags = Client->EngineShowFlags;
+		Flags.SetLumenGlobalIllumination(false);
+		Flags.SetLumenReflections(false);
+		Flags.SetAmbientOcclusion(false);
+		Flags.SetDynamicShadows(false);
 		Client->bSetListenerPosition = false;
 		return Client.ToSharedRef();
 	}
@@ -127,7 +293,7 @@ private:
 	}
 
 	TUniquePtr<FPreviewScene> PreviewScene;
-	TSharedPtr<FEditorViewportClient> Client;
+	TSharedPtr<FNomadPreviewClient> Client;
 	FNomadBipedRig Rig;
 	float HalfHeight = 90.0f;
 	bool bHasLookup = false;
@@ -202,6 +368,19 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildNomadTab()
 				+ SVerticalBox::Slot().FillHeight(1.0f)
 				[
 					SNew(SBorder)[PreviewViewport.ToSharedRef()]
+				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+				[
+					SNew(SHorizontalBox)
+					+ SHorizontalBox::Slot().FillWidth(1.0f).VAlign(VAlign_Center)
+					[
+						Label(TEXT("Drag: orbit | Middle-drag: pan | Wheel, W/S: zoom | A/D, Q/E: turn | F: reset"), DimColor)
+					]
+					+ SHorizontalBox::Slot().AutoWidth()
+					[
+						SNew(SButton).Text(FText::FromString(TEXT("Reset camera")))
+						.OnClicked_Lambda([this]() { if (PreviewViewport.IsValid()) { PreviewViewport->ResetCamera(); } return FReply::Handled(); })
+					]
 				]
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
 				[

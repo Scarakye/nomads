@@ -206,6 +206,11 @@ private:
 	UFUNCTION() void HandleThirstyMin();
 	UFUNCTION() void HandleThirstyMax();
 	UFUNCTION() void HandleLabelsToggle();
+	/** Hold still / Freeze status: toggle for all selected nomads (new value = opposite of the last selected nomad's). */
+	void ToggleHeldForSelected();
+	void ToggleFrozenForSelected();
+	UFUNCTION() void HandleHoldToggle();
+	UFUNCTION() void HandleFreezeToggle();
 
 	void HandleRowClicked(ANomadsUnit* Unit);
 	static void SetTextIfChanged(UTextBlock* Block, const FText& NewText);
@@ -244,7 +249,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTextBlock> LabelsToggleText;
 	bool bCheatsOpen = true;
-	bool bOverheadLabels = true;
+	bool bOverheadLabels = false; // overhead bar labels start OFF (cheat button turns them on)
 	FString LastInfoSignature;
 	bool bListOpen = true;
 	bool bPortraitHasTexture = false;

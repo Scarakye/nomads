@@ -88,9 +88,21 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	bool IsTired() const;
 
-	/** Adds (or with a negative value removes) stamina, kept between 0 and MaxStamina. */
+	/**
+	 * Adds (or with a negative value removes) stamina, kept between 0 and MaxStamina.
+	 * Ignored while the Status cheat "Freeze status" is on, unless bIgnoreFreeze (the Min/Max stamina cheats).
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Stamina")
-	void AddStamina(float Amount);
+	void AddStamina(float Amount, bool bIgnoreFreeze = false);
+
+	// --- Cheat: hold still (HUD cheat panel; see Notes/cheats-fixes.md) ---
+
+	/** Held = the StateTree is stopped, so the nomad does no auto-moves (wander, eat, drink, auto-gather). Any player order releases it. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Cheats")
+	void SetHeldStill(bool bHeld);
+
+	UFUNCTION(BlueprintPure, Category = "Unit|Cheats")
+	bool IsHeldStill() const { return bHeldStill; }
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	float GetStaminaRegenPerSecond() const { return StaminaRegenPerSecond; }
@@ -494,6 +506,11 @@ private:
 	void OnSurvivalDisplayChanged();
 	void FaceLabelsToCamera();
 	void PlaceLabels();
+
+	bool bHeldStill = false;
+
+	/** Called first by every player order: ends a "hold still" (restarts the StateTree) so the order's event is heard. */
+	void ReleaseHold();
 
 	/** The unit's StateTree component if its tree is running, else null. */
 	UStateTreeAIComponent* GetRunningBrain() const;

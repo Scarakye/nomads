@@ -249,6 +249,10 @@ void UNomadsStatusComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 
 	TMap<ENomadsStatusEffect, FExposure> Exposure = MoveTemp(PendingReports);
 	PendingReports.Reset();
+	if (bFrozen)
+	{
+		return; // cheat: every effect stays exactly where it is
+	}
 	GatherExposure(Exposure);
 
 	for (const ENomadsStatusEffect Effect : TEnumRange<ENomadsStatusEffect>())

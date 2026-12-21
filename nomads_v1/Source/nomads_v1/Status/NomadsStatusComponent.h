@@ -73,6 +73,13 @@ public:
 	void NotifyAreaEntered(ANomadsStatusArea* Area);
 	void NotifyAreaExited(ANomadsStatusArea* Area);
 
+	/** Cheat: while frozen, no effect rises, builds, rolls or decays (and the unit's stamina stops moving too). Runtime flag only. */
+	UFUNCTION(BlueprintCallable, Category = "Status")
+	void SetFrozen(bool bNewFrozen) { bFrozen = bNewFrozen; }
+
+	UFUNCTION(BlueprintPure, Category = "Status")
+	bool IsFrozen() const { return bFrozen; }
+
 	/** Native event: the shown text changed (the unit refreshes its label). */
 	FSimpleMulticastDelegate OnDisplayChanged;
 
@@ -122,6 +129,7 @@ private:
 		float BonusChance = 0.0f;
 	};
 
+	bool bFrozen = false;
 	TArray<TWeakObjectPtr<ANomadsStatusArea>> InAreas;
 	TMap<ENomadsStatusEffect, FExposure> PendingReports;
 

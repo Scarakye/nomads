@@ -76,3 +76,37 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Which parts are Default / Extra parts | Code only: `GetPartGroup` in `Genetics/NomadGeneticsTypes.h` | Default = Head, arms, legs |
 | Chance edits take effect in game | Tool: **Save to asset** (the game reads the saved asset) | - |
 Values marked as the dummy set are from `PopulateDummyData`; the asset may differ if edited since (the tool shows the live numbers).
+
+## Biped visuals and gen-tool preview
+| What | Where in the Editor | Now |
+|---|---|---|
+| Part + trait → mesh | `DA_NomadBipedLookup` → Lookup → Rows | all 21 filled per Lookup.csv; no Manny |
+| Walk / standing animation | `DA_NomadBipedLookup` → Rig | `A_Biped_Walk` (0.8 s, 32 frames, 140 cm/cycle) / `A_Biped_Stand` (1 frame) |
+| Authored walk speed (playback = speed / this) | `DA_NomadBipedLookup` → Rig → Authored Walk Speed | 175 cm/s (set on import; old placeholder 400 cm/s was unit speed, not clip speed) |
+| Standing below this speed | `DA_NomadBipedLookup` → Rig → Standing Speed Threshold | 10 cm/s |
+| Mesh offset / yaw vs capsule | `DA_NomadBipedLookup` → Rig → Mesh Offset, Mesh Yaw | 0 / -90 deg |
+| Which units get a biped | `BP_NomadsUnit` → Appearance → Lookup | not set yet |
+| Which genes the units roll | `BP_NomadsUnit` → Genetics → Config | `DA_NomadGeneticsProof` |
+| Proof gene rules | `DA_NomadGeneticsProof` (or tool tabs) | 7 parts × 1 guaranteed slot, Cat/Dog/Rabbit weight 1 |
+| Species colour (Tint) | `/Game/Nomads/Biped/MI_Nomad_Cat` / `_Dog` / `_Rabbit` → Tint | Cat (0.85,0.42,0.12), Dog (0.32,0.22,0.14), Rabbit (0.55,0.65,0.85) |
+| Preview orbit speed | Console var `Nomads.Preview.OrbitSpeed` (live) | 0.3 deg per pixel |
+| Preview pan speed | Console var `Nomads.Preview.PanSpeed` (live) | 0.002 × distance per pixel |
+| Preview exposure | Console var `Nomads.Preview.ExposureEV100` (live) | 1.0 fixed (higher = darker) |
+| Preview key light / sky fill | Console vars `Nomads.Preview.KeyLight` / `Nomads.Preview.SkyLight` (read when tab opens) | 3.14 / 1.0 |
+| Preview camera limits | Code only: `FNomadPreviewClient` in `NomadGenToolWidget.cpp` | distance 1–10 × half-height, pitch −80..60, pan within 1.5 × half-height |
+
+## Cheats and debug toggles
+| What | Where in the Editor | Now |
+|---|---|---|
+| Toggle button colours | Code only: `ToggleOnColor` / `ToggleOffColor` in `UI/NomadsHudWidget.cpp` | placeholders |
+| "[cheat]" marker text | Code only: `GetTaskText()` in `RTS/NomadsUnit.cpp` | " [cheat]" |
+| Overhead labels start on/off | Code only: `bOverheadLabels` in `NomadsHudWidget.h` (not a Details property) | off (`false`) |
+| Cheat button layout | Code only: `BuildCheatPanel` in `UI/NomadsHudWidget.cpp` | — |
+
+## Look-dev (Python scene)
+| What | Where | Now |
+|---|---|---|
+| Ground/scenery colours | Code only: `PALETTE` in `NomadsLook/__init__.py` (linear RGB) | see file |
+| Zoom distances | Code only: `ZOOM` in `NomadsLook/__init__.py` | see file |
+| Sun / fill / softness / exposure | Code only: `look.apply(sun=, fill=, softness=, exposure=)` | see call site |
+| Outline width / colour | Code only: `look.outline(cm, (r,g,b))`; `Width` / `Ink` params on `M_NomadInk` | see call site |

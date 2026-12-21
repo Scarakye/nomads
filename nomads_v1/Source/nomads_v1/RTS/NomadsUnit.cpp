@@ -288,6 +288,7 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	{
 		return;
 	}
+	ReleaseHold();
 	Survival->SetOrderedPatch(Patch);
 	ClearGatherTarget(); // eating / drinking replaces any gather job
 	ClearMeetTarget();
@@ -306,7 +307,7 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 namespace
 {
 	/** "6 Water, 4 Plants": the hauling bag with types, for log lines (same helper in NomadsUnitStateTreeNodes.cpp). */
-	FString BagSummary(const ANomadsUnit* Unit)
+	FString UnitBagSummary(const ANomadsUnit* Unit)
 	{
 		FString Text;
 		for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
@@ -358,11 +359,12 @@ void ANomadsUnit::GatherResource(ANomadsResource* Resource)
 	{
 		return;
 	}
+	ReleaseHold();
 	GatherTarget = Resource;
 	bGatherJobOrdered = true;
 	ClearMeetTarget();
 	// A full bag is delivered first (ST_Nomad Gathering > Deliver), then the nomad walks on to this target.
-	const FString DeliverNote = IsCarryFull() ? FString::Printf(TEXT(", delivering %s first"), *BagSummary(this)) : FString();
+	const FString DeliverNote = IsCarryFull() ? FString::Printf(TEXT(", delivering %s first"), *UnitBagSummary(this)) : FString();
 	AddLogEntry(FString::Printf(TEXT("Ordered: gather %s (%.0f m away)%s"),
 		*ANomadsResource::GetResourceTypeName(Resource->GetResourceType()),
 		FVector::Dist2D(GetActorLocation(), Resource->GetClosestPointTo(GetActorLocation())) / 100.0f, *DeliverNote));
@@ -397,6 +399,7 @@ void ANomadsUnit::MeetNomad(ANomadsUnit* Target)
 	{
 		return;
 	}
+	ReleaseHold();
 	MeetTarget = Target;
 	ClearGatherTarget(); // an order replaces any gather job
 	AddLogEntry(FString::Printf(TEXT("Ordered: meet %s (%.0f m away)"),
@@ -563,7 +566,7 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 	}
 	if (GetCarriedTotal() > 0)
 	{
-		AddLogEntry(FString::Printf(TEXT("Stockpile full: kept %s in the bag"), *BagSummary(this)));
+		AddLogEntry(FString::Printf(TEXT("Stockpile full: kept %s in the bag"), *UnitBagSummary(this)));
 	}
 	return Dropped;
 }
@@ -680,9 +683,17 @@ FText ANomadsUnit::GetTaskText() const
 	{
 		Text = Survival->GetActivityText();
 	}
+	if (bHeldStill)
+	{
+		Text = TEXT("Held"); // cheat: hold still
+	}
 	if (IsTired())
 	{
 		Text += TEXT(" (tired)");
+	}
+	if (bHeldStill || (Status && Status->IsFrozen()))
+	{
+		Text += TEXT(" [cheat]"); // any cheat toggle (hold still / freeze status) is ON
 	}
 	return FText::FromString(Text);
 }
@@ -719,8 +730,56 @@ bool ANomadsUnit::IsTired() const
 	return Stamina <= MaxStamina * TiredFraction;
 }
 
-void ANomadsUnit::AddStamina(float Amount)
+void ANomadsUnit::SetHeldStill(bool bHeld)
 {
+	if (bHeld == bHeldStill)
+	{
+		return;
+	}
+	if (!bHeld)
+	{
+		ReleaseHold();
+		return;
+	}
+	bHeldStill = true;
+	// Stop the brain (no more wandering / eating / auto-gather) and the walk in progress.
+	if (UStateTreeAIComponent* Brain = GetRunningBrain())
+	{
+		Brain->StopLogic(TEXT("Cheat: hold still"));
+	}
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		AI->StopMovement();
+	}
+	SetUnitState(NomadsTags::Unit_State_Idle);
+	AddLogEntry(TEXT("Cheat: held still"));
+}
+
+void ANomadsUnit::ReleaseHold()
+{
+	if (!bHeldStill)
+	{
+		return;
+	}
+	bHeldStill = false;
+	// Restart the brain NOW: an order checks GetRunningBrain() next and sends its event to the fresh tree.
+	if (const AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		if (UStateTreeAIComponent* Brain = AI->FindComponentByClass<UStateTreeAIComponent>())
+		{
+			Brain->StartLogic();
+		}
+	}
+	AddLogEntry(TEXT("Hold released"));
+	UpdateStateLabel();
+}
+
+void ANomadsUnit::AddStamina(float Amount, bool bIgnoreFreeze)
+{
+	if (!bIgnoreFreeze && Status && Status->IsFrozen())
+	{
+		return; // cheat: Freeze status
+	}
 	const bool bWasTired = IsTired();
 	Stamina = FMath::Clamp(Stamina + Amount, 0.0f, MaxStamina);
 	if (bWasTired != IsTired())
@@ -751,6 +810,7 @@ void ANomadsUnit::SetSelected(bool bNewSelected)
 
 void ANomadsUnit::MoveToLocation(const FVector& Goal)
 {
+	ReleaseHold();
 	OrderGoal = Goal;
 	ClearGatherTarget(); // a move order replaces any gather job
 	ClearMeetTarget();

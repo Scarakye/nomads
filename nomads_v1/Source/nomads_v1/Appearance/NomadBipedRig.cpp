@@ -41,6 +41,9 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 	TArray<FNomadBipedChoice> Choices;
 	NomadBiped::Resolve(Genes, Lookup, Choices, OutMissing);
 
+	// Only a new TORSO mesh needs the pose set again. Swapping any other part must not restart the walk (all limbs keep their phase).
+	const bool bLeaderChanged = Parts[0]->GetSkeletalMeshAsset() != Choices[0].Mesh;
+
 	// Every part is set every time: a part with no choice gets nullptr, so nothing from the last roll stays visible.
 	for (int32 i = 0; i < Parts.Num() && i < Choices.Num(); ++i)
 	{
@@ -59,8 +62,11 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 		Parts[i]->SetLeaderPoseComponent(Leader->GetSkeletalMeshAsset() ? Leader : nullptr, true);
 	}
 
-	MotionState = -1; // new meshes: set the pose again on the next UpdateMotion
-	UpdateMotion(0.0f);
+	if (bLeaderChanged)
+	{
+		MotionState = -1; // new torso: it has no animation yet, set the pose again
+		UpdateMotion(0.0f);
+	}
 }
 
 void FNomadBipedRig::UpdateMotion(float GroundSpeed)
