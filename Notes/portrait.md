@@ -1,8 +1,8 @@
 # Character panel portrait (session portrait-1)
 
 Started 2026-12-21 (batch 2, batch mode). Spec: `Notes/batch2-spec.md` "Character panel".
-Status: **built** (batch-2 full build OK, smoke OK, 2026-12-21). Waiting for the Editor slot to verify (queue:
-behaviour-1 → knowledge-1 → portrait-1). Portrait follows the panel's nomad = LAST selected (Producer, pending the user's
+Status: **built and verified in PIE** (2026-12-21, see Test log). No defaults changed, nothing saved. Ready for the
+user's eye-check and the Producer's commit. Portrait follows the panel's nomad = LAST selected (Producer, pending the user's
 call; switch to "first" = one line in `UNomadsHudWidget::GetActiveUnit`: `Selected.Last()` → `Selected[0]`).
 
 ## Brief
@@ -37,15 +37,20 @@ When a nomad is selected, the Character Panel's portrait square shows a **live 3
 No new assets. No change to `NomadsUnit.*`, `Appearance/`, `Build.cs`. No hooks needed.
 
 ## Engine facts this relies on (checked in UE 5.9 source)
-- The tonemapper writes **alpha 0** into captured pictures (desktop, `PostProcessTonemap.usf`). A HUD image would draw that
-  invisible. Fix: the render target uses a float format **without alpha** (`PF_FloatR11G11B10`), which reads as opaque.
+- Read in source: the tonemapper writes **alpha 0** (desktop, `PostProcessTonemap.usf`), which would draw a HUD image
+  invisible. So the render target uses a float format **without alpha** (`PF_FloatR11G11B10`), which reads as opaque.
+  *PIE test 2026-12-21: an RGBA8 capture of the studio came out alpha 255, so the risk didn't show up in practice; the
+  no-alpha format stays anyway (no alpha needed, half the memory of the default RGBA16f).*
 - A linear float target gets linear colour from the capture (tonemapper "gamma" step, `InverseGamma.y = 2.2 / DisplayGamma`),
-  and Slate gamma-corrects linear textures, so the HUD should show the right colours (to confirm by eye).
+  and Slate gamma-corrects linear textures. **Confirmed by screenshot:** HUD colours match the exported picture.
+- Testing tip: `ExportRenderTarget` writes **EXR** for this target (it goes by `RenderTargetFormat`, not the real pixel
+  format) and `ReadRenderTarget` doesn't support R11G11B10. To get a PNG, point the capture at a temporary
+  `RTF_RGBA8_SRGB` target in PIE, `capture_scene()`, export, point it back (see Test log).
 - Scene captures turn Lumen off by default (`SceneCaptureRendering.cpp`); world post-process volumes still apply.
 - `ViewLightingChannels` on the capture and on lights decide which lights a view renders (`FLightSceneInfo::ShouldRenderLight`).
   Sky lights are not in that list, so the level's sky still reaches the portrait.
-- Backdrop default = engine unlit material `/Engine/EngineDebugMaterials/LevelColorationUnlitMaterial` (one vector parameter,
-  name read as `Color` from the asset; **confirm in the Editor**). If wrong: swap `Backdrop Material` (data, no rebuild).
+- Backdrop default = engine unlit material `/Engine/EngineDebugMaterials/LevelColorationUnlitMaterial` (one vector parameter
+  `Color`, **confirmed in the Editor** 2026-12-21).
 
 ## Decisions / assumptions (for the user to review)
 - **A1 (QUESTION) which nomad:** spec says "first selected", but the panel (name, task, bars) shows the **last** selected
@@ -88,9 +93,30 @@ Portrait square size on screen: HUD|Layout → Portrait Size (96 px, existing).
    pose.
 3. Select none: capture off. Select 3: portrait = the panel's nomad. Re-roll that nomad's genes: portrait updates.
 4. Gameplay view: no studio visible, lighting unchanged; log clean; rough frame time with/without a selection.
-5. One small game-viewport screenshot (scale ≤ 0.5) = the picture check: head-and-shoulders, 3/4 facing left, plain
-   backdrop, lit, no outline. (No PNG export of the render target: `ExportRenderTarget` writes EXR for this target, and
-   `ReadRenderTarget` doesn't support its R11G11B10 format. The screenshot also tests what the player actually sees.)
+5. Picture check: 256 px PNG via a temporary RGBA8 target (see "Testing tip" above), plus one small game-viewport
+   screenshot (scale ≤ 0.5) to confirm the HUD draws it with the right colours. Done 2026-12-21: see Test log.
 
 ## Test log
-(none yet)
+**2026-12-21, PIE Lvl_Gym (12 nomads), Python readbacks + 1 viewport screenshot. Nothing saved.**
+| Check | Result |
+|---|---|
+| Backdrop material parameter `Color`; `WBP_NomadsHud` has the C++ defaults (256 px, FOV 30, 200 cm, 150 cm, -8°, turn 45, exposure -1) | ✔ |
+| Studio before any selection | none (spawned on first selection) ✔ |
+| 1 selected: 1 studio, at Z 1 km, capture on, render target 256×256, 7 parts = the nomad's 7 meshes | ✔ |
+| Copy's leader plays `A_Biped_Stand` (standing pose) | ✔ |
+| Studio parts visible in scene capture only | ✔ (the only exceptions are the capture's own editor helpers: camera mesh + frustum, hidden in game) |
+| HUD `PortraitImage` brush = the studio's render target, white tint, visible | ✔ |
+| 3 selected: portrait = LAST selected (panel's nomad), not the first | ✔ |
+| Re-roll genes of the shown nomad: unit changed, portrait matches the new body | ✔ |
+| Nothing selected: studio kept, capture off (panel collapsed) | ✔ |
+| Picture (PNG via temp RGBA8 target, 2 nomads): head-and-shoulders, 3/4 facing left, plain warm-grey backdrop, soft light, no outline, each nomad's own parts/colours | ✔ (eye-check: long rabbit ears are cropped at the top) |
+| HUD screenshot: portrait drawn with correct colours/brightness; gameplay view normal | ✔ |
+| Rough frame time (Editor PIE): ~10.7 ms nothing selected vs ~11.5 ms with live portrait = **~0.8 ms** | noted |
+| Log: no `Portrait:` warnings, no new errors (2 "CaptureScene… inefficiency" warnings came from the test script's forced captures) | ✔ |
+
+Test scripts (throwaway, not in the repo): preflight readback, PIE run (select 1 → export PNG → select 3 → re-roll →
+clear → frame time), and a stdlib PNG alpha-strip helper.
+
+Open for the user (eye-check, no change made): framing (tall ears cropped → `Camera Distance` up or `Focus Height` up),
+backdrop colour, light warmth, brightness (`Exposure`). If the ~0.8 ms ever matters, a lower capture rate is the lever
+(not built: no unrequested features).
