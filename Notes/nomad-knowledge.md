@@ -1,6 +1,7 @@
 # Nomad knowledge
 
 Session away-c, started 2026-12-20. Status: built, compiled, self-tested in PIE (2026-12-20). Working proof; no polish.
+**Batch 2 (knowledge-1, 2026-12-21): see section "Batch 2" at the bottom (slower rates, watching, shared boost).**
 
 ## What the user asked
 Each nomad gains a **knowledge tag + % experience** when it works with a resource, a point of interest (yellow
@@ -55,3 +56,71 @@ One tag per resource type / per point of interest / per status effect, created t
 - Status effects count as knowledge from the moment the effect shows (`HasEffect`), per second, 2 %/s for everything.
 - Work sites give `Knowledge.Poi.WorkSite` (one shared tag), not one tag per yellow cylinder.
 - Tired knowledge = stamina low (`IsTired`), since Tired is not in away-b's effects.
+
+---
+
+# Batch 2 (session knowledge-1, 2026-12-21)
+Status: **code ready on disk, UNBUILT** (header change → needs the batch full build, not Live Coding). Then: script checks (test plan below).
+Only `Knowledge/` touched (`NomadsKnowledgeComponent.h/.cpp`); no hooks requested; nothing else in the code base reads the old 2 %/s rate.
+Shared (cosmetic): knowledge list lines now show one decimal ("Gather Plants 0.4%") in the left-edge panel (HUD / `UI/` readers).
+Spec (`Notes/batch2-spec.md`, Knowledge): own task 1 % per 60 s · watching: an idle/wandering nomad within 500 cm of a
+working nomad gains 20 % of the worker's exp, same tag · shared: 2+ nomads working the same resource actor gain x1.1 each (flat).
+
+## Decisions (tie-break: simpler option) — for review
+- **K1** `DefaultExperiencePerSecond` 2 → **1/60** (0.016667). New `Rules` rows start at the same rate. Checked by name
+  search: `BP_NomadsUnit` and `Lvl_Gym` don't override any knowledge value, so the new default applies everywhere.
+- **K2** Status-effect exp (incl. Tired) uses that same default → also 1 % per 60 s (the spec's "unless the note says otherwise": it doesn't).
+- **K3** "Working" = unchanged definition: state `Unit.State.Gathering` + has a gather target + within gather reach
+  (walking to it doesn't count). Work sites (yellow POIs) are resource actors too: they get the boost and can be watched.
+- **K4** Shared boost = x`SharedWorkExpMultiplier` when **at least one other** nomad is working the same actor. Task exp only, not status effects.
+- **K5** Watching: watcher state `Unit.State.Idle` or `Unit.State.Wandering`; worker is working (K3); distance ≤ `WatchRange`
+  (3D, actor to actor). Gain = `WatchExpFraction` x **the worker's current rate** (incl. its x1.1), on the worker's tag. Creates the entry if new.
+- **K6** Several workers in range: the watcher learns from the **nearest** only (no stacking; "watches another nomad" is singular).
+- **K7** A worker already at 100 % still teaches (watcher uses the worker's rate, not its capped gain).
+- **K8** The list shows **one decimal** ("Gather Plants 0.4%"): whole numbers would sit at 0 % for a minute (5 min when
+  watching), so the playtest couldn't see anything move. New `DisplayDecimals` (0 = old look). Rounded down, so 100 % means full.
+- **K9** The component updates **every 0.2 s**, not every frame (Component Tick → Tick Interval): at 1 %/60 s a per-frame
+  gain is so small that float sums lose up to ~25 % near 100 % at high frame rates; 0.2 s steps keep it exact and make
+  the new scans 12x cheaper. The engine passes the real elapsed time to interval ticks (`FTickFunction::CalculateDeltaTime`), so nothing is lost.
+- **K10** No hooks needed in behaviour-1's files: reads existing getters only (`GetUnitState`, `HasGatherTarget`,
+  `GetGatherTarget`, `IsInGatherReach`, `GetKnowledge`). Each component stores "what I'm working on + my rate" each
+  update; other nomads read that (≤ 0.2 s old). Scan = all nomads in the world (`TActorIterator`), fine for tens of nomads.
+
+## Dependency on behaviour-1 (FYI, no edit requested)
+Knowledge reads the unit state tags `Unit.State.Idle`, `Unit.State.Wandering`, `Unit.State.Gathering` via `GetUnitState()`.
+If batch 2 changes them (e.g. a Tired state that replaces Idle, or eating/drinking straight from a resource while in
+Gathering), watching or gather exp follow that change: tell knowledge-1.
+
+## Files (all `Knowledge/`, one header batch)
+- `NomadsKnowledgeComponent.h`: new tunables `WatchRange`, `WatchExpFraction`, `SharedWorkExpMultiplier`, `DisplayDecimals`;
+  read-only debug fields (Details panel, PIE) `TaskTag`, `TaskExpPerSecond`, `WatchedWorker`; private helpers. Defaults
+  changed: `DefaultExperiencePerSecond`, `FNomadKnowledgeRule::ExperiencePerSecond`. No UPROPERTY removed or renamed.
+- `NomadsKnowledgeComponent.cpp`: update split into own task (with shared boost) → watching → status effects (unchanged).
+- Tags: unchanged.
+
+## Where to tune (all on `BP_NomadsUnit` → Components → **Knowledge** → Details)
+| What | Where (Details) | Now |
+|---|---|---|
+| Learning speed, own task and status effects | Knowledge → `Default Experience Per Second` | 0.016667 (= 1 % per 60 s; 0.033333 = 2x faster) |
+| Speed or name of one knowledge | Knowledge → `Rules` (add row: tag → `Experience Per Second`, `Display Name`) | empty |
+| Watch range | Knowledge → `Watch Range` | 500 cm |
+| Watch share of the worker's gain | Knowledge → `Watch Exp Fraction` | 0.2 (20 %; 0 = no watching) |
+| Shared-resource boost | Knowledge → `Shared Work Exp Multiplier` | 1.1 (flat for 2+ nomads) |
+| Learn from gathering / status effects on/off | Knowledge → `Learn From Gathering` / `Learn From Status Effects` | on / on |
+| Decimals in the knowledge list | Knowledge → `Display Decimals` | 1 |
+| Update rate | Component Tick → `Tick Interval (secs)` | 0.2 s |
+
+## Test plan (after the Producer's build; PIE script; Editor slot via the Producer)
+1. Readback on a PIE nomad: the values in the table above.
+2. Speed-up for the test only: `Default Experience Per Second` = 1 on all PIE nomads (10 s ≈ 10 %); freeze stamina so nobody rests.
+3. Solo: A works resource R ~10 s → ≈ 1.0 %/s.
+4. Shared: B joins R → both ≈ 1.1 %/s; C joins → still 1.1.
+5. Watching: W held idle 300 cm from solo A → W gets A's tag at ≈ 0.2 %/s; at 700 cm → 0; W busy → 0; A walking → 0;
+   W near boosted A → ≈ 0.22; W between two workers → only the nearer one's tag grows.
+6. Status: a Thirsty nomad's `Status Thirsty` grows at the default rate.
+7. List: `build_display_lines()` shows one decimal.
+
+## Manual playtest (user, at normal speed)
+- A gathering nomad's entry grows 0.1 % every ~6 s (1 % per minute).
+- An idle nomad standing next to a gatherer gets the gatherer's entry (e.g. "Gather Wood") and it grows 5x slower.
+- Two nomads on one resource learn ~10 % faster each (too small to see by eye; the script checks it).

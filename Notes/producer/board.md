@@ -61,7 +61,17 @@ All other feature sessions archived. Everything committed up to `cfb3a52`. Note:
   bar colours are code-only (could become UPROPERTYs at the next header batch).
 - Terms: body parts are **Default parts / Extra parts**; slots inside a part are **default / extra slots**.
 
-## Playtest batch (for the user's return; all committed up to 442df41, Editor open on Lvl_Gym, nothing unsaved)
+## BATCH 2 (started 2026-12-21; spec `Notes/batch2-spec.md`; all Claude Opus 5.5 / max (user: no Fable credits), batch mode)
+Order: (1) three sessions plan + write code on disk in parallel → (2) each reports "code ready, UNBUILT" → (3) Producer runs ONE full build + smoke check (Editor closed) → (4) sessions verify by PIE script, Editor slot one at a time (ST_Nomad/widget edits) → (5) Producer commits, tags batch-2, publishes `Notes/playtest-batch.html`.
+- behaviour-1 `mcp:89a21e78-6733-4ad4-81a7-1664b4dfc374`: Gathering/haul, stamina/rest, survival. Owns `RTS/NomadsUnit.*`, `AI/`, `Survival/`, `Status/`, `ST_Nomad`, `BP_NomadsUnit`.
+- knowledge-1 `mcp:ec68d6de-0b01-4ec6-a700-181c8d9b930a`: knowledge rates/watching/shared boost. Owns `Knowledge/`. Hook requests go via Producer to behaviour-1.
+- portrait-1 `mcp:6803a1c2-c4d5-468c-8572-e840603e776d`: live 3D portrait. Owns `UI/`, `SidePanel/`, `Content/Nomads/UI/`, `Notes/portrait.md`.
+- User answers: haul floor 25% speed; watchers = idle/wandering only; resume queued order at 25%; consume uses 1 unit; shared boost flat x1.1; portrait = live 3D of first selected. Assumption: existing exp sources unchanged (user ticked only "Status effects (as today)").
+- Art batch (Advisor brief `Notes/art-environment-morph-batch.md`): env-preflight-1 done (`Notes/env-preflight.md`); env-import-1 `mcp:ee1dc1f6-0706-4dfd-a202-27322cdeecc8` (Editor holder: imports 11 FBXs, ENVDISPLAY_ copies + live grass 3/6 test cluster, framing helper); material-test-1 `mcp:d7ebf29a-4f7a-46aa-9d0a-384d98c22cf2` (prep; waits for slot; returns manifest for the Advisor's HTML).
+- EDITOR ORDER: env-import-1 → Producer's ONE batch-2 full build (Editor closed; needs behaviour-1 + portrait-1 "UNBUILT" reports; knowledge-1 ready) → sessions' PIE verifies (one at a time) → material-test-1.
+- Models: Opus only (no Fable credits).
+## STATUS 2026-12-21 (before batch 2): batch-1 (tag, 393b6e3) PLAYTESTED OK by user. All work committed; no active sessions except the Codex Advisor; Editor slot free (Editor open, nothing unsaved). Waiting for the user's batch briefs. look-dev-2, terrain-impl-1 settled.
+## Playtest batch 1 (done, OK) (for the user's return; all committed up to 442df41, Editor open on Lvl_Gym, nothing unsaved)
 1. Outline band (now default ON): width at gameplay zoom (`MI_NomadBand` WidthPx), no face rings/gaps, walk behind walls/rocks (depth reject not verified), touching nomads (`nomads.OutlineBandShared 0` = per-unit), crowd frame time. Revert: `nomads.OutlineBand=0` in DefaultEngine.ini = old hull.
 2. Rock: `Res_Rock_2` (new mesh) vs `Res_Rock_4` (original): shape, colour, grounding, click/gather. Revert: re-point to Sphere + MI_Gym_Rock (`Notes/rock-proof.md`).
 3. Terrain proof (optional): `apply('B')` per `Notes/terrain-proof.md`; ramp click/gather test; `restore()`.
