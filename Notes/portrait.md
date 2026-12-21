@@ -1,7 +1,7 @@
 # Character panel portrait (session portrait-1)
 
 Started 2026-12-21 (batch 2, batch mode). Spec: `Notes/batch2-spec.md` "Character panel".
-Status: **plan written, code on disk, UNBUILT.**
+Status: **code on disk, UNBUILT** (2026-12-21). Waiting for the Producer's batch build, then verification (Editor slot).
 
 ## Brief
 When a nomad is selected, the Character Panel's portrait square shows a **live 3D head-and-shoulders shot of that nomad's own
@@ -26,13 +26,24 @@ When a nomad is selected, the Character Panel's portrait square shows a **live 3
   shown, paused when the panel is hidden.
 - Fallback: a nomad without a biped body keeps the old colour square / `PortraitTexture`.
 
-## Files
+## Files (as written)
 | File | What |
 |---|---|
-| NEW `UI/NomadsPortraitStudio.h/.cpp` | Studio actor + `FNomadsPortraitSettings` / `FNomadsPortraitLight` (all tunables) |
-| `UI/NomadsHudWidget.h/.cpp` | `Portrait` settings (HUD\|Portrait), spawns/destroys the studio, portrait square shows its texture. **Header change** |
-| NEW `Content/Python/NomadsPortrait/setup_portrait.py` | One-off: creates `/Game/Nomads/UI/M_PortraitBackdrop` (unlit, two-sided, `Color` param). Editor, after the build |
-No change to `NomadsUnit.*`, `Appearance/`, `Build.cs` (Engine module already has scene capture + render targets). No hooks needed.
+| NEW `UI/NomadsPortraitSettings.h` | `FNomadsPortraitSettings` + `FNomadsPortraitLight`: every tunable (structs only) |
+| NEW `UI/NomadsPortraitStudio.h/.cpp` | `ANomadsPortraitStudio`: the hidden studio (copy, backdrop, 2 lights, capture, render target) |
+| `UI/NomadsHudWidget.h/.cpp` | New `Portrait` settings (HUD\|Portrait); `RefreshPortrait` (spawns the studio on first use, shows its picture, falls back to the old square); `NativeDestruct` destroys the studio. Removed unused `bPortraitHasTexture`. **Header change** |
+No new assets. No change to `NomadsUnit.*`, `Appearance/`, `Build.cs`. No hooks needed.
+
+## Engine facts this relies on (checked in UE 5.9 source)
+- The tonemapper writes **alpha 0** into captured pictures (desktop, `PostProcessTonemap.usf`). A HUD image would draw that
+  invisible. Fix: the render target uses a float format **without alpha** (`PF_FloatR11G11B10`), which reads as opaque.
+- A linear float target gets linear colour from the capture (tonemapper "gamma" step, `InverseGamma.y = 2.2 / DisplayGamma`),
+  and Slate gamma-corrects linear textures, so the HUD should show the right colours (to confirm by eye).
+- Scene captures turn Lumen off by default (`SceneCaptureRendering.cpp`); world post-process volumes still apply.
+- `ViewLightingChannels` on the capture and on lights decide which lights a view renders (`FLightSceneInfo::ShouldRenderLight`).
+  Sky lights are not in that list, so the level's sky still reaches the portrait.
+- Backdrop default = engine unlit material `/Engine/EngineDebugMaterials/LevelColorationUnlitMaterial` (one vector parameter,
+  name read as `Color` from the asset; **confirm in the Editor**). If wrong: swap `Backdrop Material` (data, no rebuild).
 
 ## Decisions / assumptions (for the user to review)
 - **A1 (QUESTION) which nomad:** spec says "first selected", but the panel (name, task, bars) shows the **last** selected
@@ -44,7 +55,9 @@ No change to `NomadsUnit.*`, `Appearance/`, `Build.cs` (Engine module already ha
   also what `BP_NomadsUnit` uses). If units ever get a different lookup, add a `GetLookup()` getter on the appearance component.
 - A5 Level sky light = ambient fill in the portrait (cannot be excluded per view).
 - A6 Capture: temporal AA off (FXAA), no fog/atmosphere/clouds/AO/shadows (static pose, small picture; cheaper, no ghosting).
-- A7 Render target 256 px, shown at 96 px (Portrait Size).
+- A7 Render target 256 px, shown at 96 px (Portrait Size). Captured every frame only while a nomad is shown.
+- A9 Backdrop = engine unlit colour material (no new asset). Lights = 2 point lights 2 m from the head, 6 m reach, no shadows.
+- A10 Lookup missing / nomad without genes or torso: the old colour square (or `PortraitTexture`) shows, as before.
 - A8 Live tuning: in PIE select `NomadsPortraitStudio` in the Outliner and edit its Settings (applies at once); copy good values
   into `WBP_NomadsHud`. Values on `WBP_NomadsHud` apply at the next PIE start.
 
@@ -63,17 +76,17 @@ No change to `NomadsUnit.*`, `Appearance/`, `Build.cs` (Engine module already ha
 | Key light: direction (Yaw: 0 = from camera, negative = from picture-left; Pitch: up), brightness (cd), colour | Key Light | -45 / 35 / 12 / warm white |
 | Fill light: same | Fill Light | 60 / 5 / 4 / cool white |
 | Brightness of the whole picture (stops, + = brighter) | Exposure | -1 |
-| Backdrop material (needs a `Color` parameter) | Backdrop Material | `/Game/Nomads/UI/M_PortraitBackdrop` |
+| Backdrop material (needs a `Color` parameter; advanced) | Backdrop Material | engine `LevelColorationUnlitMaterial` |
 | Where the hidden studio sits (advanced) | Studio Location | (0, 0, 100000) |
 Portrait square size on screen: HUD|Layout → Portrait Size (96 px, existing).
 
 ## Verification plan (after the batch build; Editor slot via the Producer)
-1. `setup_portrait.create(confirm=True)` → asset exists, parameter `Color`, unlit, two-sided.
-2. PIE Lvl_Gym, script selects a nomad: studio exists; copy's 7 meshes = the unit's; capture on; export the render target to
-   PNG and look: head-and-shoulders, 3/4 facing left, backdrop, lit, no outline.
-3. Select none → capture off; select 3 → portrait = the panel's nomad; re-roll genes → portrait updates.
-4. Gameplay view: studio not visible; log clean; rough frame time with/without.
-5. One small HUD screenshot.
+1. Readback: `LevelColorationUnlitMaterial` has a vector parameter `Color`.
+2. PIE Lvl_Gym, script selects a nomad: studio exists once; copy shows 7 meshes = the unit's; capture on; Leader in the Stand
+   pose; export the render target to PNG and look: head-and-shoulders, 3/4 facing left, plain backdrop, lit, no outline.
+3. Select none: capture off. Select 3: portrait = the panel's nomad. Re-roll that nomad's genes: portrait updates.
+4. Gameplay view: no studio visible, lighting unchanged; log clean; rough frame time with/without a selection.
+5. One small HUD screenshot (colours in the HUD vs the PNG).
 
 ## Test log
 (none yet)

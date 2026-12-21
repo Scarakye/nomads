@@ -21,6 +21,17 @@ class UNomadsSurvivalComponent;
 class UNomadsActivityLogComponent;
 struct FPathFollowingResult;
 
+/** Kinds of player order. Lets a unit that ran out of stamina queue the order and start it again later (Notes/nomad-behaviour.md, Batch 2). */
+UENUM(BlueprintType)
+enum class ENomadsOrderKind : uint8
+{
+	None,    // acting on its own
+	Move,    // walk to a point
+	Gather,  // gather a resource (ordered gather job)
+	Consume, // eat / drink at a stockpile
+	Meet     // walk to another nomad and trade
+};
+
 /**
  * Placeholder unit for the gym.
  * It never reads input: the RTS player controller selects it and gives it move orders,
@@ -84,9 +95,28 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	float GetMaxStamina() const { return MaxStamina; }
 
-	/** True when stamina is at or below TiredFraction of MaxStamina. */
+	/** True when stamina is at or below TiredFraction of MaxStamina. Label only ("(tired)"); WantsToRest decides resting. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	bool IsTired() const;
+
+	/** True from the moment stamina runs out (0) until it is back to ResumeOrderFraction. Orders given meanwhile wait (queued). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
+	bool IsExhausted() const { return bExhausted; }
+
+	/**
+	 * True when the unit should switch to resting: it is exhausted, or stamina is at or below RestBelowFraction while it is
+	 * not carrying out a player order. Always false while it already rests. Read by the StateTree condition "Unit: Should Rest".
+	 */
+	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
+	bool WantsToRest() const;
+
+	/** The player order the unit is carrying out now (None = acting on its own). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Orders")
+	ENomadsOrderKind GetActiveOrder() const;
+
+	/** The order waiting for stamina to reach ResumeOrderFraction (None if nothing waits). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Orders")
+	ENomadsOrderKind GetQueuedOrder() const { return QueuedOrderKind; }
 
 	/**
 	 * Adds (or with a negative value removes) stamina, kept between 0 and MaxStamina.
@@ -106,8 +136,11 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	float GetStaminaRegenPerSecond() const { return StaminaRegenPerSecond; }
-	/** Stamina at which resting stops: RestUntilFraction of max, but always above the tired level. */
-	float GetRestUntilStamina() const { return MaxStamina * FMath::Clamp(RestUntilFraction, FMath::Min(TiredFraction + 0.01f, 1.0f), 1.0f); }
+	/** Stamina at which resting stops: RestUntilFraction of max, kept 1 % above the rest and wake-up levels (else they could loop). */
+	float GetRestUntilStamina() const
+	{
+		return MaxStamina * FMath::Clamp(RestUntilFraction, FMath::Min(FMath::Max(RestBelowFraction, ResumeOrderFraction) + 0.01f, 1.0f), 1.0f);
+	}
 
 	// --- Gathering ---
 
@@ -124,7 +157,21 @@ public:
 	void SetGatherTarget(ANomadsResource* Resource);
 
 	UFUNCTION(BlueprintCallable, Category = "Unit|Gathering")
-	void ClearGatherTarget() { GatherTarget = nullptr; bHasStandPoint = false; }
+	void ClearGatherTarget() { GatherTarget = nullptr; bHasStandPoint = false; GatherProgress = 0.0f; }
+
+	/** Seconds worked towards the next unit of the current gather job. Kept through rests and meals; reset when the job changes. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
+	float GetGatherProgress() const { return GatherProgress; }
+
+	/** Set by the StateTree task "Unit: Harvest" as it works. */
+	void SetGatherProgress(float Seconds) { GatherProgress = FMath::Max(0.0f, Seconds); }
+
+	/**
+	 * The resource (or point of interest) the unit is working at right now: Gathering state and within reach of its gather
+	 * job. Null while walking there, delivering, resting, eating... (for knowledge: watching and shared work).
+	 */
+	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
+	ANomadsResource* GetWorkingResource() const;
 
 	/** Spot by the resource this unit has claimed, so other nomads pick a different one. */
 	void SetStandPoint(const FVector& Point) { StandPoint = Point; bHasStandPoint = true; }
@@ -416,23 +463,34 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0))
 	float StaminaDrainPerSecond = 10.0f;
 
-	/** Stamina gained per second in a Rest task. */
+	/** Stamina gained per second in a Rest task (5 with MaxStamina 100 = empty to full in 20 s). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0))
-	float StaminaRegenPerSecond = 25.0f;
+	float StaminaRegenPerSecond = 5.0f;
 
-	/** Tired when stamina is at or below this share of MaxStamina (0.25 = 25 %). */
+	/** Tired when stamina is at or below this share of MaxStamina (0.30 = 30 %). Label only: shows "(tired)", changes no behaviour. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0, ClampMax = 1))
-	float TiredFraction = 0.25f;
+	float TiredFraction = 0.30f;
 
-	/** A Rest task ends when stamina reaches this share of MaxStamina (1 = full). Kept above TiredFraction, else the unit would rest forever. */
+	/** Decides to rest when stamina is at or below this share of MaxStamina (0.10 = 10 %), unless it is carrying out a player order. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0, ClampMax = 1))
+	float RestBelowFraction = 0.10f;
+
+	/**
+	 * At 0 stamina the unit stops and rests, even during a player order. That order waits (queued; a newer order replaces it)
+	 * and starts again when stamina is back to this share of MaxStamina (0.25 = 25 %).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0.01, ClampMax = 1))
+	float ResumeOrderFraction = 0.25f;
+
+	/** A rest with no queued order ends when stamina reaches this share of MaxStamina (1 = full). Kept above RestBelowFraction and ResumeOrderFraction. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0, ClampMax = 1))
 	float RestUntilFraction = 1.0f;
 
 	// --- Gathering ---
 
-	/** Seconds to gather 1 unit from a resource. */
+	/** Seconds of work to gather 1 unit from a resource. Work done is kept through rests and meals (GetGatherProgress). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0.05, Units = "s"))
-	float GatherSecondsPerUnit = 1.0f;
+	float GatherSecondsPerUnit = 60.0f;
 
 	/** Stamina lost per second while gathering. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0))
@@ -466,6 +524,9 @@ protected:
 	bool bHasStandPoint = false;
 	bool bGatherJobOrdered = false;
 
+	/** Seconds worked towards the next unit of the gather job (see GetGatherProgress). */
+	float GatherProgress = 0.0f;
+
 	TWeakObjectPtr<ANomadsUnit> MeetTarget;
 
 	// --- Tuning ---
@@ -487,6 +548,13 @@ protected:
 	/** How close (cm) the unit must get to its goal to count as arrived. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Movement", meta = (ClampMin = 0, Units = "cm"))
 	float AcceptanceRadius = 10.0f;
+
+	/**
+	 * Walking speed with a full hauling bag, as a share of the normal speed (Character Movement > Max Walk Speed).
+	 * Speed falls in a straight line from full speed (empty bag) to this (full bag). The personal supply doesn't count.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Movement", meta = (ClampMin = 0.05, ClampMax = 1))
+	float MinHaulSpeedFraction = 0.25f;
 
 private:
 	bool bSelected = false;
@@ -511,6 +579,38 @@ private:
 
 	/** Called first by every player order: ends a "hold still" (restarts the StateTree) so the order's event is heard. */
 	void ReleaseHold();
+
+	// --- Exhaustion and the queued order (Batch 2) ---
+
+	bool bExhausted = false;
+	/** The most recent player order being carried out. Move / Meet / Consume end when the unit leaves that order's state; Gather lasts as long as the ordered job. */
+	ENomadsOrderKind ActiveOrderKind = ENomadsOrderKind::None;
+	/** Order waiting for stamina to reach ResumeOrderFraction. Its data stays where every order keeps it (OrderGoal, GatherTarget, MeetTarget, OrderPatch). */
+	ENomadsOrderKind QueuedOrderKind = ENomadsOrderKind::None;
+	/** Stockpile of the last eat / drink order (to start it again). */
+	TWeakObjectPtr<ANomadsResourcePatch> OrderPatch;
+	/** True while a queued order is being started again (its log line says "Resuming order" instead of "Ordered"). */
+	bool bResumingOrder = false;
+
+	/** Stamina hit 0: queue the order in progress; the tree's "Unit: Should Rest" transitions send the unit to Resting. */
+	void BecomeExhausted();
+	/** Stamina is back to ResumeOrderFraction: start the queued order, if any. */
+	void EndExhaustion();
+	/** While exhausted (and its tree can rest it): remember Kind as the queued order and return true; the caller then starts nothing. */
+	bool QueueIfExhausted(ENomadsOrderKind Kind);
+	/** Starts a queued order again through its normal order function. */
+	void ResumeOrder(ENomadsOrderKind Kind);
+	/** "move", "gather Wood", "eat / drink at the stockpile", "meet Nomad 3". */
+	FString DescribeOrder(ENomadsOrderKind Kind) const;
+	/** First word of an order's log line: "Ordered", or "Resuming order" when a queued order starts again. */
+	const TCHAR* OrderLogPrefix() const { return bResumingOrder ? TEXT("Resuming order") : TEXT("Ordered"); }
+
+	// --- Haul slowdown (Batch 2) ---
+
+	/** Character Movement's Max Walk Speed at BeginPlay (the Blueprint's value): the empty-bag speed. */
+	float BaseWalkSpeed = 0.0f;
+	/** Sets the walking speed from how full the hauling bag is (MinHaulSpeedFraction of BaseWalkSpeed when full). */
+	void UpdateHaulSpeed();
 
 	/** The unit's StateTree component if its tree is running, else null. */
 	UStateTreeAIComponent* GetRunningBrain() const;

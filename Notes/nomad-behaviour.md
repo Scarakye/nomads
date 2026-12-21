@@ -219,7 +219,7 @@ Also per effect: `ExposureCooldownPerSecond` 2 (exposure timer drain). Per statu
 # Batch 2 (session behaviour-1, started 2026-12-21)
 
 Spec: `Notes/batch2-spec.md` (Gathering, Stamina and resting, Survival). Batch mode: decide small things, log them.
-Status: **plan written; code next. UNBUILT until the Producer's batch build. ST_Nomad edit after the build (Editor slot).**
+Status: **code written on disk (2026-12-21), self-reviewed, UNBUILT until the Producer's batch build. ST_Nomad edit after the build (Editor slot).**
 
 ## What changes (plain words)
 1. **Gathering:** 1 unit every **60 s**. Work done towards the next unit is **kept on the nomad** through rests and meals
@@ -267,6 +267,7 @@ Status: **plan written; code next. UNBUILT until the Producer's batch build. ST_
 (condition *Unit: Should Rest*; Harvest uses the unit's progress; Survive gets the resource source + `Stand Gap`) ·
 `Survival/NomadsSurvivalComponent.h/.cpp` (source `Resource`, `ResourceSeekRadius`). No UPROPERTY removed or renamed.
 `BP_NomadsUnit` overrides none of the changed values (name search, 2026-12-21), so new defaults apply; re-checked by script.
+Dropped: the Producer's extra item (footprint from the collision instead of the mesh bounds, `Resources/NomadsResource.*`) was written, then cancelled by the Producer (a live tree test needs no code: cylinder root + non-colliding tree child, see `Notes/env-import.md`). Reverted; `Resources/` is unchanged.
 
 ## ST_Nomad edit (after the build, Editor slot)
 1. Root: transition **On Tick → Resting**, condition **Unit: Should Rest** (forced rest at 0 %; autonomous meals at 10 %).

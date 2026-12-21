@@ -14,7 +14,8 @@ Owner: env-import-1 (batch mode). Step 2 of [art-environment-morph-batch.md](art
 
 - Import (script, legacy FBX importer like `biped_import.py`; `Interchange.FeatureFlags.Import.FBX` set to 0 for the call, then restored to 1): scale 1, import normals, vertex colours Replace, combine meshes, no auto collision, no material/texture import, no lightmap UVs, Nanite off. 1 LOD, 1 slot each, slot 0 = `M_Env_VertexColor` (existing, `/Game/Nomads/Environment/Resources/`).
 - Pivots: all bottom-centre (bounds min z 0, centre x/y 0).
-- ⚠ **Basin collision helper dropped.** The FBX has `UBX_SM_Water_Basin_00` (name is right), but Unreal imported no shape. The bend's `UCX_` hulls worked. Fix for a future gameplay swap (Advisor): re-export it as `UCX_SM_Water_Basin_00` (or check it is a clean 8-vertex box), then re-import. No effect now (display copy, collision off).
+- ⚠ **Basin collision helper dropped.** The FBX had `UBX_SM_Water_Basin_00` (name is right), but Unreal imported no shape. The bend's `UCX_` hulls worked. No effect now (display copy, collision off). **Fix delivered** (Advisor, FBX 22:51, helper now `UCX_SM_Water_Basin_00`, render payload unchanged). Re-import QUEUED for the next Editor slot (after the batch-2 build): `m.reimport_basin(confirm=True)`, then `m.nav_compare()`, then save the mesh. Target: 1 convex, X ±800, Y ±600, Z 0–70.
+- Advisor's own import guide: `F:/3D Modelling/Projects/Nomads/Environment/Import.md` (+ `Previews.html`). It says "scene unit conversion on"; I imported with it off (as `biped_import.py`) and sizes came in exact, so the result is the same; the re-import keeps the same settings.
 - Vertex colours: not read back by script (no API); eye-check below.
 
 ## 2. Placed in Lvl_Gym (outliner folders `ENVDISPLAY`, `ENVLIVE`)
@@ -50,7 +51,7 @@ Script: `nomads_v1/Content/Python/NomadsLook/env_import.py`: `place(confirm=True
 - Dirty after save: nothing. Saved: `Lvl_Gym` (single-file level) + 11 meshes.
 
 ## 4. Decisions / assumptions (review)
-1. **No live tree, stockpile or water swap.** Trees: `GetFootprintRadius` uses the mesh's *render* bounds (`NomadsResource.cpp:206`), so a live tree would get a 214 cm footprint (canopy) instead of 40 (trunk) and nomads would stand at the canopy edge. A live tree swap needs a small code change first (footprint from collision bounds), which is a Behaviour-owned file. Stockpile: Advisor scaling rule (XY radius/310, Z 1, base Z 2) recorded but not wired (the disc is sized by the patch code). Water: Producer listed it under "do not replace".
+1. **No live tree, stockpile or water swap.** Trees: `GetFootprintRadius` uses the root mesh's *render* bounds (`NomadsResource.cpp:206`), so swapping the root mesh would give a 214 cm footprint (canopy) instead of 40 (trunk) and nomads would stand at the canopy edge. **Correction (after reading Import.md): no code change is needed** if the test follows the Advisor's method: keep the cylinder root (gameplay, footprint, label, click all read the root only: `NomadsResource.cpp:71, 208`), hide only the root's visual, and add the new tree as a non-colliding visual *component* child at world scale 1 (an attached actor would survive depletion). Not done this round. Stockpile: Advisor scaling rule (XY radius/310, Z 1, base Z 2) recorded but not wired (Import.md: dirt replaces the disc visual only, click surface stays). Water: Producer listed it under "do not replace".
 2. Live test = **new grass actors** (9), not edits to the existing 60, so the field stays the control and revert is just deletion.
 3. Basin display copy raised 2 cm (see table). It hides the live water's height shrink while it is present (gathering still works underneath).
 4. Old-look display copies added beside each new tree/grass/stockpile, so old and new share one frame.
@@ -81,6 +82,7 @@ Verified: `editor()` for all 11 (gameplay camera = 1434 behind, 2048 above focus
 6. All new meshes: authored vertex colours show (not flat grey); no outline (by design).
 
 ## 8. Open / next
-- Advisor: re-export the basin helper (above). Stills for its HTML: use `framing.py` names.
-- Live tree swap: needs the footprint-from-collision change (Behaviour session) before it is fair.
+- QUEUED (Producer, waits for "slot is yours"): basin re-import (section 1). Stills for the Advisor's HTML: use `framing.py` names.
+- Live tree test: possible without code via the child-visual method (section 4.1); needs a component added to a BP instance.
+- Grass Amount 6 for the large tier is the designer's later answer (Producer relay); Import.md predates it.
 - PIE gather/stance run on the ENVLIVE cluster and a `framing.pie()` test: next Editor slot.

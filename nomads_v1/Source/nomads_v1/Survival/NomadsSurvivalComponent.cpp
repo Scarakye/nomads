@@ -180,11 +180,11 @@ bool UNomadsSurvivalComponent::IsOnCooldown() const
 // Choosing
 // ---------------------------------------------------------------------------
 
-ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourceType Type, float Radius) const
+ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap) const
 {
 	const ANomadsUnit* Unit = GetUnit();
 	ANomadsResourcePatch* Best = nullptr;
-	float BestDistSq = FMath::Square(Radius);
+	float BestGap = Radius;
 	for (TActorIterator<ANomadsResourcePatch> It(GetWorld()); It; ++It)
 	{
 		if (It->GetStoredAmount(Type) <= 0)
@@ -193,12 +193,42 @@ ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourc
 		}
 		// Measure to the patch's edge, so a big patch counts as near when you stand beside it.
 		const float Edge = FMath::Max(0.0f, FVector::Dist2D(Unit->GetActorLocation(), It->GetActorLocation()) - It->GetRadius());
-		if (FMath::Square(Edge) <= BestDistSq)
+		if (Edge <= BestGap)
 		{
-			BestDistSq = FMath::Square(Edge);
+			BestGap = Edge;
 			Best = *It;
 		}
 	}
+	OutGap = BestGap;
+	return Best;
+}
+
+ANomadsResource* UNomadsSurvivalComponent::FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap) const
+{
+	const FVector Here = GetUnit()->GetActorLocation();
+	ANomadsResource* Best = nullptr;
+	float BestGap = Radius;
+	// Fine for dozens of resources (only runs while a need is at or above its threshold).
+	for (TActorIterator<ANomadsResource> It(GetWorld()); It; ++It)
+	{
+		// Work sites (points of interest) give nothing, so they never feed anyone.
+		if (!IsValid(*It) || It->GetResourceType() != Type || It->IsDepleted() || It->IsWorkSite())
+		{
+			continue;
+		}
+		// Cheap early-out by rough size, then measure to the real edge (a lake is near when you stand on its shore).
+		if (FVector::Dist2D(Here, It->GetActorLocation()) - It->GetFootprintRadius() > BestGap)
+		{
+			continue;
+		}
+		const float Gap = FVector::Dist2D(Here, It->GetClosestPointTo(Here));
+		if (Gap <= BestGap)
+		{
+			BestGap = Gap;
+			Best = *It;
+		}
+	}
+	OutGap = BestGap;
 	return Best;
 }
 
@@ -224,20 +254,33 @@ ANomadsUnit* UNomadsSurvivalComponent::FindCarrierFor(ENomadsResourceType Type) 
 	return Best;
 }
 
-bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier) const
+bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier,
+	ANomadsResource*& OutResource) const
 {
 	OutPatch = nullptr;
 	OutCarrier = nullptr;
-	// Source order (user, 2026-12-20): own supply, then a stockpile within range, otherwise a nearby carrier.
+	OutResource = nullptr;
+	// Source order (user, 2026-12-20; resources added in batch 2): own supply, then the nearer of a stockpile or a
+	// Water / Plants resource (each within its range), otherwise a nearby carrier.
 	if (GetSupply(Type) > 0)
 	{
 		OutSource = ENomadsSurvivalSource::OwnSupply;
 		return true;
 	}
-	if (ANomadsResourcePatch* Patch = FindStockpileWith(Type, StockpileSeekRadius))
+	float PatchGap = 0.0f;
+	float ResourceGap = 0.0f;
+	ANomadsResourcePatch* Patch = FindStockpileWith(Type, StockpileSeekRadius, PatchGap);
+	ANomadsResource* Resource = FindResourceWith(Type, ResourceSeekRadius, ResourceGap);
+	if (Patch && (!Resource || PatchGap <= ResourceGap))
 	{
 		OutPatch = Patch;
 		OutSource = ENomadsSurvivalSource::Stockpile;
+		return true;
+	}
+	if (Resource)
+	{
+		OutResource = Resource;
+		OutSource = ENomadsSurvivalSource::Resource;
 		return true;
 	}
 	if (ANomadsUnit* Carrier = FindCarrierFor(Type))
@@ -250,11 +293,13 @@ bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomads
 	return false;
 }
 
-bool UNomadsSurvivalComponent::ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier, bool bUrgentOnly) const
+bool UNomadsSurvivalComponent::ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier,
+	ANomadsResource*& OutResource, bool bUrgentOnly) const
 {
 	OutSource = ENomadsSurvivalSource::None;
 	OutPatch = nullptr;
 	OutCarrier = nullptr;
+	OutResource = nullptr;
 	if (IsOnCooldown() || !GetUnit())
 	{
 		return false;
@@ -269,7 +314,7 @@ bool UNomadsSurvivalComponent::ChooseAction(ENomadsResourceType& OutType, ENomad
 	for (const ENomadsResourceType Type : Order)
 	{
 		const bool bNeedy = bUrgentOnly ? (GetNeedAmount(Type) >= UrgentThreshold) : IsNeedy(Type);
-		if (bNeedy && ChooseSourceFor(Type, OutSource, OutPatch, OutCarrier))
+		if (bNeedy && ChooseSourceFor(Type, OutSource, OutPatch, OutCarrier, OutResource))
 		{
 			OutType = Type;
 			return true;
@@ -310,7 +355,9 @@ void UNomadsSurvivalComponent::MoveBagToSupply()
 void UNomadsSurvivalComponent::NotifyStarted(ENomadsResourceType Type, ENomadsSurvivalSource Source)
 {
 	const TCHAR* Where = Source == ENomadsSurvivalSource::OwnSupply ? TEXT("using own supply")
-		: Source == ENomadsSurvivalSource::Stockpile ? TEXT("heading to the stockpile") : TEXT("asking a carrier");
+		: Source == ENomadsSurvivalSource::Stockpile ? TEXT("heading to the stockpile")
+		: Source == ENomadsSurvivalSource::Resource ? (Type == ENomadsResourceType::Water ? TEXT("heading to a Water resource") : TEXT("heading to a Plants resource"))
+		: TEXT("asking a carrier");
 	// "stopped work" only when a gather job was interrupted (idle / wandering nomads have none).
 	const ANomadsUnit* Unit = GetUnit();
 	const TCHAR* Urgent = !IsUrgent() ? TEXT("") : (Unit && Unit->HasGatherTarget()) ? TEXT(" (urgent, stopped work)") : TEXT(" (urgent)");
@@ -318,10 +365,13 @@ void UNomadsSurvivalComponent::NotifyStarted(ENomadsResourceType Type, ENomadsSu
 		GetNeedAmount(Type), Urgent, Where));
 }
 
-void UNomadsSurvivalComponent::NotifyUsed(ENomadsResourceType Type, bool bFromStockpile)
+void UNomadsSurvivalComponent::NotifyUsed(ENomadsResourceType Type, ENomadsSurvivalSource Source)
 {
-	LogEvent(FString::Printf(TEXT("%s 1 %s from %s"), Type == ENomadsResourceType::Water ? TEXT("Drank") : TEXT("Ate"),
-		*ANomadsResource::GetResourceTypeName(Type), bFromStockpile ? TEXT("the stockpile") : TEXT("own supply")));
+	const FString TypeName = ANomadsResource::GetResourceTypeName(Type);
+	const FString From = Source == ENomadsSurvivalSource::Stockpile ? FString(TEXT("the stockpile"))
+		: Source == ENomadsSurvivalSource::Resource ? FString::Printf(TEXT("a %s resource"), *TypeName)
+		: FString(TEXT("own supply"));
+	LogEvent(FString::Printf(TEXT("%s 1 %s from %s"), Type == ENomadsResourceType::Water ? TEXT("Drank") : TEXT("Ate"), *TypeName, *From));
 }
 
 bool UNomadsSurvivalComponent::ChooseOrderedAction(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType) const

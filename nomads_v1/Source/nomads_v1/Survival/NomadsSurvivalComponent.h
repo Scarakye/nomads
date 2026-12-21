@@ -15,7 +15,8 @@ enum class ENomadsSurvivalSource : uint8
 	None,
 	OwnSupply,   // its personal supply: use it on the spot
 	Stockpile,   // walk to a resource patch and use what is stored there
-	Carrier      // ask a nearby nomad that carries some
+	Carrier,     // ask a nearby nomad that carries some
+	Resource     // walk to a Water / Plants resource and drink / eat straight from it (1 unit per sip / bite)
 };
 
 /**
@@ -78,10 +79,12 @@ public:
 
 	/**
 	 * The one decision for a needy nomad: for the needier of Water / Plants (needs at or above ActThreshold) pick a source:
-	 *   1) own supply  2) a stockpile within StockpileSeekRadius that has that type  3) a carrier within HelpRadius.
+	 *   1) own supply  2) the nearer of a stockpile within StockpileSeekRadius that has that type, or a Water / Plants
+	 *   resource within ResourceSeekRadius (drink / eat straight from it)  3) a carrier within HelpRadius.
 	 * If the first type has no source, the other type is tried. Returns false when there is nothing to do (also while on cooldown).
 	 */
-	bool ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier, bool bUrgentOnly = false) const;
+	bool ChooseAction(ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier,
+		ANomadsResource*& OutResource, bool bUrgentOnly = false) const;
 
 	/** True when Thirsty or Hungry is at or above UrgentThreshold (the level that interrupts gathering and hauling). */
 	bool IsUrgent() const;
@@ -91,7 +94,8 @@ public:
 
 	// --- Activity log hooks (the unit's ActivityLog gets one line each) ---
 	void NotifyStarted(ENomadsResourceType Type, ENomadsSurvivalSource Source);
-	void NotifyUsed(ENomadsResourceType Type, bool bFromStockpile);
+	/** One unit eaten / drunk from Source (a gift counts as own supply: it lands there first). */
+	void NotifyUsed(ENomadsResourceType Type, ENomadsSurvivalSource Source);
 
 	/** Player order "use the stockpile": the type is the higher need among types the patch holds. Returns false if nothing fits. */
 	bool ChooseOrderedAction(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType) const;
@@ -177,6 +181,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Help", meta = (ClampMin = 0, Units = "cm"))
 	float StockpileSeekRadius = 1500.0f;
 
+	/** A needy nomad drinks / eats straight from a Water / Plants resource within this distance (cm) of its edge, when it is nearer than a stockpile. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Help", meta = (ClampMin = 0, Units = "cm"))
+	float ResourceSeekRadius = 1500.0f;
+
 	/** "Nearby" for giving and requesting (cm). 500 = 5 m. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Help", meta = (ClampMin = 0, Units = "cm"))
 	float HelpRadius = 500.0f;
@@ -213,9 +221,13 @@ private:
 	bool IsNeedy(ENomadsResourceType Type) const { return IsSupplyType(Type) && GetNeedAmount(Type) >= ActThreshold; }
 	/** Can hand one unit of Type to someone: holds 2+, or holds 1 and is not itself needy for it. */
 	bool CanSpare(ENomadsResourceType Type) const;
-	ANomadsResourcePatch* FindStockpileWith(ENomadsResourceType Type, float Radius) const;
+	/** Nearest stockpile holding Type within Radius of its edge, or null. OutGap = distance (cm) to its edge. */
+	ANomadsResourcePatch* FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap) const;
+	/** Nearest Water / Plants resource of Type (not a work site) within Radius of its edge, or null. OutGap = distance (cm) to its edge. */
+	ANomadsResource* FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap) const;
 	ANomadsUnit* FindCarrierFor(ENomadsResourceType Type) const;
-	bool ChooseSourceFor(ENomadsResourceType Type, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier) const;
+	bool ChooseSourceFor(ENomadsResourceType Type, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier,
+		ANomadsResource*& OutResource) const;
 	void BeginGive(ANomadsUnit* Target, ENomadsResourceType Type);
 	void LookForNeedyNomad();
 

@@ -4,6 +4,7 @@
 #include "AITypes.h"
 #include "GameplayTagContainer.h"
 #include "NomadsResource.h"
+#include "Survival/NomadsSurvivalComponent.h"
 #include "Tasks/StateTreeAITask.h"
 #include "Conditions/StateTreeAIConditionBase.h"
 #include "NomadsUnitStateTreeNodes.generated.h"
@@ -138,7 +139,8 @@ struct FNomadsRestTaskData
 	TObjectPtr<AAIController> AIController = nullptr;
 };
 
-/** Stands still and refills stamina (unit's StaminaRegenPerSecond). Succeeds when stamina is full. */
+/** Stands still and refills stamina (unit's StaminaRegenPerSecond). Succeeds at the unit's rest-until level (RestUntilFraction).
+ *  If the unit ran out of stamina with an order queued, that order starts at ResumeOrderFraction and its event ends this state. */
 USTRUCT(meta = (DisplayName = "Unit: Rest", Category = "Nomads|Unit"))
 struct FNomadsRestTask : public FStateTreeAITaskBase
 {
@@ -208,14 +210,11 @@ struct FNomadsHarvestTaskData
 
 	UPROPERTY(EditAnywhere, Category = Context)
 	TObjectPtr<AAIController> AIController = nullptr;
-
-	/** Time gathered towards the next unit. */
-	float Progress = 0.0f;
 };
 
-/** Gathers from the unit's gather job resource: +1 carried unit every GatherSecondsPerUnit, drains stamina
- *  (GatherStaminaDrainPerSecond). Succeeds when the bag is full (job kept) or the resource runs out (job cleared);
- *  fails if it is out of reach. */
+/** Gathers from the unit's gather job resource: +1 carried unit every GatherSecondsPerUnit of work, drains stamina
+ *  (GatherStaminaDrainPerSecond). The work done is stored on the unit (GetGatherProgress), so a rest or a meal in between
+ *  doesn't lose it. Succeeds when the bag is full (job kept) or the resource runs out (job cleared); fails if out of reach. */
 USTRUCT(meta = (DisplayName = "Unit: Harvest", Category = "Nomads|Unit"))
 struct FNomadsHarvestTask : public FStateTreeAITaskBase
 {
@@ -337,13 +336,43 @@ struct FNomadsIsTiredConditionData
 	bool bInvert = false;
 };
 
-/** True when the unit's stamina is at or below its tired level. */
+/** True when the unit's stamina is at or below its tired level (TiredFraction, the "(tired)" label). For resting use "Unit: Should Rest". */
 USTRUCT(meta = (DisplayName = "Unit: Is Tired", Category = "Nomads|Unit"))
 struct FNomadsIsTiredCondition : public FStateTreeAIConditionBase
 {
 	GENERATED_BODY()
 
 	using FInstanceDataType = FNomadsIsTiredConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Should Rest (condition)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsShouldRestConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result: true when the unit should NOT rest. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when the unit should switch to resting: stamina ran out (always, orders too), or it is at or below RestBelowFraction
+ *  while not carrying out a player order. False while it already rests. Use on transitions into Resting (root: On Tick). */
+USTRUCT(meta = (DisplayName = "Unit: Should Rest", Category = "Nomads|Unit"))
+struct FNomadsShouldRestCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsShouldRestConditionData;
 
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
@@ -365,17 +394,24 @@ struct FNomadsSurviveTaskData
 	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, ClampMax = 1))
 	float AimFraction = 0.8f;
 
+	/** Gap (cm) between a Water / Plants resource's edge and where the unit stands to drink / eat from it. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float StandGap = 15.0f;
+
 	// Progress of the run (not editable).
-	uint8 Phase = 0; // 0 = walk to stockpile, 1 = wait for a gift, 2 = eating / drinking (named in the .cpp)
+	uint8 Phase = 0; // 0 = walk to the source, 1 = wait for a gift, 2 = eating / drinking (named in the .cpp)
 	ENomadsResourceType Type = ENomadsResourceType::Water;
+	ENomadsSurvivalSource Source = ENomadsSurvivalSource::None;
 	TWeakObjectPtr<ANomadsResourcePatch> Patch;   // set when the units come from a stockpile
+	TWeakObjectPtr<ANomadsResource> Resource;     // set when it drinks / eats straight from a Water / Plants resource
 	float Timer = 0.0f;
 	bool bConsumedAny = false;
 	FAIRequestID MoveId;
 };
 
 /** Eats or drinks. With a player order (Unit.Order.Consume): walks to the ordered stockpile and uses the needier of Water / Plants.
- *  On its own: asks the unit's Survival component for a source (own supply, a stockpile in range, else a nearby carrier).
+ *  On its own: asks the unit's Survival component for a source (own supply, the nearer of a stockpile or a Water / Plants
+ *  resource in range, else a nearby carrier). A resource loses 1 unit per sip / bite.
  *  Succeeds when the need is low enough or the source runs dry; fails (and starts a retry cooldown) if nothing worked. */
 USTRUCT(meta = (DisplayName = "Unit: Survive", Category = "Nomads|Unit"))
 struct FNomadsSurviveTask : public FStateTreeAITaskBase

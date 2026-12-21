@@ -2,6 +2,7 @@
 #include "nomads_v1.h"
 #include "NomadsBarsWidget.h"
 #include "NomadsListRowWidget.h"
+#include "NomadsPortraitStudio.h"
 #include "NomadsRTSController.h"
 #include "NomadsUnit.h"
 #include "NomadsSidePanelSource.h"
@@ -23,6 +24,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "EngineUtils.h"
 
 // Cheat toggle buttons: caption "Name: ON/OFF" and a green (ON) / red (OFF) tint. Tune the colours here.
@@ -92,6 +94,16 @@ void UNomadsHudWidget::NativeOnInitialized()
 	{
 		NomadsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleNomadsButtonClicked);
 	}
+}
+
+void UNomadsHudWidget::NativeDestruct()
+{
+	if (ANomadsPortraitStudio* Studio = PortraitStudio.Get())
+	{
+		Studio->Destroy(); // the portrait studio belongs to this HUD
+	}
+	PortraitStudio.Reset();
+	Super::NativeDestruct();
 }
 
 UTextBlock* UNomadsHudWidget::MakeText(const TCHAR* WidgetName, const FString& Text, const FColor& Color) const
@@ -705,6 +717,7 @@ void UNomadsHudWidget::RefreshStatus(ANomadsUnit* Active)
 	{
 		StatusPanel->SetVisibility(Active ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
+	RefreshPortrait(Active); // before the early return: with nobody shown it pauses the live portrait
 	if (!Active)
 	{
 		return;
@@ -727,25 +740,61 @@ void UNomadsHudWidget::RefreshStatus(ANomadsUnit* Active)
 	};
 	SetTextIfChanged(InventoryText, FText::FromString(
 		Section(TEXT("Hauling"), Active->GetHauledText()) + TEXT("\n") + Section(TEXT("Supply"), Active->GetSupplyText())));
+}
 
-	if (PortraitImage)
+void UNomadsHudWidget::RefreshPortrait(ANomadsUnit* Active)
+{
+	if (!PortraitImage)
 	{
-		if (UTexture2D* Texture = Active->GetPortraitTexture())
+		return; // restyled layout without a portrait square
+	}
+
+	// Live 3D portrait (Notes/portrait.md): the hidden studio is spawned on first use, far above the map.
+	ANomadsPortraitStudio* Studio = PortraitStudio.Get();
+	if (!Studio && Active && GetWorld())
+	{
+		const FTransform Where(Portrait.StudioLocation);
+		Studio = GetWorld()->SpawnActorDeferred<ANomadsPortraitStudio>(ANomadsPortraitStudio::StaticClass(), Where, nullptr, nullptr,
+			ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (Studio)
 		{
-			PortraitImage->SetBrushFromTexture(Texture);
-			PortraitImage->SetColorAndOpacity(FLinearColor::White);
-			bPortraitHasTexture = true;
-		}
-		else
-		{
-			if (bPortraitHasTexture)
-			{
-				PortraitImage->SetBrush(FSlateBrush()); // back to the plain square
-				bPortraitHasTexture = false;
-			}
-			PortraitImage->SetColorAndOpacity(Active->GetPortraitColor());
+			Studio->SetSettings(Portrait); // before BeginPlay, so the picture is made at the right size straight away
+			Studio->FinishSpawning(Where);
+			PortraitStudio = Studio;
 		}
 	}
+	const bool bLive = Studio && Studio->ShowNomad(Active) && Studio->GetRenderTarget();
+	if (!Active)
+	{
+		return; // the whole Character Panel is hidden
+	}
+
+	// What the square shows: the live picture, else the nomad's portrait texture, else a plain square in its colour.
+	UObject* Picture = nullptr;
+	FLinearColor Tint = FLinearColor::White;
+	if (bLive)
+	{
+		Picture = Studio->GetRenderTarget();
+	}
+	else if (UTexture2D* Texture = Active->GetPortraitTexture())
+	{
+		Picture = Texture;
+	}
+	else
+	{
+		Tint = Active->GetPortraitColor();
+	}
+	if (PortraitImage->GetBrush().GetResourceObject() != Picture)
+	{
+		FSlateBrush Brush; // no picture = the plain square
+		if (Picture)
+		{
+			Brush.SetResourceObject(Picture);
+			Brush.ImageSize = FVector2D(PortraitSize, PortraitSize);
+		}
+		PortraitImage->SetBrush(Brush);
+	}
+	PortraitImage->SetColorAndOpacity(Tint);
 }
 
 // ---------------------------------------------------------------------------

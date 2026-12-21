@@ -7,6 +7,7 @@
 #include "NomadsKnowledgeComponent.generated.h"
 
 class ANomadsUnit;
+class ANomadsResource;
 
 /** One thing a nomad has learned: a tag and how far along it is (0-100 %). */
 USTRUCT(BlueprintType)
@@ -29,9 +30,9 @@ struct FNomadKnowledgeRule
 {
 	GENERATED_BODY()
 
-	/** Experience (percent) gained per second spent on this activity. */
+	/** Experience (percent) gained per second spent on this activity (1/60 = 1 % per 60 s). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0))
-	float ExperiencePerSecond = 2.0f;
+	float ExperiencePerSecond = 1.0f / 60.0f;
 
 	/** Name shown in the list. Empty = made from the tag's last part (Knowledge.Gather.Plants -> "Gather Plants"). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge")
@@ -45,12 +46,15 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FNomadKnowledgeChanged, FGameplay
  * What one nomad has learned by doing things. Each knowledge tag (Knowledge.*) is created the first time the nomad
  * spends time on it, and grows by ExperiencePerSecond every second spent, capped at 100 %. Labels/numbers only: no effects yet.
  *
- * Sources of time:
- *  - Gathering: this component watches the unit itself (state Gathering + within reach of its target). Nothing to call.
- *  - Anything else (points of interest, status effects): call AddExperienceTime(Tag, Seconds) each frame the activity lasts,
- *    or use the helpers on a status/area system. Tags are free: any tag under Knowledge.* works.
+ * Sources (all checked by this component itself; nothing to call):
+ *  - Own task: working a resource or work site (state Gathering + within reach of its target).
+ *    x SharedWorkExpMultiplier while at least one other nomad works the same resource actor.
+ *  - Watching: an idle or wandering nomad within WatchRange of a working nomad gains WatchExpFraction of that worker's
+ *    gain, on the worker's tag (nearest worker only).
+ *  - Status effects (and Tired) for as long as the nomad has them.
+ * Other systems can add time with AddExperienceTime(Tag, Seconds). Tags are free: any tag under Knowledge.* works.
  *
- * Design: Notes/nomad-knowledge.md.
+ * Design: Notes/nomad-knowledge.md (section "Batch 2" for watching and the shared boost).
  */
 UCLASS(ClassGroup = (Nomads), meta = (BlueprintSpawnableComponent))
 class NOMADS_V1_API UNomadKnowledgeComponent : public UActorComponent, public INomadsSidePanelSource
@@ -95,15 +99,37 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Knowledge")
 	FNomadKnowledgeChanged OnKnowledgeChanged;
 
-	/** Experience gain per second for knowledge with no rule (percent per second; 2 = 50 s to reach 100 %). */
+	/**
+	 * Experience gain per second for knowledge with no rule, from own tasks and status effects
+	 * (percent per second; 1/60 = 1 % per 60 s, so 100 minutes to reach 100 %).
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0))
-	float DefaultExperiencePerSecond = 2.0f;
+	float DefaultExperiencePerSecond = 1.0f / 60.0f;
+
+	/** Watching: an idle or wandering nomad this close (cm) to a working nomad learns that nomad's task. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0, Units = "cm"))
+	float WatchRange = 500.0f;
+
+	/** Watching: share of the worker's experience gain that the watcher gets (0.2 = 20 %; 0 = no learning by watching). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0))
+	float WatchExpFraction = 0.2f;
+
+	/** Experience multiplier for each nomad while 2 or more nomads work the same resource (flat: a third adds nothing). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0))
+	float SharedWorkExpMultiplier = 1.1f;
+
+	/** Decimal places in the knowledge list (1 = "Gather Plants 0.4%"; 0 = whole numbers). Rounded down. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0, ClampMax = 3))
+	int32 DisplayDecimals = 1;
 
 	/** Tuning per knowledge tag. Add a row to change one entry's speed or name; others use the default. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge")
 	TMap<FGameplayTag, FNomadKnowledgeRule> Rules;
 
-	/** Turn off to stop watching the unit's gathering (e.g. for units that don't gather). */
+	/**
+	 * Turn off to stop learning from own tasks (gathering, work sites), e.g. for units that don't gather.
+	 * Such a unit also can't be watched and doesn't count for the shared boost.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge")
 	bool bLearnFromGathering = true;
 
@@ -118,5 +144,37 @@ private:
 	UPROPERTY(VisibleInstanceOnly, Category = "Knowledge")
 	TArray<FNomadKnowledgeEntry> Entries;
 
+	// --- Live state, shown in the Details panel during PIE. Other nomads read TaskTag / TaskExpPerSecond / WorkedResource. ---
+
+	/** Knowledge this nomad is earning from its own task right now (empty = not working). */
+	UPROPERTY(VisibleInstanceOnly, Transient, Category = "Knowledge")
+	FGameplayTag TaskTag;
+
+	/** Experience per second this nomad is earning from its own task right now (includes the shared boost). */
+	UPROPERTY(VisibleInstanceOnly, Transient, Category = "Knowledge")
+	float TaskExpPerSecond = 0.0f;
+
+	/** The working nomad this one is learning from by watching (empty = none). */
+	UPROPERTY(VisibleInstanceOnly, Transient, Category = "Knowledge")
+	TWeakObjectPtr<ANomadsUnit> WatchedWorker;
+
+	/** Resource this nomad is working right now (null = not working). Used for the shared boost. */
+	TWeakObjectPtr<const ANomadsResource> WorkedResource;
+
 	const FNomadKnowledgeEntry* FindEntry(FGameplayTag Tag) const;
+
+	/** Experience per second of a tag for this nomad: its rule, else DefaultExperiencePerSecond. */
+	float GetExperiencePerSecond(FGameplayTag Tag) const;
+
+	/** Adds experience (percent) to a tag directly, creating it on first use. Returns the new experience (0-100). */
+	float AddExperienceAmount(FGameplayTag Tag, float Amount);
+
+	/** Own task: gathering / work site, with the shared boost. Updates TaskTag, TaskExpPerSecond and WorkedResource. */
+	void LearnFromOwnTask(const ANomadsUnit& Unit, float DeltaTime);
+
+	/** Watching: idle or wandering, learns from the nearest working nomad in range. */
+	void LearnFromWatching(const ANomadsUnit& Unit, float DeltaTime);
+
+	/** Status effects (and Tired) the nomad has right now. */
+	void LearnFromStatusEffects(const ANomadsUnit& Unit, float DeltaTime);
 };

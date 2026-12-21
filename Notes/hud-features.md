@@ -133,6 +133,7 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Nomads list max height (then scrolls) / min width | HUD\|Layout → List Max Height / List Min Width | 420 / 150 px |
 | Info panel min width / max lines | HUD\|Layout → Info Panel Min Width / Max Info Lines | 240 px / 30 |
 | Portrait square size | HUD\|Layout → Portrait Size | 96 px |
+| Live 3D portrait (camera, turn, lights, backdrop, exposure) | HUD\|Portrait → Portrait (details: `Notes/portrait.md`) | see that note |
 | Overhead bars: height above nomad | HUD\|Overhead → Overhead Height | 25 cm |
 | Overhead bars: width / height / font | HUD\|Overhead → Overhead Bar Width / Overhead Bar Height / Overhead Font Size | 70 / 7 px / 11 |
 | Activity log width / height | HUD\|Log → Log Width / Log Height | 600 / 260 px |

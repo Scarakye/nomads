@@ -3,8 +3,10 @@
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
 #include "Status/NomadsStatusTypes.h"
+#include "NomadsPortraitSettings.h"
 #include "NomadsHudWidget.generated.h"
 
+class ANomadsPortraitStudio;
 class ANomadsUnit;
 class UButton;
 class UImage;
@@ -21,7 +23,7 @@ class UWidget;
  *  - top-left "Nomads" button: toggles the Nomads list (left edge, scrolls). Click a name = select that nomad + camera glide to it.
  *  - right edge (bottom): info panel for ONE nomad (the last one in the selection): its name, then every INomadsSidePanelSource
  *    section sorted by order (Knowledge 100, Genetics 200). Capped at MaxInfoLines.
- *  - top-right: Character Panel: portrait, name, current task, stamina + status effect bars, hauling/supply.
+ *  - top-right: Character Panel: portrait (live 3D, ANomadsPortraitStudio), name, current task, stamina + status effect bars, hauling/supply.
  *  - bottom-right: the info panel (grows upward).
  *  - floating above EVERY nomad: name, task, stamina + effect bars (UNomadsBarsWidget), projected to the screen each frame.
  *
@@ -42,6 +44,7 @@ public:
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
+	virtual void NativeDestruct() override;
 
 	// --- Optional designer widgets (names must match) ---
 
@@ -116,6 +119,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Layout", meta = (ClampMin = 32))
 	float PortraitSize = 96.0f;
 
+	/** Live 3D portrait in the Character Panel: camera, turn, lights, backdrop, exposure (Notes/portrait.md). Restart PIE to see changes. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Portrait")
+	FNomadsPortraitSettings Portrait;
+
 	UPROPERTY(EditAnywhere, Category = "HUD|Look", meta = (ClampMin = 6))
 	int32 FontSize = 14;
 
@@ -176,6 +183,8 @@ private:
 	void RefreshList(ANomadsUnit* Active);
 	void RefreshInfo(ANomadsUnit* Active);
 	void RefreshStatus(ANomadsUnit* Active);
+	/** Portrait square: live 3D picture from the portrait studio, else the nomad's texture, else a plain colour square. */
+	void RefreshPortrait(ANomadsUnit* Active);
 
 	/** Every frame: one bars widget per nomad, moved to its screen position. Every refresh: contents + add/remove. */
 	void UpdateOverheadPositions();
@@ -252,6 +261,8 @@ private:
 	bool bOverheadLabels = false; // overhead bar labels start OFF (cheat button turns them on)
 	FString LastInfoSignature;
 	bool bListOpen = true;
-	bool bPortraitHasTexture = false;
 	float RefreshTimer = 0.0f;
+
+	/** Hidden studio that renders the live portrait (spawned on first use, destroyed with the HUD). */
+	TWeakObjectPtr<ANomadsPortraitStudio> PortraitStudio;
 };

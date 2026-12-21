@@ -442,8 +442,8 @@ void FNomadsMoveToResourceTask::ExitState(FStateTreeExecutionContext& Context, c
 
 EStateTreeRunStatus FNomadsHarvestTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
-	FInstanceDataType& Data = Context.GetInstanceData(*this);
-	Data.Progress = 0.0f;
+	// Work done towards the next unit is NOT reset here: it lives on the unit and survives rests and meals.
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	const bool bWorkSite = Unit && Unit->HasGatherTarget() && Unit->GetGatherTarget()->IsWorkSite();
 	if (Unit && Unit->IsCarryFull() && !bWorkSite)
@@ -476,7 +476,7 @@ EStateTreeRunStatus FNomadsHarvestTask::EnterState(FStateTreeExecutionContext& C
 
 EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
 {
-	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	if (!Unit)
 	{
@@ -496,25 +496,28 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 		return EStateTreeRunStatus::Running;
 	}
 
-	Data.Progress += DeltaTime;
+	// The work done is kept on the unit, so a rest or a meal in between doesn't lose a nearly finished unit.
+	float Progress = Unit->GetGatherProgress() + DeltaTime;
 	const float SecondsPerUnit = FMath::Max(0.05f, Unit->GetGatherSecondsPerUnit());
-	while (Data.Progress >= SecondsPerUnit)
+	while (Progress >= SecondsPerUnit)
 	{
-		Data.Progress -= SecondsPerUnit;
 		if (Unit->IsCarryFull())
 		{
+			Unit->SetGatherProgress(Progress);
 			return EStateTreeRunStatus::Succeeded; // full: go deliver, keep the job to come back
 		}
+		Progress -= SecondsPerUnit;
 		ANomadsResource* Resource = Unit->GetGatherTarget();
 		const ENomadsResourceType Type = Resource->GetResourceType(); // read before taking: the last unit removes it
 		const bool bLastUnit = Resource->GetAmount() <= 1;
 		Unit->AddCarried(Type, Resource->TakeUnits(1));
 		if (bLastUnit)
 		{
-			Unit->ClearGatherTarget();
+			Unit->ClearGatherTarget(); // also resets the progress
 			return EStateTreeRunStatus::Succeeded;
 		}
 	}
+	Unit->SetGatherProgress(Progress);
 	// Finish as soon as the last unit fills the bag, instead of waiting for the next tick of work.
 	return Unit->IsCarryFull() ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Running;
 }
@@ -649,6 +652,16 @@ bool FNomadsIsTiredCondition::TestCondition(FStateTreeExecutionContext& Context)
 	return bTired != Data.bInvert;
 }
 
+// --- Unit: Should Rest --------------------------------------------------------------------------------------------
+
+bool FNomadsShouldRestCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	const ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const bool bRest = Unit && Unit->WantsToRest();
+	return bRest != Data.bInvert;
+}
+
 // --- Unit: Survive ------------------------------------------------------------------------------------------------
 
 namespace
@@ -707,6 +720,8 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 	Data.Timer = 0.0f;
 	Data.bConsumedAny = false;
 	Data.Patch = nullptr;
+	Data.Resource = nullptr;
+	Data.Source = ENomadsSurvivalSource::None;
 	Data.MoveId = FAIRequestID::InvalidRequest;
 
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
@@ -720,6 +735,7 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 	// 1) Player order: use the ordered stockpile, whichever of Water / Plants is needed more.
 	ENomadsSurvivalSource Source = ENomadsSurvivalSource::None;
 	ANomadsUnit* Carrier = nullptr;
+	ANomadsResource* Resource = nullptr;
 	if (ANomadsResourcePatch* Ordered = Survival->TakeOrderedPatch())
 	{
 		Unit->ClearGatherTarget(); // a player order replaces any gather job (needs do NOT: the nomad returns to work after eating)
@@ -730,17 +746,19 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 		Data.Patch = Ordered;
 		Source = ENomadsSurvivalSource::Stockpile;
 	}
-	// 2) Its own choice: own supply, a stockpile in range, or a nearby carrier.
+	// 2) Its own choice: own supply, the nearer of a stockpile or a Water / Plants resource in range, or a nearby carrier.
 	else
 	{
 		ANomadsResourcePatch* Patch = nullptr;
-		if (!Survival->ChooseAction(Data.Type, Source, Patch, Carrier))
+		if (!Survival->ChooseAction(Data.Type, Source, Patch, Carrier, Resource))
 		{
 			Survival->StartCooldown();
 			return EStateTreeRunStatus::Failed;
 		}
 		Data.Patch = Patch;
+		Data.Resource = Resource;
 	}
+	Data.Source = Source;
 
 	Survival->NotifyStarted(Data.Type, Source);
 	switch (Source)
@@ -779,6 +797,24 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 		Data.Phase = PhaseWait; // RequestFrom already set the "asking X for Water" text
 		return EStateTreeRunStatus::Running;
 
+	case ENomadsSurvivalSource::Resource:
+		if (Unit->IsInGatherReach(Resource))
+		{
+			Unit->StopMove();
+			Data.Phase = PhaseUse;
+			Survival->SetActivity(UseText(Data.Type));
+			return EStateTreeRunStatus::Running;
+		}
+		// Same free-spot search as gathering (claims a spot by the edge, e.g. on the lake shore).
+		if (!StartMoveToFreeSpot(Unit, Resource, Data.StandGap, Data.MoveId))
+		{
+			Survival->StartCooldown();
+			return EStateTreeRunStatus::Failed;
+		}
+		Data.Phase = PhaseWalk;
+		Survival->SetActivity(FString::Printf(TEXT("walking to %s"), *ANomadsResource::GetResourceTypeName(Data.Type)));
+		return EStateTreeRunStatus::Running;
+
 	default:
 		return EStateTreeRunStatus::Failed;
 	}
@@ -792,6 +828,27 @@ EStateTreeRunStatus FNomadsSurviveTask::Tick(FStateTreeExecutionContext& Context
 	if (!Survival)
 	{
 		return EStateTreeRunStatus::Failed;
+	}
+
+	if (Data.Phase == PhaseWalk && Data.Source == ENomadsSurvivalSource::Resource)
+	{
+		ANomadsResource* Resource = Data.Resource.Get();
+		if (!IsValid(Resource) || Resource->IsDepleted())
+		{
+			return FinishSurvive(Unit, Survival, Data); // used up by others on the way
+		}
+		bool bSucceeded = false;
+		const bool bMoveEnded = Unit->HasMoveFinished(Data.MoveId, bSucceeded);
+		// In reach, or standing on the spot it walked to (the nearest place by the edge): drink / eat.
+		if (Unit->IsInGatherReach(Resource) || (bMoveEnded && bSucceeded))
+		{
+			Unit->StopMove();
+			Data.Phase = PhaseUse;
+			Data.Timer = 0.0f;
+			Survival->SetActivity(UseText(Data.Type));
+			return EStateTreeRunStatus::Running;
+		}
+		return bMoveEnded ? FinishSurvive(Unit, Survival, Data) : EStateTreeRunStatus::Running; // the walk ended short: unreachable
 	}
 
 	if (Data.Phase == PhaseWalk)
@@ -831,7 +888,7 @@ EStateTreeRunStatus FNomadsSurviveTask::Tick(FStateTreeExecutionContext& Context
 		return Data.Timer >= Survival->GetRequestTimeout() ? FinishSurvive(Unit, Survival, Data) : EStateTreeRunStatus::Running;
 	}
 
-	// PhaseUse: one unit every UseSeconds, from the stockpile (if that is where we are) or the personal supply.
+	// PhaseUse: one unit every UseSeconds, from the stockpile, the resource, or the personal supply (also where a gift lands).
 	Data.Timer += DeltaTime;
 	if (Data.Timer < Survival->GetUseSeconds())
 	{
@@ -839,23 +896,37 @@ EStateTreeRunStatus FNomadsSurviveTask::Tick(FStateTreeExecutionContext& Context
 	}
 	Data.Timer -= Survival->GetUseSeconds();
 
-	ANomadsResourcePatch* Patch = Data.Patch.Get();
 	bool bUsed = false;
-	if (Patch)
+	switch (Data.Source)
 	{
-		bUsed = Patch->Withdraw(Data.Type, 1) > 0;
-		if (bUsed)
+	case ENomadsSurvivalSource::Stockpile:
+		if (ANomadsResourcePatch* Patch = Data.Patch.Get())
 		{
-			Survival->ApplyRestore(Data.Type);
+			bUsed = Patch->Withdraw(Data.Type, 1) > 0;
+			if (bUsed)
+			{
+				Survival->ApplyRestore(Data.Type);
+			}
 		}
-	}
-	else
-	{
+		break;
+	case ENomadsSurvivalSource::Resource:
+		if (ANomadsResource* Resource = Data.Resource.Get())
+		{
+			// One unit per sip / bite. The last unit removes the resource (its normal depletion).
+			bUsed = IsValid(Resource) && !Resource->IsDepleted() && Resource->TakeUnits(1) > 0;
+			if (bUsed)
+			{
+				Survival->ApplyRestore(Data.Type);
+			}
+		}
+		break;
+	default:
 		bUsed = Survival->ConsumeFromSupply(Data.Type);
+		break;
 	}
 	if (bUsed)
 	{
-		Survival->NotifyUsed(Data.Type, Patch != nullptr);
+		Survival->NotifyUsed(Data.Type, Data.Source);
 	}
 	Data.bConsumedAny |= bUsed;
 	if (!bUsed || !Survival->NeedsMore(Data.Type))
@@ -870,6 +941,10 @@ void FNomadsSurviveTask::ExitState(FStateTreeExecutionContext& Context, const FS
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	StopIfStillMoving(Unit, Data.MoveId);
+	if (Unit && Data.Source == ENomadsSurvivalSource::Resource)
+	{
+		Unit->ClearStandPoint(); // free the spot by the resource for others
+	}
 	if (Unit && Unit->GetSurvival())
 	{
 		Unit->GetSurvival()->SetActivity(FString()); // also covers being interrupted by an order or by tiredness
@@ -890,7 +965,8 @@ bool FNomadsHasSurvivalNeedCondition::TestCondition(FStateTreeExecutionContext& 
 		ENomadsSurvivalSource Source;
 		ANomadsResourcePatch* Patch = nullptr;
 		ANomadsUnit* Carrier = nullptr;
-		bNeed = Survival->ChooseAction(Type, Source, Patch, Carrier, Data.bUrgentOnly);
+		ANomadsResource* Resource = nullptr;
+		bNeed = Survival->ChooseAction(Type, Source, Patch, Carrier, Resource, Data.bUrgentOnly);
 	}
 	return bNeed != Data.bInvert;
 }

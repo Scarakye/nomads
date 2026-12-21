@@ -5,6 +5,8 @@ place(confirm=True)  re-creates the ENVDISPLAY_ display copies and the ENVLIVE_ 
 revert(confirm=True) deletes every ENVDISPLAY_/ENVLIVE_/ENVTMP_ actor. Then save Lvl_Gym, or
                      `git checkout nomads_v1/Content/Maps/Lvl_Gym.umap`.
 check()              readback receipt: bounds, collision, click trace, collision extents of placed actors.
+reimport_basin(confirm=True)  re-imports SM_Water_Basin over itself (Advisor UCX fix) + readback; saves nothing.
+nav_compare()        navmesh points/paths vs the baseline taken before placement.
 Importing this module changes nothing.
 """
 import unreal as ue
@@ -179,3 +181,128 @@ def collision_probe(paths, z=50):
         _eas().destroy_actor(a)
     out["tmp_left"] = [l for l in _actors() if l.startswith("ENVTMP_")]
     return out
+
+
+# ---- Basin collision fix (Advisor re-export with UCX_SM_Water_Basin_00) ----
+BASIN = ENV + "Resources/Water/SM_Water_Basin"
+BASIN_FBX = "F:/3D Modelling/Projects/Nomads/Environment/Resources/Water/SM_Water_Basin.fbx"
+VERTEX_MAT = ENV + "Resources/M_Env_VertexColor"
+INTERCHANGE_FBX = "Interchange.FeatureFlags.Import.FBX"
+
+
+def _fbx_static_options():
+    """Same settings as the first import (sizes came in exact): legacy importer, scale 1, unit conversion off."""
+    ui = ue.FbxImportUI()
+    ui.set_editor_properties(dict(
+        import_mesh=True, import_as_skeletal=False, import_animations=False, import_materials=False, import_textures=False,
+        automated_import_should_detect_type=False, mesh_type_to_import=ue.FBXImportType.FBXIT_STATIC_MESH))
+    d = ue.FbxStaticMeshImportData()
+    d.set_editor_properties(dict(
+        combine_meshes=True, auto_generate_collision=False, one_convex_hull_per_ucx=True, generate_lightmap_u_vs=False,
+        normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,
+        vertex_color_import_option=ue.VertexColorImportOption.REPLACE, convert_scene=True, force_front_x_axis=False,
+        convert_scene_unit=False, import_uniform_scale=1.0, build_nanite=False))
+    ui.set_editor_property("static_mesh_import_data", d)
+    return ui
+
+
+def _mesh_facts(m):
+    bb = m.get_bounding_box()
+    ag = m.get_editor_property("body_setup").get_editor_property("agg_geom")
+    col = {k.split("_")[0]: len(ag.get_editor_property(k))
+           for k in ("box_elems", "sphere_elems", "sphyl_elems", "convex_elems") if len(ag.get_editor_property(k))}
+
+    def lod0(name):
+        fn = getattr(m, name, None)
+        try:
+            return fn(0) if fn else None
+        except Exception:
+            return None
+    mat = m.get_material(0)
+    return {"min": [round(v, 1) for v in bb.min.to_tuple()], "max": [round(v, 1) for v in bb.max.to_tuple()],
+            "verts": lod0("get_num_vertices"), "tris": lod0("get_num_triangles"), "col": col,
+            "slots": len(m.get_editor_property("static_materials")), "slot0": mat.get_name() if mat else None}
+
+
+def _probe_box(path):
+    """Collision extents of a mesh on a temporary BlockAll actor: +-X/+-Y at mid height, top and bottom at centre."""
+    a = _eas().spawn_actor_from_object(ue.load_asset(path), ue.Vector(0, 0, -20000), ue.Rotator(roll=0, pitch=0, yaw=0))
+    a.set_actor_label("ENVTMP_probe")
+    c = a.static_mesh_component
+    c.set_collision_profile_name("BlockAll")
+    loc = a.get_actor_location()
+    xy = _col_extents(c, loc, loc.z + 35)
+    fn = getattr(c, "get_closest_point_on_collision", None) or getattr(c, "k2_get_closest_point_on_collision")
+
+    def z_at(zq):
+        r = fn(ue.Vector(loc.x, loc.y, zq))
+        q = next((v for v in (r if isinstance(r, tuple) else (r,)) if isinstance(v, ue.Vector)), None)
+        return None if q is None else round(q.z - loc.z, 1)
+    out = {"+x": xy[0], "-x": xy[1], "+y": xy[2], "-y": xy[3], "top": z_at(loc.z + 3000), "bottom": z_at(loc.z - 3000)}
+    _eas().destroy_actor(a)
+    out["tmp_left"] = [l for l in _actors() if l.startswith("ENVTMP_")]
+    return out
+
+
+def _where(a):
+    if not a:
+        return None
+    l, s, c = a.get_actor_location(), a.get_actor_scale3d(), a.root_component
+    return {"loc": [round(l.x), round(l.y), round(l.z)], "scale": [round(s.x, 2), round(s.y, 2), round(s.z, 2)],
+            "mesh": c.get_editor_property("static_mesh").get_name(), "prof": str(c.get_collision_profile_name()),
+            "nav": c.get_editor_property("can_ever_affect_navigation")}
+
+
+def reimport_basin(confirm=False):
+    """Re-import SM_Water_Basin over the existing asset (references kept). Saves nothing: save_asset(BASIN) after checks."""
+    if not confirm:
+        raise ValueError("Explicit confirm=True required")
+    _guard()
+    before = _mesh_facts(ue.load_asset(BASIN))
+    old = ue.SystemLibrary.get_console_variable_bool_value(INTERCHANGE_FBX)
+    ue.SystemLibrary.execute_console_command(None, INTERCHANGE_FBX + " 0")
+    try:
+        t = ue.AssetImportTask()
+        t.set_editor_properties(dict(
+            filename=BASIN_FBX, destination_path=BASIN.rsplit("/", 1)[0], destination_name=BASIN.rsplit("/", 1)[1],
+            replace_existing=True, replace_existing_settings=True, automated=True, save=False, options=_fbx_static_options()))
+        ue.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+        imported = [str(p) for p in t.get_editor_property("imported_object_paths")]
+    finally:
+        ue.SystemLibrary.execute_console_command(None, INTERCHANGE_FBX + (" 1" if old else " 0"))
+    m = ue.load_asset(BASIN)
+    if (m.get_material(0).get_name() if m.get_material(0) else None) != "M_Env_VertexColor":
+        m.set_material(0, ue.load_asset(VERTEX_MAT))
+    acts = _actors()
+    return {"imported": imported, "before": before, "after": _mesh_facts(m), "probe": _probe_box(BASIN),
+            "display": _where(acts.get("ENVDISPLAY_Water_Basin")), "live_water": _where(acts.get("GYM_Water_Surface")),
+            "interchange_restored": ue.SystemLibrary.get_console_variable_bool_value(INTERCHANGE_FBX) == old}
+
+
+def nav_compare():
+    """Re-sample the navmesh points/paths saved before placement (Saved/envimport_nav_before.json)."""
+    import json
+    import os
+    world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
+    ns = ue.NavigationSystemV1
+    proj = getattr(ns, "k2_project_point_to_navigation", None) or getattr(ns, "project_point_to_navigation")
+
+    def hit(x, y):
+        r = proj(world, ue.Vector(x, y, 50), None, None, ue.Vector(20, 20, 300))
+        loc = r[1] if isinstance(r, tuple) else r
+        if loc is None or abs(loc.x - x) > 5 or abs(loc.y - y) > 5:
+            return None
+        return round(loc.z, 1)
+    with open(os.path.join(ue.Paths.project_saved_dir(), "envimport_nav_before.json")) as f:
+        before = json.load(f)
+    diff = []
+    for k, v in before["pts"].items():
+        _, x, y = k.split("_")
+        if hit(int(x), int(y)) != v:
+            diff.append(k)
+    paths = {}
+    for k, a, b in (("A", (-1700, -4500), (-700, 500)), ("B", (1700, -1700), (3300, -300)), ("pondN", (-6200, 1000), (-4200, 2600))):
+        p = ns.find_path_to_location_synchronously(world, ue.Vector(a[0], a[1], 50), ue.Vector(b[0], b[1], 50))
+        pp = p.get_editor_property("path_points") if p else []
+        paths[k] = [len(pp), round(sum((pp[i + 1] - pp[i]).length() for i in range(len(pp) - 1)), 1) if len(pp) > 1 else 0]
+    return {"pts_diff": len(diff), "first": diff[:5], "paths": paths, "paths_before": before["paths"]}
