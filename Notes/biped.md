@@ -179,3 +179,6 @@ Open Lvl_Gym, press Play. All 12 units are Cat with a Dog LEFT arm (test config)
 3. Find a unit with Rabbit legs (esp. on a Cat or Dog torso): both toes bend on push-off, nothing sinks into the floor; look for limbs poking through the torso, gaps at the hips/shoulders, floating feet, sliding, backwards facing.
 4. Reverse a unit's direction and stop it: turns smoothly, ends in the standing pose.
 5. Tell me which combinations look wrong (torso + part), then I can narrow it down.
+
+**Dog ear fix 2026-12-21:** re-imported `SK_Biped_Dog_Head` from the fixed FBX over the existing asset (legacy importer, same settings as other parts, shared Skeleton, no extra assets created). Before and after: 1 material slot `M_Nomad_VertexColor` = `MI_Nomad_Dog`, 0 sockets, Skeleton `SK_Biped_Cat_Torso_Skeleton`. `DA_NomadBipedLookup` still references the same path (unchanged, not saved).
+Checked by asset thumbnail only (both ears solid and outward-facing); winding not measured by script (no Python mesh-data API). Needs a look in PIE/viewer from the side.
