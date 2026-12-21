@@ -1,12 +1,29 @@
 # Terrain proof (terrain-proof-1)
 
-Plan: `art-terrain-implementation.md` (follow it). Owner: terrain-proof-1. **Temporary, unsaved. No rollout.**
+Plan: `art-terrain-implementation.md` (follow it). Owner: terrain-proof-1. **Status: implemented in Gym, saved (2026-12-21, user: make it permanent). Original proof was temporary; palette B is now in `Lvl_Gym`.**
 
 ## Status (2026-12-21)
 - DONE: proof run, rolled back, slot released (see RESULT).
 - Material workflow APPROVED (Producer, 2026-12-21): persistent `M_TerrainProof` + instances in `/Game/Nomads/Terrain/Proof/`, per-component overrides, delete in the Editor at cleanup (never on disk). Queue: rock-proof-1, look-dev-2, then me.
 - **AWAY MODE (user: "I'm away... save what's there and continue... I'll playtest everything together when I'm back").** Order: rock-proof-1 saves Lvl_Gym, then me, then look-dev-2 full build. Plan: proof is temporary; roll back fully at the end, save NOTHING, leave level in post-rock-save state, release slot; list created/deleted assets; give the user an eye-check list + re-apply script (`Notes/terrain-proof/terrain_proof.py`, draft written, untested).
 - Nothing touched in the Editor yet. `Lvl_Gym` never saved by this session.
+
+## IMPLEMENTED IN GYM, SAVED (2026-12-21, fix round)
+- Palette B is now permanent in `Lvl_Gym` (saved). Slot 0: `GYM_Tier1_Plateau` = `MI_Proof_Top`, `GYM_Ramp_T0-T1_Wide_2cell` = `MI_Proof_Ramp`, `GYM_Ground_02` = `MI_Proof_Ground`. Just press Play, no Python.
+- Names kept as `/Game/Nomads/Terrain/Proof/*` (renaming leaves redirectors; not worth the risk). Rename later in the Editor (Content Browser, then Fix Up Redirectors) if wanted.
+- Only `GYM_Ground_02` (the slab at the ramp toe) got the new ground colour; the other ground slabs still use `MI_Look_Ground` (same-ish green, slightly different). Extend later if the seam is visible.
+- **Readback (script, Editor world):** actors show the 3 new materials; nav path ramp toe to plateau valid, 3 points, not partial; ground to sheer face = no path (same as before); no shader errors in the log; only materials changed, so lighting, ink and band are untouched; `Lvl_Gym` + the 5 terrain assets saved.
+- **Revert:** `Notes/terrain-proof/terrain_permanent.py` -> `revert(confirm=True)` puts back `MI_Look_Tier/Ramp/Ground` (originals in `proof_original.json`), then save `Lvl_Gym`. Or revert the `Lvl_Gym.umap` in git.
+- **Eye-check:** plateau top light green; its west drop a clear brown band; wide ramp (x -1200, y 2000) green fading toe to crest into the top. Click-test: move one nomad and a group up and down the ramp; click the brown face (should do nothing or stop at its base); gather nearby resources.
+
+### Where to tune
+| What | Where |
+|---|---|
+| Top / face colour | `TopColor`, `FaceColor` on `MI_Proof_Top` (linear RGB) |
+| Ground colour | `TopColor` on `MI_Proof_Ground` (Mode 2) |
+| Ramp colours / height range | `ToeColor`, `CrestColor`, `ToeZ`, `CrestZ` on `MI_Proof_Ramp` |
+| Top/face split sharpness | normal-Z thresholds (0.55 to 0.75) inside `M_TerrainProof` |
+| Lip accent (off) | `BandDepth`, `BandDarken`, `LipZ` on `MI_Proof_Top` (`MI_Proof_TopC` = example) |
 
 ## Facts from disk (not yet confirmed live)
 - Targets: `GYM_Tier1_Plateau`, `GYM_Ramp_T0-T1_Wide_2cell` (alt `..._Narrow_1cell`), lower slab = one of `GYM_Ground_00..06` (find by bounds at ramp toe).
