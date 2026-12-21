@@ -1,7 +1,7 @@
 # Environment import + Gym comparison (env-import-1, 2026-12-21)
 
 Owner: env-import-1 (batch mode). Step 2 of [art-environment-morph-batch.md](art-environment-morph-batch.md). Facts used: [env-preflight.md](env-preflight.md), method: [rock-proof.md](rock-proof.md).
-**State:** imported, placed, script-checked, `Lvl_Gym` + 11 meshes SAVED, not committed. Live Gym resources untouched. Nothing judged by eye.
+**State:** imported, placed, script-checked; committed by the Producer in `4611529`. Basin collision fix saved after that (uncommitted: `SM_Water_Basin.uasset`, this note, `env_import.py`). Live Gym resources untouched. Nothing judged by eye.
 
 ## 1. Assets (`/Game/Nomads/Environment/`)
 | Folder | Meshes | Size W×D×H cm (= Roundtrip.csv) | Simple collision (read back) |
@@ -9,12 +9,13 @@ Owner: env-import-1 (batch mode). Step 2 of [art-environment-morph-batch.md](art
 | `Campfire/` | `SM_Campfire_Small/Medium/Large` | 112×112×94 · 182×182×166 · 266×266×263 | none (as authored) |
 | `Resources/Tree/` | `SM_Tree_Small/Medium/Large` | 198×166×450 · 308×237×600 · 428×347×750 | 1 hull each, **trunk only**: radius 22.5 / 30 / 40 (= today's cylinders) |
 | `Resources/Grass/` | `SM_Grass_Small/Large` | 35×35×35 · 35×35×59 | 1 hull each, radius 17.5 (= today) |
-| `Resources/Water/` | `SM_Water_Basin`, `SM_Water_Bend` | 1600×1200×70 · 1600×1048×70 | Basin: **0** ⚠ · Bend: 3 hulls, 800×524 half-size |
+| `Resources/Water/` | `SM_Water_Basin`, `SM_Water_Bend` | 1600×1200×70 · 1600×1048×70 | Basin: 1 convex box ±800 / ±600 / 0–70 (fixed, see below) · Bend: 3 hulls, 800×524 half-size |
 | `Stockpile/` | `SM_Stockpile_Dirt` | 620×620×2 | 1 hull, radius 310 |
 
 - Import (script, legacy FBX importer like `biped_import.py`; `Interchange.FeatureFlags.Import.FBX` set to 0 for the call, then restored to 1): scale 1, import normals, vertex colours Replace, combine meshes, no auto collision, no material/texture import, no lightmap UVs, Nanite off. 1 LOD, 1 slot each, slot 0 = `M_Env_VertexColor` (existing, `/Game/Nomads/Environment/Resources/`).
 - Pivots: all bottom-centre (bounds min z 0, centre x/y 0).
-- ⚠ **Basin collision helper dropped.** The FBX had `UBX_SM_Water_Basin_00` (name is right), but Unreal imported no shape. The bend's `UCX_` hulls worked. No effect now (display copy, collision off). **Fix delivered** (Advisor, FBX 22:51, helper now `UCX_SM_Water_Basin_00`, render payload unchanged). Re-import QUEUED for the next Editor slot (after the batch-2 build): `m.reimport_basin(confirm=True)`, then `m.nav_compare()`, then save the mesh. Target: 1 convex, X ±800, Y ±600, Z 0–70.
+- **Basin collision: FIXED (2026-12-21, after the batch-2 build).** The first import dropped the FBX's `UBX_SM_Water_Basin_00` (no shape, no warning). The Advisor re-exported it as `UCX_SM_Water_Basin_00` (render payload unchanged). Re-imported over the asset with `m.reimport_basin(confirm=True)` (same settings, auto collision off, one hull per UCX). Read back: exactly 1 convex, 0 box/sphere/capsule. Probe extents ±800 X, ±600 Y, top 70, bottom 0. Render unchanged (332 verts / 460 tris in Unreal, same bounds), 1 slot = `M_Env_VertexColor`. `ENVDISPLAY_Water_Basin` unchanged ((−5200, 1800, −98), NoCollision, no nav). `GYM_Water_Surface` untouched (SM_Cube, (−6000, 1200, −100), 16×12×0.7, BlockAll). `m.nav_compare()`: 0/279 points changed, 3 paths identical. Interchange flag restored. Mesh SAVED. Shoreline/ripple colours: vertex colours aren't readable by script, so I checked that the render mesh is unchanged instead (eye-check item 5).
+- Side effect: the temporary probe actor (spawn + delete) leaves `Lvl_Gym` marked unsaved with **no content change**. Not re-saved (it was already committed in `4611529`). Discard on close.
 - Advisor's own import guide: `F:/3D Modelling/Projects/Nomads/Environment/Import.md` (+ `Previews.html`). It says "scene unit conversion on"; I imported with it off (as `biped_import.py`) and sizes came in exact, so the result is the same; the re-import keeps the same settings.
 - Vertex colours: not read back by script (no API); eye-check below.
 
@@ -82,7 +83,7 @@ Verified: `editor()` for all 11 (gameplay camera = 1434 behind, 2048 above focus
 6. All new meshes: authored vertex colours show (not flat grey); no outline (by design).
 
 ## 8. Open / next
-- QUEUED (Producer, waits for "slot is yours"): basin re-import (section 1). Stills for the Advisor's HTML: use `framing.py` names.
+- Basin re-import: done (section 1). Stills for the Advisor's HTML: use `framing.py` names.
 - Live tree test: possible without code via the child-visual method (section 4.1); needs a component added to a BP instance.
 - Grass Amount 6 for the large tier is the designer's later answer (Producer relay); Import.md predates it.
 - PIE gather/stance run on the ENVLIVE cluster and a `framing.pie()` test: next Editor slot.

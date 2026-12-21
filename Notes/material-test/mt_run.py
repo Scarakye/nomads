@@ -10,6 +10,7 @@ In the Editor's Python, in short steps (each returns a small receipt):
     await mt_run.capture(["ground"])      # one or two groups per call (mt_plan.ORDER)
     mt_run.finish()                       # restore + verify, write manifest.json/.md (+ Notes copy)
     mt_run.stop_pie()
+Later calls only need `import mt_run` (STATE survives a reload too, so a mid-run hot fix keeps the session).
 Every change is PIE-only (materials, camera post-process, nomad holds/positions, rock copies) and restored after
 each option, each group and at finish(); ending PIE discards the rest. Nothing is saved to the project.
 Output: Saved/NomadsLook/material_tests/<run>/ (+ _calib/, _debug/, gpu/).
@@ -28,7 +29,7 @@ except Exception:
     framing = None
 
 GS = ue.GameplayStatics
-STATE = {}
+STATE = globals().get("STATE", {})  # kept across importlib.reload
 HERE = Path(__file__).resolve().parent
 NOTES_MD = HERE.parent / "material-test-manifest.md"
 RECEIPT = HERE / "build_receipt.json"

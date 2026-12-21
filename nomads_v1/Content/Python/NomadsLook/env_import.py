@@ -170,7 +170,8 @@ def check():
 
 
 def collision_probe(paths, z=50):
-    """Spawn each mesh on a temporary BlockAll actor far below the Gym, measure its collision extents, delete it."""
+    """Spawn each mesh on a temporary BlockAll actor far below the Gym, measure its collision extents, delete it.
+    Marks the level dirty with no content change (safe to discard on close)."""
     out = {}
     for p in paths:
         a = _eas().spawn_actor_from_object(ue.load_asset(ENV + p), ue.Vector(0, 0, -20000), ue.Rotator(roll=0, pitch=0, yaw=0))
@@ -225,7 +226,8 @@ def _mesh_facts(m):
 
 
 def _probe_box(path):
-    """Collision extents of a mesh on a temporary BlockAll actor: +-X/+-Y at mid height, top and bottom at centre."""
+    """Collision extents of a mesh on a temporary BlockAll actor: +-X/+-Y at mid height, top and bottom at centre.
+    The spawn + delete marks the level dirty with no content change (safe to discard on close)."""
     a = _eas().spawn_actor_from_object(ue.load_asset(path), ue.Vector(0, 0, -20000), ue.Rotator(roll=0, pitch=0, yaw=0))
     a.set_actor_label("ENVTMP_probe")
     c = a.static_mesh_component

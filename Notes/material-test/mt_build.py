@@ -261,14 +261,21 @@ def _pin(names, want):
     return hit
 
 
+def _skinned(mat):
+    # Usage flags set up front: a missing flag is auto-added at runtime in the Editor, which recompiles mid-capture
+    # (default grey material until done). RecompileMaterial (in _finish) waits for the shaders of these usages.
+    mat.set_editor_property("used_with_skeletal_mesh", True)
+    mat.set_editor_property("used_with_morph_targets", True)
+
+
 def build_nomad_toon(path, profile):
     """Substrate Toon BSDF (engine, experimental) on the nomad parts: VertexColor x Tint, like M_Nomad_VertexColor."""
     mat = _material(path)
-    mat.set_editor_property("used_with_skeletal_mesh", True)
+    _skinned(mat)
     g = _Graph(mat)
     _, rgb = _vc_rgb(g)
     base = g.mul(rgb, g.vec("Tint", (1, 1, 1)))
-    tpp = g.node(ue.MaterialExpressionSubstrateToonProfileParameter, parameter_name="ToonProfile", toon_profile=profile)
+    tpp =g.node(ue.MaterialExpressionSubstrateToonProfileParameter, parameter_name="ToonProfile", toon_profile=profile)
     toon = g.node(ue.MaterialExpressionSubstrateToonBSDF, -250)
     names = list(ue.MaterialEditingLibrary.get_material_expression_input_names(toon))
     g.link(base, toon, _pin(names, "BaseColor"))
@@ -282,7 +289,7 @@ def build_nomad_toon(path, profile):
 def build_nomad_wrap_legacy(path):
     """Fallback for option A only if the Toon BSDF will not compile: legacy Subsurface shading (wrap-style)."""
     mat = _material(path, shading=ue.MaterialShadingModel.MSM_SUBSURFACE)
-    mat.set_editor_property("used_with_skeletal_mesh", True)
+    _skinned(mat)
     g = _Graph(mat)
     _, rgb = _vc_rgb(g)
     base = g.mul(rgb, g.vec("Tint", (1, 1, 1)))
