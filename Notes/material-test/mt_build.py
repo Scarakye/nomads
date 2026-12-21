@@ -99,7 +99,7 @@ class _Graph:
     def noise(self, pos, levels):
         e = self.node(ue.MaterialExpressionNoise, scale=1.0, levels=levels, turbulence=False, output_min=-1.0,
                       output_max=1.0, noise_function=_noise_fn())
-        self.link(pos, e, "Position")
+        self.link(pos, e, "World Position")  # 5.9 pin display name (C++ field is Position)
         return e
 
     def out(self, e, prop, out=""):
@@ -314,13 +314,18 @@ def _finish(mat, path):
                 ok=not errors and st.get_editor_property("num_pixel_shader_instructions") > 0)
 
 
-def build(*, confirm=False):
+ALL = ("toon", "vc", "foliage", "ground", "water_tl", "nomad_wrap", "nomad_twotone")
+
+
+def build(*, confirm=False, only=None):
+    """only: subset of ALL (keeps each Editor call short); results merge into build_receipt.json."""
     if not confirm:
         raise ValueError("confirm=True required")
     if ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_game_world():
         raise RuntimeError("End PIE first")
-    out = {"parents": {}, "toon": {}}
-    for key, path in P.TOON.items():
+    want = set(only or ALL)
+    out = json.loads(RECEIPT.read_text(encoding="utf-8")) if (only and RECEIPT.exists()) else {"parents": {}, "toon": {}}
+    for key, path in (P.TOON.items() if "toon" in want else ()):
         try:
             tp, keys = build_toon_profile(path, P.RAMPS[key])
             saved = ue.EditorAssetLibrary.save_asset(path, only_if_is_dirty=False)
@@ -330,8 +335,9 @@ def build(*, confirm=False):
             out["toon"][key] = dict(path=path, ok=False, error=repr(e))
     jobs = [("vc", lambda p: build_vc(p, False)), ("foliage", lambda p: build_vc(p, True)),
             ("ground", build_ground), ("water_tl", build_water_tl)]
+    jobs = [j for j in jobs if j[0] in want]
     for key, ramp in (("nomad_wrap", "wrap"), ("nomad_twotone", "twotone")):
-        if out["toon"][ramp].get("ok"):
+        if key in want and out["toon"].get(ramp, {}).get("ok"):
             jobs.append((key, lambda p, r=ramp: build_nomad_toon(p, ue.load_asset(P.TOON[r]))))
     for key, fn in jobs:
         path = P.PARENTS[key]
@@ -339,7 +345,7 @@ def build(*, confirm=False):
             out["parents"][key] = _finish(fn(path), path)
         except Exception as e:
             out["parents"][key] = dict(path=path, ok=False, error=repr(e))
-    if not out["parents"].get("nomad_wrap", {}).get("ok"):
+    if "nomad_wrap" in want and not out["parents"].get("nomad_wrap", {}).get("ok"):
         path = P.PARENTS["nomad_wrap_legacy"]
         try:
             out["parents"]["nomad_wrap_legacy"] = _finish(build_nomad_wrap_legacy(path), path)

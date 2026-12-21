@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UObject/GCObject.h"
 #include "NomadBipedLookup.h"
+#include "NomadMorphLibrary.h"
 
 class USkeletalMeshComponent;
 
@@ -27,9 +28,20 @@ public:
 	/**
 	 * Assembly: translates the genes, sets each mesh, empties every part that has no gene or no mapped mesh
 	 * (so a re-roll never leaves old pieces behind), and points the six followers at the Torso.
+	 * Morph: one palette + marking for the whole body (empty = Original). While it can show, the parts use their
+	 * painted copies with one shared material on slot 0; otherwise the lookup's meshes with their own materials.
 	 * OutMissing lists "Part / Trait" for every gene without a mesh.
 	 */
-	void Apply(const TArray<FNomadGene>& Genes, TArray<FString>& OutMissing);
+	void Apply(const TArray<FNomadGene>& Genes, TArray<FString>& OutMissing, const FNomadMorphAppearance& Morph = FNomadMorphAppearance());
+
+	/** The coat after the last Apply: "Lagoon / Star", "Lagoon / Plain (fallback: ...)", "Original (...)". */
+	const FString& GetMorphStatus() const { return MorphStatus; }
+
+	/** Palette + marking on screen after the last Apply (empty palette = Original). */
+	const FNomadMorphAppearance& GetEffectiveMorph() const { return EffectiveMorph; }
+
+	/** Text that changes whenever this record would show differently. For owners that only re-apply on change (portrait). */
+	FString GetMorphFingerprint(const FNomadMorphAppearance& Morph) const;
 
 	/** Walk driver: playback rate = ground speed / authored speed; below the threshold shows the standing frame. */
 	void UpdateMotion(float GroundSpeed);
@@ -49,4 +61,12 @@ private:
 
 	/** -1 = pose not set yet, 0 = standing, 1 = walking. Reset by Apply so a new torso gets its animation. */
 	int32 MotionState = -1;
+
+	/** What the last Apply used, so flipping nomads.Morph / nomads.Morph.Debug can redraw without a new roll. */
+	TArray<FNomadGene> LastGenes;
+	FNomadMorphAppearance LastMorph;
+	int32 AppliedSwitches = -1; // NomadMorph::SwitchState() at the last Apply; -1 = never applied
+
+	FString MorphStatus = TEXT("Original");
+	FNomadMorphAppearance EffectiveMorph;
 };

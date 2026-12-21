@@ -2,8 +2,11 @@
 
 Matrix (Codex Advisor): Notes/art-material-test-matrix.md. Feature note: Notes/material-test.md.
 Editor side: mt_build.py (creates the candidate parents, PIE stopped), mt_run.py (captures in PIE).
-Offline:
-    python -I -B mt_plan.py metrics <run_dir>     # mean luma + % changed vs baseline per capture -> manifest.json/.md
+Offline (pixel maths in mt_images.ps1, .NET System.Drawing; no new dependency):
+    python -I -B mt_plan.py calib <run_dir>/_calib  # after: mt_images.ps1 -Dir <run_dir>/_calib  -> chosen EV100
+    python -I -B mt_plan.py prep <run_dir>          # pairs.json + sheets.json for mt_images.ps1
+    powershell -File mt_images.ps1 -Dir <run_dir> [-Sheets]   # stats.json (+ contact/<group>.png)
+    python -I -B mt_plan.py merge <run_dir>         # stats.json -> row metrics in manifest.json/.md
     python -I -B mt_plan.py observe <run_dir> <observations.json>   # {"<row id>": "text", ...} -> manifest
 Numbers below are placeholders to tune (user rule), linear RGB unless noted.
 """
@@ -12,7 +15,6 @@ import math
 import re
 import struct
 import sys
-import zlib
 from pathlib import Path
 
 FOLDER = "/Game/Nomads/MaterialTest"
@@ -153,7 +155,7 @@ FRAMES = {
     "wetlands": [F("gameplay", 2500), F("close", 1100), F("alt_into_sun", 1100, -40.0, "into_sun")],
     "relief": [F("gameplay", 2500), F("close", 1100), F("alt_into_sun", 1600, -40.0, "into_sun")],
     "seam": [F("close", 1100)],
-    "rock_repeat": [F("close", 1100)],
+    "rock_repeat": [F("close", 1100, focus=(-4670.0, 540.0, 0.0))],  # centre of Res_Rock_2 + its two copies
 }
 MATRIX_ROW = {
     "rock": "Rock", "grass": "Grass resource", "tree": "Tree", "water_basin": "Water (basin)",
@@ -301,7 +303,7 @@ def render_md(m):
                 "|---|---|---|---|---|---|---|"]
         for r in rows:
             mat = r["material"] or {}
-            what = "current: " + ", ".join(sorted({p.rsplit("/", 1)[-1] for v in mat.get("current", {}).values()
+            what = "current: " + ", ".join(sorted({str(p).rsplit("/", 1)[-1] for v in mat.get("current", {}).values()
                                                    for p in v})) if r["baseline"] else \
                 "`%s` %s" % (str(mat.get("parent", "")).rsplit("/", 1)[-1], _fmt(mat.get("params", {})))
             fr = r["framing"] or {}
@@ -335,102 +337,63 @@ def write_manifest(run_dir, m, md_copy=None):
     return str(run_dir / "manifest.json")
 
 
-# ---- PNG (stdlib) ------------------------------------------------------------------------------------------
-def png_rows(path):
-    """(width, height, bytes per pixel, [row bytearrays]) for 8-bit RGB/RGBA non-interlaced PNGs."""
-    data = Path(path).read_bytes()
-    if data[:8] != b"\x89PNG\r\n\x1a\n":
-        raise ValueError("not a PNG: %s" % path)
-    pos, idat, head = 8, [], None
-    while pos + 8 <= len(data):
-        size, kind = struct.unpack(">I4s", data[pos:pos + 8])
-        body = data[pos + 8:pos + 8 + size]
-        if kind == b"IHDR":
-            head = struct.unpack(">IIBBBBB", body)
-        elif kind == b"IDAT":
-            idat.append(body)
-        pos += 12 + size
-    w, h, depth, ctype, _, _, interlace = head
-    bpp = {2: 3, 6: 4}.get(ctype)
-    if depth != 8 or interlace or not bpp:
-        raise ValueError("needs 8-bit RGB/RGBA non-interlaced PNG")
-    raw, stride, rows = zlib.decompress(b"".join(idat)), w * bpp, []
-    prev = bytearray(stride)
-    for y in range(h):
-        base = y * (stride + 1)
-        kind, row = raw[base], bytearray(raw[base + 1:base + 1 + stride])
-        if kind == 1:
-            for i in range(bpp, stride):
-                row[i] = (row[i] + row[i - bpp]) & 255
-        elif kind == 2:
-            for i in range(stride):
-                row[i] = (row[i] + prev[i]) & 255
-        elif kind == 3:
-            for i in range(stride):
-                row[i] = (row[i] + (((row[i - bpp] if i >= bpp else 0) + prev[i]) >> 1)) & 255
-        elif kind == 4:
-            for i in range(stride):
-                a = row[i - bpp] if i >= bpp else 0
-                b, c = prev[i], (prev[i - bpp] if i >= bpp else 0)
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
-        rows.append(row)
-        prev = row
-    return w, h, bpp, rows
-
-
+# ---- images: the Editor only shoots; pixel maths runs offline in mt_images.ps1 (.NET System.Drawing) --------
+# Unreal writes screenshots with adaptive PNG filters (Paeth): a pure-Python decode is ~20 s per image.
 def png_size(path):
     data = Path(path).read_bytes()[:33]
     return struct.unpack(">II", data[16:24]) if data[:8] == b"\x89PNG\r\n\x1a\n" else None
 
 
-def _samples(decoded, step):
-    w, h, bpp, rows = decoded
-    for y in range(0, h, step):
-        row = rows[y]
-        for x in range(0, w, step):
-            yield row[x * bpp], row[x * bpp + 1], row[x * bpp + 2]
+def _baselines(m):
+    return {(r["group"], r["frame"], r["view"]): r["file"] for r in m["rows"] if r["baseline"]}
 
 
-def mean_luma(decoded, step=6):
-    """Mean Rec.709 luma of the 8-bit (display) values, 0..255."""
-    n = s = 0
-    for r, g, b in _samples(decoded, step):
-        s += .2126 * r + .7152 * g + .0722 * b
-        n += 1
-    return s / n if n else None
-
-
-def changed_pct(a, b, step=4, tol=12):
-    """% of sampled pixels whose max channel difference exceeds tol (0..255). Same size required."""
-    if a[:2] != b[:2]:
-        return None
-    n = hit = 0
-    for pa, pb in zip(_samples(a, step), _samples(b, step)):
-        n += 1
-        hit += max(abs(pa[0] - pb[0]), abs(pa[1] - pb[1]), abs(pa[2] - pb[2])) > tol
-    return 100.0 * hit / n if n else None
-
-
-def add_metrics(run_dir):
-    """Offline: mean luma per capture, % changed vs the same frame's baseline (same view)."""
+def prep_images(run_dir):
+    """Writes pairs.json (files + [file, baseline] pairs) and sheets.json (one contact sheet per group:
+    a row per frame/view, a column per option) for mt_images.ps1."""
     run_dir = Path(run_dir)
     m = load_manifest(run_dir)
-    cache = {}
-
-    def dec(name):
-        if name not in cache:
-            cache[name] = png_rows(run_dir / name)
-        return cache[name]
-
-    base = {(r["group"], r["frame"], r["view"]): r["file"] for r in m["rows"] if r["baseline"]}
+    base = _baselines(m)
+    pairs = [[r["file"], base[k]] for r in m["rows"]
+             for k in [(r["group"], r["frame"], r["view"])] if k in base and base[k] != r["file"]]
+    sheets = {}
     for r in m["rows"]:
-        d = dec(r["file"])
-        r["metrics"] = {"mean_luma": round(mean_luma(d), 1)}
+        s = sheets.setdefault(r["group"], {"rows": {}, "cols": []})
+        if r["option"] not in s["cols"]:
+            s["cols"].append(r["option"])
+        s["rows"].setdefault(r["frame"] + ("" if r["view"] == "colour" else " grey"), {})[r["option"]] = r["file"]
+    grid = {g: {"cols": s["cols"], "rows": [[name] + [cells.get(c, "") for c in s["cols"]]
+                                            for name, cells in s["rows"].items()]} for g, s in sheets.items()}
+    (run_dir / "pairs.json").write_text(json.dumps({"files": [r["file"] for r in m["rows"]], "pairs": pairs}),
+                                        encoding="utf-8")
+    (run_dir / "sheets.json").write_text(json.dumps(grid), encoding="utf-8")
+    return len(pairs), len(grid)
+
+
+def merge_stats(run_dir):
+    """stats.json from mt_images.ps1 -> row metrics: mean luma (8-bit display values, Rec.709); vs the same view's
+    baseline: % of all pixels whose largest channel difference > 4/255 and that largest difference; coloured
+    fraction on grey views."""
+    run_dir = Path(run_dir)
+    m = load_manifest(run_dir)
+    st = json.loads((run_dir / "stats.json").read_text(encoding="utf-8-sig"))
+    base = _baselines(m)
+    for r in m["rows"]:
+        luma, colour = st["files"].get(r["file"], [None, None])
+        met = {"mean_luma": round(luma, 1) if luma is not None else None}
         ref = base.get((r["group"], r["frame"], r["view"]))
         if ref and ref != r["file"]:
-            r["metrics"]["changed_pct_vs_current"] = round(changed_pct(d, dec(ref)), 1)
+            pct, maxd = st["pairs"].get(r["file"] + "|" + ref, [None, None])
+            met["pct_pixels_changed"], met["max_diff"] = pct, maxd
+        if r["view"] == "grey":
+            met["coloured_fraction"] = colour
+        r["metrics"] = met
+    m["conditions"]["metrics"] = ("offline, mt_images.ps1: mean_luma = mean Rec.709 luma of sampled 8-bit pixels "
+                                  "(every 4th); pct_pixels_changed = % of ALL pixels whose largest channel difference "
+                                  "vs the same view's current-material capture exceeds 4/255 (TSR shimmer alone stays "
+                                  "under ~0.3%); max_diff = that largest difference (0..255); coloured_fraction = "
+                                  "share of pixels with channel spread > 20 (grey views must be ~0). Small assets "
+                                  "cover few pixels, so judge pct_pixels_changed against their screen share")
     write_manifest(run_dir, m, md_copy=m.get("conditions", {}).get("md_copy"))
     return len(m["rows"])
 
@@ -447,51 +410,58 @@ def add_observations(run_dir, observations):
     return unknown
 
 
-# ---- exposure: bisection on displayed mean luma (higher EV100 = darker) ------------------------------------
-class EVSearch:
-    """Find the fixed EV100 whose image matches the auto-exposed reference luma."""
+# ---- exposure: fixed EV100 matched to the auto-exposed look (higher EV100 = darker) -------------------------
+EV_LADDER = (-2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
 
-    def __init__(self, target, lo=-4.0, hi=8.0, steps=7, tol=0.6):
-        self.target, self.lo, self.hi, self.left, self.tol = target, lo, hi, steps, tol
-        self.log, self.ev = [], (lo + hi) / 2
 
-    def feed(self, luma):
-        self.log.append((round(self.ev, 3), round(luma, 2)))
-        if abs(luma - self.target) <= self.tol:
-            self.left = 0
-            return None
-        if luma > self.target:   # too bright -> needs a higher EV
-            self.lo = self.ev
-        else:
-            self.hi = self.ev
-        self.left -= 1
-        if self.left <= 0:
-            self.ev = min(self.log, key=lambda e: abs(e[1] - self.target))[0]
-            return None
-        self.ev = (self.lo + self.hi) / 2
-        return self.ev
+def ev_name(ev):
+    return "ev_%+.2f.png" % ev
 
-    def best(self):
-        return min(self.log, key=lambda e: abs(e[1] - self.target)) if self.log else None
+
+def pick_ev(target, pairs):
+    """pairs [(ev, luma)] -> EV whose luma matches target: log-luma interpolation between the bracketing steps.
+    Returns (ev, bracketed). Outside the ladder: nearest step, bracketed False."""
+    pts = sorted((float(e), float(l)) for e, l in pairs if l and l > 0)
+    for (e1, l1), (e2, l2) in zip(pts, pts[1:]):
+        if l1 >= target >= l2:
+            if l1 == l2:
+                return round(e1, 2), True
+            t = (math.log(l1) - math.log(target)) / (math.log(l1) - math.log(l2))
+            return round(e1 + t * (e2 - e1), 2), True
+    return (min(pts, key=lambda p: abs(p[1] - target))[0], False) if pts else (None, False)
+
+
+def calib_ev(calib_dir):
+    """stats.json (mt_images.ps1) of _calib/ -> target luma (auto.png), ladder, chosen EV."""
+    st = json.loads((Path(calib_dir) / "stats.json").read_text(encoding="utf-8-sig"))["files"]
+    target = st["auto.png"][0]
+    ladder = sorted((float(re.match(r"ev_([+-]\d+\.\d+)\.png", f).group(1)), v[0]) for f, v in st.items()
+                    if f.startswith("ev_"))
+    ev, bracketed = pick_ev(target, ladder)
+    return dict(target_luma=round(target, 2), ladder=[[e, round(l, 2)] for e, l in ladder], ev100=ev,
+                bracketed=bracketed)
 
 
 # ---- ProfileGPU log parsing --------------------------------------------------------------------------------
-GPU_KEYS = ("Translucency", "BasePass", "Lights", "PostProcessing", "Lumen", "Toon", "Substrate", "ShadowDepths")
+# Top-level passes under "Scene" in the 5.9 ProfileGPU table (rows: exclusive | inclusive | name, split by U+2503).
+GPU_KEYS = ("Scene", "BasePass", "Translucency", "RenderDeferredLighting", "ShadowDepths", "LumenSceneLighting",
+            "PostProcessing")
 
 
 def parse_profilegpu(text, keys=GPU_KEYS):
-    """First row per key (case-insensitive) -> list of the 'N.NNN ms' values on it; 'max_ms' = largest value seen."""
-    found, biggest = {}, 0.0
+    """First row whose NAME equals a key -> its inclusive ms (last ms value on the row); 'frame_ms' = Frame Time."""
+    found = {}
     for line in text.splitlines():
-        vals = [float(v) for v in re.findall(r"(\d+\.\d+)\s*ms", line)]
-        if not vals:
+        t = re.search(r"Frame Time\s*:\s*(\d+\.\d+)\s*ms", line)
+        if t and "frame_ms" not in found:
+            found["frame_ms"] = float(t.group(1))
+        parts = line.rstrip().split("\u2503")
+        vals = re.findall(r"(\d+\.\d+)\s*ms", line)
+        if len(parts) < 4 or not vals:
             continue
-        biggest = max(biggest, max(vals))
-        low = line.lower()
-        for k in keys:
-            if k not in found and k.lower() in low:
-                found[k] = vals
-    found["max_ms"] = biggest
+        name = parts[-2].strip()
+        if name in keys and name not in found:
+            found[name] = float(vals[-1])
     return found
 
 
@@ -500,15 +470,30 @@ def median(values):
     return v[len(v) // 2] if v else None
 
 
-def summarise_gpu(samples, keys=("Translucency", "BasePass", "PostProcessing", "Lights", "max_ms")):
-    """samples: list of parse_profilegpu dicts -> {key: median of the row's LAST ms value (inclusive if shown)}."""
+def summarise_gpu(samples, keys=GPU_KEYS + ("frame_ms",)):
+    """samples: list of parse_profilegpu dicts -> {key: median inclusive ms}."""
     out = {}
     for k in keys:
-        vals = [(s.get(k)[-1] if isinstance(s.get(k), list) else s.get(k)) for s in samples]
-        med = median(vals)
+        med = median([s.get(k) for s in samples])
         if med is not None:
             out[k] = round(med, 3)
     return out
+
+
+def regpu(run_dir):
+    """Re-parse the saved raw ProfileGPU logs (gpu/*.txt) into each row's gpu summary."""
+    run_dir = Path(run_dir)
+    m = load_manifest(run_dir)
+    n = 0
+    for r in m["rows"]:
+        if r.get("gpu"):
+            parsed = [parse_profilegpu((run_dir / f).read_text(encoding="utf-8")) for f in r["gpu"]["raw"]]
+            r["gpu"]["summary"] = summarise_gpu(parsed)
+            r["gpu"]["note"] = ("ProfileGPU in Editor PIE at the 1093x595 viewport (not a packaged build): median of "
+                                "%d single-frame samples, inclusive ms of the top-level passes under Scene" % len(parsed))
+            n += 1
+    write_manifest(run_dir, m, md_copy=m.get("conditions", {}).get("md_copy"))
+    return n
 
 
 # ---- undo stack (every PIE change registers its own restore) -----------------------------------------------
@@ -566,8 +551,14 @@ def crew_spots(min_x, centre_y, count=2, gap=150.0, ahead=150.0, z=92.0):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) >= 3 and sys.argv[1] == "metrics":
-        print("rows:", add_metrics(sys.argv[2]))
+    if len(sys.argv) >= 3 and sys.argv[1] == "prep":
+        print("pairs, sheets:", prep_images(sys.argv[2]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "merge":
+        print("rows:", merge_stats(sys.argv[2]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "regpu":
+        print("gpu rows:", regpu(sys.argv[2]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "calib":
+        print(json.dumps(calib_ev(sys.argv[2])))
     elif len(sys.argv) >= 4 and sys.argv[1] == "observe":
         print("unknown ids:", add_observations(sys.argv[2], json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))))
     else:

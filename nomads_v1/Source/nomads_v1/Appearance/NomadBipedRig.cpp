@@ -103,33 +103,64 @@ USkeletalMeshComponent* FNomadBipedRig::GetComponent(ENomadBodyPart Part) const
 	return Parts.IsValidIndex(Index) ? Parts[Index].Get() : nullptr;
 }
 
-void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& OutMissing)
+void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& OutMissing, const FNomadMorphAppearance& Morph)
 {
 	if (!IsBuilt())
 	{
 		return;
 	}
+	LastGenes = Genes;
+	LastMorph = Morph;
+	AppliedSwitches = NomadMorph::SwitchState();
 
 	TArray<FNomadBipedChoice> Choices;
 	NomadBiped::Resolve(Genes, Lookup, Choices, OutMissing);
 
+	// Coat morph: decided ONCE for the whole assembly, after the seven mesh choices (Notes/morph-pilot.md).
+	const FNomadMorphResult Coat = NomadMorph::Resolve(Choices, Morph, Lookup ? Lookup->MorphLibrary.Get() : nullptr);
+	MorphStatus = Coat.Status;
+	EffectiveMorph = Coat.Shown;
+
+	// The mesh each part shows: its painted copy while a morph shows, else the lookup's own mesh (the original art).
+	TArray<USkeletalMesh*> Shown;
+	for (int32 i = 0; i < Choices.Num(); ++i)
+	{
+		Shown.Add(Coat.bActive && Coat.Meshes.IsValidIndex(i) && Coat.Meshes[i] ? Coat.Meshes[i] : Choices[i].Mesh);
+	}
+
 	// Only a new TORSO mesh needs the pose set again. Swapping any other part must not restart the walk (all limbs keep their phase).
-	const bool bLeaderChanged = Parts[0]->GetSkeletalMeshAsset() != Choices[0].Mesh;
+	USkeletalMeshComponent* Leader = Parts[0];
+	const bool bLeaderChanged = Leader->GetSkeletalMeshAsset() != Shown[0];
+	// A torso swap mid-walk (original <-> painted copy, or a torso re-roll) keeps the walk where it was: same skeleton, same clip.
+	const bool bKeepWalk = bLeaderChanged && MotionState == 1 && Leader->GetSkeletalMeshAsset() != nullptr;
+	const float WalkPosition = bKeepWalk ? Leader->GetPosition() : 0.0f;
+	const float WalkRate = bKeepWalk ? Leader->GetPlayRate() : 0.0f;
 
 	// Every part is set every time: a part with no choice gets nullptr, so nothing from the last roll stays visible.
-	for (int32 i = 0; i < Parts.Num() && i < Choices.Num(); ++i)
+	for (int32 i = 0; i < Parts.Num() && i < Shown.Num(); ++i)
 	{
 		USkeletalMeshComponent* Comp = Parts[i];
-		if (Comp->GetSkeletalMeshAsset() != Choices[i].Mesh)
+		if (Comp->GetSkeletalMeshAsset() != Shown[i])
 		{
-			Comp->SetSkeletalMeshAsset(Choices[i].Mesh);
+			Comp->SetSkeletalMeshAsset(Shown[i]);
 		}
-		Comp->SetVisibility(Choices[i].Mesh != nullptr);
+		Comp->SetVisibility(Shown[i] != nullptr);
+		// Base slot 0: the shared morph instance, or no override at all (the mesh's own material). No stale override stays behind.
+		if (Coat.bActive && Shown[i])
+		{
+			if (Comp->GetMaterial(0) != Coat.Material)
+			{
+				Comp->SetMaterial(0, Coat.Material);
+			}
+		}
+		else if (Comp->GetNumOverrideMaterials() > 0)
+		{
+			Comp->EmptyOverrideMaterials();
+		}
 		SyncOutline(Comp, true); // new / changed parts get the outline; emptied parts lose it
 	}
 
 	// Followers copy the Torso's pose. Re-applied after the meshes change so the bone map is rebuilt.
-	USkeletalMeshComponent* Leader = Parts[0];
 	for (int32 i = 1; i < Parts.Num(); ++i)
 	{
 		Parts[i]->SetLeaderPoseComponent(Leader->GetSkeletalMeshAsset() ? Leader : nullptr, true);
@@ -138,12 +169,38 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 	if (bLeaderChanged)
 	{
 		MotionState = -1; // new torso: it has no animation yet, set the pose again
-		UpdateMotion(0.0f);
+		UAnimSequence* Walk = Lookup ? Lookup->WalkAnimation.Get() : nullptr;
+		if (bKeepWalk && Walk && Leader->GetSkeletalMeshAsset())
+		{
+			Leader->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+			Leader->PlayAnimation(Walk, true);
+			Leader->SetPosition(WalkPosition, false);
+			Leader->SetPlayRate(WalkRate);
+			MotionState = 1;
+		}
+		else
+		{
+			UpdateMotion(0.0f);
+		}
 	}
+}
+
+FString FNomadBipedRig::GetMorphFingerprint(const FNomadMorphAppearance& Morph) const
+{
+	return NomadMorph::Fingerprint(Morph, Lookup ? Lookup->MorphLibrary.Get() : nullptr);
 }
 
 void FNomadBipedRig::UpdateMotion(float GroundSpeed)
 {
+	// nomads.Morph / nomads.Morph.Debug flipped since the last Apply: redraw from the same genes and record (no new roll).
+	if (AppliedSwitches >= 0 && AppliedSwitches != NomadMorph::SwitchState())
+	{
+		const TArray<FNomadGene> Genes = LastGenes;
+		const FNomadMorphAppearance Morph = LastMorph;
+		TArray<FString> Ignored; // the owner already reported missing meshes
+		Apply(Genes, Ignored, Morph);
+	}
+
 	// Cheap pointer checks, so flipping nomads.Outline in PIE shows up at once.
 	for (USkeletalMeshComponent* Comp : Parts)
 	{

@@ -7,6 +7,7 @@
 
 class USkeletalMesh;
 class UAnimSequence;
+class UNomadMorphLibrary;
 
 /** One choice: "this body part with this trait looks like this mesh". */
 USTRUCT(BlueprintType)
@@ -71,6 +72,10 @@ public:
 	/** Yaw (degrees) to turn the meshes so their forward matches the unit's forward. UE mannequins usually need -90. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
 	float MeshYaw = -90.0f;
+
+	/** Coat morphs (palettes, markings, painted part copies): DA_NomadMorphs. Empty = every nomad keeps its original art. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Morph")
+	TObjectPtr<UNomadMorphLibrary> MorphLibrary;
 
 	/** Mesh for a part + trait, or null. */
 	USkeletalMesh* FindMesh(ENomadBodyPart Part, FName TraitId) const;

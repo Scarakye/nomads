@@ -1,0 +1,92 @@
+# Morph pilot (coat palettes + markings in Unreal)
+
+Session morph-pilot-1 (Opus, batch mode). Source plan: `Notes/art-morph-implementation.md` (+ HTML). Art proof: `F:/3D Modelling/Projects/Nomads/MorphStudies`.
+Scope: the plan's visual PILOT in Unreal (import, data, material, resolver, fallback, verification). **Out:** genetics/inheritance, random rolls, Gen Tool morph UI (`Notes/art-morph-gen-tool-plan.md` waits for this pilot).
+
+## Status
+| Step | State |
+|---|---|
+| 0. Plan (this note) | done 2026-12-21 |
+| 1. Art export (Blender, scripted) | done + verified 2026-12-21 (see "Art export") |
+| 2. C++ (Appearance/) | written + statically reviewed, UNBUILT (one full build by the Producer) |
+| 3. Editor: import, material, data asset | script written (`morph_pilot.py`, not run); waits for build + Editor slot |
+| 4. Verification (script + PIE + stills) | script written (not run); waits |
+
+## Decisions (batch mode: logged, not asked)
+- **D1 Separate painted copies.** 21 new meshes `SK_Biped_<Kit>_<Part>_Morph` = the current art + UV2 `CoatUV` + UV3 lock code. Originals, `MI_Nomad_*`, `M_Nomad_VertexColor` untouched. **Original look = the original mesh + its own material** (exactly today).
+- **D2 Art export by script** into a new folder `F:/3D Modelling/Projects/Nomads/MorphPilot/` (reads MorphStudies + its hash-locked `Input.blend` = current `Biped_Export.blend`; writes nothing in MorphStudies or Biped). CoatUV is regenerated with the proof's own `coats.prepare(cache=True)`, so it matches the approved masks cell for cell.
+- **D3 Lock code (plan step 3):** UV3 U constant per face: 0.125 paintable, 0.5 ink (#282038), 0.875 glint (#FFFCF3). Decode thresholds 0.3125 / 0.6875. The Blender `FaceLock` attribute is converted, then dropped (not an FBX contract).
+- **D4 UV limit:** skeletal meshes allow exactly 4 UV channels (`MAX_TEXCOORDS = 4`, engine). UV0 grid, UV1 OutlineOct, UV2 CoatUV, UV3 lock: full. Full-precision UVs on the copies (half floats err ~1.6 texels at 3328).
+- **D5 Masks as-is:** the proof's 4 packed masks (3328², not a power of two: engine still builds mips, but no streaming). BC7, sRGB off, simple-average mips.
+- **D6 Mip clamp:** the proof atlas gives every triangle its own 32 px cell (3 px pad). Below mip 3 cells blur into neighbours, so the material clamps the mask mip (`MaskMaxMip` = 3). Uses the engine's `DDX/DDY` (0 in ray-tracing shaders; project has ray tracing on).
+- **D7 Role blend as the plan says:** weights = mask RGB, normalised if the sum > 1, rest = Coat; blend the 4 linear swatches, then the lock overrides. Lit, roughness 0.8 like `M_Nomad_VertexColor`. No "pigment lift" emissive (Blender-only).
+- **D8 Data:** one data asset `DA_NomadMorphs` (`UNomadMorphLibrary`): palettes (ID, label, revision, 4 sRGB `FColor`s), markings (ID, label, atlas ID, mask), part profiles (part + trait, painted mesh, atlas, UV indices, lock version, supported markings, validated LOD count), ink/glint colours. Linked from `DA_NomadBipedLookup` > Morph Library (new field), so map, tool and portrait all find it.
+- **D9 Not in the pilot (plan marks them future):** seam IDs, required anchors, appearance seed. No save system exists: "reload" = re-apply from the stored record.
+- **D10 Shared instances:** one material instance per palette + marking (+ debug view), cached on the library, made once and never changed. Same combination = same instance on every nomad.
+- **D11 Explicit selection only (no roll):** per-unit record `Appearance > Morph` (default empty = Original), `SetMorph()` (Blueprint/Python), console `nomads.Morph.Set <Palette|Original> [Marking]` (selected nomads, or all when none selected).
+- **D12 Walk phase kept** when the torso mesh swaps mid-walk (original <-> painted copy, or a torso re-roll): same skeleton and clip, so the rig re-plays the walk at the same position. Before, a torso change restarted the walk.
+- **D13 Gen Tool preview stays Original** (passes no record; `Tools/` is not mine). Tool parity is checked in the Gen Tool step.
+- **D14 Portrait** needs 4 lines in `UI/NomadsPortraitStudio.cpp` (owner portrait-1): pass the unit's record to `Rig.Apply` and add `Rig.GetMorphFingerprint()` to its gene fingerprint. Approved by the Producer 2026-12-21 (portrait-1 told); applied, UNBUILT.
+
+## Runtime (Appearance/)
+- `NomadBiped::Resolve` still picks the 7 meshes. Then `NomadMorph::Resolve(choices, record, library)` decides the coat ONCE for the whole assembly (hidden parts ignored: no tail is fine).
+- **Fallback order:** (1) record empty / `nomads.Morph 0` -> Original. (2) no library, base material or palette -> Original. (3) any visible part without a valid profile (missing, no mesh, other atlas, other lock version or UV indices, other skeleton, too few UV channels, more LODs than validated) -> Original on the whole nomad. (4) requested marking missing, maskless, other atlas or unsupported by any visible part -> Plain with the chosen palette. (5) Plain unusable -> Original. Each failure is logged once (`LogNomads`, "Morph: ..."); every re-apply retries.
+- `FNomadBipedRig::Apply(genes, missing, record = {})`: painted copies + the shared instance on slot 0 when active; otherwise the lookup meshes with overrides cleared. Leader pose, outline overlay and stencil code untouched. Stores the last genes + record, so flipping `nomads.Morph` / `nomads.Morph.Debug` redraws within a frame.
+- Readbacks: `GetMorph()` (requested), `GetEffectiveMorph()` (shown), `GetMorphStatus()` ("Lagoon / Star", "Lagoon / Plain (fallback: ...)", "Original (...)").
+
+## Art export (done 2026-12-21)
+New folder `F:/3D Modelling/Projects/Nomads/MorphPilot/` (MorphStudies and Biped untouched).
+- `Scripts/export_morph.py`: `blender -b "<MorphStudies>/Tools/Work/Input.blend" --python-exit-code 1 -P export_morph.py`. Runs the proof's own `coats.prepare(cache=True)`, turns `FaceLock` into UV3 `LockCode`, exports with the Biped exporter settings to `Exports/<Kit>/SK_Biped_<Kit>_<Part>_Morph.fbx` (21) + `Exports/Audit.json`.
+- `Scripts/verify_morph.py` (plain Python, reads the FBXs): **PASS**. Each copy = the original export (geometry, normals, tangents, colours, skin, material, smoothing, UV0, UV1) + UV2 `CoatUV` (inside 0-1, no zero-area faces) + UV3 `LockCode` (one code per face).
+- Counts: 10,696 faces; ink 544 + glint 264 faces = 2,424 locked corners (= plan audit); locks on heads only (Cat 158/88, Dog 228/88, Rabbit 158/88).
+- CoatUV is bit-identical to the approved proof `Nomad_Morphs.blend` (21 meshes, max diff 0). Source hash `7a7ea596...` = current `Biped_Export.blend`, so the proof masks fit the meshes already in Unreal.
+
+## Editor run order (after the build, with the slot)
+Editor Python console; full list in the `morph_pilot.py` docstring. Asset steps need `confirm=True` and refuse to run in PIE.
+1. `from NomadsMorph import morph_pilot as mp` then `mp.setup(confirm=True)`: 21 meshes + 4 masks into `/Game/Nomads/Biped/Morph/`, `M_Nomad_Morph`, `DA_NomadMorphs`, lookup link. Nothing saved yet.
+2. `mp.check_assets()`: readback receipt (verification 1). Then `mp.save(confirm=True)` (only the pilot's assets + `DA_NomadBipedLookup`).
+3. PIE on `Lvl_Gym`: `await mp.pie_checks()` (verification 2-7), `await mp.stills()` (PNG paths for the Advisor).
+- The fallback test edits `DA_NomadMorphs` in memory only and restores it from untouched copies, then checks it is intact. `build_config` builds a throwaway genetics config; `DA_NomadGeneticsProof` is never edited.
+
+## Files
+| File | Change |
+|---|---|
+| `Appearance/NomadMorphLibrary.h/.cpp` | NEW: record structs, `UNomadMorphLibrary`, `NomadMorph::Resolve/Fingerprint`, cvars `nomads.Morph`, `nomads.Morph.Debug` |
+| `Appearance/NomadBipedLookup.h` | + `MorphLibrary` property |
+| `Appearance/NomadBipedRig.h/.cpp` | `Apply` takes the record; status/fingerprint getters; phase keep; switch poll |
+| `Appearance/NomadBipedAppearanceComponent.h/.cpp` | `Morph` record + `SetMorph/GetMorph/GetEffectiveMorph/GetMorphStatus`; console `nomads.Morph.Set` |
+| `UI/NomadsPortraitStudio.cpp` | D14 patch (approved): include + record read + fingerprint + `Apply(..., Morph)` in `ShowNomad` |
+| `Content/Python/NomadsMorph/` (`__init__.py`, `morph_pilot.py`) | NEW folder (this session): import, material, data asset, checks, PIE tests |
+| `F:/3D Modelling/Projects/Nomads/MorphPilot/` | NEW folder (this session): `Scripts/export_morph.py`, `Scripts/verify_morph.py`, `Exports/` (21 FBX + `Audit.json`) |
+| `/Game/Nomads/Biped/Morph/` | NEW assets: 21 meshes, 4 masks, `M_Nomad_Morph`, `DA_NomadMorphs` |
+| `DA_NomadBipedLookup` | Morph Library = `DA_NomadMorphs` |
+
+## Verification plan (plan "Next pilot" 1-3; step 4 is the designer's search test)
+1. Import parity per part: 4 UV sets, UV0/UV1 unchanged vs original, lock codes only 0.125/0.5/0.875 and constant per face, ink/glint faces on heads only, slot/skeleton/tangent settings as the originals. Debug role view still.
+2. Trio builds (all 21 meshes) Lagoon/Star, Orchid/Bloom, Ember/Tide: right copies + one shared instance each; same combination on 2 nomads = same instance; colour change on one leaves the other unchanged.
+3. Swap the left arm mid-walk: walk position continuous, only that part changes. Original <-> morph mid-walk: phase kept.
+4. All 54 torso-to-part pairings + no tail + stand/walk: always 7 (or 6) parts, painted copies, no log errors.
+5. Fallback: remove a profile / mask / palette in memory in turn -> Original / Plain / Original; restore -> recovers. Off switch: every base slot back to original.
+6. Outline band still drawn (stencil + custom depth unchanged on morphed parts); portrait matches the unit after colour-only change (if D14 approved).
+7. Cost: mask memory, instance count, frame time 12 units original vs morph. Stills for the Advisor (few, paths in report).
+
+## Portrait patch (D14, approved + applied 2026-12-21, UNBUILT)
+In `ANomadsPortraitStudio::ShowNomad`: read `Unit->GetAppearance()->GetMorph()` (no component = empty record = Original), fingerprint = `PortraitGeneFingerprint(Genes) + Rig.GetMorphFingerprint(Morph)`, call `Rig.Apply(Genes, Missing, Morph)`; include `Appearance/NomadBipedAppearanceComponent.h`. No morph set: the fingerprint gains a constant suffix, so portraits re-apply only when genes, record, palette colours or the switches change.
+
+## Where to tune
+| What | Where | Value |
+|---|---|---|
+| Palette colours (sRGB) | `DA_NomadMorphs` > Palettes > Coat / Light / Deep / Accent (bump Revision) | Lagoon, Orchid, Ember, Dusk (plan table) |
+| Ink / eye glint | `DA_NomadMorphs` > Ink Color / Glint Color | #282038 / #FFFCF3 |
+| Markings (masks) | `DA_NomadMorphs` > Markings; `T_NomadMorph_*` | Plain, Star, Bloom, Tide |
+| Which painted copy per part + trait | `DA_NomadMorphs` > Profiles | 21 rows |
+| Mask sharpness at distance | `M_Nomad_Morph` > `MaskMaxMip` | 3 |
+| Coat roughness | `M_Nomad_Morph` > `Roughness` | 0.8 |
+| A nomad's morph | console `nomads.Morph.Set Lagoon Star` (selected or all); unit Details > Appearance > Morph; `SetMorph` | default Original |
+| Off switch | console `nomads.Morph 0/1` | 1 |
+| Role debug colours | console `nomads.Morph.Debug 1` (Coat grey, Light yellow, Deep blue, Accent magenta, ink red, glint green) | 0 |
+
+## Log
+- 2026-12-21: plan written; engine checked (UV limit 4, NPOT mips, DDX in ray tracing).
+- 2026-12-21: art export + FBX verify PASS (CoatUV = proof, bit-identical). C++ written (header changes batched: `NomadMorphLibrary.h` new, `NomadBipedLookup.h`, `NomadBipedRig.h`, `NomadBipedAppearanceComponent.h`), statically reviewed, UNBUILT. `morph_pilot.py` written (not run): fixed framing dict name, actor move call, and made the fallback test never edit the saved copies. Waiting: one full build, D14 answer, Editor slot.
+- 2026-12-21: D14 approved; portrait patch on disk (UNBUILT). Build goes with timescale-cheat-1's change; Editor queue after the build: morph-pilot-1 first.

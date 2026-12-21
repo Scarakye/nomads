@@ -214,18 +214,27 @@ def _bounds(targets):
 
 
 def _species(unit):
+    """Cat / Dog / Rabbit from the part materials (MI_Nomad_<Species>), else the part mesh names."""
+    names = []
     for p in unit.get_components_by_class(ue.SkeletalMeshComponent):
-        asset = p.get_skeletal_mesh_asset()
-        if asset and "_Head" in asset.get_name():
-            return next((s for s in ("Cat", "Dog", "Rabbit") if "_%s_" % s in asset.get_name()), None)
+        m, asset = p.get_material(0), p.get_skeletal_mesh_asset()
+        names += [m.get_name() if m else "", asset.get_name() if asset else ""]
+    for s in ("Cat", "Dog", "Rabbit"):
+        if any(s in n for n in names):
+            return s
     return None
 
 
 def _tint(mat):
+    """Species tint of the current part material (MI constant or a runtime dynamic instance)."""
     try:
-        c = ue.MaterialEditingLibrary.get_material_instance_vector_parameter_value(mat, "Tint")
+        if isinstance(mat, ue.MaterialInstanceDynamic):
+            c = mat.k2_get_vector_parameter_value("Tint")
+        else:
+            c = ue.MaterialEditingLibrary.get_material_instance_vector_parameter_value(mat, "Tint")
         return (round(c.r, 4), round(c.g, 4), round(c.b, 4))
     except Exception:
+        STATE["m"]["notes"].append("Tint unreadable on %s: options use (1, 1, 1)" % (mat.get_name() if mat else None))
         return (1.0, 1.0, 1.0)
 
 
@@ -249,24 +258,29 @@ def _rock_fixture(R):
     bottom = l2.z - 50.0 * s2.z  # mesh bounds extent 50 cm, centred pivot (rock-proof.md)
     out = [dict(actor="Res_Rock_2", comp=r2.get_component_by_class(ue.StaticMeshComponent), mesh="SM_Rock_Medium",
                 note="original, scale %.2f" % s2.z)]
-    for label, dy, yaw, s in (("Res_Rock_1", -420.0, 0.0, 1.0), ("Res_Rock_3", 520.0, 200.0, 2.4)):
+    # Both copies on the -Y side: +Y of Res_Rock_2 is the pond (hole from y 1200).
+    for label, dy, yaw, s in (("Res_Rock_1", -450.0, 0.0, 1.0), ("Res_Rock_3", -1050.0, 200.0, 2.4)):
         a = _actor(label)
         if not a:
             continue
         c = a.get_component_by_class(ue.StaticMeshComponent)
+        root = a.get_editor_property("root_component")
         t0 = (a.get_actor_location(), a.get_actor_rotation(), a.get_actor_scale3d())
-        m0, mob0 = c.get_editor_property("static_mesh"), c.get_editor_property("mobility")
+        m0, mob0, rmob0 = c.get_editor_property("static_mesh"), c.get_editor_property("mobility"), \
+            root.get_editor_property("mobility")
         mats0 = [c.get_material(i) for i in range(c.get_num_materials())]
 
-        def undo(a=a, c=c, t0=t0, m0=m0, mob0=mob0, mats0=mats0):
+        def undo(a=a, c=c, root=root, t0=t0, m0=m0, mob0=mob0, rmob0=rmob0, mats0=mats0):
             a.set_actor_scale3d(t0[2])
             a.set_actor_location_and_rotation(t0[0], t0[1], False, True)
             c.set_static_mesh(m0)
             for i, m in enumerate(mats0):
                 c.set_material(i, m)
             c.set_mobility(mob0)
+            root.set_mobility(rmob0)
 
         R.push("rock copy " + label, undo)
+        root.set_mobility(ue.ComponentMobility.MOVABLE)  # a Static root silently refuses moves in PIE
         c.set_mobility(ue.ComponentMobility.MOVABLE)
         c.set_static_mesh(mesh)
         a.set_actor_scale3d(ue.Vector(s, s, s))
@@ -336,8 +350,12 @@ def _nomads_for(g, targets, R):
     spec = P.NOMAD_SPOTS.get(g)
     if not spec:
         return []
-    if spec == "auto":
-        b = _bounds(targets)
+    if spec == "auto":  # two scale nomads in front of the targets near this group's focus point
+        f = _focus(P.GROUP_FOCUS[g])
+        near = [t for t in targets if math.hypot(*(ue.SystemLibrary.get_component_bounds(t["comp"])[0].x - f[0],
+                                                   ue.SystemLibrary.get_component_bounds(t["comp"])[0].y - f[1]))
+                < 1500.0]
+        b = _bounds(near or targets)
         spots = [(x, y) for x, y, _ in P.crew_spots(b[0], (b[2] + b[3]) / 2.0)]
         return _place(_pick_units(len(spots)), spots, R)
     kind, spots = spec
@@ -350,20 +368,25 @@ def _nomad_readback(nomads):
         loc = n["unit"].get_actor_location()
         row = {k: v for k, v in n.items() if k != "unit"}
         row["actual"] = [round(loc.x, 1), round(loc.y, 1), round(loc.z, 1)]
-        if math.hypot(loc.x - n["loc"][0], loc.y - n["loc"][1]) > 30:
+        if math.hypot(loc.x - n["loc"][0], loc.y - n["loc"][1]) > 30 or abs(loc.z - n["loc"][2]) > 40:
             STATE["m"]["notes"].append("nomad %s drifted to %s" % (n["label"], row["actual"]))
         out.append(row)
     return out
 
 
 # ---- materials --------------------------------------------------------------------------------------------
+def _exists(path):
+    # EditorAssetLibrary refuses to work during PIE (returns False); a plain load works.
+    return ue.load_asset(path) is not None
+
+
 def _parent_path(key):
     rec = STATE.get("build", {}).get("parents", {})
     path = P.PARENTS[key]
-    if rec.get(key, {}).get("ok", not rec) and ue.EditorAssetLibrary.does_asset_exist(path):
+    if rec.get(key, {}).get("ok", not rec) and _exists(path):
         return path
     fb = P.FALLBACK.get(key)
-    if fb and rec.get(fb, {}).get("ok") and ue.EditorAssetLibrary.does_asset_exist(P.PARENTS[fb]):
+    if fb and rec.get(fb, {}).get("ok") and _exists(P.PARENTS[fb]):
         note = "%s unusable: options use the fallback %s" % (key, P.PARENTS[fb])
         if note not in STATE["m"]["notes"]:
             STATE["m"]["notes"].append(note)
@@ -458,14 +481,16 @@ async def _gpu(tag, samples=3):
     for i in range(samples):
         start = log.stat().st_size
         _cmd("ProfileGPU")
-        text = ""
-        for _ in range(12):
+        text, last = "", -1
+        for _ in range(16):  # until the table is in the log and has stopped growing
             await _wait(0.5)
+            _cmd("FlushLog")
             with open(log, "rb") as f:
                 f.seek(start)
                 text = f.read().decode("utf-8", "replace")
-            if len(P.parse_profilegpu(text)) > 1:
+            if len(text) == last and len(P.parse_profilegpu(text)) > 1:
                 break
+            last = len(text)
         name = "%s_%d.txt" % (tag, i)
         (gdir / name).write_text(text, encoding="utf-8")
         files.append("gpu/" + name)
@@ -503,7 +528,7 @@ async def _run_option(fr, opt, targets, framing_info, nomads):
         name = P.capture_name(g, fr["frame"], opt["key"])
         size = await _shot(S["dest"] / name, fr["settle"])
         gpu = await _gpu("%s__%s" % (g, opt["key"])) if fr["gpu"] else None
-        m["rows"].append(P.make_row(fr, opt, "colour", S["dest"] / name, size, info, tlist, framing_info, nomads, gpu))
+        _add_row(P.make_row(fr, opt, "colour", S["dest"] / name, size, info, tlist, framing_info, nomads, gpu))
         if fr["grey"]:
             _grey(True)
             try:
@@ -511,19 +536,22 @@ async def _run_option(fr, opt, targets, framing_info, nomads):
                 gsize = await _shot(S["dest"] / gname, 1.0)
             finally:
                 _grey(False)
-            if not S.get("grey_checked"):
-                S["grey_checked"] = look._grey_check(S["dest"] / gname)
-                if S["grey_checked"].get("warning"):
-                    m["notes"].append(S["grey_checked"]["warning"])
-            m["rows"].append(P.make_row(fr, opt, "grey", S["dest"] / gname, gsize, info, tlist, framing_info, nomads))
+            _add_row(P.make_row(fr, opt, "grey", S["dest"] / gname, gsize, info, tlist, framing_info, nomads))
         if g == "water_basin" and fr["frame"] == "gameplay" and opt["key"] == "B_translucent" and mids:
             await _debug_masks(fr, mids)
     finally:
         m["notes"] += ["restore %s/%s/%s: %s" % (g, fr["frame"], opt["key"], e) for e in R.run()]
 
 
+def _add_row(row):
+    m = STATE["m"]
+    m["rows"] = [r for r in m["rows"] if r["id"] != row["id"]] + [row]  # a re-run replaces its row
+
+
 async def _run_frame(fr, targets, nomads):
     S = STATE
+    pre = "%s/%s/" % (fr["group"], fr["frame"])
+    S["m"]["skipped"] = [s for s in S["m"]["skipped"] if not s.startswith(pre)]  # re-run: fresh skip list
     yaw = P.resolve_yaw(fr["yaw"], S["sun_forward"])
     GS.set_global_time_dilation(S["w"], S["normal"])
     info = await _frame(fr, yaw)
@@ -590,43 +618,56 @@ def _conditions():
 
 
 async def _calibrate(fr):
-    """Match a fixed EV100 to the auto-exposed Gym look on one reference view (current materials)."""
+    """Shots for matching a fixed EV100 to the auto-exposed Gym look (current materials): auto.png once the eye
+    adaptation has settled, then the EV ladder. Lumas are measured offline (mt_images.ps1 + mt_plan.calib_ev)."""
     S = STATE
     GS.set_global_time_dilation(S["w"], S["normal"])
     await _frame(fr, P.resolve_yaw(fr["yaw"], S["sun_forward"]))
     await _wait(4.0)  # auto exposure settles (unfrozen)
     cdir = S["dest"] / "_calib"
-    ref = cdir / "auto.png"
-    await _shot(ref, 0.3)
-    target = P.mean_luma(P.png_rows(ref))
-    search = P.EVSearch(target)
-    ev = search.ev
-    while ev is not None:
+    await _shot(cdir / "auto.png", 0.3)
+    for ev in P.EV_LADDER:
         _lock_ev(ev)
-        p = cdir / ("ev_%+.3f.png" % ev)
-        await _shot(p, 0.8)
-        ev = search.feed(P.mean_luma(P.png_rows(p)))
-    best = search.best()
-    return best[0], dict(target_luma=round(target, 2), best=list(best), steps=search.log,
-                         view="%s/%s, current materials, auto exposure settled 4 s" % (fr["group"], fr["frame"]))
+        await _shot(cdir / P.ev_name(ev), 0.8)
+    _pp_set(auto_exposure_min_brightness=None, auto_exposure_max_brightness=None)  # auto again until set_ev()
+    return cdir
+
+
+def set_ev(ev, calibration=None):
+    """Lock the fixed exposure used by every capture of this run."""
+    _lock_ev(ev)
+    STATE["ev"] = float(ev)
+    STATE["m"]["conditions"]["exposure"] = dict(
+        method="fixed for every capture: camera post-process AutoExposure Min = Max Brightness (EV100), matched to "
+               "the auto-exposed look on the ground gameplay view; LOOK_Grade bias and local exposure unchanged",
+        ev100=round(float(ev), 3), calibration=calibration or {})
+    _save()
+    return STATE["m"]["conditions"]["exposure"]
 
 
 def _save():
     S = STATE
-    S["m"]["conditions"]["viewport_sizes"] = sorted(list(s) for s in S.get("sizes", set()))
+    old = {tuple(s) for s in S["m"]["conditions"].get("viewport_sizes", [])}
+    S["m"]["conditions"]["viewport_sizes"] = sorted(list(s) for s in old | S.get("sizes", set()))
     P.write_manifest(S["dest"], S["m"], md_copy=NOTES_MD)
 
 
 # ---- public steps -----------------------------------------------------------------------------------------
-async def begin(tag="", ev=None, calibrate_on="ground"):
+async def begin(tag="", ev=None, calibrate_on="ground", into=None):
+    """into: an earlier run folder whose manifest gets the re-shot rows (replaced by id); needs that run's ev."""
     w = look._world()
     pawn, cam = look._camera(w)
     if GS.is_game_paused(w):
         raise RuntimeError("Unpause PIE first")
+    if into and (ev is None or not (Path(into) / "manifest.json").exists()):
+        raise RuntimeError("into= needs an existing run folder and its fixed ev")
     STATE.clear()
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S") + ("_" + tag if tag else "")
-    dest = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_saved_dir())) / P.OUT_SUBDIR / stamp
-    dest.mkdir(parents=True, exist_ok=False)
+    if into:
+        dest = Path(into)
+    else:
+        dest = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_saved_dir())) / P.OUT_SUBDIR / stamp
+        dest.mkdir(parents=True, exist_ok=False)
     R = P.Restorer()
     STATE.update(w=w, pawn=pawn, cam=cam, dest=dest, R=R, normal=GS.get_global_time_dilation(w),
                  fov=round(cam.get_editor_property("field_of_view"), 1),
@@ -644,6 +685,7 @@ async def begin(tag="", ev=None, calibrate_on="ground"):
         cam.set_post_process_blend_weight(weight)
 
     R.push("camera post-process", undo_pp)
+    STATE["pp_orig"] = {k: v[0] for k, v in orig.items()}
     R.push("time dilation", lambda n=STATE["normal"]: GS.set_global_time_dilation(w, n))
     units = list(GS.get_all_actors_of_class(w, ue.NomadsUnit))
     for u in units:
@@ -657,39 +699,50 @@ async def begin(tag="", ev=None, calibrate_on="ground"):
                                                                                            % v))
     _cmd("r.ProfileGPU.ShowUI 0")  # no GPU visualiser window popping over the viewport
     STATE["sun_forward"], STATE["sun"] = _sun_info()
-    m = P.new_manifest(stamp, _conditions())
-    m["conditions"]["nomads_held"] = len(units)
-    m["assets_created"] = [v["path"] for v in list(STATE["build"].get("toon", {}).values()) +
-                           list(STATE["build"].get("parents", {}).values()) if v.get("ok")]
+    if into:
+        m = P.load_manifest(dest)
+        m["notes"].append("Second PIE session %s: re-shot rows replace the earlier ones (same fixed EV100 %s, same "
+                          "viewport and level state)" % (stamp, ev))
+    else:
+        m = P.new_manifest(stamp, _conditions())
+        m["conditions"]["nomads_held"] = len(units)
+        m["assets_created"] = [v["path"] for v in list(STATE["build"].get("toon", {}).values()) +
+                               list(STATE["build"].get("parents", {}).values()) if v.get("ok")]
     STATE["m"] = m
     basin = _scan()["water_basin"]
     if basin:
         o, e, _ = ue.SystemLibrary.get_component_bounds(basin[0]["comp"])
         STATE["pond"] = {"WetCentre": (round(o.x, 1), round(o.y, 1)), "WetHalf": (round(e.x, 1), round(e.y, 1))}
+    out = dict(run=str(dest), held=len(units), sun=STATE["sun"], pond=STATE.get("pond"),
+               parents={k: v.get("ok") for k, v in STATE["build"].get("parents", {}).items()})
+    STATE["ev"] = None
     if ev is None:
         fr = next(f for f in P.build_plan([calibrate_on]) if f["frame"] == "gameplay")
-        ev, cal = await _calibrate(fr)
+        out["calib"] = str(await _calibrate(fr))
+        out["next"] = "mt_images.ps1 -Dir <calib>; mt_plan.py calib <calib>; then set_ev(ev, calibration)"
+        _save()
+    elif into:  # keep the first session's calibration record
+        _lock_ev(ev)
+        STATE["ev"] = float(ev)
+        out["exposure"] = float(ev)
     else:
-        cal = {"given": ev}
-    _lock_ev(ev)
-    STATE["ev"] = ev
-    m["conditions"]["exposure"] = dict(
-        method="fixed for every capture: camera post-process AutoExposure Min = Max Brightness (EV100); LOOK_Grade "
-               "bias unchanged; local exposure (project default) unchanged", ev100=round(ev, 3), calibration=cal)
-    _save()
-    return dict(run=str(dest), ev100=round(ev, 3), calibration=cal.get("best", cal.get("given")),
-                held=len(units), sun=STATE["sun"], pond=STATE.get("pond"),
-                parents={k: v.get("ok") for k, v in STATE["build"].get("parents", {}).items()})
+        out["exposure"] = set_ev(ev, {"given": ev})
+    return out
 
 
-async def capture(groups):
+async def capture(groups, frames=None):
+    """frames: optional list of frame names (e.g. ["gameplay"]) to split a long group across calls."""
     S = STATE
     if not S.get("m"):
         raise RuntimeError("Run begin() first")
+    if S.get("ev") is None:
+        raise RuntimeError("Lock the exposure first: set_ev(ev, calibration)")
     if _ues().get_game_world() != S["w"]:
         raise RuntimeError("PIE session changed")
     groups = [groups] if isinstance(groups, str) else list(groups)
     plan, scan, done = P.build_plan(groups), _scan(), {}
+    if frames:
+        plan = [f for f in plan if f["frame"] in frames]
     for g in groups:
         RG = P.Restorer()
         n0 = len(S["m"]["rows"])
@@ -718,14 +771,14 @@ def finish():
     m, cam = S["m"], S["cam"]
     pp = cam.get_editor_property("post_process_settings")
     sun_after = _sun_info()[1]
-    check = dict(exposure_override_cleared=not pp.get_editor_property("override_auto_exposure_min_brightness"),
-                 grey_override_cleared=not pp.get_editor_property("override_color_saturation"),
+    check = dict(camera_overrides_as_before=all(pp.get_editor_property("override_" + k) == v
+                                                for k, v in S["pp_orig"].items()),
                  time_dilation=round(GS.get_global_time_dilation(S["w"]), 4),
                  sun_unchanged=all(sun_after.get(k) == S["sun"].get(k)
                                    for k in ("intensity", "source_angle", "color", "forward")),
                  nomads_still_held=sum(1 for u in GS.get_all_actors_of_class(S["w"], ue.NomadsUnit)
                                        if u.is_held_still()))
-    m["conditions"]["restored"] = check
+    m["conditions"]["restored" if "restored" not in m["conditions"] else "restored_session2"] = check
     m["notes"] += ["restore (finish): " + e for e in errors]
     _save()
     out = dict(run=str(S["dest"]), rows=len(m["rows"]), restored=check, errors=errors[:5],

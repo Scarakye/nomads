@@ -138,6 +138,7 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Overhead bars: width / height / font | HUD\|Overhead → Overhead Bar Width / Overhead Bar Height / Overhead Font Size | 70 / 7 px / 11 |
 | Activity log width / height | HUD\|Log → Log Width / Log Height | 600 / 260 px |
 | Activity log font (relative to Font Size) | HUD\|Log → Log Font Offset | -3 (= 11) |
+| Time scale cheat panel (speed spin bar default/range/step/shape, position, starts open) | HUD\|Time Scale (details: `Notes/timescale-cheat.md`) | see that note |
 | Nomads list / log / cheat panels start open | HUD → List Starts Open; HUD\|Log → Log Starts Open; HUD\|Cheats → Cheats Start Open | true / true / true |
 | Cheat panel position (right of Nomads list) | not a property: `BuildCheatPanel` in `NomadsHudWidget.cpp` (x = Edge Margin + List Min Width + 28) | — |
 | Effect bar colours | not a property: `EffectColor()` in `NomadsBarsWidget.cpp` | placeholders |

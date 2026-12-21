@@ -83,6 +83,7 @@ Order: (1) three sessions plan + write code on disk in parallel → (2) each rep
 ## Shared changes (unrelayed)
 2026-12-21 · cheats-fixes-1: `ANomadsUnit::AddStamina` has new default param `bIgnoreFreeze`; new `SetHeldStill/IsHeldStill` (unit), `SetFrozen/IsFrozen` (Status component); labels cheat defaults OFF · affects behaviour/HUD sessions (none active)
 2026-12-21 · biped-code-1: `BagSummary` helper in `NomadsUnit.cpp` renamed `UnitBagSummary` (unity-build clash with `AI/NomadsUnitStateTreeNodes.cpp`); `ANomadsUnit` has new `Appearance` component (hides cylinder/nose); `BP_NomadsUnit` uses `DA_NomadGeneticsProof` + `DA_NomadBipedLookup` · affects behaviour/HUD sessions
+2026-12-21 · morph-pilot-1 (UNBUILT): `FNomadBipedRig::Apply` has new defaulted 3rd param (morph record; existing calls unchanged = Original look); rig keeps walk phase when the torso mesh swaps mid-walk; `UNomadBipedLookup` gains `MorphLibrary` (set in the Editor step); new cvars `nomads.Morph`, `nomads.Morph.Debug`, command `nomads.Morph.Set` · affects Gen Tool (`Tools/`), portrait-1 (`UI/NomadsPortraitStudio`)
 
 ## Rules from user (apply to all briefs)
 Commit flow: wait for answers → make tweaks → user approves in a playtest → THEN commit. Never offer a commit before that.

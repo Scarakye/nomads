@@ -1,0 +1,128 @@
+{
+ "parents": {
+  "vc": {
+   "path": "/Game/Nomads/MaterialTest/M_MT_VC",
+   "errors": [],
+   "ps": 283,
+   "vs": 152,
+   "saved": true,
+   "ok": true
+  },
+  "foliage": {
+   "path": "/Game/Nomads/MaterialTest/M_MT_Foliage",
+   "errors": [],
+   "ps": 297,
+   "vs": 152,
+   "saved": true,
+   "ok": true
+  },
+  "ground": {
+   "path": "/Game/Nomads/MaterialTest/M_MT_Ground",
+   "errors": [],
+   "ps": 349,
+   "vs": 147,
+   "saved": true,
+   "ok": true
+  },
+  "water_tl": {
+   "path": "/Game/Nomads/MaterialTest/M_MT_WaterTranslucent",
+   "errors": [],
+   "ps": 1821,
+   "vs": 342,
+   "saved": true,
+   "ok": true
+  },
+  "nomad_wrap": {
+   "path": "/Game/Nomads/MaterialTest/M_MT_NomadWrap",
+   "errors": [],
+   "ps": 177,
+   "vs": 332,
+   "saved": true,
+   "ok": true
+  },
+  "nomad_twotone": {
+   "path": "/Game/Nomads/MaterialTest/M_MT_NomadTwoTone",
+   "errors": [],
+   "ps": 177,
+   "vs": 332,
+   "saved": true,
+   "ok": true
+  }
+ },
+ "toon": {
+  "wrap": {
+   "path": "/Game/Nomads/MaterialTest/TP_MT_Wrap",
+   "keys": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     1.0,
+     1.0
+    ]
+   ],
+   "expected": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     0.25,
+     0.0
+    ],
+    [
+     1.0,
+     1.0
+    ]
+   ],
+   "saved": true,
+   "ok": true
+  },
+  "twotone": {
+   "path": "/Game/Nomads/MaterialTest/TP_MT_TwoTone",
+   "keys": [
+    [
+     0.0,
+     0.2
+    ],
+    [
+     0.48,
+     0.25
+    ],
+    [
+     0.56,
+     0.75
+    ],
+    [
+     1.0,
+     0.95
+    ]
+   ],
+   "expected": [
+    [
+     0.0,
+     0.2
+    ],
+    [
+     0.48,
+     0.25
+    ],
+    [
+     0.56,
+     0.75
+    ],
+    [
+     1.0,
+     0.95
+    ]
+   ],
+   "saved": true,
+   "ok": true
+  }
+ }
+}

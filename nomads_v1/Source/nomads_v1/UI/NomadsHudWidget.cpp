@@ -14,18 +14,24 @@
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/GridPanel.h"
+#include "Components/GridSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/SizeBox.h"
+#include "Components/SpinBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/WorldSettings.h"
 
 // Cheat toggle buttons: caption "Name: ON/OFF" and a green (ON) / red (OFF) tint. Tune the colours here.
 static const FLinearColor ToggleOnColor(0.10f, 0.55f, 0.15f, 1.0f);
@@ -74,6 +80,12 @@ void UNomadsHudWidget::NativeOnInitialized()
 	// The widget itself must never swallow clicks meant for the world: only its buttons and panels do.
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 
+	// Start-open flags BEFORE the layout is built: the log, cheat and time panels read them while being built.
+	bListOpen = bListStartsOpen;
+	bLogOpen = bLogStartsOpen;
+	bCheatsOpen = bCheatsStartOpen;
+	bTimePanelOpen = bTimePanelStartsOpen;
+
 	if (!NomadsButton && !NomadListBox && !InfoLinesBox && WidgetTree)
 	{
 		BuildDefaultLayout();
@@ -83,9 +95,6 @@ void UNomadsHudWidget::NativeOnInitialized()
 		UE_LOG(LogNomads, Warning, TEXT("%s has no WidgetTree: no HUD."), *GetName());
 	}
 
-	bListOpen = bListStartsOpen;
-	bLogOpen = bLogStartsOpen;
-	bCheatsOpen = bCheatsStartOpen;
 	if (NomadListPanel)
 	{
 		NomadListPanel->SetVisibility(bListOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
@@ -94,10 +103,18 @@ void UNomadsHudWidget::NativeOnInitialized()
 	{
 		NomadsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleNomadsButtonClicked);
 	}
+	if (bTimePanelOpen)
+	{
+		ApplyTimeScale(); // time panel set to start open: run at its default speed from the start
+	}
 }
 
 void UNomadsHudWidget::NativeDestruct()
 {
+	if (bTimePanelOpen)
+	{
+		SetTimePanelOpen(false); // never leave the game sped up, slowed or paused once its panel is gone
+	}
 	if (ANomadsPortraitStudio* Studio = PortraitStudio.Get())
 	{
 		Studio->Destroy(); // the portrait studio belongs to this HUD
@@ -244,6 +261,7 @@ void UNomadsHudWidget::BuildDefaultLayout()
 
 	BuildLogPanel(Canvas);
 	BuildCheatPanel(Canvas);
+	BuildTimePanel(Canvas);
 }
 
 // ---------------------------------------------------------------------------
@@ -333,9 +351,13 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 	UButton* LabelsButton = MakeCheatButton(Buttons, TEXT("Bar labels: OFF"));
 	LabelsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleLabelsToggle);
 	LabelsToggleText = Cast<UTextBlock>(LabelsButton->GetChildAt(0));
+	TimePanelToggleButton = MakeCheatButton(Buttons, TEXT("Time scale panel: OFF"));
+	TimePanelToggleButton->Rename(TEXT("TimePanelToggleButton"), WidgetTree); // named for scripts
+	TimePanelToggleButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTimePanelToggle);
 	StyleToggleButton(HoldButton, TEXT("Hold still"), false);
 	StyleToggleButton(FreezeButton, TEXT("Freeze status"), false);
 	StyleToggleButton(LabelsButton, TEXT("Bar labels"), bOverheadLabels);
+	StyleToggleButton(TimePanelToggleButton, TEXT("Time scale panel"), bTimePanelOpen);
 	Border->SetContent(Buttons);
 	CheatPanel = Border;
 	Border->SetVisibility(bCheatsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
@@ -517,6 +539,178 @@ void UNomadsHudWidget::HandleLabelsToggle()
 }
 
 // ---------------------------------------------------------------------------
+// Time scale cheat panel (bottom, right of the activity log). Notes/timescale-cheat.md
+// ---------------------------------------------------------------------------
+
+// Pause = the engine's lowest time dilation, NOT a real game pause: a real pause stops the camera manager (camera
+// grading), most player input and component ticks such as the portrait capture. At this value ~0.36 s of game time
+// passes per real hour, so nomads, needs, AI, animation and timers are effectively still.
+static constexpr float PausedTimeScale = 0.0001f;
+
+void UNomadsHudWidget::BuildTimePanel(UCanvasPanel* Canvas)
+{
+	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("TimeScalePanel"));
+	Border->SetBrushColor(PanelColor);
+	Border->SetPadding(FMargin(6.0f));
+
+	// Grid: "Speed scale" label + spin bar on one row; title, Pause and session time span both columns.
+	UGridPanel* Grid = WidgetTree->ConstructWidget<UGridPanel>(UGridPanel::StaticClass(), TEXT("TimeScaleGrid"));
+	auto Place = [Grid](UWidget* Widget, int32 Row, int32 Column, int32 ColumnSpan)
+	{
+		if (UGridSlot* GridSlot = Grid->AddChildToGrid(Widget, Row, Column))
+		{
+			GridSlot->SetColumnSpan(ColumnSpan);
+			GridSlot->SetPadding(FMargin(0.0f, 2.0f, Column == 0 && ColumnSpan == 1 ? 8.0f : 0.0f, 2.0f));
+			GridSlot->SetHorizontalAlignment(HAlign_Fill);
+			GridSlot->SetVerticalAlignment(VAlign_Center);
+		}
+	};
+
+	Place(MakeText(TEXT("TimeScaleTitle"), TEXT("Time scale"), SectionTitleColor), 0, 0, 2);
+
+	// Speed scale spin bar: drag left/right (the fill shows where the speed sits in its range) or click it and type a value.
+	// Range kept inside what the engine accepts (World Settings -> Min/Max Global Time Dilation: 0.0001..20 by default).
+	const UWorld* World = GetWorld();
+	const AWorldSettings* WS = World ? World->GetWorldSettings(false, false) : nullptr;
+	const float EngineMin = WS ? WS->MinGlobalTimeDilation : PausedTimeScale;
+	const float EngineMax = WS ? WS->MaxGlobalTimeDilation : 20.0f;
+	const float SpinMin = FMath::Clamp(TimeScaleMin, EngineMin, EngineMax);
+	const float SpinMax = FMath::Clamp(TimeScaleMax, SpinMin, EngineMax);
+	SpeedValue = FMath::Clamp(TimeScaleDefault, SpinMin, SpinMax);
+
+	SpeedSpin = WidgetTree->ConstructWidget<USpinBox>(USpinBox::StaticClass(), TEXT("SpeedSpin"));
+	SpeedSpin->SetMinValue(SpinMin);
+	SpeedSpin->SetMaxValue(SpinMax);
+	SpeedSpin->SetMinSliderValue(SpinMin); // a slider range makes the spin box draw a fill bar, and dragging moves along it
+	SpeedSpin->SetMaxSliderValue(SpinMax);
+	SpeedSpin->SetSliderExponent(TimeScaleSliderExponent); // > 1 gives the slow speeds (left end) more room on the bar
+	SpeedSpin->SetDelta(TimeScaleStep);
+	SpeedSpin->SetMinFractionalDigits(2);
+	SpeedSpin->SetMaxFractionalDigits(2);
+	SpeedSpin->SetMinDesiredWidth(TimeSpinWidth);
+	SpeedSpin->SetClearKeyboardFocusOnCommit(true); // after typing a value + Enter, the keyboard goes back to the camera
+	FSlateFontInfo SpinFont = SpeedSpin->GetFont();
+	SpinFont.Size = FontSize;
+	SpeedSpin->SetFont(SpinFont);
+	SpeedSpin->SetValue(SpeedValue);
+	SpeedSpin->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleSpeedChanged);
+	Place(MakeText(TEXT("SpeedLabel"), TEXT("Speed scale"), FColor::White), 1, 0, 1);
+	Place(SpeedSpin, 1, 1, 1);
+
+	PauseButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("PauseButton"));
+	PauseButton->AddChild(MakeText(TEXT(""), TEXT("Pause: OFF"), FColor::White));
+	PauseButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandlePauseToggle);
+	StyleToggleButton(PauseButton, TEXT("Pause"), false);
+	Place(PauseButton, 2, 0, 2);
+
+	SessionTimeText = MakeText(TEXT("SessionTimeText"), TEXT("Session time: 0:00"), FColor::White);
+	Place(SessionTimeText, 3, 0, 2);
+
+	Border->SetContent(Grid);
+	TimePanel = Border;
+	Border->SetVisibility(bTimePanelOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+
+	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(Border))
+	{
+		// Bottom of the screen, to the right of the activity log (log width + its 12 px border padding + the offset).
+		CanvasSlot->SetAnchors(FAnchors(0.0f, 1.0f, 0.0f, 1.0f));
+		CanvasSlot->SetAlignment(FVector2D(0.0f, 1.0f));
+		CanvasSlot->SetPosition(FVector2D(EdgeMargin + LogWidth + 12.0f + TimePanelOffset.X, -EdgeMargin - TimePanelOffset.Y));
+		CanvasSlot->SetAutoSize(true);
+	}
+}
+
+void UNomadsHudWidget::HandleTimePanelToggle()
+{
+	SetTimePanelOpen(!bTimePanelOpen);
+}
+
+void UNomadsHudWidget::SetTimePanelOpen(bool bOpen)
+{
+	bTimePanelOpen = bOpen;
+	bTimePaused = false;
+	if (TimePanel)
+	{
+		TimePanel->SetVisibility(bOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	if (bOpen && SpeedSpin)
+	{
+		// Each opening starts at the default speed (1 = normal), so opening the panel never jumps to an old speed.
+		SpeedValue = FMath::Clamp(TimeScaleDefault, SpeedSpin->GetMinValue(), SpeedSpin->GetMaxValue());
+		SpeedSpin->SetValue(SpeedValue);
+	}
+	ApplyTimeScale(); // open: the spin bar's speed; off: normal speed
+	StyleToggleButton(TimePanelToggleButton, TEXT("Time scale panel"), bOpen);
+}
+
+void UNomadsHudWidget::ApplyTimeScale()
+{
+	UWorld* World = GetWorld();
+	if (AWorldSettings* WS = (World && !World->bIsTearingDown) ? World->GetWorldSettings(false, false) : nullptr)
+	{
+		// Panel off = normal speed; on = the spin bar's speed, or the engine's lowest while paused.
+		// Same as the console command "slomo": the engine clamps it to World Settings Min/Max Global Time Dilation.
+		WS->SetTimeDilation(!bTimePanelOpen ? 1.0f : (bTimePaused ? PausedTimeScale : SpeedValue));
+	}
+	KeepPlayerRealTime(bTimePanelOpen);
+	StyleToggleButton(PauseButton, TEXT("Pause"), bTimePaused);
+}
+
+void UNomadsHudWidget::KeepPlayerRealTime(bool bOn)
+{
+	// Camera pan runs in the controller's PlayerTick, zoom + glide in the camera pawn's Tick. The engine multiplies an
+	// actor's tick time (and its components') by the world's time dilation AND the actor's CustomTimeDilation, so
+	// 1 / world dilation gives those two actors real time: the camera feels the same at 20x and while paused.
+	UWorld* World = GetWorld();
+	const AWorldSettings* WS = World ? World->GetWorldSettings(false, false) : nullptr;
+	APlayerController* PC = GetOwningPlayer();
+	if (!WS || !IsValid(PC))
+	{
+		return;
+	}
+	const float WorldScale = WS->GetEffectiveTimeDilation();
+	const float Custom = (bOn && WorldScale > 0.0f) ? 1.0f / WorldScale : 1.0f;
+	PC->CustomTimeDilation = Custom;
+	if (APawn* Pawn = PC->GetPawn())
+	{
+		Pawn->CustomTimeDilation = Custom;
+	}
+}
+
+void UNomadsHudWidget::RefreshTimePanel()
+{
+	if (!bTimePanelOpen)
+	{
+		return;
+	}
+	KeepPlayerRealTime(true); // also follows a console "slomo" or a new camera pawn
+	if (const UWorld* World = GetWorld())
+	{
+		// Game time since play started: the activity log's clock (runs faster above 1x, stops while paused).
+		const int32 Total = FMath::Max(0, FMath::FloorToInt32(World->GetTimeSeconds()));
+		const FString Clock = Total >= 3600
+			? FString::Printf(TEXT("%d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60)
+			: FString::Printf(TEXT("%d:%02d"), Total / 60, Total % 60);
+		SetTextIfChanged(SessionTimeText, FText::FromString(TEXT("Session time: ") + Clock));
+	}
+}
+
+void UNomadsHudWidget::HandlePauseToggle()
+{
+	bTimePaused = !bTimePaused; // OFF resumes the spin bar's speed
+	ApplyTimeScale();
+}
+
+void UNomadsHudWidget::HandleSpeedChanged(float Value)
+{
+	SpeedValue = Value;
+	if (!bTimePaused)
+	{
+		ApplyTimeScale(); // live while dragging; while paused the new speed waits for Pause OFF
+	}
+}
+
+// ---------------------------------------------------------------------------
 // Refresh (polled)
 // ---------------------------------------------------------------------------
 
@@ -539,6 +733,7 @@ void UNomadsHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshStatus(Active);
 	RefreshToggleButtons(WidgetTree, Active);
 	RefreshLog(Active);
+	RefreshTimePanel();
 	SyncOverheadWidgets();
 }
 

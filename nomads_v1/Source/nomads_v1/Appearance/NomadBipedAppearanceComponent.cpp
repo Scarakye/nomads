@@ -3,8 +3,55 @@
 #include "NomadBipedLookup.h"
 #include "NomadGeneticsComponent.h"
 #include "RTS/NomadsUnit.h"
+#include "RTS/NomadsRTSController.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "EngineUtils.h"
+#include "Kismet/GameplayStatics.h"
+#include "HAL/IConsoleManager.h"
+
+namespace
+{
+	/** nomads.Morph.Set <Palette|Original> [Marking]: explicit morph choice for the pilot (no random roll). */
+	void SetMorphFromConsole(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || Args.Num() < 1)
+		{
+			UE_LOG(LogNomads, Display, TEXT("Usage: nomads.Morph.Set <Palette|Original> [Marking]  (selected nomads, or all nomads when none are selected)"));
+			return;
+		}
+		const FName Palette = Args[0].Equals(TEXT("Original"), ESearchCase::IgnoreCase) ? NAME_None : FName(*Args[0]);
+		const FName Marking = Args.Num() > 1 ? FName(*Args[1]) : NAME_None;
+
+		TArray<ANomadsUnit*> Units;
+		if (const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(UGameplayStatics::GetPlayerController(World, 0)))
+		{
+			Units = Controller->GetSelectedUnits();
+		}
+		if (Units.Num() == 0)
+		{
+			for (TActorIterator<ANomadsUnit> It(World); It; ++It)
+			{
+				Units.Add(*It);
+			}
+		}
+		int32 Count = 0;
+		for (ANomadsUnit* Unit : Units)
+		{
+			if (UNomadBipedAppearanceComponent* Look = Unit ? Unit->GetAppearance() : nullptr)
+			{
+				Look->SetMorph(Palette, Marking);
+				++Count;
+			}
+		}
+		UE_LOG(LogNomads, Display, TEXT("Morph: %s / %s set on %d nomads"), *Palette.ToString(), *Marking.ToString(), Count);
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GMorphSetCommand(
+		TEXT("nomads.Morph.Set"),
+		TEXT("nomads.Morph.Set <Palette|Original> [Marking]: one palette + marking for the selected nomads (all nomads when none are selected)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&SetMorphFromConsole));
+}
 
 UNomadBipedAppearanceComponent::UNomadBipedAppearanceComponent()
 {
@@ -68,7 +115,7 @@ void UNomadBipedAppearanceComponent::RefreshAppearance()
 	}
 
 	TArray<FString> Missing;
-	Rig.Apply(Genetics->GetGenes(), Missing);
+	Rig.Apply(Genetics->GetGenes(), Missing, Morph);
 
 	// Name every missing mesh by part + trait, once per combination (50 units would otherwise repeat the same line).
 	static TSet<FString> Reported;
@@ -81,6 +128,14 @@ void UNomadBipedAppearanceComponent::RefreshAppearance()
 			UE_LOG(LogNomads, Warning, TEXT("Biped: no mesh in the lookup for %s"), *Entry);
 		}
 	}
+}
+
+void UNomadBipedAppearanceComponent::SetMorph(FName PaletteId, FName MarkingId)
+{
+	Morph.PaletteId = PaletteId;
+	Morph.MarkingId = MarkingId;
+	Morph.Version = 1;
+	RefreshAppearance(); // same genes, so only the coat (and painted copies) change
 }
 
 void UNomadBipedAppearanceComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)

@@ -14,6 +14,7 @@ class UCanvasPanel;
 class UNomadsBarsWidget;
 class UNomadsListRowWidget;
 class UScrollBox;
+class USpinBox;
 class UTextBlock;
 class UVerticalBox;
 class UWidget;
@@ -167,6 +168,38 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Cheats")
 	bool bCheatsStartOpen = true;
 
+	/** Time scale cheat panel (bottom, right of the activity log; cheats menu "Time scale panel"). Notes/timescale-cheat.md.
+	 *  Speed scale spin bar: game speed (x normal) each time the panel opens. 1 = normal speed. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0.01"))
+	float TimeScaleDefault = 1.0f;
+
+	/** Lowest speed on the spin bar (x normal). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0.01"))
+	float TimeScaleMin = 0.05f;
+
+	/** Highest speed on the spin bar (x normal). The engine caps game speed at 20 (World Settings -> Max Global Time Dilation). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0.01"))
+	float TimeScaleMax = 20.0f;
+
+	/** Dragging the spin bar snaps to multiples of this (0 = no snapping). Typed values are kept as typed. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0"))
+	float TimeScaleStep = 0.05f;
+
+	/** Shape of the spin bar: 1 = even; higher = more room for the slow speeds at the left end. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "1", ClampMax = "10"))
+	float TimeScaleSliderExponent = 3.0f;
+
+	/** Panel position: X = gap to the right of the activity log, Y = height above the bottom edge margin (px). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
+	FVector2D TimePanelOffset = FVector2D(16.0f, 0.0f);
+
+	/** Width of the spin bar (px). Wider = finer dragging. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = 40))
+	float TimeSpinWidth = 150.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
+	bool bTimePanelStartsOpen = false;
+
 	UPROPERTY(EditAnywhere, Category = "HUD|Look")
 	FLinearColor PanelColor = FLinearColor(0.0f, 0.0f, 0.0f, 0.6f);
 
@@ -221,6 +254,20 @@ private:
 	UFUNCTION() void HandleHoldToggle();
 	UFUNCTION() void HandleFreezeToggle();
 
+	// Time scale cheat panel (bottom, right of the activity log). Game speed = the world's time dilation (console "slomo").
+	void BuildTimePanel(class UCanvasPanel* Canvas);
+	/** Show/hide the panel. Opening starts at TimeScaleDefault; hiding returns the game to normal speed. Pause goes OFF. */
+	void SetTimePanelOpen(bool bOpen);
+	/** Sets the world's time dilation (panel off: 1; paused: 0.0001; else the spin bar's speed) and restyles Pause. */
+	void ApplyTimeScale();
+	/** bOn: the player controller and its camera pawn tick at real speed whatever the time scale. false = back to 1. */
+	void KeepPlayerRealTime(bool bOn);
+	/** Every refresh while the panel is open: session time text + KeepPlayerRealTime. */
+	void RefreshTimePanel();
+	UFUNCTION() void HandleTimePanelToggle();
+	UFUNCTION() void HandlePauseToggle();
+	UFUNCTION() void HandleSpeedChanged(float Value);
+
 	void HandleRowClicked(ANomadsUnit* Unit);
 	static void SetTextIfChanged(UTextBlock* Block, const FText& NewText);
 
@@ -259,6 +306,21 @@ private:
 	TObjectPtr<UTextBlock> LabelsToggleText;
 	bool bCheatsOpen = true;
 	bool bOverheadLabels = false; // overhead bar labels start OFF (cheat button turns them on)
+
+	// Time scale widgets + state
+	UPROPERTY()
+	TObjectPtr<UWidget> TimePanel;
+	UPROPERTY()
+	TObjectPtr<UButton> TimePanelToggleButton;
+	UPROPERTY()
+	TObjectPtr<USpinBox> SpeedSpin;
+	UPROPERTY()
+	TObjectPtr<UButton> PauseButton;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> SessionTimeText;
+	bool bTimePanelOpen = false;
+	bool bTimePaused = false;
+	float SpeedValue = 1.0f; // the spin bar's speed (kept while paused)
 	FString LastInfoSignature;
 	bool bListOpen = true;
 	float RefreshTimer = 0.0f;

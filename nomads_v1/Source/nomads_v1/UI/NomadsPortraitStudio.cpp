@@ -3,6 +3,7 @@
 #include "NomadsUnit.h"
 #include "NomadGeneticsComponent.h"
 #include "Appearance/NomadBipedLookup.h"
+#include "Appearance/NomadBipedAppearanceComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -241,11 +242,14 @@ bool ANomadsPortraitStudio::ShowNomad(const ANomadsUnit* Unit)
 	if (Genetics && Rig.IsBuilt())
 	{
 		const TArray<FNomadGene>& Genes = Genetics->GetGenes();
-		const FString Fingerprint = PortraitGeneFingerprint(Genes);
+		// Same morph record as the unit (no record = Original, exactly as before); the fingerprint also catches colour-only changes.
+		const UNomadBipedAppearanceComponent* Look = Unit->GetAppearance();
+		const FNomadMorphAppearance Morph = Look ? Look->GetMorph() : FNomadMorphAppearance();
+		const FString Fingerprint = PortraitGeneFingerprint(Genes) + Rig.GetMorphFingerprint(Morph);
 		if (ShownUnit.Get() != Unit || ShownGenes != Fingerprint)
 		{
 			TArray<FString> Missing; // ignored: the nomad's own appearance component already reports missing meshes
-			Rig.Apply(Genes, Missing);
+			Rig.Apply(Genes, Missing, Morph);
 			ShownUnit = Unit;
 			ShownGenes = Fingerprint;
 		}

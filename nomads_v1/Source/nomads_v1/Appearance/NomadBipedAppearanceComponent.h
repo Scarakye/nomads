@@ -30,6 +30,25 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Appearance")
 	bool HasBipedBody() const { return Rig.IsBuilt(); }
 
+	/**
+	 * Sets this nomad's morph: ONE palette + marking for its whole body, then redraws (no gene change, walk keeps going).
+	 * PaletteId None = Original. MarkingId None = Plain. Console: nomads.Morph.Set <Palette|Original> [Marking].
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Appearance|Morph")
+	void SetMorph(FName PaletteId, FName MarkingId);
+
+	/** The requested record (what this nomad "is"). */
+	UFUNCTION(BlueprintPure, Category = "Appearance|Morph")
+	FNomadMorphAppearance GetMorph() const { return Morph; }
+
+	/** What is on screen now (empty palette = Original). Differs from GetMorph after a fallback or with nomads.Morph 0. */
+	UFUNCTION(BlueprintPure, Category = "Appearance|Morph")
+	FNomadMorphAppearance GetEffectiveMorph() const { return Rig.GetEffectiveMorph(); }
+
+	/** Readable coat state: "Lagoon / Star", "Lagoon / Plain (fallback: ...)", "Original (...)". */
+	UFUNCTION(BlueprintPure, Category = "Appearance|Morph")
+	FString GetMorphStatus() const { return Rig.GetMorphStatus(); }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -38,6 +57,10 @@ protected:
 	/** Part + trait -> mesh, plus walk animation, standing pose and placement. Empty = this unit keeps its cylinder. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appearance")
 	TObjectPtr<UNomadBipedLookup> Lookup;
+
+	/** This nomad's morph record. Empty palette = Original, so nomads without one look exactly as before. Blueprint: GetMorph / SetMorph. */
+	UPROPERTY(EditAnywhere, Category = "Appearance|Morph")
+	FNomadMorphAppearance Morph;
 
 private:
 	UFUNCTION()
