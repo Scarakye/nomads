@@ -61,8 +61,11 @@ All other feature sessions archived. Everything committed up to `cfb3a52`. Note:
   bar colours are code-only (could become UPROPERTYs at the next header batch).
 - Terms: body parts are **Default parts / Extra parts**; slots inside a part are **default / extra slots**.
 
-## Playtest batch
-— (last one passed 2026-12-20)
+## Playtest batch (for the user's return; all committed up to 442df41, Editor open on Lvl_Gym, nothing unsaved)
+1. Outline band (now default ON): width at gameplay zoom (`MI_NomadBand` WidthPx), no face rings/gaps, walk behind walls/rocks (depth reject not verified), touching nomads (`nomads.OutlineBandShared 0` = per-unit), crowd frame time. Revert: `nomads.OutlineBand=0` in DefaultEngine.ini = old hull.
+2. Rock: `Res_Rock_2` (new mesh) vs `Res_Rock_4` (original): shape, colour, grounding, click/gather. Revert: re-point to Sphere + MI_Gym_Rock (`Notes/rock-proof.md`).
+3. Terrain proof (optional): `apply('B')` per `Notes/terrain-proof.md`; ramp click/gather test; `restore()`.
+4. Gym look preset (colours, sun/fill, LOOK_Grade): still provisional; also dog ears + cheats OK'd earlier.
 
 ## Shared changes (unrelayed)
 2026-12-21 · cheats-fixes-1: `ANomadsUnit::AddStamina` has new default param `bIgnoreFreeze`; new `SetHeldStill/IsHeldStill` (unit), `SetFrozen/IsFrozen` (Status component); labels cheat defaults OFF · affects behaviour/HUD sessions (none active)

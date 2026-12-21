@@ -109,4 +109,50 @@ Values marked as the dummy set are from `PopulateDummyData`; the asset may diffe
 | Ground/scenery colours | Code only: `PALETTE` in `NomadsLook/__init__.py` (linear RGB) | see file |
 | Zoom distances | Code only: `ZOOM` in `NomadsLook/__init__.py` | see file |
 | Sun / fill / softness / exposure | Code only: `look.apply(sun=, fill=, softness=, exposure=)` | see call site |
-| Outline width / colour | Code only: `look.outline(cm, (r,g,b))`; `Width` / `Ink` params on `M_NomadInk` | see call site |
+| Outline width / colour (PIE experiment) | Code only: `look.outline(cm, (r,g,b))` | see call site |
+
+### Gym look preset (`Lvl_Gym`, saved; revert: `gym_preset.revert(confirm=True)`, then save)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Sun intensity / source angle / colour | `DirectionalLight` in Lvl_Gym → Intensity / Source Angle / Light Color | 4.0 / 3.0 / (1, .86, .68) |
+| Sky intensity / colour | `SkyLight` in Lvl_Gym → Intensity / Light Color (recapture after change) | 1.2 / (.72, .85, 1) |
+| Grade: exposure / contrast / saturation / gain | `LOOK_Grade` (PostProcessVolume, unbound) → Post Process Settings. Quick off: untick Enabled | 0.0 / 0.96 / 1.04 / (1.025, 1.0, 0.98) |
+| Terrain colours | `/Game/Nomads/LookDev/Terrain/MI_Look_<Kind>` → Color (from `PALETTE`) | see `PALETTE` |
+
+### Outline: exterior band (default ON)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Band width / depth bias | `/Game/Nomads/LookDev/MI_NomadBand` → `WidthPx` / `Bias` | 3 px / 20 cm |
+| Band opacity / ink colour | `MI_NomadBand` → `Opacity` / `InkColor` | see asset |
+| Band on or off | Console `nomads.OutlineBand 1\|0`; or `DefaultEngine.ini` [SystemSettings] | 1 (on) |
+| Shared vs per-unit stencil | Console `nomads.OutlineBandShared 1\|0` | 1 (shared: touching nomads merge) |
+| Custom depth mode (needed by band) | `DefaultEngine.ini` [/Script/Engine.RendererSettings] → `r.CustomDepth` | 3 |
+
+### Outline: hull (used when band is off)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Hull on or off | Console `nomads.Outline 1\|0` | 1 |
+| Width / ink colour | `/Game/Nomads/LookDev/MI_NomadInk` → `Width` / `Ink` | 5 cm / 0.032, 0.043, 0.052 |
+| Smoothed normals switch | `MI_NomadInk` → Static Switch `UseSmoothed` | ON (all 21 parts have UV1) |
+Set `UseSmoothed` OFF for any new mesh without UV1, or it decodes to garbage.
+
+## Rock proof (`Res_Rock_2` in `Lvl_Gym`, saved, pending eye-check)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Collision size | `SM_Rock_Medium` → Collision (Static Mesh Editor) | sphere radius 50 cm |
+| Rock colour and roughness | `/Game/Nomads/Environment/Resources/M_Env_VertexColor` → roughness constant | 0.84 (vertex colours drive base colour) |
+| Material on the actor | `Res_Rock_2` → Mesh slot 0 override; `Color By Type` | slot 0 cleared; Color By Type off |
+| Size | `Res_Rock_2` → Transform scale | 1.6 |
+| Resources per rock | `Res_Rock_2` → Amount | 25 |
+| Shrink as resources leave | `Res_Rock_2` → Resource\|Depletion → `Min Shrink Scale` / `Shrink Axes` | 0.2 / 1,1,1 |
+
+## Terrain proof (temporary, not in the saved level)
+Applied only by script: `terrain_proof.py` → `apply("B", confirm=True)` (undo: `restore(confirm=True)`). Never save `Lvl_Gym` while applied.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Plateau top colour | `/Game/Nomads/Terrain/Proof/MI_Proof_Top` → `TopColor` | (.39, .51, .25) (plan start value) |
+| Plateau drop (face) colour | `MI_Proof_Top` → `FaceColor` | (.29, .25, .18) |
+| Ramp toe / crest colour | `MI_Proof_Ramp` → `ToeColor` / `CrestColor` | Ground (.30, .45, .22) / Tier (.39, .51, .25) |
+| Ramp height range | `MI_Proof_Ramp` → `ToeZ` / `CrestZ` | not recorded in note |
+| Top/face split sharpness | Normal-Z threshold and blend in `M_TerrainProof` | code in material |
+| Lip accent (not needed) | `MI_Proof_TopC` → `BandDepth` / `BandDarken` | off |
