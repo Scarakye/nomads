@@ -207,3 +207,25 @@ def mockup(folder):
 
 if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "mockup":
     mockup(sys.argv[2])
+
+
+def jitter_report(folder, threshold=30):
+    """Frame-to-frame pixel changes of a stationary scene. python -I -B outline_review.py jitter <folder>"""
+    folder = Path(folder)
+    names = sorted({p.name.rsplit("_", 1)[0] for p in folder.glob("*_0.png")})
+    for name in names:
+        frames = [read_png(p) for p in sorted(folder.glob(name + "_[0-9].png"))]
+        counts = []
+        for (w, h, bpp, a), (_, _, _, b) in zip(frames, frames[1:]):
+            n = 0
+            for y in range(h):
+                ra, rb = a[y], b[y]
+                for x in range(0, w * bpp, bpp):
+                    if abs(ra[x] - rb[x]) + abs(ra[x + 1] - rb[x + 1]) + abs(ra[x + 2] - rb[x + 2]) > threshold:
+                        n += 1
+            counts.append(n)
+        print(name, "changed pixels between consecutive frames:", counts)
+
+
+if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "jitter":
+    jitter_report(sys.argv[2])

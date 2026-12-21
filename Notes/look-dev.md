@@ -140,3 +140,18 @@ Open `F:\UnrealProjects\Nomads\Notes\visual-review.html` in a browser, then load
 | Outline width / colour (permanent) | `MI_NomadInk` > `Width` (cm, 5 = approved) / `Ink`. Not created yet |
 | Outline on/off | console `nomads.Outline 1|0`; or delete/clear the asset path |
 | Outline width / colour (PIE experiment) | `look.outline(cm, (r,g,b))` |
+
+## Outline band refinement round (2026-12-21)
+User feedback: outline jitters even when still; too stark/black; too thick at max zoom. Plan + reasoning: `art-outline-band-refinement.md`.
+
+**What changed (all in `M_OutlineBand` / its instances; no C++/level change)**
+- **Jitter fix:** the band now runs at `BL_SCENE_COLOR_BEFORE_DOF` (was after tonemapper). After the tonemapper, TSR has not resolved the stencil/depth the band samples, so the edge shimmered. Measured stationary changed pixels/frame: after-tonemap 738-1708, BeforeDOF 16-42 (no-outline baseline 19-38).
+- **Distance width (1080p-normalised, scales with viewport height):** 3 px @1100 cm, 2 @2500, 1 @4600, 0.75 @6000; fractional coverage = anti-aliased, no popping.
+- **Colour:** warm charcoal ~#51473F at 75% opacity (default, `MI_NomadBand`); cool slate ~#3F4A55 alternative (`MI_NomadBand_CoolSlate`). Scene colour at BeforeDOF is pre-exposed, so the shader multiplies `InkColor` by `View.PreExposure`; `InkColor` values are scene-linear tuned by measurement (not literal sRGB).
+- Still exterior-only, occluded by nearer geometry, per-unit stencil optional.
+
+**Where to tune** (`/Game/Nomads/LookDev/MI_NomadBand`): WidthNear/Mid/Far/Max + DistNear/Mid/Far/Max, Bias (depth reject, cm), Opacity, InkColor. To try slate: swap the PostProcessVolume `LOOK_Grade` blendable from `MI_NomadBand` to `MI_NomadBand_CoolSlate`.
+
+**Eye-check:** (1) stationary nomads: no shimmer; (2) walking: edge stable; (3) colour in sun, shadow, on terrain palettes; (4) max zoom: line thin, not heavy; (5) behind walls/rocks (not verified by me); (6) touching nomads / crowd. Not measured: GPU cost, 4K widths.
+
+**Revert:** `nomads.OutlineBand=0` in DefaultEngine.ini `[SystemSettings]` = old hull outline. Or in-Editor: set `M_OutlineBand` blendable location back to After Tonemapping (brings jitter back).

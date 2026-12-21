@@ -29,32 +29,113 @@ int stencilP = (int)(SceneTextureLookup(uv, PPI_CustomStencil, false).r + 0.5);
 if (stencilP != 0 && sceneP < customP - Bias) { stencilP = 0; }
 float depthP = (stencilP == 0) ? sceneP : customP;
 
-float hit = 0.0;
-int rings = (int)clamp(WidthPx, 1.0, 8.0);
-[loop] for (int r = 1; r <= rings; ++r)
+// Width in pixels from camera distance (cm): piecewise linear through four tunable points, scaled to the output height.
+float w;
+if (depthP <= DistMid)      w = lerp(WidthNear, WidthMid, saturate((depthP - DistNear) / max(DistMid - DistNear, 1.0)));
+else if (depthP <= DistFar) w = lerp(WidthMid, WidthFar, saturate((depthP - DistMid) / max(DistFar - DistMid, 1.0)));
+else                        w = lerp(WidthFar, WidthMax, saturate((depthP - DistFar) / max(DistMax - DistFar, 1.0)));
+w *= View.ViewSizeAndInvSize.y / 1080.0;
+
+// Nearest qualifying neighbour distance (0.5 px ring steps, 12 taps per ring), then a 1 px coverage ramp = antialiased edge.
+float maxR = w + 0.5;
+float minDist = 99.0;
+[loop] for (int r = 1; r <= 24; ++r)
 {
-    [loop] for (int k = 0; k < 16; ++k)
+    float rad = r * 0.5;
+    if (rad > maxR) { break; }
+    [loop] for (int k = 0; k < 12; ++k)
     {
-        float a = k * 0.39269908;
-        float2 q = uv + float2(cos(a), sin(a)) * (float)r * texel;
+        float a = k * 0.5235988;
+        float2 q = uv + float2(cos(a), sin(a)) * rad * texel;
         int stencilQ = (int)(SceneTextureLookup(q, PPI_CustomStencil, false).r + 0.5);
         if (stencilQ != 0 && stencilQ != stencilP)
         {
             float customQ = SceneTextureLookup(q, PPI_CustomDepth, false).r;
             float sceneQ = SceneTextureLookup(q, PPI_SceneDepth, false).r;
             // visible there, and not behind what this pixel shows
-            if (customQ <= sceneQ + Bias && depthP >= customQ - Bias) { hit = 1.0; }
+            if (customQ <= sceneQ + Bias && depthP >= customQ - Bias) { minDist = rad; }
         }
     }
+    if (minDist < 98.0) { break; }
 }
-return lerp(src, InkColor, hit * Opacity);
+float cover = saturate(w + 0.5 - minDist);
+return lerp(src, InkColor * View.PreExposure, cover * Opacity);  // scene colour here is pre-exposed
 """
+
+PARAMS = [  # name, default (scalar), (vector for InkColor)
+    ("WidthNear", 3.0), ("DistNear", 1100.0), ("WidthMid", 2.0), ("DistMid", 2500.0),
+    ("WidthFar", 1.0), ("DistFar", 4600.0), ("WidthMax", 0.75), ("DistMax", 6000.0),
+    ("Bias", 20.0), ("Opacity", 0.75),
+]
+WARM_CHARCOAL = (0.108, 0.0877, 0.0757)  # scene-linear (pre-exposed space); displays ~ sRGB #51473F after tonemap+grade (measured 77,70,67 at the previous step)
 
 
 def _input(name):
     i = ue.CustomInput()
     i.set_editor_property("input_name", name)
     return i
+
+
+def _graph(mat, node):
+    lib = ue.MaterialEditingLibrary
+    params = [node(ue.MaterialExpressionScalarParameter, -700, 100 * i, parameter_name=n, default_value=v)
+              for i, (n, v) in enumerate(PARAMS)]
+    ink = node(ue.MaterialExpressionVectorParameter, -700, 100 * len(PARAMS), parameter_name="InkColor",
+               default_value=ue.LinearColor(*WARM_CHARCOAL, 1))
+    custom = node(ue.MaterialExpressionCustom, -300, 300, description="OutlineBand", code=HLSL,
+                  output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
+    names = [n for n, _ in PARAMS] + ["InkColor"]
+    custom.set_editor_property("inputs", [_input(n) for n in names])
+    for src, pin in zip(params + [ink], names):
+        if not lib.connect_material_expressions(src, "", custom, pin):
+            raise RuntimeError("Connect failed: " + pin)
+    if not lib.connect_material_property(custom, "", ue.MaterialProperty.MP_EMISSIVE_COLOR):
+        raise RuntimeError("Output connect failed")
+
+
+def _instance(path, parent, ink):
+    tools = ue.AssetToolsHelpers.get_asset_tools()
+    lib = ue.MaterialEditingLibrary
+    if ue.EditorAssetLibrary.does_asset_exist(path):
+        mi = ue.load_asset(path)
+    else:
+        folder, name = path.rsplit("/", 1)
+        mi = tools.create_asset(name, folder, ue.MaterialInstanceConstant, ue.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property("parent", parent)
+    lib.clear_all_material_instance_parameters(mi) if hasattr(lib, "clear_all_material_instance_parameters") else None
+    lib.set_material_instance_vector_parameter_value(mi, "InkColor", ue.LinearColor(*ink, 1))
+    lib.update_material_instance(mi)
+    ue.EditorAssetLibrary.save_loaded_asset(mi, only_if_is_dirty=False)
+
+
+COOL_SLATE = (0.0725, 0.0925, 0.113)  # displays ~ #3F4A55 (previous step measured 57,73,99)
+SLATE_INSTANCE = "/Game/Nomads/LookDev/MI_NomadBand_CoolSlate"
+
+
+def upgrade(*, confirm=False):
+    """Rebuild M_OutlineBand in place (same path): before-DOF location (stable with TSR), distance-based width,
+    antialiased coverage, warm charcoal default. Instances keep their names."""
+    if not confirm:
+        raise ValueError("Explicit confirm=True required")
+    if ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_game_world():
+        raise RuntimeError("End PIE first")
+    lib = ue.MaterialEditingLibrary
+    mat = ue.load_asset(BAND)
+    lib.delete_all_material_expressions(mat)
+    mat.set_editor_property("blendable_location", ue.BlendableLocation.BL_SCENE_COLOR_BEFORE_DOF)
+
+    def node(kind, x, y, **props):
+        e = lib.create_material_expression(mat, kind, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+    _graph(mat, node)
+    lib.recompile_material(mat)
+    if not ue.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False):
+        raise RuntimeError("Save failed")
+    _instance(BAND_INSTANCE, mat, WARM_CHARCOAL)
+    _instance(SLATE_INSTANCE, mat, COOL_SLATE)
+    return [BAND, BAND_INSTANCE, SLATE_INSTANCE]
 
 
 def create(*, confirm=False):
@@ -69,7 +150,7 @@ def create(*, confirm=False):
         folder, name = BAND.rsplit("/", 1)
         mat = tools.create_asset(name, folder, ue.Material, ue.MaterialFactoryNew())
         mat.set_editor_property("material_domain", ue.MaterialDomain.MD_POST_PROCESS)
-        mat.set_editor_property("blendable_location", ue.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING)
+        mat.set_editor_property("blendable_location", ue.BlendableLocation.BL_SCENE_COLOR_BEFORE_DOF)
 
         def node(kind, x, y, **props):
             e = lib.create_material_expression(mat, kind, x, y)
@@ -77,19 +158,7 @@ def create(*, confirm=False):
                 e.set_editor_property(k, v)
             return e
 
-        width = node(ue.MaterialExpressionScalarParameter, -700, 0, parameter_name="WidthPx", default_value=3.0)
-        bias = node(ue.MaterialExpressionScalarParameter, -700, 100, parameter_name="Bias", default_value=20.0)
-        opacity = node(ue.MaterialExpressionScalarParameter, -700, 200, parameter_name="Opacity", default_value=1.0)
-        ink = node(ue.MaterialExpressionVectorParameter, -700, 300, parameter_name="InkColor",
-                   default_value=ue.LinearColor(.03, .04, .05, 1))
-        custom = node(ue.MaterialExpressionCustom, -300, 100, description="OutlineBand", code=HLSL,
-                      output_type=ue.CustomMaterialOutputType.CMOT_FLOAT3)
-        custom.set_editor_property("inputs", [_input("WidthPx"), _input("Bias"), _input("Opacity"), _input("InkColor")])
-        for src, pin in ((width, "WidthPx"), (bias, "Bias"), (opacity, "Opacity"), (ink, "InkColor")):
-            if not lib.connect_material_expressions(src, "", custom, pin):
-                raise RuntimeError("Connect failed: " + pin)
-        if not lib.connect_material_property(custom, "", ue.MaterialProperty.MP_EMISSIVE_COLOR):
-            raise RuntimeError("Output connect failed")
+        _graph(mat, node)
         lib.recompile_material(mat)
         if not ue.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False):
             raise RuntimeError("Save failed")
@@ -114,11 +183,13 @@ def _cam_and_world():
     return w, _camera(w)[1]
 
 
-def enable(width_px=3.0, shared=True, bias=20.0):
+def enable(width_px=None, shared=True, bias=20.0, instance=BAND_INSTANCE):
     """Band on, hull off, for the current PIE session. The material instance is edited in memory only via a dynamic copy."""
     w, cam = _cam_and_world()
-    mid = ue.MaterialLibrary.create_dynamic_material_instance(w, ue.load_asset(BAND_INSTANCE))
-    mid.set_scalar_parameter_value("WidthPx", float(width_px))
+    mid = ue.MaterialLibrary.create_dynamic_material_instance(w, ue.load_asset(instance))
+    if width_px:
+        for n in ("WidthNear", "WidthMid", "WidthFar", "WidthMax"):
+            mid.set_scalar_parameter_value(n, float(width_px))
     mid.set_scalar_parameter_value("Bias", float(bias))
     cmd = lambda c: ue.SystemLibrary.execute_console_command(w, c)
     cmd("r.CustomDepth 3")  # project default is 1 (depth only): stencil needs 3 (set in DefaultEngine.ini when kept)

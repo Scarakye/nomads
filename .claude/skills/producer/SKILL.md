@@ -200,3 +200,12 @@ decisions to review. Then Up next.
 Settle a thread (`t3_thread_organize` action `settle`) without asking when ALL are true: its work is committed or listed on the board for commit; its feature note is current; it holds no Editor slot and owns no files on the board; it is idle with nothing waiting on it.
 Never settle: a thread holding the Editor slot or with an unanswered question; a thread the user is still talking to (e.g. the Codex Advisor); a thread only waiting on a playtest result.
 Fix rounds start a new thread. Settling is reversible (settled threads stay readable). Log each settle as one line on the board; mention it only in the status. The Codex Advisor may settle its own specialist threads by the same rule.
+
+## Batch mode (user-approved 2026-12-21; applies when the user starts autonomous/batch work)
+User verbatim: "Don't start new features that I haven't asked for. Work on everything that you've been briefed on, continue to work on it, and let me know the order of operations and update me when it's time to playtest or if you run out of work. All other rules are approved."
+- Sessions may, without asking: close/rebuild/relaunch the Editor (discard unsaved), full builds, PIE script checks, save the level/assets they change, delete their own temp assets inside the Editor. Never Live Coding for anything lasting. Never push.
+- The Producer commits at safe points without asking and tags `batch-N` at each playtest hand-off. Fix-round and feature sessions for BRIEFED work start without asking. NEVER start features the user did not ask for. The Codex Advisor likewise.
+- A session stops for the user only on a design question; otherwise pick the simpler option and log it on the board.
+- After every build run a smoke check (new commands/functions exist, unit count, no log errors) before "done".
+- Keep one "Playtest batch" on the board: numbered eye-check list, revert step, commit per item. When ready, publish it for the user as an HTML file (`Notes/playtest-batch.html`, plain readable page, no wall of text) and tell them it is time to playtest. Also tell them when work runs out, and give the order of operations when a batch starts.
+- User feedback format: one short bullet per issue; route each to the right session.

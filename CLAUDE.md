@@ -38,6 +38,9 @@ Replaces the Unity-only autonomous rule in my global instructions, for this proj
 - Never end your turn while waiting on a build, PIE run or test result: wait inside the turn, then finish the step. An ended turn stalls until someone nudges you.
 - Skip the "leave for me" points in the away brief and move on. Report when done: changes, test results, assumptions, decisions to review.
 
+## Batch mode (agreed 2026-12-21)
+Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode". While batch/autonomous work is on, sessions may save, rebuild, close/relaunch the Editor and the Producer may commit (never push) without asking; no unrequested features; playtest list is delivered as an HTML file.
+
 ## Parallel sessions (Producer board)
 - Several sessions work in this same folder. `Notes/producer/board.md` lists which files each session owns and who holds the Editor slot.
 - Read the board before editing. Only edit files your session owns; to touch another file, ask the Producer (or me) first.
