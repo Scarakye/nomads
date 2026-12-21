@@ -60,7 +60,8 @@ One tag per resource type / per point of interest / per status effect, created t
 ---
 
 # Batch 2 (session knowledge-1, 2026-12-21)
-Status: **BUILT** (Producer's batch-2 full build OK, 2026-12-21). **Not yet verified**: script ready, waiting for the Editor slot (after behaviour-1's ST_Nomad edit).
+Status: **BUILT + VERIFIED by PIE script, 17/17 checks passed** (2026-12-21, after behaviour-1's ST_Nomad edit; see "Batch 2 test log").
+Not yet seen by a human: the one-decimal list on screen (manual playtest below).
 Only `Knowledge/` touched (`NomadsKnowledgeComponent.h/.cpp`); no hooks requested; nothing else in the code base reads the old 2 %/s rate.
 Shared (cosmetic): knowledge list lines now show one decimal ("Gather Plants 0.4%") in the left-edge panel (HUD / `UI/` readers).
 Spec (`Notes/batch2-spec.md`, Knowledge): own task 1 % per 60 s · watching: an idle/wandering nomad within 500 cm of a
@@ -118,8 +119,15 @@ Gathering), watching or gather exp follow that change: tell knowledge-1.
 | Update rate | Component Tick → `Tick Interval (secs)` | 0.2 s |
 
 ## Test plan (after the Producer's build; PIE script; Editor slot via the Producer)
-Script: `Notes/knowledge-tests/verify_batch2.py` (paste into `execute_python`; starts and stops PIE itself, saves nothing,
-returns a JSON receipt with one PASS/FAIL per check). Refuses to run if PIE is already running or the level isn't `Lvl_Gym`.
+Script: `Notes/knowledge-tests/verify_batch2.py` (starts and stops PIE itself, saves nothing, returns a JSON receipt with
+one PASS/FAIL per check; refuses to run if PIE is already running or the level isn't `Lvl_Gym`). Two `execute_python` calls:
+1. compile it from disk (so the file on disk is what runs):
+   `src = open(path).read()` → `r = eval(compile(src, path, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), {})` → `await r`
+   → return `json.dumps(sys.modules["knowledge_verify_state"].R)` (imports `ast`, `json`, `sys` at the top);
+2. `import sys` + `await sys.modules["knowledge_verify_state"].main("measure")`.
+Python notes: no gameplay-tag library is exposed here (`unreal.BlueprintGameplayTagLibrary` missing): read a tag's name
+from `tag.export_text()` (`(TagName="X.Y")`), make one with `GameplayTag().import_text(...)`. Each call starts in a fresh
+namespace: keep state in a `sys.modules` entry.
 1. Readback on a PIE nomad: the values in the table above.
 2. Speed-up for the test only: `Default Experience Per Second` = 1 on all PIE nomads (10 s ≈ 10 %); freeze stamina so nobody rests.
 3. Solo: A works resource R ~10 s → ≈ 1.0 %/s.
@@ -128,6 +136,14 @@ returns a JSON receipt with one PASS/FAIL per check). Refuses to run if PIE is a
    W near boosted A → ≈ 0.22; W between two workers → only the nearer one's tag grows.
 6. Status: a Thirsty nomad's `Status Thirsty` grows at the default rate.
 7. List: `build_display_lines()` shows one decimal.
+
+## Batch 2 test log (2026-12-21, PIE in Lvl_Gym, script above, test speed-up 1 %/s)
+17/17 PASS. Readback on a PIE nomad: 0.016667 /s, 500 cm, 0.2, 1.1, 1 decimal, tick 0.2 s. R1 = `BP_Rock_Big_C_0`,
+R2 = `BP_Grass_C_46` (54 m apart). Rates (TaskExpPerSecond): 2 on R1 = 1.1 each, 3 on R1 = 1.1 each (flat), solo = 1.0.
+10 s window, gain per s: shared 1.1025 · solo 1.0023 · watcher near solo worker 0.2005 · watcher near 3 shared workers 0.2205
+(nearest only; stacking would be ≥ 0.44) · Wandering watcher 0.2005 · 750 cm away 0 · busy watcher 0 · status Thirsty 1.0023 ·
+worker stops → its watcher 0 in 3 s. List text: "Gather Rock 25.0%". PIE stopped, `Lvl_Gym` not dirty, no log errors.
+(The +0.2 % over expected = the 0.2 s update steps at the window edges.)
 
 ## Manual playtest (user, at normal speed)
 - A gathering nomad's entry grows 0.1 % every ~6 s (1 % per minute).

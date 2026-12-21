@@ -1,33 +1,37 @@
 # knowledge-1, batch 2: PIE check of knowledge rates, watching and the shared-resource boost.
-# Run: Editor on Lvl_Gym, PIE NOT running, Editor slot held. Paste this whole file into
-# PythonScriptingTools.execute_python; the last line runs it and returns a JSON receipt.
-# PIE only, nothing is saved; PIE is stopped at the end.
-# Test speed-up: DefaultExperiencePerSecond = 1 on the PIE nomads, so solo work = 1.0 %/s.
+# Run: Editor on Lvl_Gym, PIE NOT running, Editor slot held. Two calls to PythonScriptingTools.execute_python
+# (the tool asks for short calls; state is kept in sys.modules between them), each returns a JSON receipt:
+#   1. this whole file (ends in `await main("setup")`: starts PIE, sends the workers);
+#   2. `import sys` + `await sys.modules["knowledge_verify_state"].main("measure")` (watchers, window, stops PIE).
+# PIE only, nothing is saved. Test speed-up: DefaultExperiencePerSecond = 1 on the PIE nomads, so solo work = 1.0 %/s.
 # Expected: solo 1.0 | 2 or 3 on one resource 1.1 each | watcher 0.2 x worker (0.22 next to shared workers, nearest
 # only) | far or busy watcher 0 | wandering watcher 0.2 | worker stops -> watcher 0 | status effect 1.0 | 1 decimal.
 import asyncio
 import json
 import math
 import re
+import sys
+import types
 import unreal as ue
 
 GS = ue.GameplayStatics
 LES = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 UES = ue.get_editor_subsystem(ue.UnrealEditorSubsystem)
-TL = ue.BlueprintGameplayTagLibrary
 RATE, WINDOW, TOL = 1.0, 10.0, 0.06
-R = {"checks": {}, "numbers": {}, "errors": []}
+S = sys.modules.setdefault("knowledge_verify_state", types.ModuleType("knowledge_verify_state"))
 
 
 def ok(name, cond, detail=""):
-    R["checks"][name] = ("PASS" if cond else "FAIL") + (": " + str(detail) if detail != "" else "")
+    S.R["checks"][name] = ("PASS" if cond else "FAIL") + (": " + str(detail) if detail != "" else "")
 
 
 def tname(tag):
+    # GameplayTag -> "Knowledge.Gather.Wood" ("" if empty). No tag library is exposed to Python here: parse the text form.
     try:
-        return str(TL.get_tag_name(tag)) if TL.is_gameplay_tag_valid(tag) else ""
+        m = re.search(r'TagName="([^"]*)"', tag.export_text())
+        return m.group(1) if m else ""
     except Exception as e:
-        return "?" + str(e)
+        return "?" + str(e)[:40]
 
 
 def exps(u):
@@ -38,7 +42,7 @@ def kp(u, prop):
     try:
         return u.get_knowledge().get_editor_property(prop)
     except Exception as e:
-        R["errors"].append("read " + prop + ": " + str(e))
+        S.R["errors"].append("read " + prop + ": " + str(e)[:80])
         return None
 
 
@@ -73,10 +77,7 @@ def gather_tag(r):
 
 
 def working(u, r):
-    try:
-        return u.get_working_resource() == r
-    except Exception:
-        return u.get_gather_target() == r and tname(kp(u, "task_tag")) != ""
+    return u.get_working_resource() == r
 
 
 async def until(pred, timeout, step=0.5):
@@ -89,15 +90,16 @@ async def until(pred, timeout, step=0.5):
     return pred()
 
 
-async def run(w):
+async def setup(w):
+    R = S.R
     await asyncio.sleep(3.0)  # spawn + BeginPlay
     units = sorted(GS.get_all_actors_of_class(w, ue.NomadsUnit), key=lambda u: u.get_name())
     R["numbers"]["nomads"] = len(units)
     if len(units) < 9:
         R["errors"].append("need 9 nomads")
-        return
+        return False
 
-    # 1. Readback of the tuning values (before the test speed-up).
+    # 1. Readback of the tuning values on a PIE nomad (before the test speed-up).
     u0 = units[0]
     rb = {p: kp(u0, p) for p in ("default_experience_per_second", "watch_range", "watch_exp_fraction",
                                  "shared_work_exp_multiplier", "display_decimals")}
@@ -120,17 +122,16 @@ async def run(w):
            if not r.is_work_site() and r.get_amount() >= 2 and r.get_resource_type() != ue.NomadsResourceType.WATER]
     if len(res) < 2:
         R["errors"].append("need 2 resources")
-        return
+        return False
     res.sort(key=lambda r: -r.get_amount())
     r1 = res[0]
     r2 = max([r for r in res if r.get_resource_type() != r1.get_resource_type()] or res[1:],
              key=lambda r: r.get_distance_to(r1))
     t1, t2 = gather_tag(r1), gather_tag(r2)
-    R["numbers"]["resources"] = {"r1": r1.get_name(), "r2": r2.get_name(), "tags": [t1, t2],
-                                 "apart_cm": round(r1.get_distance_to(r2))}
+    R["numbers"]["resources"] = {"r1": r1.get_name(), "r2": r2.get_name(), "apart_cm": round(r1.get_distance_to(r2))}
     if r1.get_distance_to(r2) < 1800:
         R["errors"].append("R1 and R2 too close for separate watcher groups")
-        return
+        return False
 
     # 4. Workers: the 3 nomads nearest R1 (a, b, d), the one nearest R2 (c). Teleported to the edge, then ordered.
     pool = list(units)
@@ -157,15 +158,14 @@ async def run(w):
     got = await until(lambda: working(a, r1) and working(b, r1) and working(c, r2), 40)
     ok("workers_start", got, {n: working(u, r) for n, u, r in (("a", a, r1), ("b", b, r1), ("c", c, r2))})
     if not got:
-        return
+        return False
     await asyncio.sleep(0.6)  # a few knowledge updates
     rates = {n: kp(u, "task_exp_per_second") for n, u in (("a", a), ("b", b), ("c", c))}
     R["numbers"]["rates_two_on_r1"] = rates
     ok("rate_shared_two", close(rates["a"], 1.1 * RATE, 1e-3) and close(rates["b"], 1.1 * RATE, 1e-3), rates)
     ok("rate_solo", close(rates["c"], RATE, 1e-3), rates["c"])
     real1, real2 = tname(kp(a, "task_tag")), tname(kp(c, "task_tag"))
-    ok("task_tags", real1 == t1 and real2 == t2, [real1, real2, "expected", t1, t2])
-    t1, t2 = real1 or t1, real2 or t2  # measure what the component really uses
+    ok("task_tags", real1 == t1 and real2 == t2, [real1, real2])
 
     send(d, r1)
     got = await until(lambda: working(d, r1), 30)
@@ -173,6 +173,19 @@ async def run(w):
     rates3 = {n: kp(u, "task_exp_per_second") for n, u in (("a", a), ("b", b), ("d", d))}
     R["numbers"]["rates_three_on_r1"] = rates3
     ok("rate_shared_three_flat", got and all(close(v, 1.1 * RATE, 1e-3) for v in rates3.values()), rates3)
+
+    S.units = {"a": a, "b": b, "c": c, "d": d, "w1": w1, "w2": w2, "w3": w3, "w4": w4, "w5": w5}
+    S.res = {"r1": r1, "r2": r2}
+    S.tags = {"t1": real1 or t1, "t2": real2 or t2}  # measure what the component really uses
+    return True
+
+
+async def measure(w):
+    R = S.R
+    a, b, c, d, w1, w2, w3, w4, w5 = (S.units[k] for k in ("a", "b", "c", "d", "w1", "w2", "w3", "w4", "w5"))
+    r1, r2 = S.res["r1"], S.res["r2"]
+    t1, t2 = S.tags["t1"], S.tags["t2"]
+    ok("workers_still_working", working(a, r1) and working(b, r1) and working(c, r2) and working(d, r1))
 
     # 5. Watchers (held still = Idle). w1 near c, w2 near a (b and d close too), w3 out of range,
     #    w4 near c but "busy" (Gathering state, no target), w5 near c with the Wandering state.
@@ -186,15 +199,10 @@ async def run(w):
     put(w3, at(cl, away_c, 0, 750))
     put(w2, at(al, flat_dir(r1.get_actor_location(), al), 0, 300))
     w4.set_unit_state(a.get_unit_state())  # a real Gathering tag, read from a working nomad
-    wander_ok = False
-    try:
-        wander = ue.GameplayTag()
-        wander.import_text('(TagName="Unit.State.Wandering")')
-        wander_ok = tname(wander) == "Unit.State.Wandering"
-        if wander_ok:
-            w5.set_unit_state(wander)
-    except Exception as e:
-        R["errors"].append("wandering tag: " + str(e))
+    wander = ue.GameplayTag()
+    wander_ok = bool(wander.import_text('(TagName="Unit.State.Wandering")')) and tname(wander) == "Unit.State.Wandering"
+    if wander_ok:
+        w5.set_unit_state(wander)
     w3.get_status().set_amount(ue.NomadsStatusEffect.THIRSTY, 30.0)
     await asyncio.sleep(1.0)  # land after the teleport, a few updates
     workers = (a, b, c, d)
@@ -219,8 +227,10 @@ async def run(w):
          "w4_r2": gain(w4, t2), "w5_r2": gain(w5, t2)}
     R["numbers"]["window_s"] = round(dt, 2)
     R["numbers"]["gain_per_s"] = {k: round(v, 4) for k, v in g.items()}
-    ww = {n: (kp(u, "watched_worker").get_name() if kp(u, "watched_worker") else None)
-          for n, u in (("w1", w1), ("w2", w2), ("w3", w3), ("w4", w4), ("w5", w5))}
+    ww = {}
+    for n, u in (("w1", w1), ("w2", w2), ("w3", w3), ("w4", w4), ("w5", w5)):
+        v = kp(u, "watched_worker")
+        ww[n] = v.get_name() if v else None
     R["numbers"]["watched_worker"] = ww
     ok("gain_solo", close(g["c_r2"], RATE), g["c_r2"])
     ok("gain_shared", close(g["a_r1"], 1.1 * RATE), g["a_r1"])
@@ -245,27 +255,45 @@ async def run(w):
     ok("display_one_decimal", bool(lines) and all(re.search(r"\d+\.\d%$", s) for s in lines), lines[:3])
 
 
-async def main():
-    if UES.get_game_world():
-        R["errors"].append("PIE already running: not touched")
-        return json.dumps(R)
-    level = UES.get_editor_world().get_name()
-    if level != "Lvl_Gym":
-        R["errors"].append("open level is " + level + ", expected Lvl_Gym")
-        return json.dumps(R)
-    LES.editor_request_begin_play()
-    if not await until(lambda: UES.get_game_world() is not None, 30):
-        R["errors"].append("PIE did not start")
-        return json.dumps(R)
+async def main(stage):
+    if stage == "setup":
+        S.R = {"checks": {}, "numbers": {}, "errors": []}
+        if UES.get_game_world():
+            S.R["errors"].append("PIE already running: not touched")
+            return json.dumps(S.R)
+        level = UES.get_editor_world().get_name()
+        if level != "Lvl_Gym":
+            S.R["errors"].append("open level is " + level + ", expected Lvl_Gym")
+            return json.dumps(S.R)
+        LES.editor_request_begin_play()
+        if not await until(lambda: UES.get_game_world() is not None, 30):
+            S.R["errors"].append("PIE did not start")
+            return json.dumps(S.R)
+        try:
+            ready = await setup(UES.get_game_world())
+        except Exception as e:
+            S.R["errors"].append("exception: " + repr(e)[:200])
+            ready = False
+        if not ready:
+            LES.editor_request_end_play()
+        S.R["stage"] = "setup done, run measure next" if ready else "setup FAILED, PIE stopped"
+        return json.dumps(S.R)
+
+    if not hasattr(S, "R") or not hasattr(S, "units"):
+        return json.dumps({"errors": ["run setup first"]})
+    w = UES.get_game_world()
+    if not w:
+        return json.dumps({"errors": ["PIE not running: run setup again"]})
     try:
-        await run(UES.get_game_world())
+        await measure(w)
     except Exception as e:
-        R["errors"].append("exception: " + repr(e))
+        S.R["errors"].append("exception: " + repr(e)[:200])
     finally:
         LES.editor_request_end_play()
-    passed = sum(1 for v in R["checks"].values() if v.startswith("PASS"))
-    R["summary"] = str(passed) + "/" + str(len(R["checks"])) + " checks passed"
-    return json.dumps(R)
+    passed = sum(1 for v in S.R["checks"].values() if v.startswith("PASS"))
+    S.R["summary"] = str(passed) + "/" + str(len(S.R["checks"])) + " checks passed (PIE stopped)"
+    return json.dumps(S.R)
 
 
-await main()
+S.main = main  # 2nd call: import sys / await sys.modules["knowledge_verify_state"].main("measure")
+await main("setup")
