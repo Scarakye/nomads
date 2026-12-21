@@ -106,3 +106,32 @@ def build_material(*, confirm=False):
     lib.recompile_material(mat)
     ue.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
     return "created " + PARENT
+
+
+MAP = {"GYM_Tier1_Plateau": "MI_Proof_Top", "GYM_Ramp_T0-T1_Wide_2cell": "MI_Proof_Ramp", "GYM_Ground_02": "MI_Proof_Ground"}
+
+
+def _acts():
+    if ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_game_world():
+        raise RuntimeError("End PIE first")
+    return {a.get_actor_label(): a for a in ue.get_editor_subsystem(ue.EditorActorSubsystem).get_all_level_actors()}
+
+
+def apply(variant="B", *, confirm=False):
+    """Variant B = palette. C = B plus a 30 cm, 10% darker band under the plateau lip. UNSAVED level only."""
+    if not confirm:
+        raise ValueError("confirm=True required")
+    acts = _acts()
+    for label, mi in MAP.items():
+        name = "MI_Proof_TopC" if (variant == "C" and mi == "MI_Proof_Top") else mi
+        acts[label].get_component_by_class(ue.StaticMeshComponent).set_material(0, ue.load_asset(FOLDER + "/" + name))
+    return "applied " + variant + ". DO NOT SAVE Lvl_Gym. Run restore(confirm=True) when done."
+
+
+def restore(*, confirm=False):
+    if not confirm:
+        raise ValueError("confirm=True required")
+    acts, saved = _acts(), json.loads(STORE.read_text())
+    for label, path in saved.items():
+        acts[label].get_component_by_class(ue.StaticMeshComponent).set_material(0, ue.load_asset(path))
+    return {k: acts[k].get_component_by_class(ue.StaticMeshComponent).get_material(0).get_name() for k in saved}

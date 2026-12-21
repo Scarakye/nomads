@@ -69,7 +69,7 @@ def create(*, confirm=False):
         folder, name = BAND.rsplit("/", 1)
         mat = tools.create_asset(name, folder, ue.Material, ue.MaterialFactoryNew())
         mat.set_editor_property("material_domain", ue.MaterialDomain.MD_POST_PROCESS)
-        mat.set_editor_property("blendable_location", ue.BlendableLocation.BL_AFTER_TONEMAPPING)
+        mat.set_editor_property("blendable_location", ue.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING)
 
         def node(kind, x, y, **props):
             e = lib.create_material_expression(mat, kind, x, y)
