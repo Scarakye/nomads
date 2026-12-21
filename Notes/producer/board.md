@@ -3,15 +3,34 @@
 Current state only. Keep under ~60 lines: history goes to `Notes/producer/log-*.md` (not read routinely).
 Every session: read before editing, only edit files you own. Last updated: 2026-12-20 (Producer handoff, end of session 2).
 
+**Roles (user, 2026-12-21): Claude Producer = lead, ChatGPT Producer = advisor (art/tech-art only). Rules: `Notes/producer/roles.md`. Only the Claude Producer edits this board.**
+
+**Routing 2026-12-21 (late):** Claude Producer thread = `mcp:77468e49-8359-4338-9150-363deb69be00`. Advisor is now the fresh **Codex Advisor** (`mcp:a11d4ecf-064d-4683-accc-7ad661cfa7c0`, started by lead after handoff); old ChatGPT Producer `d2e52b3b-…` is retired, don't message it. Editor slot: FREE (look-dev-1 retest done). Outline width RESOLVED (user: "The 5cm outline is much better."); cheats eye-check + commits pending.
+
+**Advisor launch rights (reported by Codex Advisor, 2026-12-21; CONFIRMED by user, scope in roles.md "Advisor autonomy"):** Advisors may start top-level Codex threads for specialist planning/research/art (GPT-6.2 Sol default; GPT-6.3 Astra for art asset creation). Details in `roles.md`.
+
+**cheats-fixes-2** (`mcp:31e9ad74-e75b-42e4-b969-a496d7222659`, Sonnet/med, started 2026-12-21): 4 user fixes to cheat buttons/panel text. Owns `UI/NomadsHudWidget.*`, `Status/NomadsStatusComponent.*`, `Notes/cheats-fixes.md`; holds Editor slot while compiling. cheats-fixes-1 retired.
+
+**Handoff 2026-12-21: current threads, queue and Up next are in `Notes/producer/handoff-2026-12-21.md` (read it first).**
+
 ## Editor slot
-- **Held by:** nobody (biped-code-1 idle at checkpoint 1, waiting for art). Editor open on `Lvl_Gym`, latest full build. User closes it before full rebuilds.
-- **Queue:** —
+- **UPDATE 2026-12-21: FREE.** biped-code-1 done with `NomadsUnit.*` + Editor (Editor open, `Lvl_Gym` unsaved). Next holder: cheats-fixes-1 after user approval. Older text below is history.
+- **Held by (old):** biped-code-1 (art arrived 2026-12-21; checkpoint 1 rebuilt + script-verified (phase fix OK; numbers only, nothing seen by eye). Checkpoint 1 PASSED by eye. All 21 parts imported, 21/21 rows, proof config restored; script checks pass (numbers only). Playtest feedback relayed. Fix round: materials fixed (screenshot-checked), preview code written (not compiled). Waiting: user closes Editor (don't save `Lvl_Gym`) for one rebuild. 50-unit smoke test unanswered. cheats-fixes-1: plan written (`Notes/cheats-fixes.md`), waiting on user approval + biped-code-1 releasing `NomadsUnit.*`/Editor (no source edits yet). Temp config `DA_NomadGeneticsCatTest` in `BP_NomadsUnit` until join approved). Editor open on `Lvl_Gym`, latest full build. User closes it before full rebuilds.
+- **Plan (2026-12-21):** biped-code-1 (Tools/ preview fix + camera + reset button; Dog colour = asset only) and cheats-fixes-1 (UI/, Status/, `NomadsUnit.*`; Freeze status = ALL bars incl. stamina, user-approved) both WRITE code now, neither compiles. Then ONE shared rebuild (biped-code-1 runs it, user closes Editor), then cheats-fixes-1 gets the Editor for its checks.
+- **NOW (2026-12-21):** Editor slot → biped-code-1 (50-unit smoke test); look-dev-1 DONE (capture in `Saved/NomadsLook/20261221_181118_193567_standard/`, `M_NomadInk` created; user reviewing). cheats-fixes-1 DONE (scripted PIE passed; waits for user eye-check, then commit). **Editor queue (user order): look-dev-1 live capture → biped-code-1 50-unit smoke test → ChatGPT read-only PIE screenshots.** look-dev-1 (Sonnet/med) started: phase 1 offline review only; owns `Content/Python/NomadsLook/`, `Content/Nomads/LookDev/`, `Notes/look-dev.md`, `Notes/visual-pass.md`.
+- **Queue:** Claude Producer confirmed slot busy despite FREE above. ChatGPT technical art follows rebuild and both Claude checks. Temporary PIE only, no saving Lvl_Gym.
 
 ## Sessions
+ChatGPT technical art owns `nomads_v1/Content/Python/NomadsLook/`, `/Game/Nomads/LookDev/` and `Notes/visual-pass.md` for reversible visual prototype. No C++ or map edits.
+ChatGPT Producer owns `Notes/visual-review.html` for comparing captures.
+
 | Session | Feature | Owns | Status | Needs you? |
 |---|---|---|---|---|
 | biped-code-1 ([thread](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/mcp:0a9563c5-d56c-4a20-a71b-a2e4c8385758)) | Biped steps 2+3 code (Sonnet/med, top-level) | `Genetics/`, `Tools/`, `Content/Nomads/Tools/`, `DA_NomadGenetics`, `RTS/NomadsGameMode.*`, `RTS/NomadsUnit.*`, `BP_NomadsUnit`, `Lvl_Gym`, new `Appearance/` | Built OK, PIE script-checked (12 units, Manny torso, cylinder hidden, move/turn OK). STOPPED at checkpoint 1: needs ART. Open: `Lvl_Gym` navmesh was stale (RebuildNavigation fixed, level not saved) | Yes: eye-check tool + PIE; send art |
-| biped-art (not started) | Skeleton, 21 pieces, walk cycle | art files, outside Unreal sources | Separate session by the user | Send art to Producer when ready |
+| [Modular nomad body parts](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/8bd66738-c1d5-4219-b347-4b9be7e5a993) | Technical art | `F:\3D Modelling\Projects\Nomads\Biped`, `Notes/biped-art-handoff.md` | 21 meshes, shared rig, stand/walk delivered. Blender round trip passed. Cat/Dog import underway in Unreal. | Awaiting animation checks including Rabbit toes |
+| [Stylised creature art direction](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/118d0ac5-4fe7-471e-a7bf-421175e8eb28) | Art direction | Visual research, no asset claims | Exploring crisp silhouettes in a soft natural world. ChatGPT Producer maintains [art direction notes](../art-direction.md). | No decision needed yet |
+
+2026-12-21 — [Adapt producer skill for ChatGPT](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/d2e52b3b-b82f-4c4e-b5f4-c294ada50b82) is ChatGPT Producer for art and technical art. Both reported here. Claude Producer retains Claude sessions including Unreal integration. Coordinate shared changes via this board.
 All other feature sessions archived. Everything committed up to `cfb3a52`. Note: `Notes/biped.md` + `biped-implementation-plan.md` are new/uncommitted.
 
 ## Claims to hand out with the next sessions (last owners)
@@ -27,6 +46,7 @@ All other feature sessions archived. Everything committed up to `cfb3a52`. Note:
 **Tuning:** `Notes/tuning-values.md` (Producer refreshes it before each commit).
 
 ## Open items (not started)
+- Art direction (2026-12-21) — Keep Niche’s cartoon shapes and pattern clarity. Seek a timeless finish. Plan for human-authored replacements for AI placeholders and artist-led shader development across characters and environments.
 - `.claude/settings.json` has an uncommitted fix (made outside the Producer): its two `permissions` blocks are merged into one
   valid block. Left uncommitted for the user to review.
 - Tuning doc gaps: `CarryCapacity` / `GatherSecondsPerUnit` have no Details category noted; cheat panel position and effect
@@ -37,7 +57,8 @@ All other feature sessions archived. Everything committed up to `cfb3a52`. Note:
 — (last one passed 2026-12-20)
 
 ## Shared changes (unrelayed)
-—
+2026-12-21 · cheats-fixes-1: `ANomadsUnit::AddStamina` has new default param `bIgnoreFreeze`; new `SetHeldStill/IsHeldStill` (unit), `SetFrozen/IsFrozen` (Status component); labels cheat defaults OFF · affects behaviour/HUD sessions (none active)
+2026-12-21 · biped-code-1: `BagSummary` helper in `NomadsUnit.cpp` renamed `UnitBagSummary` (unity-build clash with `AI/NomadsUnitStateTreeNodes.cpp`); `ANomadsUnit` has new `Appearance` component (hides cylinder/nose); `BP_NomadsUnit` uses `DA_NomadGeneticsProof` + `DA_NomadBipedLookup` · affects behaviour/HUD sessions
 
 ## Rules from user (apply to all briefs)
 Commit flow: wait for answers → make tweaks → user approves in a playtest → THEN commit. Never offer a commit before that.
