@@ -60,7 +60,7 @@ One tag per resource type / per point of interest / per status effect, created t
 ---
 
 # Batch 2 (session knowledge-1, 2026-12-21)
-Status: **code ready on disk, UNBUILT** (header change → needs the batch full build, not Live Coding). Then: script checks (test plan below).
+Status: **BUILT** (Producer's batch-2 full build OK, 2026-12-21). **Not yet verified**: script ready, waiting for the Editor slot (after behaviour-1's ST_Nomad edit).
 Only `Knowledge/` touched (`NomadsKnowledgeComponent.h/.cpp`); no hooks requested; nothing else in the code base reads the old 2 %/s rate.
 Shared (cosmetic): knowledge list lines now show one decimal ("Gather Plants 0.4%") in the left-edge panel (HUD / `UI/` readers).
 Spec (`Notes/batch2-spec.md`, Knowledge): own task 1 % per 60 s · watching: an idle/wandering nomad within 500 cm of a
@@ -86,7 +86,14 @@ working nomad gains 20 % of the worker's exp, same tag · shared: 2+ nomads work
   `GetGatherTarget`, `IsInGatherReach`, `GetKnowledge`). Each component stores "what I'm working on + my rate" each
   update; other nomads read that (≤ 0.2 s old). Scan = all nomads in the world (`TActorIterator`), fine for tens of nomads.
 
+- **K11** (after the build) behaviour-1 added `ANomadsUnit::GetWorkingResource()`, the same "working" rule as Knowledge's
+  file-local `KnowledgeWorkedResource`. Kept mine for now (built; switching = a rebuild). At the next full build, swap to
+  `Unit.GetWorkingResource()` (one-line `.cpp` change) so the rule lives in one place.
+
 ## Dependency on behaviour-1 (FYI, no edit requested)
+behaviour-1 confirmed (2026-12-21, after the build): no state tags changed; forced rest = `Unit.State.Resting`; eating/drinking
+from a resource = `Unit.State.Consuming` (not Gathering, so no gather exp); `IsTired()` = stamina ≤ 30 % (so
+`Knowledge.Status.Tired` now starts at 30 %).
 Knowledge reads the unit state tags `Unit.State.Idle`, `Unit.State.Wandering`, `Unit.State.Gathering` via `GetUnitState()`.
 If batch 2 changes them (e.g. a Tired state that replaces Idle, or eating/drinking straight from a resource while in
 Gathering), watching or gather exp follow that change: tell knowledge-1.
@@ -111,6 +118,8 @@ Gathering), watching or gather exp follow that change: tell knowledge-1.
 | Update rate | Component Tick → `Tick Interval (secs)` | 0.2 s |
 
 ## Test plan (after the Producer's build; PIE script; Editor slot via the Producer)
+Script: `Notes/knowledge-tests/verify_batch2.py` (paste into `execute_python`; starts and stops PIE itself, saves nothing,
+returns a JSON receipt with one PASS/FAIL per check). Refuses to run if PIE is already running or the level isn't `Lvl_Gym`.
 1. Readback on a PIE nomad: the values in the table above.
 2. Speed-up for the test only: `Default Experience Per Second` = 1 on all PIE nomads (10 s ≈ 10 %); freeze stamina so nobody rests.
 3. Solo: A works resource R ~10 s → ≈ 1.0 %/s.

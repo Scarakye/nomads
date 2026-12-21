@@ -4,6 +4,8 @@ Exploration, 21 December 2026. No style or shader approved.
 
 ## Designer preferences
 
+- Gameplay camera supports zoom, pan, pitch and rotation. Use the 55° reference view for comparisons and test alternate pitch, rotation and zoom before judging silhouettes or screen-space effects.
+
 - Nomad outlines — 5 cm preferred over 2.5 cm in the first gameplay comparison (21 December 2026).
 
 - A soft, nature-led world with vivid, soothing colours. Cartoony and hand drawn. Avoid anime and manga styling.

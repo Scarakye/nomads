@@ -1,7 +1,9 @@
 # Character panel portrait (session portrait-1)
 
 Started 2026-12-21 (batch 2, batch mode). Spec: `Notes/batch2-spec.md` "Character panel".
-Status: **code on disk, UNBUILT** (2026-12-21). Waiting for the Producer's batch build, then verification (Editor slot).
+Status: **built** (batch-2 full build OK, smoke OK, 2026-12-21). Waiting for the Editor slot to verify (queue:
+behaviour-1 → knowledge-1 → portrait-1). Portrait follows the panel's nomad = LAST selected (Producer, pending the user's
+call; switch to "first" = one line in `UNomadsHudWidget::GetActiveUnit`: `Selected.Last()` → `Selected[0]`).
 
 ## Brief
 When a nomad is selected, the Character Panel's portrait square shows a **live 3D head-and-shoulders shot of that nomad's own
@@ -83,10 +85,12 @@ Portrait square size on screen: HUD|Layout → Portrait Size (96 px, existing).
 ## Verification plan (after the batch build; Editor slot via the Producer)
 1. Readback: `LevelColorationUnlitMaterial` has a vector parameter `Color`.
 2. PIE Lvl_Gym, script selects a nomad: studio exists once; copy shows 7 meshes = the unit's; capture on; Leader in the Stand
-   pose; export the render target to PNG and look: head-and-shoulders, 3/4 facing left, plain backdrop, lit, no outline.
+   pose.
 3. Select none: capture off. Select 3: portrait = the panel's nomad. Re-roll that nomad's genes: portrait updates.
 4. Gameplay view: no studio visible, lighting unchanged; log clean; rough frame time with/without a selection.
-5. One small HUD screenshot (colours in the HUD vs the PNG).
+5. One small game-viewport screenshot (scale ≤ 0.5) = the picture check: head-and-shoulders, 3/4 facing left, plain
+   backdrop, lit, no outline. (No PNG export of the render target: `ExportRenderTarget` writes EXR for this target, and
+   `ReadRenderTarget` doesn't support its R11G11B10 format. The screenshot also tests what the player actually sees.)
 
 ## Test log
 (none yet)

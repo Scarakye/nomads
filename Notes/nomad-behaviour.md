@@ -219,7 +219,7 @@ Also per effect: `ExposureCooldownPerSecond` 2 (exposure timer drain). Per statu
 # Batch 2 (session behaviour-1, started 2026-12-21)
 
 Spec: `Notes/batch2-spec.md` (Gathering, Stamina and resting, Survival). Batch mode: decide small things, log them.
-Status: **code written on disk (2026-12-21), self-reviewed, UNBUILT until the Producer's batch build. ST_Nomad edit after the build (Editor slot).**
+Status: **built (Producer's batch build, 2026-12-21); ST_Nomad edited, compiled clean, saved; PIE-script verified (see "Test results"). Not committed (the Producer commits). Next: the user's eye-check.**
 
 ## What changes (plain words)
 1. **Gathering:** 1 unit every **60 s**. Work done towards the next unit is **kept on the nomad** through rests and meals
@@ -261,6 +261,7 @@ Status: **code written on disk (2026-12-21), self-reviewed, UNBUILT until the Pr
 - Ordered gatherer: works 25 → 0 % (5 s), rests 0 → 25 % (5 s): first unit ≈ 100 s, later ≈ 120 s each.
   Own-choice gatherer: 10 ↔ 100 % (18 s work / 18 s rest) ≈ 120 s per unit.
 - Full bag = 100 cm/s; walking drains 10/s: a full-bag delivery averages ~0.33 m/s with the rest stops.
+- Exhausted ordered walker: 2.5-3 s walking / 5 s resting until it arrives (about 1/3 of its speed). Comes from walk drain 10/s, regen 5/s, resume 25 %.
 
 ## Files (one header batch)
 `RTS/NomadsUnit.h/.cpp` · `AI/NomadsUnitStateTreeNodes.h/.cpp`
@@ -291,3 +292,26 @@ Dropped: the Producer's extra item (footprint from the collision instead of the 
 6. Ordered gatherer exhausted → resumes the gather at 25 %.
 7. Thirsty 60 % nomad near the lake (no supply, stockpile further) → walks, drinks: lake `Amount` −1 and Thirsty −25 per sip.
    Hungry nomad by grass → eats; grass with 1 left is removed.
+
+## Test results (PIE script on Lvl_Gym, 4x time dilation, 2026-12-21)
+1. Readback ✅ `BP_NomadsUnit` = new defaults (0.30 / 0.10 / 0.25 / 5 per s / 60 s / 0.25 / CarryCapacity 10 / walk 400;
+   Survival ResourceSeekRadius 1500). ST_Nomad: Root + Idle / Wandering / Gathering *On Tick → Resting* = **Unit: Should Rest**.
+2. Haul ✅ bag 5 → 250, bag 10 → 100, delivered → 400 cm/s.
+3. Gather ✅ stamina frozen: 1 unit every 60.0 s (60.3 s, 120.3 s). Ordered gatherer: 5 s work / 5 s rest (exhausted),
+   work kept through every rest (1.6 → 1.7 ... 21.8 → 21.9 s).
+4. Tired ✅ 29 %: "(tired)", keeps working, `WantsToRest` false. 9 %: Resting at once, 9 → 100 % in 18.6 s.
+   Own-choice gatherers cycle ~18 s work / 18 s rest.
+5. Exhausted order ✅ walker at 9 % hits 0 % in < 1 s → Resting. A new move order while exhausted is queued (not started);
+   at 25 % (~5 s) it walks to the NEW goal. Rests normally (10 % rule) once it arrives.
+6. ✅ covered by 3: the ordered gatherer restarts the same gather at 25 %, work kept.
+7. Eat / drink at resources ✅ thirsty 60 % next to the lake (no gather job): 3 sips, −25 each, lake 1000 → 997,
+   log "Drank 1 Water from a Water resource". Hungry 60 % by grass: 3 bites from the nearest grass ("Ate 1 Plants from a
+   Plants resource"). A resource's last unit removes it (existing depletion, seen in the run).
+- Log: no errors from our code. CharacterMovement "max iterations" warnings = the 4x time dilation (test only).
+- Editor: was not running when the slot was handed over (log ends 23:02:33 during a Python call, no crash report);
+  relaunched 23:04, MCP fine.
+
+## Observations for the user (no change made)
+- A nomad with its own gather job eats / drinks only once the need is urgent (≥ `UrgentThreshold` 80 %): Resting → Gathering
+  skips Idle, and Gathering's *Has Survival Need* is Urgent Only. Not new, but now visible: nomads at thirst 60-76 % kept
+  gathering. Idle nomads act at 50 % (`ActThreshold`).
