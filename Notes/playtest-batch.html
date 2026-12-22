@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Playtest batch 2</title>
+<title>Playtest batch 3</title>
 <style>
 :root{--bg:#f6f5f1;--fg:#222;--card:#fff;--line:#ddd;--acc:#2f6f4f;--mut:#666;--warn:#a05a00}
 @media (prefers-color-scheme:dark){:root{--bg:#1c1d1f;--fg:#eee;--card:#26282b;--line:#3a3d41;--acc:#7cc79d;--mut:#aaa;--warn:#e0a34a}}
@@ -29,356 +29,313 @@ h2.big{font-size:1.25rem;margin:2em 0 .2em;padding-top:.6em;border-top:3px solid
 .ret li{margin:2px 0}
 .bad{color:var(--warn);font-weight:600}
 </style></head><body>
-<h1>Playtest batch 2</h1>
-<p class="sub">Nomads = your units. Resources = things they gather.</p>
+<h1>Playtest batch 3</h1>
+<p class="sub">Nomads = your units. Resources = things they gather. Card numbers = your feedback items 1-19. (Your blank "21." was ignored.)</p>
 
 <div class="start"><b>How to start</b>
 <ol>
-<li>Open the Editor on <code>Lvl_Gym</code>.</li>
-<li>Press Play.</li>
+<li>Open the Editor on <code>Lvl_Gym</code>. Press Play.</li>
+<li>Or run the build: <code>F:\UnrealProjects\NomadsBuilds\Latest</code> (the exe launches the game).</li>
 <li>Tick as you go.</li>
 </ol>
-<b>Report format:</b> one short bullet per issue.</div>
+<b>Code:</b> commit <code>dc1645b</code> (tag <code>batch-3-code</code>).<br>
+<b>Package OK (15:27Z):</b> <code>F:\UnrealProjects\NomadsBuilds\Latest\Windows\nomads_v1.exe</code>, 1158 MB, Development. Smoke: alive 40 s, 12/12 units, 0 log errors. Cheats are hidden at start; F12 shows/hides Cheats + time panel. First launch shows a Windows Security Alert (click Allow, or run <code>Tools\Build\Allow-Firewall.ps1</code> once).<br>
+<b>Report format:</b> one short bullet per issue.<br>
+<b>Revert (any item):</b> tell the Producer the card number. Code undo = revert from <code>dc1645b</code>.</div>
 
 <h3>Nomad behaviour</h3>
 
-<div class="card"><h2>1. Gathering speed</h2>
+<div class="card"><h2>1. Gathering speed <span class="tag ok">You said Ok</span></h2>
+<ul><li>No change this batch.</li></ul>
+<div class="rev">Nothing to check.</div></div>
+
+<div class="card"><h2>2. Haul slowdown bands + force delivery <span class="tag ok">Script PASS</span></h2>
 <ul>
-<li>Order a nomad to gather a resource and watch it.</li>
-<li>Expected: 1 unit every 60 s.</li>
-<li>Expected: the work done so far is kept through rests and meals.</li>
-<li>Expected: an ordered gatherer alternates about 5 s work / 5 s rest, label <code>(exhausted)</code>. First unit about 100 s, then about 120 s each.</li>
+<li>Slowdown is now bands by how full the bag is (10 slots):</li>
+<li>0-20% full: normal (400 cm/s). 20-50%: 340. 50-80%: 240. 80-100%: 120.</li>
+<li>Check: carry 2, 3, 6 and 9 units and watch the walk speed drop in steps.</li>
+<li>New order: select a nomad (LMB), then RMB on the stockpile. It walks there and delivers, then goes back to its gather job.</li>
+<li>Empty bag: log "Ordered: deliver, but the bag is empty". RMB on stockpile with an empty bag = old eat / drink order.</li>
+<li>Script: speeds 400 / 340 / 240 / 120 confirmed. Deliver order via code call confirmed.</li>
+<li>Eye-check only: a physical RMB click on the stockpile.</li>
 </ul>
-<label><input type="checkbox">Speed and rests feel right</label>
-<div class="rev">If wrong: tell the Producer which number feels off. Values: <code>Notes/nomad-behaviour.md</code> "Where to tune". Commit: already committed (0c769f8).</div></div>
+<label><input type="checkbox">Bands feel right</label>
+<label><input type="checkbox">RMB on stockpile delivers</label>
+<div class="rev">Tune: <code>BP_NomadsUnit</code> &gt; Unit|Movement &gt; <code>HaulSpeedBands</code> (Up To Fullness / Speed Multiplier). Revert: set the list back to one band, or tell the Producer. Commit: dc1645b.</div></div>
 
-<div class="card"><h2>2. Haul slowdown</h2>
+<div class="card"><h2>3. Sit down to rest <span class="tag ok">Script PASS 12/12</span> <span class="tag">Pose: eye-check</span></h2>
 <ul>
-<li>Let a nomad gather, then walk a full bag to the stockpile.</li>
-<li>Expected: the fuller the bag, the slower it walks.</li>
-<li>Expected: empty bag = 400 cm/s. Half full = 250. Full = 100.</li>
+<li>A resting nomad now sits. Sits once (1.2 s), then holds the pose. Standing up = back to normal stand (no rise clip).</li>
+<li>Check: exhaust a nomad (Min Stamina cheat). Watch it sit. Give it a walk order after 50%: it stands and walks.</li>
+<li>Script: animation imported and assigned on <code>BP_NomadsUnit</code>, 12 nomads OK.</li>
+<li>Eye-check: Rabbit feet / paws and seat contact. Other families too.</li>
 </ul>
-<label><input type="checkbox">Slowdown is visible and feels fair</label>
-<div class="rev">If wrong: tell the Producer (too slow / too fast). Commit: already committed (0c769f8).</div></div>
+<label><input type="checkbox">Sit pose looks right on every family</label>
+<div class="rev">Tune / turn off: <code>BP_NomadsUnit</code> &gt; Unit|Animation &gt; <code>RestingAnimation</code> (empty = stand). Commit: dc1645b.</div></div>
 
-<div class="card"><h2>3. Tired, rest, exhausted</h2>
+<div class="card"><h2>4. New rest rules <span class="tag ok">Script PASS</span></h2>
 <ul>
-<li>Watch a nomad as its stamina falls.</li>
-<li>At 30%: label <code>(tired)</code>, nothing else changes.</li>
-<li>At 10%: an idle or own-choice nomad rests until 100%. A nomad carrying out your order keeps going.</li>
-<li>At 0%: label <code>(exhausted)</code>. It stops, even mid-order, and rests.</li>
+<li>Tired = 25%. Tired never interrupts a player order. Exhausted = 0%.</li>
+<li>Acting on its own + tired: rests to 100%, then chooses.</li>
+<li>Order given while tired / exhausted: MOVE rests to 50% first, GATHER rests to 100% first.</li>
+<li>Exhausted mid-order: same targets, then carries on.</li>
+<li>Log lines: "Tired: move waits until stamina is 50%", "Exhausted: gather Wood waits until stamina is 100%". Resting label: <code>next: move (at 50%)</code>.</li>
+<li>Script: every row above confirmed (walker, gatherer, idle nomad).</li>
 </ul>
-<label><input type="checkbox">The three stages read clearly</label>
-<div class="rev">Tip: the "Min Stamina" cheat exhausts a nomad. If wrong: tell the Producer which stage. Commit: already committed (0c769f8).</div></div>
+<label><input type="checkbox">Rules match what you meant</label>
+<div class="rev">Tune on <code>BP_NomadsUnit</code> &gt; Unit|Stamina: <code>TiredFraction</code> 0.25, <code>Rest Until (Autonomous)</code> 1.0, <code>Rest Until After Order: Move</code> 0.5, <code>Rest Until After Order: Gather</code> 1.0. One function decides all: <code>GetRestTargetFraction</code>, ready for personality later. Commit: dc1645b.</div></div>
 
-<div class="card"><h2>4. Orders while exhausted</h2>
+<div class="card"><h2>5. Gather-water order overriding a plant job <span class="tag ok">Script PASS</span></h2>
 <ul>
-<li>Exhaust a nomad (Min Stamina cheat), then give it a new move order.</li>
-<li>Expected: it keeps resting. The Resting line shows <code>next: move (at 25%)</code>.</li>
-<li>Expected: at 25% (about 5 s) it walks to the new goal.</li>
-<li>Expected: an exhausted gatherer resumes the same gather at 25%.</li>
+<li>Bug fixed: the nomad kept its old stand spot and "gathered" the lake from beside the plant.</li>
+<li>Check: let a nomad gather a plant on its own. Order it to gather water (RMB the lake).</li>
+<li>Expected: log "Ordered: gather Water", "Heading to Water (ordered, N m)". It walks to the lake and gathers.</li>
+<li>Script: ordered from 52 m away, it walked and gathered 87 cm from the shore.</li>
 </ul>
-<label><input type="checkbox">Queued order starts at 25%</label>
-<div class="rev">If wrong: tell the Producer what you saw. Commit: already committed (0c769f8).</div></div>
+<label><input type="checkbox">Order overrides the own-choice job</label>
+<div class="rev">If it sticks again, tell the Producer. Commit: dc1645b.</div></div>
 
-<div class="card"><h2>5. Eat and drink from resources</h2>
+<h3>Knowledge and watching</h3>
+
+<div class="card"><h2>6. Slow knowledge gain <span class="tag ok">You said Ok</span></h2>
+<ul><li>No change this batch.</li></ul>
+<div class="rev">Nothing to check.</div></div>
+
+<div class="card"><h2>7. Watching state + green knowledge lines <span class="tag ok">Script PASS</span> <span class="tag">Green lines: eye-check</span></h2>
 <ul>
-<li>Find a Thirsty nomad near the lake, with no supply on it.</li>
-<li>Expected: it walks to the lake and drinks. Lake amount −1 and thirst −25 per sip. Log: "Drank 1 Water from a Water resource".</li>
-<li>Same for a Hungry nomad by grass: "Ate 1 Plants from a Plants resource".</li>
-<li>Expected: a resource with 1 unit left is removed when eaten.</li>
+<li>An idle or wandering nomad within 500 cm of a gatherer can choose to watch.</li>
+<li>Log: "Watching Nomad 3 gather Plants". Later "Finished watching Nomad 3".</li>
+<li>No stamina use while watching. Ends at a random 1-3 min, then it goes Idle and chooses.</li>
+<li>Player orders, urgent needs or needing rest break the watch.</li>
+<li>Knowledge panel: entries growing now are green, with a tag: <code>[Doing]</code>, <code>[Doing] (Bonus: Shared)</code>, <code>[Watching]</code>, <code>[Affected]</code> (status effects).</li>
+<li>Only watching nomads learn from watching now. Passing bystanders no longer learn.</li>
+<li>Script: watch started in 1 s, knowledge grew, stamina flat, shared boost 1/60 x 1.1, move order broke the watch.</li>
+<li>Known: a wanderer within 5 m of a resource usually grabs it instead of watching. You see watching mostly from 5 m+.</li>
 </ul>
-<label><input type="checkbox">Nomads feed straight from resources</label>
-<div class="rev">Known, not a bug: a nomad with its own gather job eats or drinks only at 80%+. Idle nomads act at 50%. If wrong: tell the Producer. Commit: already committed (0c769f8).</div></div>
+<label><input type="checkbox">Log lines appear</label>
+<label><input type="checkbox">Green lines and tags show in the Knowledge panel</label>
+<div class="rev">Tune on <code>BP_NomadsUnit</code> &gt; Unit|Watching: <code>WatchStartRange</code> 500, <code>WatchChance</code> 0.3, <code>WatchDecisionInterval</code> 5 s, <code>WatchMinSeconds</code> / <code>WatchMaxSeconds</code> 60 / 180. More watching: raise <code>WatchChance</code> or lower <code>ResourceSightRadius</code>. Knowledge component: <code>Active Line Color</code>. Commit: dc1645b.</div></div>
 
-<h3>Knowledge and portrait</h3>
+<div class="card"><h2>8. Live 3D portrait <span class="tag ok">You said Ok</span></h2>
+<ul><li>No change this batch.</li></ul>
+<div class="rev">Nothing to check.</div></div>
 
-<div class="card"><h2>6. Slow knowledge gain</h2>
+<h3>Cheats, morphs and time bar</h3>
+
+<div class="card"><h2>9. Time bar (arrows) <span class="tag ok">Script PASS 29/29</span> <span class="tag">Size / feel: eye-check</span></h2>
 <ul>
-<li>Open the knowledge list (left-edge panel) of a gathering nomad.</li>
-<li>Expected: values show one decimal, e.g. <code>Gather Plants 0.4%</code>.</li>
-<li>Expected: its entry grows 0.1% about every 6 s (1% per minute).</li>
+<li>Cheats menu: click <code>Time scale panel: OFF</code>. The spin box is gone.</li>
+<li>New row: <code>[&lt;] [0.25x][0.5x][1x][1.5x][2x][4x][8x][16x] [&gt;]</code>.</li>
+<li>Arrows move one step. Current step is green. An arrow greys out at its end. Default 1x.</li>
+<li>Cells are display only (not clickable). Typing a speed is gone.</li>
+<li>Pause, panel OFF = normal speed, session clock: unchanged.</li>
+<li>Script: 16x = ratio 16, 0.25x = 0.25, camera stays real time, pause works.</li>
 </ul>
-<label><input type="checkbox">Rate is readable and feels slow enough</label>
-<div class="rev">If wrong: tell the Producer. Tune: <code>Default Experience Per Second</code> on <code>BP_NomadsUnit</code> (see <code>Notes/nomad-knowledge.md</code>). Commit: already committed (5988ea2).</div></div>
+<label><input type="checkbox">Bar looks and feels right</label>
+<div class="rev">Tune: <code>WBP_NomadsHud</code> &gt; HUD|Time Scale: <code>Time Scale Steps</code> (add 3x = one entry), <code>Time Scale Default</code>, <code>Time Bar Cell Width</code> 52. Commit: dc1645b.</div></div>
 
-<div class="card"><h2>7. Watching and shared boost</h2>
+<div class="card"><h2>10. F12 hides / shows cheats <span class="tag ok">You said Ok</span></h2>
+<ul><li>No change this batch.</li></ul>
+<div class="rev">Nothing to check.</div></div>
+
+<div class="card"><h2>11. Random morphs at map start <span class="tag ok">Script 13/14</span> <span class="tag">Flag OFF unverified</span></h2>
 <ul>
-<li>Stand an idle (or wandering) nomad next to a gatherer. Within 500 cm.</li>
-<li>Expected: it gets the gatherer's entry (e.g. "Gather Wood").</li>
-<li>Expected: it grows 5x slower than the gatherer's.</li>
-<li>Shared boost (2+ on one resource, about 10% faster each): too small to see. Script-checked only.</li>
+<li>Every nomad gets a random palette + marking when the map starts.</li>
+<li>Check: press Play a few times. Different mixes each time. Log: <code>Random morphs: 12 nomads, seed N</code>.</li>
+<li>Script: 12 nomads all got a coat, 9 distinct combos, seeded roll repeats.</li>
+<li>Not verified by script: the OFF path. Hand test: untick <code>bRandomMorphsOnStart</code> on <code>BP_NomadsGameMode</code>, Play. Nomads should stay Original.</li>
+<li>Eye-check: coat variety on the map at gameplay zoom. Can you still tell nomads apart?</li>
 </ul>
-<label><input type="checkbox">Watcher learns, and slower</label>
-<div class="rev">If wrong: tell the Producer. Commit: already committed (5988ea2).</div></div>
+<label><input type="checkbox">Variety looks good</label>
+<label><input type="checkbox">Flag OFF keeps Original</label>
+<div class="rev">Tune: <code>BP_NomadsGameMode</code> &gt; Random Morphs: <code>Random Morphs On Start</code> (on), <code>Morph Seed</code> (0 = new each play; a number repeats). Chances: <code>DA_NomadGenetics</code> Morph weights (empty = equal, no Original). Commit: dc1645b.</div></div>
 
-<div class="card"><h2>8. Live 3D portrait</h2>
+<div class="card"><h2>12. Cheat button: Random morph <span class="tag ok">Script PASS</span></h2>
 <ul>
-<li>Select a nomad. The Character Panel square shows its own head and shoulders, 3/4 facing left, plain backdrop.</li>
-<li>Select several: the portrait follows the LAST one selected (matches the panel name).</li>
-<li>Select none: portrait goes empty.</li>
-<li>Eye-check: framing, backdrop colour, light, brightness. Tall rabbit ears were cropped at the top in the test.</li>
+<li>Cheat panel (above "Bar labels"): button <code>Random morph</code>.</li>
+<li>Select one or several nomads, press it. Each gets a fresh random coat. Unselected nomads do not change.</li>
+<li>The portrait follows within about 0.1 s.</li>
 </ul>
-<label><input type="checkbox">Portrait looks right</label>
-<div class="rev">If wrong: tell the Producer. Tune: <code>WBP_NomadsHud</code> &gt; HUD|Portrait (Camera Distance or Focus Height up for ears). Commit: already committed.</div></div>
+<label><input type="checkbox">Button works on a selection</label>
+<div class="rev">Remove: tell the Producer (code in <code>BuildCheatPanel</code>). Commit: dc1645b.</div></div>
 
-<h3>Cheats and tools</h3>
+<div class="card"><h2>13. Morph in the portrait <span class="tag ok">You said Ok</span></h2>
+<ul><li>Script saw the portrait follow the random button. Nothing else to do.</li></ul>
+<div class="rev">Nothing to check.</div></div>
 
-<div class="card"><h2>9. Time scale panel <span class="tag">Script-tested 24/24, eye-check pending</span></h2>
+<h3>Resources and environment</h3>
+
+<div class="card"><h2>14. Resources as real game elements <span class="tag ok">Script PASS</span> <span class="tag">Outline look: eye-check</span></h2>
 <ul>
-<li>Cheats menu: click <code>Time scale panel: OFF</code> to turn it on. The panel appears right of the activity log.</li>
-<li>Drag the Speed scale bar (0.05 to 20), or click it, type a value, press Enter.</li>
-<li>Pause: ON freezes nomads (not a true pause). The camera still moves.</li>
-<li>Session time (m:ss) runs faster or slower with the speed and stops while paused.</li>
-<li>Turning the panel OFF returns normal speed.</li>
+<li>Hover a tree, grass, rock, water, stockpile or campfire: soft white outline.</li>
+<li>LMB: the outline sticks (stronger). Cleared when you select another object, a nomad, or empty ground.</li>
+<li>Select a nomad, RMB a resource: gather. Works for the new tree, grass and stockpile art. Campfire = plain move.</li>
+<li>All grass is 2x (art and footprint). Yields unchanged (3 / 3 / 6).</li>
+<li>New: stockpile uses the dirt art. Trees use the new crowns. Campfire BPs (S / M / L) are selectable.</li>
+<li>Script: hover by cursor on trunk, crown, campfire, grass; select, clear, orders on all types, grass 70 cm wide, depletion shrinks the art.</li>
+<li>Eye-check: outline width and softness at gameplay zoom. Can you hover the tree leaves? Physical RMB click on the stockpile. Piles outline (stockpile was empty in test).</li>
 </ul>
-<label><input type="checkbox">Panel looks and feels right</label>
-<div class="rev">If wrong: tell the Producer. Tune: <code>WBP_NomadsHud</code> &gt; HUD|Time Scale. Commit: already committed (a2281c4).</div></div>
+<label><input type="checkbox">Outline looks right</label>
+<label><input type="checkbox">Tree leaves hoverable</label>
+<label><input type="checkbox">RMB orders work on every resource</label>
+<div class="rev">Tune: <code>BP_NomadsRTSController</code> &gt; Highlight: <code>HighlightColor</code>, <code>HighlightWidthPx</code> 2, <code>HighlightSoftnessPx</code> 3, <code>HoverOpacity</code> 0.55, <code>SelectedOpacity</code> 0.9. Off: console <code>nomads.Highlight 0</code>. Leaves hover: <code>bPickWithComplexCollision</code>. Details: <code>Notes/interact-env.md</code>. Commit: dc1645b.</div></div>
 
-<div class="card"><h2>10. F12 hides / shows cheats <span class="tag ok">Already verified by you</span></h2>
+<div class="card"><h2>15. Grass gather (you could not test in PIE) <span class="tag ok">Script PASS</span></h2>
 <ul>
-<li>F12 hides and shows the Cheats button, the cheats panel and the time scale panel.</li>
-<li>Packaged build (starts hidden): script-verified, F12 shows Cheats (see card 18). Your own press there is still worth one try.</li>
+<li>Now covered by card 14 plus the populated level (card 16).</li>
+<li>Check: gather a small tuft (3 units) and a large tuft (6). Tuft shrinks and vanishes at 0.</li>
 </ul>
-<label><input type="checkbox" checked disabled>Verified by you in PIE (2026-12-22)</label>
-<div class="rev">If wrong: tell the Producer. Commit: already committed (a2281c4).</div></div>
+<label><input type="checkbox">Grass gathering works by hand</label>
+<div class="rev">If wrong: tell the Producer. Commit: dc1645b.</div></div>
 
-<div class="card"><h2>11. Gen Tool: morphs <span class="tag ok">Built</span> <span class="tag">Automated test passed</span></h2>
+<div class="card"><h2>16. Level populated: trees and grass in clusters <span class="tag ok">Script PASS</span> <span class="tag">Look: eye-check</span></h2>
 <ul>
-<li>Open the Gen Tool window. Pick palette Lagoon + marking Star on a mixed build.</li>
-<li>Check: the colour reaches all parts, and the status line makes sense.</li>
-<li>Check: Reset Camera keeps the morph.</li>
-<li>Check: Randomise All, then Save to asset, then Reset to saved. The preview choice stays if its IDs are still valid.</li>
-<li>Check part swap and fallback by eye.</li>
+<li><code>Lvl_Gym</code> now has 15 trees and 26 grass in three pockets: <code>B3_CampEdge_*</code>, <code>B3_Woodland_*</code>, <code>B3_Terrace_*</code>.</li>
+<li>The 60 old grass tufts got the 2x footprint (art unchanged).</li>
+<li>The 3 display campfires are now the selectable campfire BPs (<code>B3_Campfire_*</code>), same spots.</li>
+<li>No clipping at the base: flat ground + 20 cm gap checked by code. Canopies may overlap.</li>
+<li>Script: ramp, upper steps and corridor paths still reach; a move order ended within 10 cm of the goal.</li>
+<li>Eye-check: do the pockets look good? Nothing floating or sunk? Can you walk the stairs by hand?</li>
 </ul>
-<label><input type="checkbox">Gen Tool behaves as listed</label>
-<div class="rev">Randomise needs non-zero weights in a scratch config (see <code>Notes/morph-gen-tool.md</code>). The Gen Tool window moved to a new Editor-only module. It is built. <code>EUW_NomadGenTool</code> still resolves through the redirect. If the window will not open, tell the Producer. Commit: morph code a2281c4; module move 3157358.</div></div>
+<label><input type="checkbox">Clusters look good, no clipping</label>
+<label><input type="checkbox">Stairs / ramp still walkable</label>
+<div class="rev">Undo: remove the <code>B3_*</code> actors, set old grass X/Y scale back to 0.35, restore display campfires. Or copy back <code>nomads_v1/Saved/NomadsLook/batch3_vegetation/Lvl_Gym_before.umap</code> (Producer does it). Detail: <code>Notes/art-gym-vegetation-batch3.md</code>. Commit: dc1645b (saved level).</div></div>
 
-<h3>Morph pilot and environment</h3>
+<div class="card"><h2>17. Material test assets <span class="tag ok">You said Ok</span></h2>
+<ul><li>Kept. No change.</li></ul>
+<div class="rev">Nothing to check.</div></div>
 
-<div class="card"><h2>12. Morph pilot: colours and markings</h2>
+<h3>Build and time of day</h3>
+
+<div class="card"><h2>18. Packaged build <span class="tag">Package OK</span></h2>
 <ul>
-<li>In the console: <code>nomads.Morph.Set Lagoon Star</code>. It applies to selected nomads, or to all if none selected.</li>
-<li>Palettes: Lagoon, Orchid, Ember, Dusk. Markings: Plain, Star, Bloom, Tide.</li>
-<li>Expected: same body, new colours and marking, outline still drawn, walking does not restart.</li>
-<li>Compare with an Original nomad at gameplay distance, then zoom in (eyes, markings, joins).</li>
+<li>Folder: <code>F:\UnrealProjects\NomadsBuilds\Latest</code>. The exe launches the game.</li>
+<li>Package OK (15:27Z): <code>...\Latest\Windows\nomads_v1.exe</code>, 1158 MB. Includes the time/weather fixes (campfire flag, light above fire). Not checked: look vs Editor, perf, Shipping.</li>
+<li>Cheats toggle in the build: ask the Build Manager, <code>Notes/build-manager.md</code>.</li>
+<li>Check: it looks like the Editor. Everything in cards 2-19 works there too.</li>
 </ul>
-<label><input type="checkbox">Looks good and nomads stay easy to tell apart</label>
-<div class="rev">Off: <code>nomads.Morph 0</code> (every nomad back to original; <code>1</code> turns it on). One nomad back: <code>nomads.Morph.Set Original</code>. Debug colours: <code>nomads.Morph.Debug 1</code>. Commit: already committed (023fb73, a2281c4).</div></div>
+<label><input type="checkbox">Build runs and looks like the Editor</label>
+<div class="rev">If wrong: tell the Producer. Older builds stay in <code>F:\UnrealProjects\NomadsBuilds</code>.</div></div>
 
-<div class="card"><h2>13. Morph in the portrait</h2>
+<div class="card"><h2>19. Day / night, dark nights, light sources, weather <span class="tag ok">Script PASS (PIE)</span> <span class="tag">Look: eye-check</span></h2>
 <ul>
-<li>Set a morph on one nomad, then select it.</li>
-<li>Expected: the portrait shows the same colours and marking.</li>
+<li>A day clock runs on its own: 600 s per day, starts at noon, clear weather.</li>
+<li>Night is properly dark. Unlit ground, ramp and rocks vanish. Nomads show only near a light.</li>
+<li>Campfires are light sources. Pools overlap and add up. Darkness returns outside them. Outlines fade at night.</li>
+<li>Weather: clear, rain, snow, storm, blowing sand (+ optional sand funnel). Blends and wet / snow ground.</li>
+<li>Script (PIE, Gym): noon lit 26,061 of 26,061 sampled pixels. Midnight unlit = all 26,061 black. A nomad shows in the fire pool, vanishes outside 950 cm, shows again. Overlap adds light only. Ramp toe readable with one light. Weather blends and funnel ran. Night rain looks subtle.</li>
+<li>Try in the Editor console: <code>nomads.Time 0</code> (midnight, held), <code>nomads.Time 12</code>, <code>nomads.Time 18 0</code> (play from 18:00), <code>nomads.Weather rain 1 0</code>, <code>nomads.Weather snow 1 8</code>, <code>nomads.Weather storm 0.7 8</code>, <code>nomads.Weather sand 1 0</code>, <code>nomads.Weather clear 1 0</code>.</li>
+<li>Two fixes (campfire <code>IsLightSource</code>, light raised above the fire bounds) exist only in the new build. The earlier Editor test saw the large fire shadow its own light.</li>
+<li>Eye-check: night look, weather look, rain at night, fire pool size.</li>
 </ul>
-<label><input type="checkbox">Portrait matches the nomad</label>
-<div class="rev">If wrong: tell the Producer. Commit: already committed (a2281c4).</div></div>
-
-<div class="card"><h2>14. Environment display assets <span class="tag">Script-checked, not yet judged by eye</span></h2>
-<ul>
-<li>In <code>Lvl_Gym</code> (outliner folder <code>ENVDISPLAY</code>): old and new copies side by side.</li>
-<li>Trees (3 sizes): crown reads as a tree from the game camera. Does not hide nearby nomads.</li>
-<li>Stockpile: dirt vs old disc. Reads as walkable ground?</li>
-<li>Campfires (3 sizes): sizes look distinct. Visual only.</li>
-<li>Water: pond with the basin (shoreline, ripples) vs hiding <code>ENVDISPLAY_Water_Basin</code>. Bend in area B reads as water.</li>
-<li>All new meshes show their authored colours (not flat grey). No outline, by design.</li>
-</ul>
-<label><input type="checkbox">New assets read well</label>
-<div class="rev">If wrong: tell the Producer which asset. Remove all: <code>Notes/env-import.md</code> section 5. Commit: already committed (4611529, d7ad96c).</div></div>
-
-<div class="card"><h2>15. Live grass cluster: gather <span class="tag">Script-run: 3 / 3 / 6</span></h2>
-<ul>
-<li>Folder <code>ENVLIVE</code>: old, small and large grass tufts.</li>
-<li>Order a gather on a large tuft: expect 6 units. On a small one: 3.</li>
-<li>Tufts shrink and vanish at 0. Easy to click near nomad feet.</li>
-<li>Script run (card 16) already got 3 / 3 / 6 units. You only check the feel.</li>
-</ul>
-<label><input type="checkbox">Gather amounts and clicking work</label>
-<div class="rev">Script numbers: <code>Notes/gym-env-proof.md</code>. If wrong: tell the Producer. Commit: already committed (4611529).</div></div>
-
-<div class="card"><h2>16. Tree and grass: canopy eye-check <span class="tag">Script-run, eye-check pending</span></h2>
-<ul>
-<li>Script-checked (nothing for you to redo):</li>
-<li>Tree footprint 22.5 cm, unchanged by the canopy.</li>
-<li>Grass gives 3 / 3 / 6 (old / small / large).</li>
-<li>Stockpile and water OK.</li>
-<li>Your job: look at the 3 canopy pairs (approved vs gradient material).</li>
-<li>Each pair = gameplay, close, rotated view.</li>
-<li>Open: <code>nomads_v1/Saved/NomadsLook/env_followthrough/20261222_005943/canopy_pairs.json</code> (links to the shots).</li>
-<li>Judge: does the canopy read as a tree? Does it hide the nomad too much?</li>
-<li>Script saw: in the rotated view the tree partly hides the nomad. Gradient looked subtle.</li>
-</ul>
-<label><input type="checkbox">Canopy pairs look right (pick approved or gradient)</label>
-<div class="rev">Detail: <code>Notes/gym-env-proof.md</code>. Nothing saved in the level. Commit: nothing to commit (<code>Saved/</code> is ignored).</div></div>
-
-<div class="card"><h2>17. Material test assets (housekeeping)</h2>
-<ul>
-<li>Test materials kept in <code>/Game/Nomads/MaterialTest/</code>. Nothing uses them. The terrain runbook needs <code>M_MT_Ground</code>.</li>
-</ul>
-<label><input type="checkbox">OK to keep</label>
-<div class="rev">If not: delete the folder in the Editor (<code>Notes/material-test.md</code>). Commit: already committed (f597c8e).</div></div>
-
-<h3>Packaged game and look-dev</h3>
-
-<div class="card"><h2>18. Packaged game (.exe) <span class="tag ok">Script-verified</span></h2>
-<ul>
-<li>Run: <code>F:\NomadsBuilds\001_f597c8e+wip_Development\Windows\nomads_v1.exe</code></li>
-<li>Size 1157 MB. Development config.</li>
-<li>Script saw: loads <code>Lvl_Gym</code>, 12 / 12 units, 0 log errors.</li>
-<li>Script saw: cheats hidden at start. F12 shows Cheats.</li>
-<li>First run: a Windows Firewall prompt may appear. Allow or cancel. Harmless.</li>
-<li>You check: look and materials vs the Editor (grey Nanite?).</li>
-<li>You check: nomads behave. F12 works under your own hand.</li>
-<li>Quit with Esc or Alt+F4.</li>
-<li>Not checked by script: sound, performance, Esc behaviour, Shipping config.</li>
-</ul>
-<label><input type="checkbox">Looks like the Editor</label>
-<label><input type="checkbox">Nomads behave</label>
-<label><input type="checkbox">F12 toggles Cheats</label>
-<div class="rev">Folder name says <code>f597c8e+wip</code>. The <code>+wip</code> part holds the Editor-module split and the Resources fix. They were uncommitted then. Now committed (3157358). Details: <code>Notes/build-manager.md</code>. If wrong: tell the Producer.</div></div>
-
-<div class="card"><h2>19. Time of day / weather proof (stills only) <span class="tag">PARTIAL / FAIL gate</span></h2>
-<ul>
-<li>Open: <code>nomads_v1/Saved/NomadsLook/timeweather/20261222_010754/</code> (<code>sheet_full.png</code>, <code>sheet_crops.png</code>).</li>
-<li>Midday: readable.</li>
-<li>Night + rainy night: readable only when auto exposure adapts. Looks like day-for-night.</li>
-<li>With midday exposure held: ramp entrance is LOST. Rock is marginal.</li>
-<li>Plan rule: fix lighting, contrast and exposure before rain.</li>
-<li>Your question: how should night look?</li>
-<li>Readable (day-for-night) or really dark (needs more contrast on the ramp)?</li>
-</ul>
-<label><input type="checkbox">Looked at the sheets</label>
-<label><input type="checkbox">Decided: readable or dark night</label>
-<div class="rev">Controller works (clock, scrub, hold, weather blend). Rain was thick debug lines, not real rain. Detail: <code>Notes/timeweather-proof.md</code>. Nothing saved or committed.</div></div>
+<label><input type="checkbox">Night is dark enough, fires readable</label>
+<label><input type="checkbox">Weather looks right</label>
+<div class="rev">Tune: authored <code>NomadsTimeWeather</code> rig per map, clock keys, local-light values. Day length and start hour: see <code>Notes/art-global-time-weather-plan.md</code>. Commit: dc1645b. Nothing saved for the weather test.</div></div>
 
 <div class="card"><h2>Not checked by scripts</h2>
-<p>Every number above is a placeholder you tune. Your own feel of the time panel is not tested. Packaged-build sound and performance are not tested.</p></div>
+<ul>
+<li>Outline width and softness at gameplay zoom (14).</li>
+<li>Tree leaves hoverable by hand (14).</li>
+<li>A physical RMB click on the stockpile (2, 14).</li>
+<li>Green knowledge lines and tags in the panel (7).</li>
+<li>Rabbit sit pose: feet and seat (3).</li>
+<li>Time bar size and feel (9).</li>
+<li>Coat variety on the map, and the random flag OFF path (11).</li>
+<li>Night and weather look; night rain is subtle (19).</li>
+<li>Vegetation look and a physical stair walk (16).</li>
+<li>Wanderers near resources rarely "watch": tune <code>WatchChance</code> / <code>ResourceSightRadius</code> (7).</li>
+<li>Campfire <code>IsLightSource</code> + light-above-fire fixes: only in the new build (19).</li>
+<li>Packaged build sound and performance (18).</li>
+</ul></div>
 
 <div class="ret">
 <h2 class="big">Return report (while you were away)</h2>
-<p class="sub">Away from about 01:05 UTC. All times UTC.</p>
+<p class="sub">Batch 3 ran about 14:26Z to 16:30Z. All times UTC.</p>
 
 <h3>1. Work done</h3>
 <table>
 <tr><th>Item</th><th>Result</th><th>UTC</th></tr>
-<tr><td>New Producer refresh</td><td>Threads re-pointed</td><td>00:37</td></tr>
-<tr><td>Time scale panel (timescale-cheat-1)</td><td>PIE 24/24. Detached Editor relaunch proven</td><td>~00:30-00:39</td></tr>
-<tr><td>Terrain proof (Codex, 24 stills)</td><td>Sharper patch edge reads. Slab plain. No rollout. <code>Saved/NomadsLook/terrain_definition_20261222_004709/Terrain-Proof.html</code></td><td>~00:47 (stamp)</td></tr>
-<tr><td>Full build</td><td>OK, 2m21s (Gen Tool + F12 + timescale). Commit a2281c4</td><td>00:55</td></tr>
-<tr><td>MaterialTest assets kept</td><td>Commit f597c8e</td><td>~00:55</td></tr>
-<tr><td>F12 toggle</td><td>Verified by you in PIE</td><td>~01:00</td></tr>
-<tr><td>Gen Tool tests</td><td>PASS (5 seeds)</td><td>not logged</td></tr>
-<tr><td>Gym tree / grass checks</td><td>Done (card 16)</td><td>00:59-01:06</td></tr>
-<tr><td>Time / weather proof</td><td>Partial / fail (card 19)</td><td>01:07-01:11</td></tr>
-<tr><td>Package attempt 1</td><td class="bad">FAILED (UHT: Editor-only class in runtime module)</td><td>~01:10</td></tr>
-<tr><td>Editor-only module split (Codex, gentool-editor-module-1)</td><td>Rebuild OK after 1 include fix</td><td>~01:10-01:16</td></tr>
-<tr><td>Package attempt 2</td><td>SUCCEEDED. Cook + package 11m56s, 1157 MB</td><td>01:10-01:29</td></tr>
-<tr><td>Second Game-only error</td><td>Fixed: 1 line <code>#if WITH_EDITOR</code> in <code>Resources/NomadsResourcePatch.cpp</code></td><td>during package</td></tr>
-<tr><td>Commit 3157358</td><td>Module split, Resources fix, first package, env + time/weather proofs, batch-2 page</td><td>after 01:29</td></tr>
-<tr><td>Advisor refresh</td><td>New Codex Advisor (you confirmed)</td><td>earlier</td></tr>
-<tr><td>Heartbeat task</td><td>Hourly</td><td>running</td></tr>
-<tr><td>Thread cleanup</td><td>6+ finished threads settled</td><td>ongoing</td></tr>
+<tr><td>Full build (Editor + Game check)</td><td>GREEN. 1 trivial compile fix (<code>NomadsGameMode.cpp:40</code>)</td><td>14:55</td></tr>
+<tr><td>Behaviour (items 2, 4, 5, 7)</td><td>PIE all PASS. Item 5 fixed (stale stand spot)</td><td>~15:15</td></tr>
+<tr><td>Sit animation (item 3)</td><td>Imported, assigned, PASS 12/12</td><td>~15:15</td></tr>
+<tr><td>Interact + highlight (item 14, 2b)</td><td>PIE all PASS</td><td>~15:30</td></tr>
+<tr><td>Time bar (item 9)</td><td>29/29 PASS</td><td>~15:45</td></tr>
+<tr><td>Random morph (items 11, 12)</td><td>13/14 PASS, flag OFF unverified</td><td>~15:45</td></tr>
+<tr><td>Time / weather (item 19)</td><td>PIE PASS. Two source fixes need a rebuild</td><td>15:14-15:18 test</td></tr>
+<tr><td>Gym vegetation (item 16)</td><td>15 trees, 26 grass, 3 campfire BPs, 60 old grass footprints doubled. Saved 15:21</td><td>15:19-15:21</td></tr>
+<tr><td>Commit</td><td><code>dc1645b</code>, tag <code>batch-3-code</code></td><td>after 16:10</td></tr>
+<tr><td>Rebuild + package</td><td>Done 15:27Z (rebuild 0:34 check, cook+package 3:16)</td><td>~16:30</td></tr>
+<tr><td>Item 18 (build folder)</td><td>Moved to <code>F:\UnrealProjects\NomadsBuilds\Latest</code></td><td>-</td></tr>
 </table>
+<p><b>Total time:</b> about 2 h 04 min (14:26Z to 16:30Z).</p>
 
-<h3>2. Time taken</h3>
-<ul>
-<li>Active work: about 1 h (00:37 to ~01:35).</li>
-<li>Editor closed about 20 min for the package.</li>
-</ul>
+<h3>2. Token cost</h3>
+<p>token cost: user to read T3 percent of allowance used in the period; not readable by the Producer.</p>
 
-<h3>3. Token cost</h3>
-<p><b>Not measured.</b> T3 gives no usage numbers.</p>
-<p>Rough thread sizes (items, not tokens):</p>
-<table>
-<tr><th>Thread</th><th>Model</th><th>Size</th></tr>
-<tr><td>Old Producer</td><td>Sonnet 5.5</td><td>750 items</td></tr>
-<tr><td>timescale-cheat-1</td><td>Opus 5.5</td><td>327</td></tr>
-<tr><td>Build Manager</td><td>Sonnet 5.5</td><td>~150+</td></tr>
-<tr><td>gentool-editor-module-1</td><td>Codex GPT-6.2 Sol</td><td>n/a</td></tr>
-<tr><td>timeweather-proof-1</td><td>Sonnet 5.5</td><td>n/a</td></tr>
-<tr><td>Gym specialist</td><td>Codex GPT-6.2 Sol</td><td>~95</td></tr>
-<tr><td>This Producer</td><td>Sonnet 5.5</td><td>n/a</td></tr>
-<tr><td>Earlier batch-2: behaviour</td><td>Opus 5.5</td><td>369</td></tr>
-<tr><td>Earlier batch-2: knowledge</td><td>Opus 5.5</td><td>186</td></tr>
-<tr><td>Earlier batch-2: portrait</td><td>Opus 5.5</td><td>306</td></tr>
-<tr><td>Earlier batch-2: env-import</td><td>Opus 5.5</td><td>111</td></tr>
-<tr><td>Earlier batch-2: material-test</td><td>Opus 5.5</td><td>384</td></tr>
-<tr><td>Earlier batch-2: morph-pilot</td><td>Opus 5.5</td><td>510</td></tr>
-</table>
-<p>For real numbers: read <code>/usage</code> (Claude) and the Codex usage page.</p>
-
-<h3>4. Issues</h3>
+<h3>3. Issues</h3>
 <p><b>Bugs</b></p>
 <ul>
-<li>Package failed: <code>NomadGenToolWidget.h</code> UCLASS on <code>UEditorUtilityWidget</code> sat in the runtime module. UHT ignores <code>#if WITH_EDITOR</code>. Fixed by the Editor-only module.</li>
-<li>Second Game-only error: <code>RerunConstructionScripts()</code> in <code>NomadsResourcePatch.cpp</code>. Fixed with 1 line.</li>
-<li>Specialist: natural control run paused repeatedly for stamina.</li>
-<li>Specialist: hauling bag alone undercounts grass (2 go straight to supplies).</li>
-<li>Specialist: normal-speed tree stances differed by 3 cm.</li>
-<li>Time/weather: rain debug lines too thick (proof only).</li>
+<li>1 trivial compile error (<code>NomadsGameMode.cpp:40</code>, Sort lambda). Fixed by the Build Manager.</li>
+<li>Large campfire shadowed its own light. Fixed in source (pending the new build).</li>
+<li>Blueprint default edits via Python only reached new spawns after compile. <code>env_live.py</code> now compiles.</li>
 </ul>
 <p><b>Bottlenecks</b></p>
 <ul>
-<li>Editor died when its launching session ended. Solved: launch detached via Task Scheduler.</li>
-<li>Synthetic key presses never reach the game. Key features need a real press (you did F12).</li>
-<li>Package: 11m56s, Editor must stay closed.</li>
-<li>Old Producer thread hit 750 items before refresh.</li>
-<li>Time/weather: PIE viewport only 1093x595; no perf data.</li>
+<li>One MCP HTTP transport error (socket-send failure). The capture sequence still returned all PNGs.</li>
+<li>Synthetic key presses and physical clicks do not reach the game: eye-checks stay with you.</li>
+<li>Package needs the Editor closed.</li>
 </ul>
-<p><b>Real blockers (could not be avoided)</b></p>
-<ul>
-<li>Editor must be closed for a package: the cook rewrites a locked DLL.</li>
-<li>Real key presses need a human.</li>
-<li>Night readability needs your design call (see section 6). A design question, not a bug.</li>
-</ul>
+<p><b>Real blockers</b></p>
+<ul><li>None. No dialogs appeared.</li></ul>
 <p><b>Preventable blockers</b></p>
 <ul>
-<li>First package failure. A Game-target compile check while writing the Gen Tool would have caught it.</li>
-<li>Second Game-only error (<code>RerunConstructionScripts</code>). Same check.</li>
-<li>Firewall prompt on first run of each exe path. An allow rule would prevent it.</li>
-<li>A Codex thread edited <code>board.md</code> (Producer-only). Harmless. Stricter file ownership would prevent it.</li>
-<li>Time/weather: ramp vs ground value too close at night. Ramp-toe contrast + night fill floor in the plan would prevent it.</li>
-<li>5.9 API names differed from expectation (<code>set_light_color</code>, <code>get_actor_bounds</code>, <code>project</code>). Fixed in the script.</li>
+<li><code>Lvl_Gym</code> showed dirty from removed temp test actors. Handled: baseline cleaned before the vegetation save, backup kept.</li>
+<li>Flag-OFF test for random morph was ignored by PIE. A hand test is cheaper than a script here.</li>
 </ul>
 
-<h3>5. Design assumptions made without you</h3>
+<h3>4. Design assumptions made without you</h3>
+<p><b>Behaviour (B1-B10)</b></p>
 <ul>
-<li>Saved <code>Lvl_Gym</code> incl. rock swap. Terrain proof NOT saved. Proof assets kept in <code>/Game/Nomads/Terrain/Proof/</code> (A1-A3).</li>
-<li>Advisor refresh to a new Codex Advisor (you confirmed).</li>
-<li>MaterialTest assets kept and committed (<code>M_MT_Ground</code> is used by the terrain runbook).</li>
-<li>Order change: time/weather proof before the rebuild + package, to save one Editor restart.</li>
-<li>Time/weather proof taken from Codex's unstarted queue. Simpler option: PIE-only controller, rain = debug lines.</li>
-<li>Behaviour/knowledge decisions D1-D9: <code>Notes/nomad-behaviour.md</code>, <code>Notes/nomad-knowledge.md</code>.</li>
-<li>Build Manager: Development config for playtests.</li>
-<li>Build Manager: output in <code>F:\NomadsBuilds</code>, outside the repo.</li>
-<li>Build Manager: cancelled the firewall dialog.</li>
-<li>Build Manager: Editor keeps cheats visible; only packaged builds start hidden.</li>
-<li>Time/weather: moved <code>Res_Rock_1</code> and a nomad in PIE only to stage the view.</li>
-<li>Time/weather: one light as sun and moon on one path.</li>
-<li>Time/weather: tints, elevations, fog density are guesses.</li>
-<li>Time/weather: light colour edited as 0-255 bytes. No exposure value chosen.</li>
-<li>Gym specialist: small tree, middle grass patches.</li>
-<li>Gym specialist: temporary grass status freeze + faster clock after the approach; native <code>TakeUnits</code> to shorten tree/water checks. PIE only, nothing saved.</li>
+<li>B1 Rest targets follow the order type: move-type 50%, gather 100%. Meet, eat / drink order and deliver count as move-type.</li>
+<li>B2 Tired (25%) replaces the old 10% "decide to rest" level for autonomous nomads.</li>
+<li>B3 "Acting on its own" = no player order being carried out when the new order arrives.</li>
+<li>B4 Watch chance 30% per 5 s decision (placeholder).</li>
+<li>B5 Watching ends early if the worker drops its job or goes beyond 750 cm. It keeps watching through the worker's rests.</li>
+<li>B6 Only urgent needs break Watching. Non-urgent needs wait.</li>
+<li>B7 Status effects show <code>[Affected]</code> in the knowledge panel.</li>
+<li>B8 Idle bystanders no longer learn by proximity. Only Watching teaches.</li>
+<li>B9 Deliver order keeps the gather job and returns to it. A part-full bag is allowed.</li>
+<li>B10 Exactly 20% full counts as the first band.</li>
+</ul>
+<p><b>Interact (A1-A8)</b></p>
+<ul>
+<li>A1 RMB on stockpile: bag not empty = deliver. Empty bag = old eat / drink order.</li>
+<li>A2 Hover and selected are the same white, selected stronger (0.55 vs 0.9). 2 px solid + 3 px fade at 1080p.</li>
+<li>A3 Complex-collision pick on, so tree leaves and campfires hover. Side effect: ground behind leaves is not clickable.</li>
+<li>A4 Campfire = new small scenery actor, not a resource. RMB on it = plain move.</li>
+<li>A5 Hover is not suppressed over HUD panels.</li>
+<li>A6 Coded against the published <code>OrderDeliverToStockpile</code>.</li>
+<li>A7 Water and rocks keep their look (already resources).</li>
+<li>A8 Highlight material path is a soft default. Missing material = no outline + one warning.</li>
+</ul>
+<p><b>Other</b></p>
+<ul>
+<li>Exhausted + gather rests to 100%. Exhausted + move resumes at 50% (your answer).</li>
+<li>Day = 600 s starting at noon, clear weather, midnight exposure EV100 1.</li>
+<li>Seated: plays 1.2 s once, then holds. No rise clip on standing.</li>
+<li>Time bar: arrows + display strip, cells not clickable. Old spin-box tuning values removed.</li>
+<li>Random morph: empty weight pools = equal chances, Original never rolled. Applies to every nomad incl. hand-placed.</li>
+<li>Cheat "Random morph" acts on all selected nomads.</li>
+<li>Water not given a display mesh ("water is good").</li>
+<li>Vegetation: three pockets, flat-ground rule, 20 cm gap between bases, canopies may overlap.</li>
 </ul>
 
-<h3>6. Waiting for you (decisions)</h3>
+<h3>5. Waiting for you</h3>
 <ul>
-<li><b>Night look:</b> readable (day-for-night) or dark? (card 19)</li>
-<li><b>Extra bones plan</b> (<code>Notes/art-extra-bones-plan.md</code>):
-<ul>
-<li>Head: vetted combined ears/horns sets, or ears and horns that breed independently? Is "Bare" selectable or diagnostic only?</li>
-<li>Wings: how much folded silhouette stays visible? Is an expressive display worth the extra rig?</li>
-<li>Lengths: how extreme per family? A second visible bend?</li>
-<li>Inheritance: cross-family traits, unexpressed traits, deliberate asymmetry?</li>
-</ul></li>
-<li><b>Quadruped plan</b> (<code>Notes/art-quadruped-anatomy-plan.md</code>):
-<ul>
-<li>A (Compact) or B (High chest: third paw visible, longer)?</li>
-<li>Acceptable overlap and tail height? Is a fast gait needed?</li>
-<li>Can families breed? Parental weights, unsupported inheritance, symmetry, rarity, colour link?</li>
-</ul></li>
-<li><b>Advisor items:</b> keep or revert (the away log does not list them; ask the Producer).</li>
-<li><b>Eye-checks:</b> cards 16, 18, 19, plus 9, 11-15.</li>
+<li><b>Eye-checks:</b> all cards 2-3, 7, 9, 11, 14, 16, 19 (list under "Not checked by scripts").</li>
+<li><b>Hand test:</b> random morph flag OFF (card 11).</li>
+<li><b>Decide:</b> raise watching (WatchChance / ResourceSightRadius)? Night dark enough?</li>
+<li><b>Level:</b> <code>Lvl_Gym</code> is saved with the vegetation. Old state is in the backup <code>.umap</code> (card 16).</li>
 </ul>
 </div>
 </body></html>

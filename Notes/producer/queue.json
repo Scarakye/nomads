@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T16:10:00Z",
+  "updated": "2026-12-22T15:35:00Z",
   "threads": {
     "mcp:73fc9cd4-f607-4cad-8894-ae264605eaa0": {
       "task": "Lead Producer: board, build order, commits, playtest HTML",
@@ -34,7 +34,7 @@
       "task": "Build Manager: ONE build + Game check + smoke, then package",
       "order": 5,
       "slot_state": "idle",
-      "note": "Batch-3 build GREEN 14:55Z; waits 'package now'"
+      "note": "Package OK 15:27Z (Latest). Idle."
     },
     "mcp:76945eb0-1edd-4ac1-8393-68e7aca971a5": {
       "task": "Codex Advisor + 3 workers: sit anim, time/weather, Gym vegetation",
@@ -42,8 +42,5 @@
       "slot_state": "baseline-read-only (vegetation) now; real slots after build"
     }
   },
-  "editorQueue": [
-    "vegetation placement + Lvl_Gym save (HOLDER now)",
-    "Build Manager: rebuild (timeweather .cpp: IsLightSource, light above fire bounds) + package"
-  ]
+  "editorQueue": []
 }
