@@ -30,6 +30,9 @@ Plugins/**/Intermediate/
 *.ipa
 *.apk
 
+# --- Python cache (rebuilt automatically) ---
+__pycache__/
+
 # --- OS junk ---
 Thumbs.db
 desktop.ini
