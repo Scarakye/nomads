@@ -1,16 +1,16 @@
 # Agent roster (address book)
 
 Owner: Agent Manager. The only place a current thread id is recorded. Refer to agents by role and look the id up here.
-Last checked against T3: 2026-12-22 18:20 UTC. Item counts: see the agent board.
+Last checked against T3: 2026-12-22 18:38 UTC. Item counts: see the agent board.
 
 ## Standing agents
 | Role | Thread id | Model | Skill · note | Reports to | State |
 |---|---|---|---|---|---|
-| Agent Manager | `mcp:0f4a568d-bd64-468a-b04c-ff7e544fc48e` | Opus 5.6 high | `agent-manager` · `Notes/agents/agent-manager.md` | User | Live |
-| Producer (lead) | `mcp:73fc9cd4-f607-4cad-8894-ae264605eaa0` | Opus 5.6 (user switched it; skill says Sonnet) | `producer` · `Notes/producer/board.md` | User | Live |
-| Build Manager | `mcp:850b541e-6ad7-4ad2-8444-4aff4c187d31` | Sonnet 5.5 | `build-manager` · `Notes/build-manager.md` | Producer | Idle. 311 items: refresh due |
-| Codex Advisor (art, tech art) | `mcp:76945eb0-1edd-4ac1-8393-68e7aca971a5` | GPT-6.2 Sol | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Idle. 172 items: refresh due |
-| Dashboard Keeper | `thread:delegated-task:command%3Amcp%3Ac7dabb9d-0709-4565-8a6d-550ff595b9b3%3Adelegate-task%3Ad3c1ee71-9f34-49db-8258-e5c7c510f90c` | Haiku 5.5 medium | none · `Notes/agents/dashboard-keeper.md` (says how to message it) | Agent Manager (its sub agent) | Wakes on messages only |
+| Agent Manager | `mcp:launch:cc7599a09919ff00c0db58144dd999504e52bedc5fbc0fbf81c013ea0aef7dfe` | Opus 5.6 high | `agent-manager` · `Notes/agents/agent-manager.md` | User | Live |
+| Producer (lead) | `mcp:launch:ea085a26ffab3fabc2424d8e342ba57bba8ba0b21977b3578d0e24e91828c432` | Opus 5.6 | `producer` · `Notes/producer/board.md` | User | Live |
+| Build Manager | `mcp:launch:b080013f5e39c049466d60f6471a7771e1b81f2c106bcbcf3468bf30b67b2cb5` | Sonnet 5.5 | `build-manager` · `Notes/build-manager.md` | Producer | Idle |
+| Codex Advisor (art, tech art) | `mcp:2ee73a8f-848b-4531-8844-b7e5cfbcee75` | GPT-6.2 Sol | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Live |
+| Dashboard Keeper | `thread:delegated-task:command%3Amcp%3A5859f183-7991-4d15-80d1-121f39c74a79%3Adelegate-task%3Ad59e6369-e361-44c2-ad28-7bd414888833` | Haiku 5.5 medium | none · `Notes/agents/dashboard-keeper.md` (says how to message it) | Agent Manager (its sub agent) | Wakes on messages only |
 
 ## Feature sessions (Producer's; batch 3, work committed, kept until the user's playtest feedback)
 | Session | Thread id | Model | Note | State |
@@ -23,4 +23,4 @@ Last checked against T3: 2026-12-22 18:20 UTC. Item counts: see the agent board.
 ## Scheduled tasks
 | Task | Id | Bound to | State |
 |---|---|---|---|
-| Producer heartbeat (hourly, away mode only) | `scheduled-task:a11cc5a2-c22e-47b0-863c-0e344b1ad7f0` | Producer | Paused. Its prompt still names the retired Producer id `mcp:60ed29ae-…` |
+| Producer heartbeat (hourly) | `scheduled-task:a11cc5a2-c22e-47b0-863c-0e344b1ad7f0` | A retired Producer thread | Paused and obsolete, see `agent-manager.md` |

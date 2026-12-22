@@ -19,25 +19,28 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Rules for all agents, away and batch mode | `CLAUDE.md` |
 | Claude lead / Codex advisor split, message format | `Notes/producer/roles.md` |
 | Editor and build locks | `Notes/producer/locks.md` |
-| Current work, file ownership, Editor queue | `Notes/producer/board.md`, `queue.json` |
+| Current work, file ownership, Editor queue | `Notes/producer/board.md` |
 | T3 tool behaviour, models, scheduling | `.claude/skills/producer/SKILL.md` |
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
-| Batch 3 log and playtest page | `Notes/producer/away-log-2026-12-22.md`, `Notes/playtest-batch.html` |
 
-## State at creation (2026-12-22 17:02 UTC)
-- Batch 3 built, script-checked, committed (`dc1645b`, `68ec655`, tag `batch-3`), not pushed. The user started
-  playtesting at 16:37; **no feedback received yet**, so its feature sessions stay available.
-- The user's request, verbatim: "Let's do some work on project processes and agent setup before we continue building the
-  game. First, we need an Agent Manager that will act as the coordinator for all other agents on the project. It should
-  know to send and receive messages from all other agents and understand when to refresh itself."
-- Autonomous mode is off. No Editor use or builds until the user says.
-- Standing rule (2026-12-22): no full package builds unless asked; no token-cost or phone-push reporting.
-- Uncommitted: this agent's files, producer skill rule, corrected batch-3 times, board and log edits.
+## State (2026-12-22, evening)
+- The user is present; autonomous and batch mode are off. Process work comes first, then the game work continues.
+- Standing agents were all refreshed on 2026-12-22 (thread ids in the roster).
+- **Waiting on the user, in the Producer's thread:** the weather panel eye-check, their OK to close their Editor for a rebuild, and
+  batch 3 playtest feedback. behaviour-2, interact-2 and hud-morph-2 stay open until that feedback is in.
+- **QA agent:** the user asked for one on 2026-12-22 (feature sessions hand it playtests, it reports back to them for fix rounds; what a
+  session can't fix goes to the Producer, who asks the user). Suggestions for its scope are with the user; create it after their answer.
+- **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
+  `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
+- The "Producer heartbeat" scheduled task is paused, bound to a retired thread and obsolete: the Producer now starts its own wake-up when the
+  user leaves. Deleting it needs the user's yes.
 
 ## Dashboard (more changes coming)
-- **Open it:** the user double-clicks `Notes/agents/dashboard/Open dashboard.cmd`. That runs `serve.py` (this PC only, port
-  8765, runs until the PC restarts) and opens the page. Opened as a plain file, ticks and Open buttons are off.
+- **Open it:** the "Agent board" action of the Nomads project in T3 (runs `serve.py --quiet`, shows the page in T3's own browser), or
+  double-click `Notes/agents/dashboard/Open dashboard.cmd` (opens the normal browser, runs until the PC restarts). Both use
+  `serve.py`, this PC only, port 8765. Opened as a plain file, ticks and Open buttons are off.
+- **Model on each card:** the `model` text in `data.js`, set by `dash.py add` or `dash.py model`. The keeper corrects it from T3 on a full update.
 - **Parts:** `index.html` draws · `data.js` holds the data · `dash.py` is the only thing that changes it (usage at its top) ·
   `note.html` shows any `.md` as a page, read fresh, no copies made.
 - **Why local, not a Claude artifact:** the signed-in Claude account is Brightrock's (banned by `CLAUDE.md`), and Codex can
@@ -56,10 +59,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   costly, the fix is a top-level keeper thread, which wakes nobody (needs the user's yes).
 - Rules for every agent are in `CLAUDE.md` ("Parallel sessions", "Notes"); the Codex Advisor's skill points there. Threads
   started before these rules may not have read them; a refresh fixes that.
-- **Old docs sorted 2026-12-22:** 30 deleted in `2e247db` (revert it to restore), facts and links in `f225fd4`,
-  the user's briefs in `Notes/design-briefs.md`. On hold until batch 3 closes: `away-log-2026-12-22.md`,
-  `batch3-feedback-2026-12-22.md` (moves into the design briefs), `art-gym-vegetation-batch3.md` (moves into `interact-env.md`).
-  `producer/status.html` waits for the Producer skill clean-up.
+- **Old docs** deleted on 2026-12-22 are in git: revert `2e247db` to restore them.
 - Item counts come from `t3_thread_list`, so they are as fresh as the last `dash.py items`.
 
 ## Confirmed by the user
@@ -69,21 +69,18 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - 2026-12-22 · Agents may rebuild and use a headless Editor without asking (lock first). The user's own Editor window still needs their OK. In `CLAUDE.md`.
 - 2026-12-22 · The note check, the "current state only" rule in `CLAUDE.md`, closing a session only when its notes pass, and a Haiku
   sub agent (Dashboard Keeper) that maintains the board and takes messages from other agents.
-- 2026-12-22 · No thread refreshes yet: more dashboard work is coming and rules may still change. Wait for their go-ahead.
+- 2026-12-22 · The Producer's cleaned-up skill is in place, and all four standing agents get refreshed. Only the Producer commits; it lists
+  its own feature sessions on the roster and board; the old "Sessions" view (`queue` files, status page) is gone.
 
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.
 2. One line in `CLAUDE.md` pointing every agent at the roster. Until then only agents that read the board see it.
 
 ## Open process problems (seen in batch 3)
-- **Hard-coded thread ids.** One Producer refresh took a message to each of 5 sessions, separate fixes for 3 Codex workers,
-  and still left the old id in the heartbeat prompt. Fix: roster, by role.
-- **Refresh limits not followed.** The threshold is 150 items; the last Producer reached 397, Build Manager 311.
+- **Refresh limits were not followed** before 2026-12-22: the threshold is 150 items, but threads reached 397. Check the counts on the board.
 - **Reports that need no action still wake the Producer.** Several batch-3 wake-ups were repeats or acknowledgements.
-- **The Editor slot is passed by hand.** Every handover went through a Producer turn, although `locks.md` and
-  `editorQueue` already define the order.
-- **Producer skill has grown by appending.** It mixes desktop-app and T3 instructions, superseded model rules and dated
-  additions at the end.
+- **The Editor slot is passed by hand.** Every handover goes through a Producer turn.
+- **The other skills are not cleaned up yet:** Build Manager's and the Codex Advisor's still repeat shared rules and carry old goals.
 - **Two skills are both named `producer`** (Claude's and the Codex Advisor's), in two folders. Shared rules are copied between
   them, and process changes must be made in both.
 

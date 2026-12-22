@@ -20,6 +20,7 @@ project folder `F:/UnrealProjects/Nomads`. All board changes go through `python 
 2. **Compare the board with the threads.** Call `t3_thread_list` with `settled: false`. Match threads to agents through
    `Notes/agents/roster.md`, never by guessing from a title.
    - Update every item count with `dash.py items`.
+   - Thread's `model` differs from the model on the board: correct it with `dash.py model` (e.g. `claude-sonnet-5-5` → "Sonnet 5.5").
    - Agent marked as working, but its thread isn't running: read its last message (`t3_thread_read`, `limit: 2`). If it says the
      task is finished, run `done`. If it says it is waiting, run `wait`. If unclear, change nothing and report it.
    - Thread running with no task on the board: read its last message. If the task is plain from it, run `start` with a short

@@ -7,20 +7,7 @@ window.dashData({
    "group": "standing",
    "model": "Opus 5.6",
    "reports": "you",
-   "queue": [
-    {
-     "title": "Refresh Build Manager thread",
-     "min": null
-    },
-    {
-     "title": "Refresh Producer thread",
-     "min": null
-    },
-    {
-     "title": "Refresh Codex Advisor thread",
-     "min": null
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "Build the agent dashboard, first draft",
@@ -63,14 +50,28 @@ window.dashData({
      "start": "2026-12-22T18:16:10Z",
      "min": null,
      "end": "2026-12-22T18:20:21Z"
+    },
+    {
+     "title": "Clean up the Producer's skill (draft for your OK)",
+     "start": "2026-12-22T18:29:13Z",
+     "min": null,
+     "end": "2026-12-22T18:30:28Z"
+    },
+    {
+     "title": "Install the Producer skill, refresh the agents",
+     "start": "2026-12-22T18:35:27Z",
+     "min": null,
+     "end": "2026-12-22T18:37:52Z"
+    },
+    {
+     "title": "Model on agent cards, dashboard link in T3, QA role draft",
+     "start": "2026-12-22T18:46:53Z",
+     "min": null,
+     "end": "2026-12-22T18:47:50Z"
     }
    ],
-   "items": 261,
-   "current": {
-    "title": "Clean up the Producer's skill (draft for your OK)",
-    "start": "2026-12-22T18:29:13Z",
-    "min": null
-   }
+   "items": 17,
+   "waiting": "your picks for the QA agent"
   },
   {
    "id": "producer",
@@ -86,13 +87,13 @@ window.dashData({
      "end": "2026-12-22T15:27:00Z"
     }
    ],
-   "items": 291,
+   "items": 23,
    "current": {
     "title": "Build the time & weather panel when its code is ready",
     "start": "2026-12-22T18:06:50Z",
     "min": null
    },
-   "waiting": "your eye-check of the panel, then your OK to close the Editor and rebuild"
+   "waiting": "you: eye-check the weather panel, then OK closing your Editor; batch 3 playtest notes"
   },
   {
    "id": "build-manager",
@@ -109,7 +110,7 @@ window.dashData({
      "end": "2026-12-22T18:10:37Z"
     }
    ],
-   "items": 329
+   "items": 15
   },
   {
    "id": "codex-advisor",
@@ -119,7 +120,7 @@ window.dashData({
    "reports": "Producer, you for art",
    "queue": [],
    "done": [],
-   "items": 172
+   "items": 12
   },
   {
    "id": "behaviour-2",
@@ -193,7 +194,7 @@ window.dashData({
      "end": "2026-12-22T18:18:49Z"
     }
    ],
-   "items": 111,
+   "items": 113,
    "waiting": "rebuild, then re-run the headless test (30/31; one fix on disk)"
   },
   {
@@ -214,8 +215,8 @@ window.dashData({
    "items": 9
   }
  ],
- "updated": "2026-12-22T18:29:13Z",
- "itemsAt": "2026-12-22T18:19:08Z",
+ "updated": "2026-12-22T18:47:51Z",
+ "itemsAt": "2026-12-22T18:38:25Z",
  "editor": null,
  "notes": [
   {
@@ -429,11 +430,6 @@ window.dashData({
    "group": "Game features"
   },
   {
-   "path": "Notes/producer/queue-schema.md",
-   "title": "queue.json format",
-   "group": "Agents and planning"
-  },
-  {
    "path": "Notes/producer/testing-session-spec.md",
    "title": "Testing session spec",
    "group": "Agents and planning"
@@ -486,10 +482,6 @@ window.dashData({
   {
    "path": "Notes/producer/batch3-feedback-2026-12-22.md",
    "until": "batch 3 closes"
-  },
-  {
-   "path": "Notes/producer/status.html",
-   "until": "the Producer skill clean-up"
   }
  ],
  "attention": [

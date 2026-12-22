@@ -7,6 +7,7 @@
   python Notes/agents/dashboard/dash.py wait   <agent> "<what for>"          show as waiting ("" clears; start clears too)
   python Notes/agents/dashboard/dash.py items  <agent>=<n> [<agent>=<n> ...]
   python Notes/agents/dashboard/dash.py add    <agent> "<name>" --model "<model>" --reports "<who>" [--group feature]
+  python Notes/agents/dashboard/dash.py model  <agent> "<model>"             the model it runs on now, shown on its card
   python Notes/agents/dashboard/dash.py remove <agent>
 
 Docs (paths from the project folder, e.g. Notes/biped.md):
@@ -200,7 +201,7 @@ def finish(agent):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["start", "done", "queue", "drop", "wait", "items", "add", "remove",
+    p.add_argument("cmd", choices=["start", "done", "queue", "drop", "wait", "items", "add", "model", "remove",
                                    "deliver", "note", "unnote", "reserve", "sync", "tick", "delete", "check", "checked", "hold"])
     p.add_argument("args", nargs="*")
     p.add_argument("--min", type=int)
@@ -235,6 +236,8 @@ def main():
                 sys.exit("agent already exists")
             data["agents"].append({"id": a.args[0], "name": a.args[1], "group": a.group, "model": a.model,
                                    "reports": a.reports, "queue": [], "done": []})
+        elif a.cmd == "model":
+            find(a.args[0])["model"] = a.args[1]
         elif a.cmd == "note":
             if a.group == "standing":
                 sys.exit("note needs --group, e.g. " + ", ".join(sorted({n["group"] for n in data.get("notes", [])})))
