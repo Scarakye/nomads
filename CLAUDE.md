@@ -44,6 +44,9 @@ Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode"
 ## Milestones (agreed 2026-12-22)
 A milestone run is autonomous and batch mode together, from my "go" on a milestone until its review page is delivered or I say stop. How it works: `Notes/producer/milestones.md`. Work is committed on the milestone's own branch; it goes into `main` only when I approve the review.
 
+## Design bible (agreed 2026-12-22)
+`Notes/design-bible.md` holds my game-wide design decisions. Once its status is "confirmed", read it before planning or building a feature. Only the Designer edits it, with my yes. If a request contradicts it, ask me first; in a milestone run, follow the bible and log the clash for my review.
+
 ## Parallel sessions (Producer board)
 - Several sessions work in this same folder. `Notes/producer/board.md` lists which files each session owns and who holds the Editor slot.
 - Read the board before editing. Only edit files your session owns; to touch another file, ask the Producer (or me) first.

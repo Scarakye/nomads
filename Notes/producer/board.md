@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-22 20:56 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-22 21:46 UTC.
 
 **Who does what:** the Agent Manager oversees all agents and, with the user, writes and runs the processes. The Producer
 manages the project's task work: scheduling, this board, Editor slot, builds, commits, playtest feedback. The Codex
@@ -11,8 +11,8 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 - The user is present: autonomous and batch mode OFF.
 - **Milestones** are switched on (`milestones.md`). None yet: the user gives the first target list themselves; start no milestone
   work before that.
-- **Playtesting is postponed by the user (2026-12-22)** while they sort out project management. Both items (batch 3 playtest,
-  weather panel check `Notes/weather-panel-check.html`) are on the agent board under Your Actions. Don't chase them.
+- **Playtesting is postponed by the user** until MS1's review. They cleared Your Actions (2026-12-22); that approved neither batch 3
+  nor the weather panel.
 - Batch 3 is built, script-checked and committed (`dc1645b`, tag `batch-3`). Playtest page: `Notes/playtest-batch.html`;
   the user's notes for it: `batch3-feedback-2026-12-22.md`; log: `away-log-2026-12-22.md`. Playtest feedback postponed.
 - **Editor slot:** the lock file `locks/editor.lock` is the truth (rules: `locks.md`). Now free.
@@ -22,16 +22,18 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| weather-panel-1 (Sonnet 5.5) | `UI/NomadsHudWidget.*`, `Environment/NomadsTimeWeather.*`, `Notes/weather-panel.md`, `Notes/weather-panel-tests/` | In the user's Editor, uncommitted. Headless test 30/31; the one bug (panel cuts off a normal weather blend) is fixed on disk, needs a rebuild + re-run. Postponed by the user: eye-check, then OK to close the Editor |
-| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, every `Notes/*-tests/` folder no session has claimed | Wakes on messages only. How to ask for a test: top of `Notes/qa.md` |
+| weather-panel-1 (Sonnet 5.5) | `UI/NomadsHudWidget.*`, `Environment/NomadsTimeWeather.*`, `Notes/weather-panel.md` | Uncommitted. Built with the bug fix; QA 39/39, no open bugs. Waits for the user's eye-checks as MS1 target 1 |
+| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, every `Notes/*-tests/` folder (weather panel's included) | Wakes on messages only. How to ask for a test: top of `Notes/qa.md` |
 
 Idle until the batch 3 feedback, no claims: behaviour-2, interact-2, hud-morph-2. Fix rounds start in new sessions.
 
 ## Next steps
-1. Weather panel, when the user picks it up again (their Editor was closed at 20:56 UTC, so it no longer blocks the rebuild): after the rebuild, tell weather-panel-1 to have **QA** do the re-test (it started before QA existed) and to
-   report to the Producer id in the roster (its brief names an old one).
-2. Start of the first milestone: send QA the job "port the 5 old test scripts marked 'Needs porting' in `Notes/qa.md` to headless".
-3. Before the first milestone's "go": the user decides on the uncommitted weather panel (approve it, or make it a target).
+1. **MS1, first milestone** (`milestones.md`). Not started: the user sends the other targets once the design bible is confirmed.
+   - Target 1: the weather panel, QA-passed. What is left are the user's eye-checks: `Notes/weather-panel-check.html`. If it needs
+     fixes, give the session the Producer id from the roster (weather-panel-1's brief names an old one).
+   - Batch 3 was never playtested: its playtest (`Notes/playtest-batch.html`) goes into MS1's review page.
+   - First job of the run: QA ports the 5 scripts marked 'Needs porting' in `Notes/qa.md` to headless.
+2. `Notes/tuning-values.md` still lists the old rest values (rest at 10 %, continue at 25 %): correct at its next refresh.
 
 ## Areas (hand out as claims)
 - **HUD:** `UI/`, `Content/Nomads/UI/`, `RTS/NomadsHUD.*`, `RTS/NomadsCameraPawn.*`, `SidePanel/`, `BP_NomadsGameMode`

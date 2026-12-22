@@ -37,13 +37,14 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
    - Give a recommendation with each question. It becomes the assumption if the user skips the question.
 2. **Enough work?** Sort the targets by the board's "Areas". If they fit in only one area, or there is no Stretch target, tell the user that
    the run will be short and what could be added. The first unattended run ran dry after about 35 minutes of 11 hours.
-3. **Clean start:** unapproved work that isn't committed gets the user's decision: approve it, or make it a target.
-4. **Go check.** Report each line as ✅ or ❌:
+3. **Design check:** compare the targets with `Notes/design-bible.md` once it is confirmed.
+4. **Clean start:** unapproved work that isn't committed gets the user's decision: approve it, or make it a target.
+5. **Go check.** Report each line as ✅ or ❌:
    - every Must has "Done when", and no question is open
    - the user's Editor is closed (it blocks builds), and no lock is held
    - a build succeeds and one headless test runs
-   - the PC doesn't go to sleep while plugged in
-5. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
+   - the PC doesn't go to sleep while plugged in, and no Windows restart is pending
+6. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
 
 ## 2. The loop
 Feature sessions write code side by side; building and testing take turns, because both need the one Editor slot.
@@ -71,6 +72,9 @@ it, and carry on with the others.
 
 **Usage limit reached:** the stall check keeps trying every 30 minutes and should wake you after the reset (not proven yet: note in the
 Timeline how it went). Continue from the milestone file. Never use extra usage.
+
+**The PC restarted:** Windows did this on its own on 2026-12-04 (update) and 2026-12-19 03:00 (cause unknown). Work since the last commit is
+still on disk, but every agent has stopped. Delete lock files whose Editor is gone, note the lost time in the Timeline, continue from this file.
 
 **Your own refresh:** at a build point, when due.
 

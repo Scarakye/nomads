@@ -265,6 +265,7 @@ def main():
             if any(d["path"] == path for d in data.get("notes", []) + data.get("actions", [])):
                 sys.exit("already on the board as a living note or for the user's review: " + path)
             data["held"] = [d for d in data.get("held", []) if d["path"] != path] + [{"path": path, "until": a.args[1]}]
+            data["reviewed"] = [d for d in data.get("reviewed", []) if d["path"] != path]  # kept on purpose, so not waiting for deletion
         elif a.cmd == "reserve":
             data["reserved"] = a.args[0]
         elif a.cmd == "tick":  # tick <path> on|off

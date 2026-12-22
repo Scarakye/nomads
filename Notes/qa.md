@@ -17,7 +17,7 @@ Then end your turn: QA's report wakes you. Fix the bugs, build, ask for a re-tes
 send the Producer the bug and what you tried; the Producer decides what happens next.
 
 ## Regression
-Last run: never.
+Last run: 2026-12-22, build 21:43 UTC: 1/1 headless scripts green (weather panel 39/39). The other 5 scripts need porting.
 
 ## Coverage
 "Headless" = runs by itself in a windowless Editor, so it is part of the regression. "Needs porting" = written for the Editor tools (called in
@@ -26,7 +26,7 @@ the start of the first milestone; the Producer sends the request.
 
 | Feature | Script | Runs | Last result |
 |---|---|---|---|
-| Time & weather panel | `Notes/weather-panel-tests/verify_weather_panel.py` | Headless | 30/31, 2026-12-22, by its own session; fix on disk, not built |
+| Time & weather panel | `Notes/weather-panel-tests/verify_weather_panel.py` | Headless | 39/39, 2026-12-22 by QA, build 21:43 UTC (own 31 + 8 QA break checks, `qa_*`) |
 | Time bar | `Notes/timescale-tests/verify_timescale.py` | Needs porting | 29/29, 2026-12-22, by its own session |
 | Random morphs | `Notes/hud-morph-tests/verify_random_morph.py` | Needs porting | 13/14, 1 skipped, 2026-12-22, by its own session |
 | Orders, rest, haul, watching | `Notes/behaviour-tests/verify_batch3.py`, `verify_batch3_focus.py` | Needs porting | See `Notes/nomad-behaviour.md` |
@@ -37,7 +37,9 @@ the start of the first milestone; the Producer sends the request.
 None recorded by QA yet.
 
 ## Left for the user
-None yet. Batch 3 and the weather panel were made before QA existed: their checks are in `Notes/playtest-batch.html` and `Notes/weather-panel.md`.
+Weather panel (eye-checks, a script can't judge them; full list in `Notes/weather-panel.md`): 1) open panel at 1080p: no overlap with cheat column, lists, log, time-scale panel; F12 hides it. 2) Snow/Rain/Storm show ground effect at once, Clear removes it. 3) Night brightness slider visibly darkens midnight. 4) Wind direction turns rain/snow slant. 5) Sand + Start sand funnel: funnel appears. 6) Campfire sliders change glow. 7) Reset restores all.
+Batch 3: checks are in `Notes/playtest-batch.html`.
 
 ## Lessons
-None yet.
+- A new check that changes a value other checks read later (e.g. clock rate) must restore it, or set it again where the later check needs it.
+- F12 (`OnCheatsKey`) can't be called from Python: not tested headless.

@@ -6,7 +6,7 @@
 <title>Nomads agent board</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;700&display=swap">
 <style>
-/* Layout: folding sections in order of use: calendar, agents, docs to review, living notes. Colour means task state, never which agent. */
+/* Layout: folding sections in order of use: calendar, agents, docs to review, design, living notes. Colour means task state, never which agent. */
 :root {
   color-scheme: light;
   --bg: #EDF1EE; --panel: #FAFCFA; --ink: #18241F; --muted: #56675F; --line: #D3DDD6;
@@ -131,6 +131,11 @@ h3 { font: 700 13px var(--body); color: var(--muted); margin: 0 0 2px; }
 <details id="actions" open>
   <summary><h2>Your Actions</h2><span class="muted" id="actions-sum"></span></summary>
   <div class="body" id="actions-list"></div>
+</details>
+
+<details id="design" open>
+  <summary><h2>Design</h2><span class="muted" id="design-sum"></span></summary>
+  <div class="body" id="design-list"></div>
 </details>
 
 <details id="notes">
@@ -319,9 +324,18 @@ function drawActions(data) {
   if (focus) [...document.querySelectorAll("#actions-list input")].find(b => b.dataset.path === focus)?.focus({ preventScroll: true });
 }
 
+/* The Designer's pages: living notes in the group "Design", kept out of Agent Notes so that the user finds them. */
+const DESIGN = "Design";
+function drawDesign(data) {
+  const notes = (data.notes || []).filter(n => n.group === DESIGN), designer = data.agents.find(a => a.id === "designer");
+  $("design-sum").textContent = designer?.current ? "Designer is working: " + designer.current.title : designer?.waiting ? "Designer is waiting for " + designer.waiting : notes.length + " pages";
+  $("design-list").replaceChildren(...notes.map(n => doc(n.title, n.path, n.path)));
+  if (!notes.length) $("design-list").append(el("div", "muted", "The Designer's pages appear here."));
+}
+
 function drawNotes(data) {
-  const notes = data.notes || [], todo = data.attention || [], held = data.held || [], groups = [...new Set(notes.map(n => n.group))];
-  const name = p => notes.find(n => n.path === p)?.title || p.split("/").pop();
+  const notes = (data.notes || []).filter(n => n.group !== DESIGN), todo = data.attention || [], held = data.held || [], groups = [...new Set(notes.map(n => n.group))];
+  const name = p => (data.notes || []).find(n => n.path === p)?.title || p.split("/").pop();
   $("notes-sum").textContent = notes.length + " living notes" + (todo.length ? ", " + todo.length + " need attention" : ", all in order");
   const fold = (id, title, about, rows) => {
     const box = el("details", "more", null, [el("summary", "", title + " (" + rows.length + ")"),
@@ -345,7 +359,7 @@ function draw() {
   drawCalendar(data, agent, now);
   drawCards(data, agent?.id, now);
   drawEditor(data);
-  for (const id of ["actions", "notes"]) $(id).hidden = example;
+  for (const id of ["actions", "design", "notes"]) $(id).hidden = example;
   $("calendar-sum").textContent = count("working") + " in progress, " + data.agents.reduce((n, a) => n + (a.queue || []).length, 0) + " queued";
   $("agents-sum").textContent = [count("working") + " working", count("waiting") + " waiting", count("idle") + " idle", due && due + " due a refresh"].filter(Boolean).join(", ");
   $("fresh").textContent = example ? "" : "Updated " + clock(data.updated) + (data.itemsAt ? " · item counts from " + clock(data.itemsAt) : "");
@@ -355,7 +369,7 @@ function draw() {
 window.dashData = data => {
   const text = JSON.stringify(data);
   if (text === lastText) return;
-  lastText = text; real = data; draw(); drawActions(data); drawNotes(data);
+  lastText = text; real = data; draw(); drawActions(data); drawDesign(data); drawNotes(data);
 };
 function offline() {
   $("offline").hidden = false;
@@ -387,7 +401,7 @@ function exampleData() {
 }
 
 /* Each section stays open or closed as you left it, in this browser. */
-for (const id of ["calendar", "agents", "actions", "notes"]) {
+for (const id of ["calendar", "agents", "actions", "design", "notes"]) {
   const v = saved.get(id);
   if (v) $(id).open = v === "open";
   $(id).addEventListener("toggle", e => { if (e.target === $(id)) saved.set(id, $(id).open ? "open" : "closed"); });

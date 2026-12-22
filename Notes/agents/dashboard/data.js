@@ -80,9 +80,15 @@ window.dashData({
      "start": "2026-12-22T19:20:48Z",
      "min": null,
      "end": "2026-12-22T19:22:42Z"
+    },
+    {
+     "title": "Set up the Designer, get ready for MS1",
+     "start": "2026-12-22T21:21:23Z",
+     "min": null,
+     "end": "2026-12-22T21:22:24Z"
     }
    ],
-   "items": 17
+   "items": 247
   },
   {
    "id": "producer",
@@ -102,10 +108,16 @@ window.dashData({
      "start": "2026-12-22T18:06:50Z",
      "min": null,
      "end": "2026-12-22T18:51:39Z"
+    },
+    {
+     "title": "Rebuild with the weather panel fix, then QA test",
+     "start": "2026-12-22T21:43:21Z",
+     "min": 15,
+     "end": "2026-12-22T21:44:00Z"
     }
    ],
-   "items": 23,
-   "waiting": "you: playtests postponed (2026-12-22) while you sort project management. Both are under Your Actions"
+   "items": 78,
+   "waiting": "you: confirm the design bible, then send the other MS1 targets"
   },
   {
    "id": "build-manager",
@@ -132,7 +144,7 @@ window.dashData({
    "reports": "Producer, you for art",
    "queue": [],
    "done": [],
-   "items": 12
+   "items": 21
   },
   {
    "id": "behaviour-2",
@@ -207,7 +219,7 @@ window.dashData({
     }
    ],
    "items": 113,
-   "waiting": "your panel check and OK to close the Editor, then rebuild and re-run the test (30/31)"
+   "waiting": "your eye-check of the panel, in the MS1 review"
   },
   {
    "id": "dashboard-keeper",
@@ -238,11 +250,43 @@ window.dashData({
      "min": null
     }
    ],
-   "done": []
+   "done": [
+    {
+     "title": "Time & weather panel: test",
+     "start": "2026-12-22T21:44:05Z",
+     "min": null,
+     "end": "2026-12-22T21:46:28Z"
+    }
+   ],
+   "items": 13
+  },
+  {
+   "id": "designer",
+   "name": "Designer",
+   "group": "standing",
+   "model": "Opus 5.6",
+   "reports": "You",
+   "queue": [],
+   "done": [
+    {
+     "title": "Learn the past decisions, draft the bible",
+     "start": "2026-12-22T21:27:53Z",
+     "min": null,
+     "end": "2026-12-22T21:33:54Z"
+    },
+    {
+     "title": "Add the GDD, make the bible top-level",
+     "start": "2026-12-22T21:42:37Z",
+     "min": null,
+     "end": "2026-12-22T21:44:07Z"
+    }
+   ],
+   "items": 14,
+   "waiting": "your yes to the draft bible, then Q1-Q5"
   }
  ],
- "updated": "2026-12-22T21:19:47Z",
- "itemsAt": "2026-12-22T18:38:25Z",
+ "updated": "2026-12-22T21:46:56Z",
+ "itemsAt": "2026-12-22T21:22:25Z",
  "editor": null,
  "notes": [
   {
@@ -481,11 +525,6 @@ window.dashData({
    "group": "Agents and planning"
   },
   {
-   "path": "Notes/design-briefs.md",
-   "title": "Your design briefs, in your words",
-   "group": "Agents and planning"
-  },
-  {
    "path": ".claude/skills/qa/SKILL.md",
    "title": "QA skill",
    "group": "Skills"
@@ -504,28 +543,31 @@ window.dashData({
    "path": "Notes/agents/milestone-watch.md",
    "title": "Milestone watch: the stall check",
    "group": "Agents and planning"
-  }
- ],
- "actions": [
-  {
-   "path": "Notes/playtest-batch.html",
-   "title": "Playtest batch 3: your notes, or all good",
-   "kind": "playtest",
-   "by": "producer",
-   "at": "2026-12-22T18:51:38Z",
-   "ticked": true
   },
   {
-   "path": "Notes/weather-panel-check.html",
-   "title": "Weather panel: quick check, then OK to close your Editor",
-   "kind": "other",
-   "by": "producer",
-   "at": "2026-12-22T18:51:38Z",
-   "ticked": true
+   "path": "Notes/design-bible.md",
+   "title": "Design bible (draft)",
+   "group": "Design"
+  },
+  {
+   "path": "Notes/design-questions.md",
+   "title": "Design questions: waiting for you",
+   "group": "Design"
+  },
+  {
+   "path": "Notes/design-briefs.md",
+   "title": "Your design briefs, in your words",
+   "group": "Design"
+  },
+  {
+   "path": ".claude/skills/designer/SKILL.md",
+   "title": "Designer skill",
+   "group": "Skills"
   }
  ],
+ "actions": [],
  "unsorted": [],
- "reserved": "batch 3 playtest",
+ "reserved": "",
  "reviewed": [],
  "held": [
   {
@@ -539,6 +581,14 @@ window.dashData({
   {
    "path": "Notes/producer/batch3-feedback-2026-12-22.md",
    "until": "batch 3 closes"
+  },
+  {
+   "path": "Notes/playtest-batch.html",
+   "until": "the MS1 review"
+  },
+  {
+   "path": "Notes/weather-panel-check.html",
+   "until": "the weather panel is approved"
   }
  ],
  "attention": [

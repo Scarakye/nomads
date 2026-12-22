@@ -34,6 +34,12 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Milestone system:** designed and approved by the user on 2026-12-22: `Notes/producer/milestones.md`, `milestone-watch.md` (tested both ways:
   no milestone, and a pretend stall). Switched on in `CLAUDE.md`, the Producer's and QA's skills and `Notes/qa.md`. No real run yet: watch the
   first one, above all the restart after a usage limit.
+- **Designer** exists since 2026-12-22 (skill `designer`; pages: design bible, questions, briefs). First job: collect the decisions already made.
+  The rules that send other agents to the bible are in `CLAUDE.md` and the Producer's and QA's skills; they start to count when the user confirms
+  the bible. The user exported the GDD (`.md`, rough): top-level direction counts most, and they will re-export it as it grows. They want the bible
+  accurate and not too specific.
+- **Before MS1 (user's yes, 2026-12-22):** the Producer rebuilds the weather panel and QA tests it as a warm-up (QA's first real test: watch it).
+  The panel becomes MS1's first target; batch 3 is playtested in MS1's review.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
 
@@ -50,7 +56,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Editor flag:** read from `editor.lock`; `reserve` shows "kept for you" when no agent holds it. Set to the batch 3 playtest now.
 - **Your Actions:** transient docs for the user. A ticked item leaves at the next command by the agent that delivered it (or by
   the Agent Manager), which is told the file can go.
-- **Agent Notes:** the living notes, a "Needs attention" list from `dash.py check` (code: `notecheck.py`) and "Kept for now"
+- **Design:** the living notes in the group "Design" (the Designer's pages), between Your Actions and Agent Notes (user's wish).
+- **Agent Notes:** the other living notes, a "Needs attention" list from `dash.py check` (code: `notecheck.py`) and "Kept for now"
   (`dash.py hold`). The check flags: docs nobody sorted, reviewed docs not deleted, links to missing files, notes older than the code
   they are mainly about. It compares dates, so it finds probably outdated notes, not wrong ones. A code file counts when a note in
   "Game features" or "Art" names it twice or more. The open page re-checks at most once a minute.
@@ -79,6 +86,9 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 
 - 2026-12-22 · Milestones: run on their own branch, `main` stays at the last approved version; a target that can't be finished is parked so the
   build stays playable; one question round before the user leaves; the run ends when every target is closed.
+
+- 2026-12-22 · Designer: helps the user shape the design and keeps the design bible; the user decides, nothing goes in without their yes. It
+  isn't a gate: other agents read the bible themselves. Its output has its own "Design" section on the dashboard.
 
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.

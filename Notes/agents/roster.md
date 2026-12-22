@@ -10,6 +10,7 @@ Last checked against T3: 2026-12-22 18:38 UTC. Item counts: see the agent board.
 | Producer (lead) | `mcp:launch:ea085a26ffab3fabc2424d8e342ba57bba8ba0b21977b3578d0e24e91828c432` | Opus 5.6 | `producer` · `Notes/producer/board.md` | User | Live |
 | Build Manager | `mcp:launch:b080013f5e39c049466d60f6471a7771e1b81f2c106bcbcf3468bf30b67b2cb5` | Sonnet 5.5 | `build-manager` · `Notes/build-manager.md` | Producer | Idle |
 | Codex Advisor (art, tech art) | `mcp:2ee73a8f-848b-4531-8844-b7e5cfbcee75` | GPT-6.2 Sol | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Live |
+| Designer | `mcp:de45bd6a-0cf3-4325-b767-fe72fb730966` | Opus 5.6 high | `designer` · `Notes/design-bible.md`, `Notes/design-questions.md` | User | Live |
 | QA | `mcp:7c1563f0-fb45-49cd-8bbc-89d0fa3a0bbb` | Sonnet 5.5 medium | `qa` · `Notes/qa.md` (says how to ask for a test) | The session that asked | Wakes on messages only |
 | Milestone watch | `mcp:7c0e085c-85de-4a08-b185-4d673e8b419c` | Haiku 5.5 low | none · `Notes/agents/milestone-watch.md` | Producer, only when work has stopped | Paused; runs during a milestone |
 | Dashboard Keeper | `thread:delegated-task:command%3Amcp%3A5859f183-7991-4d15-80d1-121f39c74a79%3Adelegate-task%3Ad59e6369-e361-44c2-ad28-7bd414888833` | Haiku 5.5 medium | none · `Notes/agents/dashboard-keeper.md` (says how to message it) | Agent Manager (its sub agent) | Wakes on messages only |

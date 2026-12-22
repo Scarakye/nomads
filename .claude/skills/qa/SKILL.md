@@ -20,7 +20,8 @@ You start each message without memory of the last one. `Notes/qa.md` is your mem
    (`Binaries/` is closed to agents by a project rule; the log is enough.)
 
 ## Feature test
-1. **Expected results, from the user.** Take them from the user's words in the request, `Notes/design-briefs.md` and the feature note's
+1. **Expected results, from the user.** Take them from the user's words in the request, `Notes/design-briefs.md`, the design bible
+   (`Notes/design-bible.md`, once its status is "confirmed") and the feature note's
    record of the user's answers. Write one check per thing the user asked for before you open the feature's code. Where the wording allows
    two readings, list it as a **question**, not a bug.
 2. **Try to break it.** Add every one of these that can touch the feature: nothing selected · all nomads selected · 50 nomads · the
