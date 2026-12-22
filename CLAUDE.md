@@ -41,6 +41,9 @@ Replaces the Unity-only autonomous rule in my global instructions, for this proj
 ## Batch mode (agreed 2026-12-21)
 Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode". While batch/autonomous work is on, sessions may save, rebuild, close/relaunch the Editor and the Producer may commit (never push) without asking; no unrequested features; playtest list is delivered as an HTML file.
 
+## Milestones (agreed 2026-12-22)
+A milestone run is autonomous and batch mode together, from my "go" on a milestone until its review page is delivered or I say stop. How it works: `Notes/producer/milestones.md`. Work is committed on the milestone's own branch; it goes into `main` only when I approve the review.
+
 ## Parallel sessions (Producer board)
 - Several sessions work in this same folder. `Notes/producer/board.md` lists which files each session owns and who holds the Editor slot.
 - Read the board before editing. Only edit files your session owns; to touch another file, ask the Producer (or me) first.

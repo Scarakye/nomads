@@ -10,18 +10,19 @@ Read .claude/skills/qa/SKILL.md and follow it.
 from: <your role> · thread: <your thread id> · request: test | re-test | regression
 Feature: <name> · note: Notes/<feature>.md · what changed: <one line>
 The user asked for: "<their words>"
+Files: <the source files this feature changed>
 Bugs fixed (re-test only): <names from QA's report>
 ```
 Then end your turn: QA's report wakes you. Fix the bugs, build, ask for a re-test. When the report says "send to the Producer", stop fixing and
-send the Producer the bug and what you tried; the Producer asks the user.
+send the Producer the bug and what you tried; the Producer decides what happens next.
 
 ## Regression
 Last run: never.
 
 ## Coverage
 "Headless" = runs by itself in a windowless Editor, so it is part of the regression. "Needs porting" = written for the Editor tools (called in
-steps from outside), so it can't run in the regression until it is rewritten on the headless template. The user wants this done after
-their batch 3 playtest; the Producer sends the request.
+steps from outside), so it can't run in the regression until it is rewritten on the headless template. The user wants this done at
+the start of the first milestone; the Producer sends the request.
 
 | Feature | Script | Runs | Last result |
 |---|---|---|---|

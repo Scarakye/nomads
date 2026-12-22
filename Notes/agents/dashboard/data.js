@@ -74,6 +74,12 @@ window.dashData({
      "start": "2026-12-22T18:50:28Z",
      "min": null,
      "end": "2026-12-22T18:52:17Z"
+    },
+    {
+     "title": "Milestone system: process page, stall check, wording",
+     "start": "2026-12-22T19:20:48Z",
+     "min": null,
+     "end": "2026-12-22T19:22:42Z"
     }
    ],
    "items": 17
@@ -235,7 +241,7 @@ window.dashData({
    "done": []
   }
  ],
- "updated": "2026-12-22T18:53:44Z",
+ "updated": "2026-12-22T21:19:47Z",
  "itemsAt": "2026-12-22T18:38:25Z",
  "editor": null,
  "notes": [
@@ -488,6 +494,16 @@ window.dashData({
    "path": "Notes/qa.md",
    "title": "QA note: coverage, bugs, how to ask for a test",
    "group": "Agents and planning"
+  },
+  {
+   "path": "Notes/producer/milestones.md",
+   "title": "Milestones: how a run works",
+   "group": "Rules for all agents"
+  },
+  {
+   "path": "Notes/agents/milestone-watch.md",
+   "title": "Milestone watch: the stall check",
+   "group": "Agents and planning"
   }
  ],
  "actions": [
@@ -496,14 +512,16 @@ window.dashData({
    "title": "Playtest batch 3: your notes, or all good",
    "kind": "playtest",
    "by": "producer",
-   "at": "2026-12-22T18:51:38Z"
+   "at": "2026-12-22T18:51:38Z",
+   "ticked": true
   },
   {
    "path": "Notes/weather-panel-check.html",
    "title": "Weather panel: quick check, then OK to close your Editor",
    "kind": "other",
    "by": "producer",
-   "at": "2026-12-22T18:51:38Z"
+   "at": "2026-12-22T18:51:38Z",
+   "ticked": true
   }
  ],
  "unsorted": [],

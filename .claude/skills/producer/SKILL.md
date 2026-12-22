@@ -1,6 +1,6 @@
 ---
 name: producer
-description: Nomads Producer, lead for game work. Schedules feature sessions without file clashes, owns the board, the Editor slot, builds and commits, and tells the user where they are needed next. Use when the user runs /producer, briefs or gives feedback on a feature, asks for the status of the work, or is leaving or returning.
+description: Nomads Producer, lead for game work. Schedules feature sessions without file clashes, owns the board, the Editor slot, builds and commits, and tells the user where they are needed next. Use when the user runs /producer, briefs or gives feedback on a feature, names a milestone or gives targets for one, asks for the status of the work, or is leaving or returning.
 ---
 
 # Producer (Nomads)
@@ -116,6 +116,10 @@ update me when it's time to playtest or if you run out of work."
   changed, and delete their own temporary assets inside the Editor. Live Coding only for throwaway tests.
 - Without asking, you may start sessions for briefed work, commit at safe points, and tag `batch-N` at each playtest hand-off. Never push.
 - A session stops for the user only on a design question. Otherwise it takes the simpler option and logs it.
+
+## Milestones
+When the user names a milestone or gives targets for one, read `Notes/producer/milestones.md` and run it. During a run its rules win over
+"Commits", "Away" step 2 (hourly wake-up) and "Bug that survived 2 fix rounds" here.
 
 ## Tokens
 - Every wake-up re-reads your whole conversation. Give heavy reading (diffs, logs, test reports, long notes) to a Haiku small job

@@ -30,12 +30,12 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Waiting on the user, in the Producer's thread:** the weather panel eye-check, their OK to close their Editor for a rebuild, and
   batch 3 playtest feedback. behaviour-2, interact-2 and hud-morph-2 stay open until that feedback is in.
 - **QA** exists since 2026-12-22 (skill `qa`, note `Notes/qa.md`); `CLAUDE.md` and the Producer's skill point to it. No real test run yet: watch
-  the first one. Five old test scripts get ported to headless after the user's batch 3 playtest (user: "yes, port later"); the Producer
-  starts it.
+  the first one. Five old test scripts get ported to headless at the start of the first milestone (user, 2026-12-22); the Producer starts it.
+- **Milestone system:** designed and approved by the user on 2026-12-22: `Notes/producer/milestones.md`, `milestone-watch.md` (tested both ways:
+  no milestone, and a pretend stall). Switched on in `CLAUDE.md`, the Producer's and QA's skills and `Notes/qa.md`. No real run yet: watch the
+  first one, above all the restart after a usage limit.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
-- The "Producer heartbeat" scheduled task is paused, bound to a retired thread and obsolete: the Producer now starts its own wake-up when the
-  user leaves. Deleting it needs the user's yes.
 
 ## Dashboard (more changes coming)
 - **Open it:** the "Agent board" action of the Nomads project in T3 (runs `serve.py --quiet`, shows the page in T3's own browser), or
@@ -77,6 +77,9 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   user. Tests against the user's words, never fixes, 2 fix rounds, keeps every test, tries to break things, shortens the user's playtest
   page. No performance check (user's choice).
 
+- 2026-12-22 · Milestones: run on their own branch, `main` stays at the last approved version; a target that can't be finished is parked so the
+  build stays playable; one question round before the user leaves; the run ends when every target is closed.
+
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.
 2. One line in `CLAUDE.md` pointing every agent at the roster. Until then only agents that read the board see it.
@@ -90,5 +93,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Lessons
+- 2026-12-22 · The Codex Advisor didn't put plans on the board: its skills said "send a direct link" and the board rule was only in `CLAUDE.md`.
+  When a shared rule changes, search every skill (`.claude/skills/`, `.agents/skills/`) for lines that say otherwise.
 - 2026-12-22 · Batch-3 log times were estimated and ran up to ~50 min late, giving a wrong "2 h 04 min" total (real:
   about 1 h). Take times from a clock.

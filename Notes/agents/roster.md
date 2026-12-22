@@ -11,6 +11,7 @@ Last checked against T3: 2026-12-22 18:38 UTC. Item counts: see the agent board.
 | Build Manager | `mcp:launch:b080013f5e39c049466d60f6471a7771e1b81f2c106bcbcf3468bf30b67b2cb5` | Sonnet 5.5 | `build-manager` · `Notes/build-manager.md` | Producer | Idle |
 | Codex Advisor (art, tech art) | `mcp:2ee73a8f-848b-4531-8844-b7e5cfbcee75` | GPT-6.2 Sol | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Live |
 | QA | `mcp:7c1563f0-fb45-49cd-8bbc-89d0fa3a0bbb` | Sonnet 5.5 medium | `qa` · `Notes/qa.md` (says how to ask for a test) | The session that asked | Wakes on messages only |
+| Milestone watch | `mcp:7c0e085c-85de-4a08-b185-4d673e8b419c` | Haiku 5.5 low | none · `Notes/agents/milestone-watch.md` | Producer, only when work has stopped | Paused; runs during a milestone |
 | Dashboard Keeper | `thread:delegated-task:command%3Amcp%3A5859f183-7991-4d15-80d1-121f39c74a79%3Adelegate-task%3Ad59e6369-e361-44c2-ad28-7bd414888833` | Haiku 5.5 medium | none · `Notes/agents/dashboard-keeper.md` (says how to message it) | Agent Manager (its sub agent) | Wakes on messages only |
 
 ## Feature sessions (Producer's; batch 3, work committed, kept until the user's playtest feedback)
@@ -24,4 +25,4 @@ Last checked against T3: 2026-12-22 18:38 UTC. Item counts: see the agent board.
 ## Scheduled tasks
 | Task | Id | Bound to | State |
 |---|---|---|---|
-| Producer heartbeat (hourly) | `scheduled-task:a11cc5a2-c22e-47b0-863c-0e344b1ad7f0` | A retired Producer thread | Paused and obsolete, see `agent-manager.md` |
+| Milestone stall check (every 30 min) | `scheduled-task:4d165519-c7c2-4277-9319-7175c20415cc` | Milestone watch | Paused; the Producer turns it on for a milestone run |

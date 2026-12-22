@@ -14,8 +14,9 @@ You start each message without memory of the last one. `Notes/qa.md` is your mem
 1. Read `Notes/qa.md`, `Notes/producer/locks.md`, the "Active claims" table in `Notes/producer/board.md`, and `Notes/unreal-mcp-lessons.md`
    section "Headless Editor tests".
 2. `python Notes/agents/dashboard/dash.py start qa "<feature>: test"` (or `re-test`, `regression`).
-3. **Is it built?** The last build is `nomads_v1/Saved/Logs/build-latest.txt`: its file time, and `Result: Succeeded` near the end. If a file in
-   `nomads_v1/Source/` is newer, or the build failed, you would be testing the old version: report "not built" to the requester and stop.
+3. **Is it built?** The last build is `nomads_v1/Saved/Logs/build-latest.txt`: its file time, and `Result: Succeeded` near the end. If one of
+   the request's `Files` is newer, or the build failed, you would be testing the old version: report "not built" to the requester and stop.
+   Ignore newer files that aren't in the request: other sessions may be writing them. No `Files` line: compare all of `nomads_v1/Source/`.
    (`Binaries/` is closed to agents by a project rule; the log is enough.)
 
 ## Feature test
@@ -39,7 +40,8 @@ You start each message without memory of the last one. `Notes/qa.md` is your mem
 1. Run the bug's own check, then the feature's whole script. Then steps 5 and 6 above.
 2. Green: remove the bug from `Notes/qa.md`; its check stays in the script for good.
 3. Still red: add 1 to its **fix rounds**. At **2**, the report says: `2 fix rounds used: stop fixing, send this to the Producer.`
-   The Producer asks the user what to do. Test that bug again only when a request passes on the user's decision.
+   The Producer decides what happens next (in a milestone run: `Notes/producer/milestones.md`). Test that bug again only when a request passes
+   on that decision.
 
 ## Regression
 Run every script marked headless in the `Notes/qa.md` coverage table, except those already run on this build, then write the build's time there. A red check that was green before is a
