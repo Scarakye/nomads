@@ -2,6 +2,7 @@
 #include "nomads_v1.h"
 #include "NomadsCameraPawn.h"
 #include "NomadsHUD.h"
+#include "NomadsHudWidget.h"
 #include "NomadsUnit.h"
 #include "NomadsResource.h"
 #include "NomadsResourcePatch.h"
@@ -45,9 +46,26 @@ void ANomadsRTSController::BeginPlay()
 	}
 }
 
+void ANomadsRTSController::OnCheatsKey()
+{
+	if (const ANomadsHUD* RTSHUD = GetHUD<ANomadsHUD>())
+	{
+		if (UNomadsHudWidget* Widget = RTSHUD->GetHudWidget())
+		{
+			Widget->ToggleCheatsVisible();
+		}
+	}
+}
+
 void ANomadsRTSController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
+
+	// Raw key bind (no Input Action asset needed): F12 toggles the cheat area, also in packaged builds.
+	if (InputComponent)
+	{
+		InputComponent->BindKey(EKeys::F12, IE_Pressed, this, &ANomadsRTSController::OnCheatsKey);
+	}
 
 	UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(InputComponent);
 	if (!Input)

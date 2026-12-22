@@ -165,8 +165,16 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Log")
 	bool bLogStartsOpen = true;
 
+	/** Cheat area (Cheats button, its panel and the time scale panel) visible at start. Default: shown in the Editor, hidden
+	 *  in a packaged build. F12 shows/hides it at runtime (ANomadsRTSController::OnCheatsKey). Notes/build-manager.md. */
 	UPROPERTY(EditAnywhere, Category = "HUD|Cheats")
-	bool bCheatsStartOpen = true;
+	bool bCheatsStartOpen = (WITH_EDITOR != 0);
+
+public:
+	/** F12: show/hide the whole cheat area. */
+	void ToggleCheatsVisible();
+
+protected:
 
 	/** Time scale cheat panel (bottom, right of the activity log; cheats menu "Time scale panel"). Notes/timescale-cheat.md.
 	 *  Speed scale spin bar: game speed (x normal) each time the panel opens. 1 = normal speed. */
@@ -241,6 +249,7 @@ private:
 	void SetStaminaForSelected(bool bFull);
 	void SetStatusForSelected(ENomadsStatusEffect Effect, bool bFull);
 	UFUNCTION() void HandleCheatToggleClicked();
+	void ApplyCheatsVisible();
 	UFUNCTION() void HandleStaminaMin();
 	UFUNCTION() void HandleStaminaMax();
 	UFUNCTION() void HandleHungryMin();
@@ -305,6 +314,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTextBlock> LabelsToggleText;
 	bool bCheatsOpen = true;
+	UPROPERTY()
+	TObjectPtr<UWidget> CheatColumnWidget; // Cheats button + panel (everything the F12 key hides)
+	bool bCheatsVisible = true;
 	bool bOverheadLabels = false; // overhead bar labels start OFF (cheat button turns them on)
 
 	// Time scale widgets + state

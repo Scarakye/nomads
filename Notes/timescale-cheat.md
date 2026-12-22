@@ -1,6 +1,6 @@
 # Time scale cheat (session timescale-cheat-1)
 
-Started 2026-12-21 (batch mode, Opus). Status: **code on disk, UNBUILT (header change → needs the Producer's full build).**
+Started 2026-12-21 (batch mode, Opus). Status: **BUILT (batch-2b) and PIE script-tested 24/24 PASS (2026-12-22); user eye-check pending.**
 Revised the same day to ONE speed spin bar (user: "One spin bar makes more sense"; the first draft had separate Speed up /
 Speed down toggles + bars, never built). Checked by reading only (no compile yet): braces balance, every new function
 declared once + defined once, no leftovers of the first draft, SpinBox calls exist in 5.9, names checked against UMG
@@ -97,6 +97,26 @@ Nothing exported. The panel's widgets are named (for scripts and restyling): `Ti
 `SessionTimeText`; cheats-menu button `TimePanelToggleButton`.
 
 ## Verification plan (after the Producer's full build; Editor slot via the Producer; PIE script checks only)
+**Build:** batch-2b full build SUCCEEDED (2026-12-22, Producer); HUD|Time Scale defaults read back OK (1 / 0.05 / 20 / 0.05 / 3).
+**Slot attempt 2026-12-22 00:27:** slot given; my first call (`read_me`, harmless) ran at 00:27:11, then the Editor process
+was gone: log ends there with no shutdown lines, no crash report, no Windows "Application Error" event, no build/cook
+process running. Nothing of mine ran (no PIE). Producer: Editors die when the session that launched them ends its run.
+**RESULT 2026-12-22 00:35 (relaunched Editor, Lvl_Gym): 24/24 checks PASS** (stage speed 14/14, stage pause 10/10).
+Numbers: 20x → game/real ratio 20.0, session clock +20 s per real s, controller+pawn custom dilation 0.05; nomad walked
+1593 → 120 cm from its goal in 0.2 s real; 0.25x → ratio 0.25, custom 4.0. Paused → dilation 0.0001, custom 10000,
+session clock frozen (34 → 34 over 2 s), camera glided 986 cm to a newly selected nomad, info panel + portrait followed it
+(1 studio, capture every frame, image brush = capture target). Bar to 2 while paused → stays paused; Pause OFF → 2.
+Panel OFF → 1x, customs 1; reopen → bar 1. PIE ended with the panel open at 3x + paused: no errors; editor world still 1x,
+0 dirty packages. Log during the run: 22× `LogCharacterMovement: Max iterations 8 hit` only inside the 1.4 s at 20x
+(expected, see A11); 2× `GetSimpleCollisionCylinder: Called on default object` (pre-existing, also in older logs);
+1× MCP HTTP socket send failure (harmless). Eye-check (look/feel of the panel) still for the user's playtest.
+Afterwards (Producer request): Editor closed cleanly and relaunched DETACHED via the Task Scheduler (method in
+`Notes/unreal-mcp-lessons.md` §5, "Editor dies with the launching session"). It was up at the end (Lvl_Gym, MCP OK, 0 dirty).
+Script fixes for UE 5.9 Python: `unreal.WidgetBlueprintLibrary` is now `unreal.WidgetLibrary`; `get_widget_from_name` is
+C++-only, so named widgets are found by object path `<hud>.WidgetTree.<Name>` (`wfn()` in the script).
+**Script:** `Notes/timescale-tests/verify_timescale.py`. Two `execute_python` calls: the whole
+file (stage "speed": starts PIE, steps 2–3 + 0.25x), then `import sys` + `await sys.modules["timescale_verify_state"].main("pause")`
+(steps 4–6, ends PIE with the panel open + paused to test the teardown reset). Then grep `Saved/Logs/nomads_v1.log`.
 1. Readback: `WBP_NomadsHud` has `time_scale_default` 1, `time_scale_min` 0.05, `time_scale_max` 20, `time_scale_step` 0.05,
    `time_scale_slider_exponent` 3, `time_panel_starts_open` false.
 2. PIE `Lvl_Gym`: HUD has the named widgets; `TimeScalePanel` collapsed; `TimePanelToggleButton` caption `Time scale panel: OFF`.

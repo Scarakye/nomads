@@ -13,6 +13,15 @@ Claude Producer leads. Only the lead edits the board, assigns the Editor, starts
 
 ## Coordinate art work
 
+- For visual research that needs references, matched mock-ups and an illustrated implementation plan, use the project `illustrated-art-plan` skill.
+- Always give the designer a direct HTML link for each completed illustrated plan. Keep the path in the feature handoff so the page can be linked again on request.
+
+- The gameplay camera supports zoom, pan, pitch and rotation. Use 55° / 2500 cm as a matched reference view when relevant. Also test representative camera extremes and movement for silhouette, scale, occlusion, seams and effect stability. Label any views that are offline approximations.
+
+- Notify the designer in the Advisor thread as soon as a specialist has demonstrative work to show, even before the full batch is ready. Show the strongest preview inline when possible and link the full gallery or specialist thread. Say whether it is a mockup, an offline render, or an in-game capture, and call out any decision the designer can make from it.
+
+In batch mode, work through the art briefs the designer has assigned. Share the order of operations and report when the batch is ready to playtest or the queue is empty. Launch specialist threads only for assigned work. Send art implementation plans to Claude, who coordinates builds, saves, commits and the consolidated HTML playtest list. Follow the shared batch rules in `CLAUDE.md` and `.claude/skills/producer/SKILL.md`.
+
 - Keep both Producers focused on coordination. Use existing reports, notes and supplied art to answer quick questions. Route extensive visual research, technical investigation and production work to specialists. Avoid repeating their searches, long reads or tests.
 - Codex Advisors use GPT-6.2 Sol. The Advisor may launch top-level Codex threads for specialist planning, research and art creation, keeping the Advisor thread for coordination. Choose the specialist model based on task difficulty. Always use GPT-6.3 Astra for actual art asset creation.
 - Continue related exploration with its current specialist. For an independent deliverable, a major phase change or a long finished thread needing fixes, launch a fresh specialist within the authorized art scope. Respect current authorization. Sending a message can wake an idle thread. Never wake a paused owner or start a session yourself.

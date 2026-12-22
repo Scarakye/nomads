@@ -59,6 +59,18 @@ Same logical ID can select a different fitted asset per family. Do not transfer 
 
 Technical reading — Epic Games on [modular characters](https://dev.epicgames.com/documentation/en-us/unreal-engine/working-with-modular-characters-in-unreal-engine), [mesh sockets](https://dev.epicgames.com/documentation/en-us/unreal-engine/skeletal-mesh-sockets-in-unreal-engine), [Two Bone IK](https://dev.epicgames.com/documentation/en-us/unreal-engine/animation-blueprint-two-bone-ik-in-unreal-engine) and [FABRIK](https://dev.epicgames.com/documentation/en-us/unreal-engine/fabrik-animation-blueprint-in-unreal-engine). These are planning references. No runtime rig or solver was implemented.
 
+### Reproducing the pose comparisons
+
+Open the saved study, choose a scene from the Blender scene selector and render with F12 for coat masks and ink. Scene 02 isolates Head, 03 and 04 show wing poses, 05 compares lengths, 06 is the posed reach test and 07 holds the original walk. Save edits to a new copy. The file is a design demonstration, not a set of assets for import.
+
+| Poses in 03 and 04 | Base rotation about Y, then Z | Fan rotation about Y | Frontal span before ink |
+| --- | --- | --- | --- |
+| Folded | 25°, 36° | 57° | 144 cm |
+| Part-open | 12°, 17° | 26° | 244 cm |
+| Display | 0°, 0° | 0° | 250 cm |
+
+These are trial rotations about the study’s rest-space axes, converted into each joint’s own basis. Use the listed signs for the nomad’s left and reverse both axes for its right. The fan inherits the base rotation. The opening plate uses a separate display variation (15°, 22°, 28°) on the combined example. The tiny span change between part-open and display shows why a halfway control value may still obscure a neighbour. Test a tighter tuck and shorter inner feathers before increasing the wing size.
+
 ## Generator, preview and appearance
 
 - **One resolution path.** Use the existing seven-part resolver for the biped. Resolve family and base choices first, then requested length and host compatibility, complete accessory sets, effective paint and finally the outline. Apply one assembled result to the Gen Tool, Gym and [portrait](portrait.md). Refresh after generation, manual edits, profile changes and swaps. Clear old components, materials and stencil state on removal. Include family, effective host, accessory and length IDs, fit revisions and morph IDs in the portrait refresh key. Give the live portrait enough crown margin for horns without shrinking every face for the full wing span.

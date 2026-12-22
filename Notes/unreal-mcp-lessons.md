@@ -75,6 +75,25 @@ Workflow (ask before every compile, per CLAUDE.md):
 - Closing the Editor can stall on a Save dialog Claude can't see. Ask the user to close it; never force-kill. `[verified]`
 - After the Editor exits, port 8000 can stay unbindable for ~20 s; relaunching too fast gives an Editor with no MCP server.
   Check the log for `unable to bind`. `[skill]`
+- **Editor dies with the launching session.** A session's shells run inside a Windows job object together with its Claude
+  CLI. A program started from them (`Start-Process`, `cmd /c start`, `&`) joins that job, and it dies when that session's run
+  ends: two Editors vanished exactly then on 2026-12-22, and their logs just stop, with no crash report. Launch the Editor
+  through the Task Scheduler instead. The Scheduler service creates the process (parent `svchost`), outside every session's
+  job. No admin needed. The settings line also fixes 3 scheduler defaults: a 72 h kill limit, below-normal priority, and
+  no start on battery.
+  ```powershell
+  $a = New-ScheduledTaskAction -Execute 'C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe' -Argument '"F:\UnrealProjects\Nomads\nomads_v1\nomads_v1.uproject" -AutoDeclinePackageRecovery'
+  $s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 4 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+  Register-ScheduledTask -TaskName NomadsEditor -Action $a -Settings $s -Force | Out-Null; Start-ScheduledTask -TaskName NomadsEditor
+  # when up (log "(Engine Initialization) Total time" + port 8000 LISTENING):
+  Unregister-ScheduledTask -TaskName NomadsEditor -Confirm:$false
+  ```
+  Checked 2026-12-22 (timescale-cheat-1):
+  - The Editor started by `Start-Process` was in the job. The scheduler's Editor is not in the session's job (`QueryInformationJobObject`).
+  - The scheduler's Editor ran at normal priority on the user's desktop (Interactive, not elevated), survived deleting the task, and MCP was up.
+  - `-AutoDeclinePackageRecovery` skips the "Restore Packages" prompt after an unclean exit.
+  - Clean close used: `(Get-Process UnrealEditor).CloseMainWindow()`, only after a script showed 0 dirty packages (then the log shows `LogExit: Exiting.`).
+  - Survival past the launching run's end: the Producer checks after the report. `[verified in-turn]`
 
 ## 5b. Keep tool output small (tokens)
 Every line a tool returns is re-read on every later turn of the session. Filter at the source. Agreed 2026-12-20.

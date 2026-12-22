@@ -5,7 +5,8 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 
 **Roles (user, 2026-12-21): Claude Producer = lead, ChatGPT Producer = advisor (art/tech-art only). Rules: `Notes/producer/roles.md`. Only the Claude Producer edits this board.**
 
-**Routing 2026-12-21 (late):** Claude Producer thread = `mcp:77468e49-8359-4338-9150-363deb69be00`. Advisor is now the fresh **Codex Advisor** (`mcp:a11d4ecf-064d-4683-accc-7ad661cfa7c0`, started by lead after handoff); old ChatGPT Producer `d2e52b3b-…` is retired, don't message it. Editor slot: FREE (look-dev-1 retest done). Outline width RESOLVED (user: "The 5cm outline is much better."); cheats eye-check + commits pending.
+**ROUTING 2026-12-22 (refresh): lead Claude Producer thread = `mcp:60ed29ae-7e82-44d7-aa26-f7972d382231`** (old `mcp:77468e49-…` retired). timescale-cheat-1, Build Manager, Codex Advisor re-pointed. Handoff: `handoff-2026-12-22.md`.
+**Routing 2026-12-21 (late, OLD):** Claude Producer thread = `mcp:77468e49-8359-4338-9150-363deb69be00`. Advisor is now the fresh **Codex Advisor** (`mcp:a11d4ecf-064d-4683-accc-7ad661cfa7c0`, started by lead after handoff); old ChatGPT Producer `d2e52b3b-…` is retired, don't message it. Editor slot: FREE (look-dev-1 retest done). Outline width RESOLVED (user: "The 5cm outline is much better."); cheats eye-check + commits pending.
 
 **Advisor launch rights (reported by Codex Advisor, 2026-12-21; CONFIRMED by user, scope in roles.md "Advisor autonomy"):** Advisors may start top-level Codex threads for specialist planning/research/art (GPT-6.2 Sol default; GPT-6.3 Astra for art asset creation). Details in `roles.md`.
 
@@ -70,6 +71,7 @@ Order: (1) three sessions plan + write code on disk in parallel → (2) each rep
 - Art batch (Advisor brief `Notes/art-environment-morph-batch.md`): env-preflight-1 done (`Notes/env-preflight.md`); env-import-1 `mcp:ee1dc1f6-0706-4dfd-a202-27322cdeecc8` (Editor holder: imports 11 FBXs, ENVDISPLAY_ copies + live grass 3/6 test cluster, framing helper); material-test-1 `mcp:d7ebf29a-4f7a-46aa-9d0a-384d98c22cf2` (prep; waits for slot; returns manifest for the Advisor's HTML).
 - EDITOR ORDER: env-import-1 → Producer's ONE batch-2 full build (Editor closed; needs behaviour-1 + portrait-1 "UNBUILT" reports; knowledge-1 ready) → sessions' PIE verifies (one at a time) → material-test-1.
 - Models: Opus only (no Fable credits).
+- Build Manager (2026-12-22): skill `.claude/skills/build-manager/SKILL.md` + thread `mcp:850b541e-6ad7-4ad2-8444-4aff4c187d31` (Sonnet/med). Goal 1: packaging research + first proof, note `Notes/build-manager.md`. Asks me before closing the Editor. Open for the user: how the debug/cheat toggle works in a packaged build (options come in its note).
 - morph-pilot-1 (started 2026-12-21, Opus max; `Notes/art-morph-implementation.md`, note `Notes/morph-pilot.md`; user-requested, designer via Advisor): morph VISUAL PILOT first. Editor queue now: knowledge-1 → portrait-1 → env-import-1 (basin) → material-test-1 → morph-pilot-1.
 - QUEUED (plan only, not started; DEPENDENT: waits until the morph pilot is implemented AND verified; report pilot verification to the Advisor first): Gen Tool morph plan `Notes/art-morph-gen-tool-plan.md` (Randomise All, separate deterministic morph stream, Save to asset, Reset to saved + regression tests). Start only once the user briefs it / the visual pilot is approved.
 - 2026-12-21 env-import-1 DONE + committed; Editor slot FREE (OK to close for the batch-2 build). Shared: new `Content/Python/NomadsLook/env_import.py` + `framing.py`. Open: Basin UCX collision re-export (Advisor); tree footprint from trunk → asked behaviour-1 (`Resources/`).
@@ -95,3 +97,7 @@ Question round before each brief. Tie-break: "If unsure, pick the simpler option
 
 ## Usage
 2026-12-20 ~16:00 UTC: 5-hour 40 %, weekly 9 % (resets 2026-12-27 03:00 UTC). Extra usage limit £0.
+
+
+## Locks (2026-12-22)
+Protocol: `Notes/producer/locks.md`. Editor slot truth = `Notes/producer/locks/editor.lock` (morph-pilot-1 holds now). Codex owns `Tools/` + `Genetics/` + `Content/Nomads/Tools/` for the Gen Tool morph work (code on disk only; builds/Editor via Producer).

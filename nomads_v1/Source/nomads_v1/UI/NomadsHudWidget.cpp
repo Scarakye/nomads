@@ -83,7 +83,8 @@ void UNomadsHudWidget::NativeOnInitialized()
 	// Start-open flags BEFORE the layout is built: the log, cheat and time panels read them while being built.
 	bListOpen = bListStartsOpen;
 	bLogOpen = bLogStartsOpen;
-	bCheatsOpen = bCheatsStartOpen;
+	bCheatsOpen = true;
+	bCheatsVisible = bCheatsStartOpen;
 	bTimePanelOpen = bTimePanelStartsOpen;
 
 	if (!NomadsButton && !NomadListBox && !InfoLinesBox && WidgetTree)
@@ -366,6 +367,9 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 		S->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
 	}
 
+	CheatColumnWidget = Column;
+	Column->SetVisibility(bCheatsVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+
 	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(Column))
 	{
 		// Top-left, to the right of the Nomads list (list width + its 12 px border padding + a gap).
@@ -439,6 +443,25 @@ void UNomadsHudWidget::HandleCheatToggleClicked()
 	if (CheatPanel)
 	{
 		CheatPanel->SetVisibility(bCheatsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+}
+
+void UNomadsHudWidget::ToggleCheatsVisible()
+{
+	bCheatsVisible = !bCheatsVisible;
+	ApplyCheatsVisible();
+}
+
+void UNomadsHudWidget::ApplyCheatsVisible()
+{
+	if (CheatColumnWidget)
+	{
+		CheatColumnWidget->SetVisibility(bCheatsVisible ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	if (TimePanel)
+	{
+		// The time scale panel hides with the cheat area (its speed setting, if any, stays applied).
+		TimePanel->SetVisibility((bCheatsVisible && bTimePanelOpen) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
 }
 

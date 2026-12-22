@@ -1,0 +1,38 @@
+{
+  "updated": "2026-12-22T00:40:00Z",
+  "threads": {
+    "mcp:60ed29ae-7e82-44d7-aa26-f7972d382231": {
+      "task": "Producer (lead): board, Editor/build order, commits",
+      "order": 1,
+      "slot_state": "none",
+      "note": "New Producer since 2026-12-22 refresh."
+    },
+    "mcp:19c78747-66b0-4a7a-a7df-46f05c8ee716": {
+      "task": "timescale-cheat-1: PIE checks + detached Editor relaunch test",
+      "order": 2,
+      "eta_minutes_estimate": 30,
+      "eta_set_at": "2026-12-22T00:40:00Z",
+      "slot_state": "done",
+      "note": "PIE 24/24 PASS; lock released; archive-ready after PID 19508 survival check."
+    },
+    "mcp:850b541e-6ad7-4ad2-8444-4aff4c187d31": {
+      "task": "Build Manager: F12 code, ONE full build, package proof",
+      "order": 3,
+      "eta_minutes_estimate": 90,
+      "eta_set_at": "2026-12-22T00:41:00Z",
+      "slot_state": "holder",
+      "note": "Writing F12 code; then full build with Editor closed."
+    },
+    "mcp:a11d4ecf-064d-4683-accc-7ad661cfa7c0": {
+      "task": "Codex Advisor: art plans; terrain proof slot after Gen Tool tests",
+      "order": 4,
+      "slot_state": "queued"
+    }
+  },
+  "editorQueue": [
+    "timescale-cheat-1 (holder)",
+    "Build Manager (F12 edit, full build, Editor closed)",
+    "Gen Tool tests",
+    "Codex terrain proof"
+  ]
+}

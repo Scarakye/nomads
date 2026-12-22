@@ -74,6 +74,9 @@ protected:
 	virtual void SetupInputComponent() override;
 	virtual void PlayerTick(float DeltaTime) override;
 
+	/** F12: show/hide the cheat area of the HUD (works in every build configuration). */
+	void OnCheatsKey();
+
 	// --- Blueprint hooks (implement in BP_NomadsRTSController) ---
 
 	/** The selection changed (after a click, a box-select or a Blueprint call). */

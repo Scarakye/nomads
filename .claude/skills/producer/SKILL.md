@@ -209,3 +209,21 @@ User verbatim: "Don't start new features that I haven't asked for. Work on every
 - After every build run a smoke check (new commands/functions exist, unit count, no log errors) before "done".
 - Keep one "Playtest batch" on the board: numbered eye-check list, revert step, commit per item. When ready, publish it for the user as an HTML file (`Notes/playtest-batch.html`, plain readable page, no wall of text) and tell them it is time to playtest. Also tell them when work runs out, and give the order of operations when a batch starts.
 - User feedback format: one short bullet per issue; route each to the right session.
+
+## Models (user, 2026-12-21): the plan has no Fable credits. Use Opus (`claude-opus-5-5`, effort max for batch work); never launch or switch to Fable.
+
+## Token limits (user, 2026-12-21): standing rule
+Tell the user immediately if token usage runs out (a thread `failed` with a limit error). When the user resets tokens, resume every failed/interrupted thread with a short "resume from your note" message. Don't change a running thread's model mid-run (it fails the run); set the model at launch.
+
+## Model rules back to normal (user, 2026-12-21)
+Batch mode continues, but "max effort and latest models" is OFF: use the regular tiers in section 5 again (Opus high for planning/design/tricky bugs, Sonnet medium for building against a plan, Editor scripting, tests; Haiku/Sonnet low for notes). Still never Fable (no credits). Apply to NEW launches; don't switch running threads mid-run (it fails the run): lower a thread's model only when it is idle between tasks.
+
+## Session queue file (user-requested sidebar, 2026-12-21)
+Keep `Notes/producer/queue.json` current on every report (schema + checklist: `Notes/producer/queue-schema.md`): per thread task, order, rough ETA (estimate), slot state, note; `editorQueue` array; `updated` timestamp. The "Sessions" mod pane (`/sessions`) reads it plus the live thread list.
+
+## Editor dialogs (user, 2026-12-22): standing rule
+If an Editor tool call returns "the Unreal Editor is running a slow task" / is blocked for more than ~2 minutes, or a session reports a dialog it cannot get past, FLAG THE USER IMMEDIATELY (top of the reply, short): which session, what it was doing, the exact error text, and the likely dialog. Don't keep retrying silently. Sessions must report this to the Producer at once.
+Sidebar update (2026-12-22): T3 does not draw mod panes or slash commands, so the "Sessions" view is a snapshot page. When the user asks for the session overview: t3_thread_list (statuses running,queued,starting,preparing,waiting,failed,interrupted) → save JSON → `python -I C:/Users/corde/.claude/dev-mods/82e46805-0ade-44bb-814a-72d37ca5901a/session-queue/tools/status.py <threads.json> Notes/producer/queue.json Notes/producer/status.html` → `html_render` the path (title "Sessions"). Update queue.json first.
+
+## Editor dialogs in away/auto mode (user, 2026-12-22)
+User present: flag as above. User away (auto mode, CLAUDE.md): do NOT wait. Resolve the dialog yourself, safest choice that loses nothing: "Restore Packages" → Skip/Don't restore; unsaved-changes prompts → Save only your own assets, otherwise Don't Save; crash reporter → close; "slow task"/modal that won't clear in ~2 min → close the Editor process and relaunch DETACHED (see lessons: Editor dies with the launching session). Log each one (time, dialog text, choice) in your feature note and the Producer's away log; report them all when the user returns. Never click anything that deletes or overwrites assets you don't own.
