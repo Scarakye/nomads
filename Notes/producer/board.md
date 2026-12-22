@@ -12,14 +12,13 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 - Batch 3 is built, script-checked and committed (`dc1645b`, tag `batch-3`). Playtest page: `Notes/playtest-batch.html`;
   the user's notes for it: `batch3-feedback-2026-12-22.md`; log: `away-log-2026-12-22.md`. Playtest feedback still to come.
 - **Editor slot:** the lock file `locks/editor.lock` is the truth (rules: `locks.md`). Now free.
-- **Builds and headless Editor (user, 2026-12-22):** "From now on you and other agents can use a headless editor instance and
-  rebuild whenever you need to." Still take the locks, one at a time. The user's own Editor window: check for unsaved work
-  and ask before closing it, unless they already said to go ahead with that build.
+- **Builds and headless Editor:** allowed without asking, one at a time, locks first. Ask before opening or closing the
+  user's own Editor window (`CLAUDE.md`, Unreal Editor rules).
 
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| weather-panel-1 (Sonnet 5.5) | `UI/NomadsHudWidget.*`, `Environment/NomadsTimeWeather.*`, `Notes/weather-panel.md`, `Notes/weather-panel-tests/` | Writing the time & weather cheat panel on disk. User: "Go ahead and build once the code is ready" |
+| weather-panel-1 (Sonnet 5.5) | `UI/NomadsHudWidget.*`, `Environment/NomadsTimeWeather.*`, `Notes/weather-panel.md`, `Notes/weather-panel-tests/` | In the user's Editor, uncommitted. Headless test 30/31; the one bug (panel cuts off a normal weather blend) is fixed on disk, needs a rebuild + re-run. Waits for the user: eye-check, then OK to close the Editor |
 
 Idle until the batch 3 feedback, no claims: behaviour-2, interact-2, hud-morph-2. Fix rounds start in new sessions.
 

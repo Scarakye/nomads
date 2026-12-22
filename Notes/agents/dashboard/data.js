@@ -57,10 +57,20 @@ window.dashData({
      "start": "2026-12-22T18:03:59Z",
      "min": null,
      "end": "2026-12-22T18:05:27Z"
+    },
+    {
+     "title": "Note check, closing rule, dashboard keeper agent",
+     "start": "2026-12-22T18:16:10Z",
+     "min": null,
+     "end": "2026-12-22T18:20:21Z"
     }
    ],
-   "items": 38,
-   "waiting": "the Producer to delete and commit"
+   "items": 261,
+   "current": {
+    "title": "Clean up the Producer's skill (draft for your OK)",
+    "start": "2026-12-22T18:29:13Z",
+    "min": null
+   }
   },
   {
    "id": "producer",
@@ -76,8 +86,13 @@ window.dashData({
      "end": "2026-12-22T15:27:00Z"
     }
    ],
-   "items": 206,
-   "waiting": "weather-panel-1's code, your batch 3 feedback"
+   "items": 291,
+   "current": {
+    "title": "Build the time & weather panel when its code is ready",
+    "start": "2026-12-22T18:06:50Z",
+    "min": null
+   },
+   "waiting": "your eye-check of the panel, then your OK to close the Editor and rebuild"
   },
   {
    "id": "build-manager",
@@ -86,8 +101,15 @@ window.dashData({
    "model": "Sonnet 5.5",
    "reports": "Producer",
    "queue": [],
-   "done": [],
-   "items": 311
+   "done": [
+    {
+     "title": "Full Editor build (weather panel headers)",
+     "start": "2026-12-22T18:07:46Z",
+     "min": 10,
+     "end": "2026-12-22T18:10:37Z"
+    }
+   ],
+   "items": 329
   },
   {
    "id": "codex-advisor",
@@ -157,16 +179,43 @@ window.dashData({
    "model": "Sonnet 5.5",
    "reports": "Producer",
    "queue": [],
-   "done": [],
-   "current": {
-    "title": "Time & weather cheat panel: code",
-    "start": "2026-12-22T18:01:35Z",
-    "min": null
-   }
+   "done": [
+    {
+     "title": "Time & weather cheat panel: code",
+     "start": "2026-12-22T18:01:35Z",
+     "min": null,
+     "end": "2026-12-22T18:07:14Z"
+    },
+    {
+     "title": "Headless PIE test of weather panel",
+     "start": "2026-12-22T18:10:51Z",
+     "min": null,
+     "end": "2026-12-22T18:18:49Z"
+    }
+   ],
+   "items": 111,
+   "waiting": "rebuild, then re-run the headless test (30/31; one fix on disk)"
+  },
+  {
+   "id": "dashboard-keeper",
+   "name": "Dashboard Keeper",
+   "group": "standing",
+   "model": "Haiku 5.5",
+   "reports": "Agent Manager",
+   "queue": [],
+   "done": [
+    {
+     "title": "First board update",
+     "start": "2026-12-22T18:19:14Z",
+     "min": null,
+     "end": "2026-12-22T18:19:22Z"
+    }
+   ],
+   "items": 9
   }
  ],
- "updated": "2026-12-22T18:05:27Z",
- "itemsAt": "2026-12-22T17:16:29Z",
+ "updated": "2026-12-22T18:29:13Z",
+ "itemsAt": "2026-12-22T18:19:08Z",
  "editor": null,
  "notes": [
   {
@@ -390,11 +439,6 @@ window.dashData({
    "group": "Agents and planning"
   },
   {
-   "path": "Notes/design-briefs.md",
-   "title": "Your design briefs, in your words",
-   "group": "Game features"
-  },
-  {
    "path": "Notes/art-extra-bones-plan.md",
    "title": "Plan: ears, horns and part combinations",
    "group": "Art"
@@ -403,53 +447,116 @@ window.dashData({
    "path": "Notes/art-quadruped-anatomy-plan.md",
    "title": "Plan: quadruped nomads",
    "group": "Art"
+  },
+  {
+   "path": "Notes/weather-panel.md",
+   "title": "Time & weather cheat panel",
+   "group": "Game features"
+  },
+  {
+   "path": "Notes/agents/dashboard-keeper.md",
+   "title": "Dashboard Keeper",
+   "group": "Agents and planning"
+  },
+  {
+   "path": "Notes/design-briefs.md",
+   "title": "Your design briefs, in your words",
+   "group": "Agents and planning"
   }
  ],
- "actions": [
+ "actions": [],
+ "unsorted": [],
+ "reserved": "batch 3 playtest",
+ "reviewed": [
   {
    "path": "Notes/playtest-batch.html",
-   "title": "Playtest batch 3",
-   "kind": "playtest",
    "by": "producer",
-   "at": "2026-12-22T17:46:41Z"
+   "at": "2026-12-22T18:29:13Z"
   }
  ],
- "unsorted": [
-  "Notes/agents/doc-sorting.html",
-  "Notes/art-env-followthrough-runbook.md",
-  "Notes/art-environment-morph-batch.md",
-  "Notes/art-gym-vegetation-batch3.md",
-  "Notes/art-look-dev-implementation.md",
-  "Notes/art-material-test-matrix.md",
-  "Notes/art-morph-implementation.html",
-  "Notes/art-outline-band-refinement.md",
-  "Notes/art-outline-continuity-plan.md",
-  "Notes/art-resource-first-pass.md",
-  "Notes/art-terrain-definition-runbook.md",
-  "Notes/art-terrain-first-pass.md",
-  "Notes/art-terrain-implementation.md",
-  "Notes/batch2-spec.md",
-  "Notes/biped-implementation-plan.md",
-  "Notes/cheats-fixes.md",
-  "Notes/env-preflight.md",
-  "Notes/gym-env-proof.md",
-  "Notes/handoff-unit-state-system.md",
-  "Notes/material-test-manifest.md",
-  "Notes/model-switching-evaluation.md",
-  "Notes/morph-gen-tool.md",
-  "Notes/playtest-batch1-done.html",
-  "Notes/playtest-batch2-done.html",
-  "Notes/producer/away-log-2026-12-22.md",
-  "Notes/producer/batch3-feedback-2026-12-22.md",
-  "Notes/producer/handoff-2026-12-21.md",
-  "Notes/producer/handoff-2026-12-22.md",
-  "Notes/producer/handoff-2026-12-22b.md",
-  "Notes/producer/log-2026-12-19-20.md",
-  "Notes/producer/status.html",
-  "Notes/producer/test-report-2026-12-20.md",
-  "Notes/rock-proof.md",
-  "Notes/timeweather-proof.md",
-  "Notes/visual-pass.md"
+ "held": [
+  {
+   "path": "Notes/art-gym-vegetation-batch3.md",
+   "until": "batch 3 closes"
+  },
+  {
+   "path": "Notes/producer/away-log-2026-12-22.md",
+   "until": "batch 3 closes"
+  },
+  {
+   "path": "Notes/producer/batch3-feedback-2026-12-22.md",
+   "until": "batch 3 closes"
+  },
+  {
+   "path": "Notes/producer/status.html",
+   "until": "the Producer skill clean-up"
+  }
  ],
- "reserved": "batch 3 playtest"
+ "attention": [
+  {
+   "path": "Notes/playtest-batch.html",
+   "kind": "reviewed",
+   "why": "You ticked this, but producer has not deleted it"
+  },
+  {
+   "path": "Notes/nomad-survival.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsResourcePatch, NomadsSurvivalComponent"
+  },
+  {
+   "path": "Notes/nomad-status.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsResource, NomadsStatusComponent, NomadsUnit"
+  },
+  {
+   "path": "Notes/nomad-genetics.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadGeneticsConfig"
+  },
+  {
+   "path": "Notes/morph-pilot.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsUnit"
+  },
+  {
+   "path": "Notes/portrait.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
+  },
+  {
+   "path": "Notes/hud-features.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
+  },
+  {
+   "path": "Notes/timescale-cheat.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
+  },
+  {
+   "path": "Notes/unit-state-system-plan.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsResource, NomadsUnit"
+  },
+  {
+   "path": "Notes/tuning-values.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
+  },
+  {
+   "path": "Notes/art-morph-gen-tool-plan.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadGenSession, NomadGenToolWidget"
+  },
+  {
+   "path": "Notes/art-morph-implementation.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadBipedRig"
+  },
+  {
+   "path": "Notes/unit-control-plan.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsGameMode, NomadsHUD"
+  }
+ ]
 });

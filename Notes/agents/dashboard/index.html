@@ -318,15 +318,19 @@ function drawActions(data) {
 }
 
 function drawNotes(data) {
-  const notes = data.notes || [], loose = data.unsorted || [], groups = [...new Set(notes.map(n => n.group))];
-  $("notes-sum").textContent = notes.length + " living notes" + (loose.length ? ", " + loose.length + " docs not sorted yet" : "");
-  const kids = [el("div", "groups", null, groups.map(g => el("div", "group", null, [el("h3", "", g), el("div", "", null, notes.filter(n => n.group === g).map(n => doc(n.title, n.path, n.path)))])))];
-  if (loose.length) {
-    const open = $("loose")?.open, box = el("details", "more", null, [el("summary", "", "Not sorted yet (" + loose.length + ")"),
-      el("div", "body", null, [el("div", "muted", "No agent has decided whether these are living or can be deleted."), el("div", "groups", null, loose.map(p => { const d = doc(p.split("/").pop(), p, p); d.style.breakInside = "avoid"; return d; }))])]);
-    box.id = "loose"; box.open = !!open;
-    kids.push(box);
-  }
+  const notes = data.notes || [], todo = data.attention || [], held = data.held || [], groups = [...new Set(notes.map(n => n.group))];
+  const name = p => notes.find(n => n.path === p)?.title || p.split("/").pop();
+  $("notes-sum").textContent = notes.length + " living notes" + (todo.length ? ", " + todo.length + " need attention" : ", all in order");
+  const fold = (id, title, about, rows) => {
+    const box = el("details", "more", null, [el("summary", "", title + " (" + rows.length + ")"),
+      el("div", "body", null, [el("div", "muted", about), el("div", "groups", null, rows.map(([p, why]) => { const d = doc(name(p), why, p); d.style.breakInside = "avoid"; return d; }))])]);
+    box.open = !!$(id)?.open; box.id = id;
+    return box;
+  };
+  const kids = [];
+  if (todo.length) kids.push(fold("todo", "Needs attention", "Agents clear this list, nothing here is for you to do. Older than the code means a note may be outdated, not that it is wrong.", todo.map(x => [x.path, x.why])));
+  kids.push(el("div", "groups", null, groups.map(g => el("div", "group", null, [el("h3", "", g), el("div", "", null, notes.filter(n => n.group === g).map(n => doc(n.title, n.path, n.path)))]))));
+  if (held.length) kids.push(fold("held", "Kept for now", "Old docs that stay until something finishes.", held.map(x => [x.path, "Until " + x.until])));
   $("notes-list").replaceChildren(...kids);
 }
 

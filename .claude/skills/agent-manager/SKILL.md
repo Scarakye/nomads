@@ -59,8 +59,15 @@ Another standing agent due and safe: ask it to refresh by its own skill. If it i
 
 ## Agent board
 `Notes/agents/dashboard/` (page, `dash.py`, server); how it works and what the user asked for: your note, "Dashboard".
-You keep it true: update item counts whenever you list threads, `add`/`remove` agents with the roster, set or clear
-`reserve` when the user takes or gives back the Editor, and chase docs left under "Not sorted yet" to their owners.
+The **Dashboard Keeper** (Haiku child, `Notes/agents/dashboard-keeper.md`, id in the roster) does the upkeep: task states,
+item counts, `check`. Message it as that page says. It has no timer: ask it for a "full update" when you start or retire an agent, at a
+batch end, and before you rely on the board. Every run of it wakes you, also when another agent sent the message: if its report
+needs nothing, end your turn at once. You keep what needs judgement: `add`/`remove` agents with the roster, `reserve` when the
+user takes or gives back the Editor, and what the keeper reports.
+**Batch end:** run `dash.py check` and clear the list. For each note, its owner corrects it, or reads it against the code and
+runs `checked`; use a cheap child for a note without a live owner. Done when it says "all clear".
+If the keeper's thread is gone (a refresh of yours loses it), start a new one: `delegate_task`, Haiku, effort medium, task
+"Read Notes/agents/dashboard-keeper.md and follow it", then put its thread id in the roster.
 
 ## Creating, changing, retiring agents
 - **Create** only when a role is recurring, has its own files or knowledge, and no existing agent covers it. A one-off is a
@@ -70,7 +77,7 @@ You keep it true: update item counts whenever you list threads, `add`/`remove` a
   skill-writing skill if one is listed before writing one.
 - **Change** your own skill freely, telling the user what changed in one line. Changes to `CLAUDE.md`, `roles.md`,
   permissions or another agent's skill: show the user the wording and wait for a yes, then tell the affected agent.
-- **Retire**: work committed or listed, note current, no lock, nothing waiting → settle the thread, update the roster.
+- **Retire**: work committed or listed, `dash.py check <its notes>` says "all clear", no lock, nothing waiting → settle the thread, update the roster.
 
 ## Training up
 When something goes wrong between agents, or the user corrects how agents work, add a dated **lesson** to

@@ -134,3 +134,20 @@ Facts moved here when finished plans and proofs were deleted. Values are as of 2
 - FBX collision helper must be named USP_<mesh node name>_00 (sphere) or UCX_<name>_00 (convex); a mismatched name or a UBX_ box is silently dropped, giving 0 shapes and no warning.
 - Test tip: wandering nomads strip all rocks in about 70 s; pin them with set_held_still(True) and release one for gather tests.
 - Scripted PIE driver API: pc.select_unit, pc.issue_move_order_to, pc.issue_gather_order (call game code directly, so real mouse input/camera controls are never exercised and need a human).
+
+## Headless Editor tests (2026-12-22, weather-panel-1)
+Run PIE + Python checks in a SECOND, windowless Editor, never through the user's window / MCP port 8000 (the second instance just logs "could not bind 8000", harmless). Take `Notes/producer/locks/editor.lock` first, delete it after.
+```powershell
+$a=@('F:\UnrealProjects\Nomads\nomads_v1\nomads_v1.uproject','/Game/Maps/Lvl_Gym',
+ '-ExecCmds="py F:/path/to/script.py"','-RenderOffscreen','-ResX=1920','-ResY=1080','-unattended','-nosplash','-nosound','-NoSteam',
+ '-abslog=F:\path\headless.log','-stdout','-FullStdOutLogOutput')
+$p=Start-Process "C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -ArgumentList $a -PassThru -WindowStyle Hidden
+```
+Poll for the script's result file, then confirm `$p.HasExited` (the script quits with `QUIT_EDITOR`); the user's `UnrealEditor.exe` stays untouched. A run takes about 1.5 min.
+- **Use `-ExecCmds="py <file>"`, NOT `-ExecutePythonScript`**: the latter quits the Editor the moment the script returns, so nothing async survives.
+- No top-level `await` (that is MCP-only). Pattern: an `async def main()` driven by `unreal.register_slate_post_tick_callback`; a tiny awaitable hands the wake-up time to the callback. Template: `Notes/weather-panel-tests/verify_weather_panel.py`. Script ends with `QUIT_EDITOR`, writes its JSON receipt to a file.
+- `LevelEditorSubsystem.editor_request_begin_play()` works in `UnrealEditor-Cmd`. Open the map by putting it on the command line.
+- **`-nullrhi` does not tick widgets** (HUD `NativeTick` never runs): fine for logic, wrong for anything the HUD refreshes. Use `-RenderOffscreen` (cheap enough, no window).
+- `HighResShot` captures the scene only, no UMG. Offscreen viewport was 1093x624 despite `-ResX/-ResY`, and widget cached geometry was all zeros: UI overlap checks stay an eye-check.
+- UE 5.9 Python names drop "Blueprint": `unreal.WidgetLibrary`, `unreal.SlateLibrary`. Bool property `bFoo` reads as `foo`.
+- `USlider::SetValue` FIRES `OnValueChanged` when the value differs (engine source). Guard any code that syncs sliders from state.

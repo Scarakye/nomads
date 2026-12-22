@@ -25,7 +25,7 @@ Starter rules — revise once I've tried working with Claude in Unreal.
 - I don't write or edit code. Claude writes all code; I read it when Claude points me to it, so explain what it does and why.
 - Reading anything is always fine, including logs in `Saved/Logs/`.
 - Editing text files on disk (C++, `.ini`, Python) is fine. Say when a change needs an Editor restart or recompile.
-- Ask before compiling (full build or Live Coding), regenerating project files, or opening/closing the Editor.
+- Rebuilding and running a headless Editor (no window) don't need my OK: take the lock first, one at a time. Ask before opening or closing my own Editor window, using Live Coding in it, or regenerating project files.
 - Never edit, move, rename or delete `.uasset` / `.umap` files on disk. Those changes happen inside the Editor.
 
 ## Autonomous mode (Unreal)
@@ -64,7 +64,7 @@ Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode"
 
 ## Verification
 - Check for compilation errors
-- Ask before running automation tests (Session Frontend) or Play In Editor (PIE) sessions.
+- Automation tests and PIE sessions don't need my OK in a headless Editor. Ask before running them in my own Editor window.
 - Describe gameplay tests requiring manual verification.
 - Do not claim tests passed unless executed.
 
@@ -77,6 +77,7 @@ Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode"
 ## Notes
 - Save plans and decisions as notes, and look there before starting new work.
 - **Living or transient:** decide which every doc is when you create it. Living (it will keep being updated): list it on the agent board with `dash.py note`. Transient (for me to review, then finished with): put it under "Your Actions" with `dash.py deliver`. Once I've ticked it and nothing needs it any more, delete it with `dash.py delete`, never by hand. Usage is at the top of `Notes/agents/dashboard/dash.py`.
+- **Current state only:** Living notes describe how things are now. When your work changes something, correct every note that mentions it, and replace outdated lines instead of adding below them. Your session can close only when its notes pass `dash.py check`.
 - Notes live in `Notes/`. Read `Notes/unreal-mcp-lessons.md` before using the Unreal Editor tools.
 
 ## Token habits (agreed 2026-12-20)

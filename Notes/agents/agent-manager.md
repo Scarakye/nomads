@@ -35,7 +35,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - Standing rule (2026-12-22): no full package builds unless asked; no token-cost or phone-push reporting.
 - Uncommitted: this agent's files, producer skill rule, corrected batch-3 times, board and log edits.
 
-## Dashboard (round 4, 2026-12-22, more changes coming)
+## Dashboard (more changes coming)
 - **Open it:** the user double-clicks `Notes/agents/dashboard/Open dashboard.cmd`. That runs `serve.py` (this PC only, port
   8765, runs until the PC restarts) and opens the page. Opened as a plain file, ticks and Open buttons are off.
 - **Parts:** `index.html` draws · `data.js` holds the data · `dash.py` is the only thing that changes it (usage at its top) ·
@@ -46,14 +46,18 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Editor flag:** read from `editor.lock`; `reserve` shows "kept for you" when no agent holds it. Set to the batch 3 playtest now.
 - **Your Actions:** transient docs for the user. A ticked item leaves at the next command by the agent that delivered it (or by
   the Agent Manager), which is told the file can go.
-- **Agent Notes:** 32 living notes listed by the Agent Manager on 2026-12-22, 46 docs left under "Not sorted yet" for their
-  owners to decide. Nothing deleted.
+- **Agent Notes:** the living notes, a "Needs attention" list from `dash.py check` (code: `notecheck.py`) and "Kept for now"
+  (`dash.py hold`). The check flags: docs nobody sorted, reviewed docs not deleted, links to missing files, notes older than the code
+  they are mainly about. It compares dates, so it finds probably outdated notes, not wrong ones. A code file counts when a note in
+  "Game features" or "Art" names it twice or more. The open page re-checks at most once a minute.
+- **First check, 2026-12-22 18:18 UTC:** 12 to fix, all "older than the code". No rewrite now: each is cleared when an agent next works on that feature, or at batch end.
+- **Dashboard Keeper:** does the upkeep, see `dashboard-keeper.md`. Fresh memory per message keeps it cheap.
+  Tested 2026-12-22: another agent can message it, and its finish wakes the Agent Manager (its parent), not only the sender. If that gets
+  costly, the fix is a top-level keeper thread, which wakes nobody (needs the user's yes).
 - Rules for every agent are in `CLAUDE.md` ("Parallel sessions", "Notes"); the Codex Advisor's skill points there. Threads
   started before these rules may not have read them; a refresh fixes that.
-- **Sorting the 46 old docs** (user OK 2026-12-22): backup `e251bf7` pushed · suggestions made (18 delete, 12 save facts then
-  delete, 4 hold, 12 living) approved 2026-12-22 ("Go ahead with all your suggestions").
-  Facts moved, links in notes fixed, the user's briefs are in `Notes/design-briefs.md`. Left: the Producer fixes mentions in code,
-  its board and skill, then deletes and commits. On hold until batch 3 closes: `away-log-2026-12-22.md`,
+- **Old docs sorted 2026-12-22:** 30 deleted in `2e247db` (revert it to restore), facts and links in `f225fd4`,
+  the user's briefs in `Notes/design-briefs.md`. On hold until batch 3 closes: `away-log-2026-12-22.md`,
   `batch3-feedback-2026-12-22.md` (moves into the design briefs), `art-gym-vegetation-batch3.md` (moves into `interact-env.md`).
   `producer/status.html` waits for the Producer skill clean-up.
 - Item counts come from `t3_thread_list`, so they are as fresh as the last `dash.py items`.
@@ -62,6 +66,9 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - 2026-12-22 · Split: Agent Manager = agents and process; Producer = game work, Editor slot, commits.
 - 2026-12-22 · Every agent updates the board when it starts, finishes or queues a task.
 - 2026-12-22 · Every doc is living (listed on the board) or transient (delivered, ticked, then deleted).
+- 2026-12-22 · Agents may rebuild and use a headless Editor without asking (lock first). The user's own Editor window still needs their OK. In `CLAUDE.md`.
+- 2026-12-22 · The note check, the "current state only" rule in `CLAUDE.md`, closing a session only when its notes pass, and a Haiku
+  sub agent (Dashboard Keeper) that maintains the board and takes messages from other agents.
 - 2026-12-22 · No thread refreshes yet: more dashboard work is coming and rules may still change. Wait for their go-ahead.
 
 ## For the user to confirm
@@ -72,8 +79,6 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Hard-coded thread ids.** One Producer refresh took a message to each of 5 sessions, separate fixes for 3 Codex workers,
   and still left the old id in the heartbeat prompt. Fix: roster, by role.
 - **Refresh limits not followed.** The threshold is 150 items; the last Producer reached 397, Build Manager 311.
-- **`board.md` is hard to trust.** Limit ~60 lines, actual 115; several contradictory "Editor slot" and routing entries from
-  12-20 to 12-22 sit beside the current ones. Needs a cut to current state.
 - **Reports that need no action still wake the Producer.** Several batch-3 wake-ups were repeats or acknowledgements.
 - **The Editor slot is passed by hand.** Every handover went through a Producer turn, although `locks.md` and
   `editorQueue` already define the order.
