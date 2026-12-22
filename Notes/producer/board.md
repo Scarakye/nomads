@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-22 22:35 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-22 23:20 UTC.
 
 **Who does what:** the Agent Manager oversees all agents and, with the user, writes and runs the processes. The Producer
 manages the project's task work: scheduling, this board, Editor slot, builds, commits, playtest feedback. The Codex
@@ -9,8 +9,7 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 
 ## State
 - The user is present: autonomous and batch mode OFF.
-- **Milestones** are switched on (`milestones.md`). None yet: the user gives the first target list themselves; start no milestone
-  work before that.
+- **MS1 is being planned** ("Next steps"). No milestone work starts before the user's "go".
 - **Playtesting is postponed by the user** until MS1's review. They cleared Your Actions (2026-12-22); that approved neither batch 3
   nor the weather panel.
 - Batch 3 is built, script-checked and committed (`dc1645b`, tag `batch-3`). Playtest page: `Notes/playtest-batch.html`;
@@ -28,11 +27,8 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 Idle until the batch 3 feedback, no claims: behaviour-2, interact-2, hud-morph-2. Fix rounds start in new sessions.
 
 ## Next steps
-1. **MS1, first milestone** (`milestones.md`). Not started: the user sends the other targets. The design bible is confirmed.
-   - Target 1: the weather panel, QA-passed. What is left are the user's eye-checks: `Notes/weather-panel-check.html`. If it needs
-     fixes, give the session the Producer id from the roster (weather-panel-1's brief names an old one).
-   - Batch 3 was never playtested: its playtest (`Notes/playtest-batch.html`) goes into MS1's review page.
-   - First job of the run: QA ports the 5 scripts marked 'Needs porting' in `Notes/qa.md` to headless.
+1. **MS1**: everything is in `Notes/milestones/M1-first-milestone.md` (19 targets, lanes, open questions). Questions answered, go check done: waits for
+   the user's "go". If the weather panel needs fixes: weather-panel-1's brief names an old Producer id.
 2. Send the Codex Advisor with its MS1 list: correct its two art notes (table "For the owners of the feature notes" in
    `Notes/design-questions.md`). The other notes in that table are corrected.
 
@@ -46,10 +42,8 @@ Idle until the batch 3 feedback, no claims: behaviour-2, interact-2, hud-morph-2
 - **Hot, one owner at a time:** `RTS/NomadsUnit.*`, `RTS/NomadsGameMode.*`, `nomads_v1.Build.cs`, `Lvl_Gym`, `BP_NomadsUnit`
 
 ## Planned, not started (only when the user briefs it)
-- **Candidates for targets**, decided by the user but not scheduled (words: `Notes/design-briefs.md`, "Bible review and design answers"):
-  hidden places and traits + a cheat that shows all · nomads without an order stay near light at night · collapse at 100 % need, help or
-  death · bars above nomads only when selected, hovered or urgent (later) · RMB stockpile: deliver, then eat/drink · 20-minute day ·
-  ears/horns as their own body part.
+- Decided by the user, not in MS1 (`Notes/design-briefs.md`): hidden traits · bars above nomads only when selected, hovered or urgent
+  (later) · ears/horns as their own body part.
 - Ears/horns and wings: `Notes/art-extra-bones-plan.md`. User's decisions: ears + horns are combined sets, Bare selectable,
   winged rig ready for future flight, extra limb length dropped, no inheritance rules (prove random combinations of
   existing parts).

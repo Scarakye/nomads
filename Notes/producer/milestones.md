@@ -42,6 +42,7 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
 4. **Clean start:** unapproved work that isn't committed gets the user's decision: approve it, or make it a target.
 5. **Plan the lanes** (section "Lanes"), and send the Codex Advisor its list, so that its questions come before the user leaves.
 6. **Go check.** Report each line as ✅ or ❌:
+   - `usage_check.py` says "CLAUDE: OK" and gives a percentage for Codex
    - every lane has a first target that waits for nothing, and a next one; the Codex Advisor has no open question
    - every Must has "Done when", and no question is open
    - the user's Editor is closed (it blocks builds), and no lock is held
@@ -58,7 +59,8 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
 - **A target with art and code** becomes two parts. The code part starts with a placeholder, or its lane does another target first.
 - **The Codex lane gets its whole list at once:** per target the user's words, "done when", and what to do when it is blocked (skip to the next).
   At "go", send it the user's words and "Autonomous mode (Unreal) is on per CLAUDE.md. After each target, `t3_thread_send` a report to the
-  Producer, then start the next one without waiting." Codex has its own usage limit, so it can carry on while Claude waits for a reset.
+  Producer, then start the next one without waiting." Codex has its own usage limit, so it can carry on
+  while Claude waits for a reset. Tell it to read "When Claude runs out of usage" at "go".
 - Put each lane's targets on the agent board with `dash.py queue`.
 - **Before you end any turn, go through the lanes.** A lane that is idle and could start something: start it. Its next target is blocked: take
   another one that fits, then a Stretch. Nothing fits: write `<lane> idle: <why>` in the Timeline.
@@ -88,13 +90,35 @@ anything". One attempt, then QA. Still red: **park** the target.
 **Broken build or Editor:** after 3 failed tries, go back to the last commit that passed (with new commits, history stays), park the target that broke
 it, and carry on with the others.
 
-**Usage limit reached:** the stall check keeps trying every 30 minutes and should wake you after the reset (not proven yet: note in the
-Timeline how it went). Continue from the milestone file. Never use extra usage.
+**Claude runs out of usage:** Codex takes over, see the section below. Never use extra usage.
 
 **The PC restarted:** Windows did this on its own on 2026-12-04 (update) and 2026-12-19 03:00 (cause unknown). Work since the last commit is
 still on disk, but every agent has stopped. Delete lock files whose Editor is gone, note the lost time in the Timeline, continue from this file.
 
 **Your own refresh:** at a build point, when due.
+
+## When Claude runs out of usage
+The user's rule (2026-12-22): "if Claude is about to run out of session usage, it may hand over to codex to complete the task". During a handover this
+section wins over `roles.md` and `locks.md`. Not proven yet: note in the Timeline how it went.
+
+**Be ready for it, from "go" on:** a limit gives no warning and stops every Claude thread at once. So each Claude session writes in its feature note at
+every step: done · next · files open.
+
+**How it starts:** the stall check (a Codex model, so it keeps running) finds the limit with `Notes/producer/usage_check.py`, within about 15 minutes, and
+messages the Codex Advisor.
+
+**The Codex Advisor then:**
+1. Timeline: `<time> Claude limit until <time>. Codex takes over: <targets>`. Those are the Claude targets marked `working`, and no others.
+2. Takes them one at a time, each with a fresh specialist: read the target, its brief, the feature note, then the files as they are now. Before the first edit,
+   save the present state: `git diff` of the target's files into `nomads_v1/Saved/handover/<target>.diff`, new files copied next to it.
+3. Finishes the target up to "Done when", in that target's files only. Builds, and runs the target's own script headless, with the locks. A lock left by a
+   stopped Claude thread may be deleted once its process is gone. Another lane's half-written file breaks the build: finish that target first.
+4. Writes into the feature note what was done and the test results, sets the target to `testing`, and adds to the Timeline
+   `<time> <target> handed back`. Review, QA and the commit wait for Claude.
+5. Takes the next interrupted target. None left: back to its own lane. At 90 % in `usage_check.py`, Codex takes on nothing more and spends no credits.
+
+**After the reset** the stall check wakes the Producer, who reads the Timeline before anything else. A target that Codex hasn't handed back stays with
+Codex: tell its stopped Claude session so before that session continues. Handed-back targets get the review, QA and their commit.
 
 ## 3. Finishing
 When every Must and Stretch is closed, or everything left needs the user:
@@ -112,6 +136,6 @@ When every Must and Stretch is closed, or everything left needs the user:
 5. Tell the Agent Manager the time worked and what caused the waiting. It improves this page.
 
 ## Stall check
-A small Haiku thread that looks every 30 minutes whether work has stopped, and wakes the Producer only then. What it does:
+A small Codex thread that looks every 15 minutes. Work has stopped: it wakes the Producer. Claude is at its limit: it wakes the Codex Advisor. What it does:
 `Notes/agents/milestone-watch.md`. Its scheduled task id is in `Notes/agents/roster.md`. The Producer turns it on and off with
 `schedule_task` (`scheduledTaskId`, `enabled`).

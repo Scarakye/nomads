@@ -1,10 +1,11 @@
 # Design questions
 
 What isn't settled. Owner: the Designer. A line leaves this page once the user has decided: into the design bible, a feature note, or out.
-Decided on 2026-12-22: see "Bible review and design answers" in `Notes/design-briefs.md`.
+Decided on 2026-12-22: see "Bible review and design answers" and "MS1 answers" in `Notes/design-briefs.md`.
 
 ## For you to confirm
-Nothing now.
+1. **Should this become a principle in the bible?** "The player sees only what living nomads see or remember. When a nomad dies, what only it knew is lost."
+   It follows from your fog answer for MS1. As a principle, it would also apply to later features. Recommendation: yes, because it makes every nomad matter.
 
 ## Built without your decision
 Agents chose these in batch 3. They stay as they are, and nobody should treat them as your decisions. The Designer asks about one only when it matters.
@@ -30,7 +31,9 @@ The user knows these: "Future development, planned." Ask about one when its feat
 - **Campsite:** what makes one place better than another, and what does keeping stockpile and campfire together give the player?
 - **Genes and knowledge do nothing yet.** Traits should give strengths and weaknesses (GDD): in what way? What should knowledge change?
 - **Wood and rock have no use.** Which objects can nomads craft from them?
-- **Weather doesn't touch nomads.** Cold, Hot and Wet exist, but only test areas cause them. The weather types (rain, snow, storm, sand) come from the art plan.
+- **Weather doesn't touch nomads.** Should rain make them Wet, or snow Cold? In MS1 only terrain does (desert, wetland, bog, snow). The weather types (rain, snow, storm, sand) come from the art plan.
+- **Memory:** which decisions will nomads base on it, and how does a memory become tribal knowledge? (MS1 only stores and shows memories)
+- **Bodies:** they stay on the map. For how long, and do other nomads react to them?
 - **Random events:** which things "happen out of your control"?
 - **Light:** can nomads carry it? Can the player place or feed a fire?
 - **Danger:** what do neutral and hostile units do? Is there fighting? How else can a nomad die or be saved?

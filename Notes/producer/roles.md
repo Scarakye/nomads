@@ -32,6 +32,8 @@ Codex may save assets assigned to it on the board, while it holds the Editor slo
 4. **Test:** Codex asks QA (how: top of `Notes/qa.md`). At most 2 fix rounds, then the Producer decides.
 5. **Commit:** the Producer, under its usual rules.
 
+Exception during a milestone run: when Claude is out of usage, Codex finishes the interrupted Claude targets, builds included. How: `Notes/producer/milestones.md`, "When Claude runs out of usage".
+
 ## Message format (both directions, first line)
 `from: <ChatGPT-Producer | Claude-Producer> · type: request | info | answer · needs reply: yes | no`
 Do not reply to `needs reply: no` messages (stops endless loops).

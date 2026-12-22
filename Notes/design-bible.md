@@ -34,7 +34,8 @@ The names are the user's "ideas for pillars" (GDD). The explanations are put tog
 
 ## Principles for every feature
 - Nomads can live without the player: with no order, they choose for themselves. (GDD; batch 3 feedback)
-- A player's order beats what a nomad chose for itself. (batch 3 feedback, ≈)
+- A player's order beats what a nomad chose for itself. (batch 3 feedback, ≈) The exception: "Boredom breaks the player's order", "unless the
+  order is directly addressing a need". The player is always told: in the log now, later also by "visual and audio feedback". (MS1 answers)
 - Nomads learn by themselves and from each other, and they help each other. (GDD; briefs: knowledge, survival)
 - Nomads differ: genes, personality and age will shape how each one behaves. (GDD; batch 3 feedback)
 - "Uncovering new information is core gameplay." (GDD)
@@ -66,7 +67,7 @@ the stable part. (review)
     Placeholder examples: Lazy, Altruistic, Fearful. (review)
 
 ## Sources
-GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, exported 2026-12-22, rough. Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = `Notes/producer/batch3-feedback-2026-12-22.md`.
+GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, exported 2026-12-22, rough. Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = `Notes/producer/batch3-feedback-2026-12-22.md`. MS1 answers = "The user's answers" in `Notes/milestones/M1-first-milestone.md`.
 The rest was typed by the user in T3 threads, 19–22 December 2026: first brief ("Character, Camera, Controls"), gathering brief ("Unit state
 system for nomads"), art chat ("Stylised creature art direction", "Producer | Chat GPT"), body parts chat ("Modular nomad body parts"),
 batch 2 brief ("Producer | Claude (2)"), batch 2 art brief ("Producer/Advisor | Codex"), night answer ("Lead Producer | Claude").

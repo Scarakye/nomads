@@ -97,3 +97,17 @@ Correction to the stockpile answer, later the same day: "Nomads can physically w
 - No duplicate nomads: add a check when nomads get children.
 - Watching stays as built. Gathering, work sites and status effects all keep giving knowledge.
 - Points of interest share one knowledge entry until real ones exist.
+
+## MS1 answers (2026-12-22)
+
+The user's list and answers, word for word: `Notes/milestones/M1-first-milestone.md`. These are the design decisions in them.
+| Topic | Decision |
+|---|---|
+| Boredom | Nomads can get bored of orders too, "unless the order is directly addressing a need". "Boredom breaks the player's order, but this should be logged. Eventually there will be visual and audio feedback to reinforce what has happened" |
+| Night | A nomad with a gathering order keeps working in the dark. A very hungry or thirsty one goes into the dark if there is nothing in the light |
+| Rescue | Nearby nomads without an order help by themselves, or the player sends one. Without help, a collapsed nomad dies after 3 minutes |
+| Death | The body stays on the map |
+| Names | Nature words, such as Reed or Ember |
+| Fog | A place goes fully dark again when no nomad is there, "unless the fog is in memory" |
+| Memory | Nomads remember places they have seen. Later they decide from their memories, and "some memories can become tribal knowledge" |
+| Terrain | Desert causes Hot, wetlands Wet, bog Poisoned, snow Cold |

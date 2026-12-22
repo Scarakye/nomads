@@ -39,7 +39,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   The rules that send other agents to the bible are in `CLAUDE.md` and the Producer's and QA's skills; live since the user confirmed
   the bible on 2026-12-22. The user exported the GDD (`.md`, rough): top-level direction counts most, and they will re-export it as it grows. They want the bible
   accurate and not too specific.
-- **MS1:** the user sends the targets to the Producer next. Target 1 is the weather panel (QA 39/39 green, waits for the
+- **MS1:** planned (`Notes/milestones/M1-first-milestone.md`), waits for the user's "go". Target 1 is the weather panel (QA 39/39 green, waits for the
   user's eye-checks, uncommitted); batch 3 is playtested in MS1's review.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
@@ -94,6 +94,9 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - 2026-12-22 · Codex writes the code and saves the assets its own features need, in files the Producer assigned first; the Producer reviews and
   builds, QA tests, the Producer commits. Rule: `roles.md`, "Codex code and assets".
 
+- 2026-12-22 · "if Claude is about to run out of session usage, it may hand over to codex to complete the task" (user, in the Producer's thread).
+  In `milestones.md`, "When Claude runs out of usage", with pointers in `roles.md` and Codex's skill.
+
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.
 2. One line in `CLAUDE.md` pointing every agent at the roster. Until then only agents that read the board see it.
@@ -107,6 +110,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Lessons
+- 2026-12-22 · Claude's remaining usage can't be read, only a stop (`Notes/producer/usage_check.py`, from the logs). So the milestone watch runs on Codex.
+  GPT-6 Luna low stopped halfway through a check; GPT-6.2 Sol medium did both test cases right. Test a watch on its final model.
 - 2026-12-22 · The Codex Advisor didn't put plans on the board: its skills said "send a direct link" and the board rule was only in `CLAUDE.md`.
   When a shared rule changes, search every skill (`.claude/skills/`, `.agents/skills/`) for lines that say otherwise.
 - 2026-12-22 · Batch-3 log times were estimated and ran up to ~50 min late, giving a wrong "2 h 04 min" total (real:

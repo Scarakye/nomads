@@ -117,7 +117,11 @@ window.dashData({
     }
    ],
    "items": 78,
-   "waiting": "you: send the other MS1 targets"
+   "current": {
+    "title": "MS1: run the milestone",
+    "start": "2026-12-22T23:58:11Z",
+    "min": null
+   }
   },
   {
    "id": "build-manager",
@@ -144,7 +148,8 @@ window.dashData({
    "reports": "Producer, you for art",
    "queue": [],
    "done": [],
-   "items": 21
+   "items": 21,
+   "waiting": "your go for MS1"
   },
   {
    "id": "behaviour-2",
@@ -291,12 +296,18 @@ window.dashData({
      "start": "2026-12-22T22:47:39Z",
      "min": null,
      "end": "2026-12-22T22:47:40Z"
+    },
+    {
+     "title": "Record the MS1 design answers",
+     "start": "2026-12-22T23:47:42Z",
+     "min": null,
+     "end": "2026-12-22T23:48:41Z"
     }
    ],
    "items": 14
   }
  ],
- "updated": "2026-12-22T22:47:41Z",
+ "updated": "2026-12-22T23:58:11Z",
  "itemsAt": "2026-12-22T21:22:25Z",
  "editor": null,
  "notes": [
@@ -574,6 +585,11 @@ window.dashData({
    "path": "Notes/design-bible.md",
    "title": "Design bible",
    "group": "Design"
+  },
+  {
+   "path": "Notes/milestones/M1-first-milestone.md",
+   "title": "MS1: targets and plan",
+   "group": "Agents and planning"
   }
  ],
  "actions": [],
