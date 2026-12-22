@@ -253,6 +253,11 @@ void ANomadsTimeWeather::BeginPlay()
 	LevelAddedHandle = FWorldDelegates::LevelAddedToWorld.AddUObject(this, &ThisClass::RegisterLevelArt);
 	SetHour(StartHour);
 	SetWeather(StartWeather, StartWeatherIntensity, 0);
+
+	// Remember the start values so the cheat panel's Reset can restore them.
+	StartSettings = { Hour, DaySeconds, ClockRate, bHoldClock, NightEV100, TargetWeather, TargetIntensity, Wind,
+		bReducedEffects, DrySeconds, MeltSeconds, CampfireRadius, CampfireIntensity };
+	bStartSettingsSaved = true;
 }
 
 void ANomadsTimeWeather::BindRig()
@@ -425,6 +430,8 @@ void ANomadsTimeWeather::SetWeather(ENomadsWeather Target, float Intensity, floa
 		return;
 	}
 	Intensity = FMath::Clamp(Intensity, 0.0f, 1.0f);
+	TargetWeather = Target;
+	TargetIntensity = Intensity;
 	FMemory::Memcpy(From, Weights, sizeof(From));
 	FMemory::Memzero(To, sizeof(To));
 	To[0] = 1 - Intensity;
@@ -436,6 +443,48 @@ void ANomadsTimeWeather::SetWeather(ENomadsWeather Target, float Intensity, floa
 		FMemory::Memcpy(Weights, To, sizeof(Weights));
 		UpdateEnvironment();
 	}
+}
+
+void ANomadsTimeWeather::SetWeatherInstant(ENomadsWeather Target, float Intensity)
+{
+	SetWeather(Target, Intensity, 0); // no blend: the sky, fog and particles switch at once
+	// The ground normally eases toward these targets in Tick (wet in ~4 s, snow ~12 s, dry/melt slowly).
+	// Jump to them now, using the same formulas as Tick, so the full ground effect shows immediately.
+	SettledSnow = Weights[2];
+	Wetness = FMath::Clamp(Weights[1] * 0.8f + Weights[3] + SettledSnow * 0.25f, 0.0f, 1.0f);
+}
+
+void ANomadsTimeWeather::ApplyCampfireSettings()
+{
+	for (const TWeakObjectPtr<UPointLightComponent>& Weak : CampfireLights)
+	{
+		if (UPointLightComponent* Light = Weak.Get())
+		{
+			Light->SetIntensity(CampfireIntensity);
+			Light->SetAttenuationRadius(CampfireRadius);
+		}
+	}
+}
+
+void ANomadsTimeWeather::ResetToStartSettings()
+{
+	if (!bStartSettingsSaved)
+	{
+		return;
+	}
+	DaySeconds = StartSettings.DaySeconds;
+	ClockRate = StartSettings.ClockRate;
+	bHoldClock = StartSettings.bHoldClock;
+	NightEV100 = StartSettings.NightEV100;
+	Wind = StartSettings.Wind;
+	bReducedEffects = StartSettings.bReducedEffects;
+	DrySeconds = StartSettings.DrySeconds;
+	MeltSeconds = StartSettings.MeltSeconds;
+	CampfireRadius = StartSettings.CampfireRadius;
+	CampfireIntensity = StartSettings.CampfireIntensity;
+	ApplyCampfireSettings();
+	SetHour(StartSettings.Hour);
+	SetWeatherInstant(StartSettings.Weather, StartSettings.Intensity);
 }
 
 void ANomadsTimeWeather::Tick(float DeltaSeconds)

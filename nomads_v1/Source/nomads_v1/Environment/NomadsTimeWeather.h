@@ -98,6 +98,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Campfire")
 	void RegisterCampfire(AActor* Fire);
 
+	// ---- Runtime hooks for the cheat panel (UI/NomadsHudWidget, Notes/weather-panel.md) ----
+	/** Like SetWeather with no blend, AND the ground jumps straight to its final wet / snowy state (normal weather
+	 *  changes still build wetness and snow up slowly). Clear dries the ground at once. */
+	UFUNCTION(BlueprintCallable, Category="Weather")
+	void SetWeatherInstant(ENomadsWeather Target, float Intensity = 1);
+	/** The weather and intensity last asked for with SetWeather (what the panel highlights). */
+	UFUNCTION(BlueprintPure, Category="Weather") ENomadsWeather GetWeatherTarget() const { return TargetWeather; }
+	UFUNCTION(BlueprintPure, Category="Weather") float GetWeatherIntensity() const { return TargetIntensity; }
+	/** Pushes CampfireRadius / CampfireIntensity onto the campfire lights that already exist (they were only read
+	 *  when each light was created). Lights authored on the campfire actor itself are not touched. */
+	UFUNCTION(BlueprintCallable, Category="Campfire")
+	void ApplyCampfireSettings();
+	/** Puts every setting the panel can change back to what it was when play started (hour, clock, weather, wind, campfire). */
+	UFUNCTION(BlueprintCallable, Category="Clock")
+	void ResetToStartSettings();
+
 private:
 	void BindRig();
 	void UpdateEnvironment();
@@ -134,6 +150,28 @@ private:
 	FDelegateHandle LevelAddedHandle;
 	TArray<TWeakObjectPtr<class UPointLightComponent>> CampfireLights;
 	TArray<TWeakObjectPtr<AActor>> Campfires;
+
+	// What the panel's Reset restores: a copy of the settings taken at the end of BeginPlay.
+	struct FStartSettings
+	{
+		float Hour = 12;
+		float DaySeconds = 600;
+		float ClockRate = 1;
+		bool bHoldClock = false;
+		float NightEV100 = 1;
+		ENomadsWeather Weather = ENomadsWeather::Clear;
+		float Intensity = 1;
+		FVector Wind = FVector::ZeroVector;
+		bool bReducedEffects = false;
+		float DrySeconds = 20;
+		float MeltSeconds = 45;
+		float CampfireRadius = 950;
+		float CampfireIntensity = 1250;
+	};
+	FStartSettings StartSettings;
+	bool bStartSettingsSaved = false;
+	ENomadsWeather TargetWeather = ENomadsWeather::Clear;
+	float TargetIntensity = 1;
 
 	FRotator SunRotation;
 	FLinearColor SunColor = FLinearColor::White;

@@ -9,6 +9,7 @@
 #include "Status/NomadsStatusComponent.h"
 #include "Appearance/NomadBipedAppearanceComponent.h"
 #include "Log/NomadsActivityLogComponent.h"
+#include "Environment/NomadsTimeWeather.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -22,6 +23,7 @@
 #include "Components/Image.h"
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
+#include "Components/Slider.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
@@ -86,6 +88,7 @@ void UNomadsHudWidget::NativeOnInitialized()
 	bCheatsOpen = true;
 	bCheatsVisible = bCheatsStartOpen;
 	bTimePanelOpen = bTimePanelStartsOpen;
+	bWeatherPanelOpen = bWeatherPanelStartsOpen;
 
 	if (!NomadsButton && !NomadListBox && !InfoLinesBox && WidgetTree)
 	{
@@ -263,6 +266,7 @@ void UNomadsHudWidget::BuildDefaultLayout()
 	BuildLogPanel(Canvas);
 	BuildCheatPanel(Canvas);
 	BuildTimePanel(Canvas);
+	BuildWeatherPanel(Canvas);
 }
 
 // ---------------------------------------------------------------------------
@@ -356,10 +360,14 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 	TimePanelToggleButton = MakeCheatButton(Buttons, TEXT("Time scale panel: OFF"));
 	TimePanelToggleButton->Rename(TEXT("TimePanelToggleButton"), WidgetTree); // named for scripts
 	TimePanelToggleButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTimePanelToggle);
+	WeatherPanelToggleButton = MakeCheatButton(Buttons, TEXT("Time & weather panel: OFF"));
+	WeatherPanelToggleButton->Rename(TEXT("WeatherPanelToggleButton"), WidgetTree); // named for scripts
+	WeatherPanelToggleButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWeatherPanelToggle);
 	StyleToggleButton(HoldButton, TEXT("Hold still"), false);
 	StyleToggleButton(FreezeButton, TEXT("Freeze status"), false);
 	StyleToggleButton(LabelsButton, TEXT("Bar labels"), bOverheadLabels);
 	StyleToggleButton(TimePanelToggleButton, TEXT("Time scale panel"), bTimePanelOpen);
+	StyleToggleButton(WeatherPanelToggleButton, TEXT("Time & weather panel"), bWeatherPanelOpen);
 	Border->SetContent(Buttons);
 	CheatPanel = Border;
 	Border->SetVisibility(bCheatsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
@@ -463,6 +471,11 @@ void UNomadsHudWidget::ApplyCheatsVisible()
 	{
 		// The time scale panel hides with the cheat area (its speed setting, if any, stays applied).
 		TimePanel->SetVisibility((bCheatsVisible && bTimePanelOpen) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	if (WeatherPanel)
+	{
+		// Same for the time & weather panel (its chosen settings stay in place).
+		WeatherPanel->SetVisibility((bCheatsVisible && bWeatherPanelOpen) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
 }
 
@@ -825,6 +838,491 @@ void UNomadsHudWidget::HandleSpeedDown() { SetSpeedIndex(SpeedIndex - 1); }
 void UNomadsHudWidget::HandleSpeedUp() { SetSpeedIndex(SpeedIndex + 1); }
 
 // ---------------------------------------------------------------------------
+// Time & weather cheat panel (top, right of the cheats menu). Notes/weather-panel.md.
+// Every control edits the level's ANomadsTimeWeather the moment it changes (weather with NO blend).
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	// Index of each slider in WeatherSliders / WeatherValueTexts.
+	enum EWeatherSlider : int32
+	{
+		WS_Hour, WS_DayLength, WS_ClockRate, WS_NightEV, WS_Intensity, WS_WindStrength, WS_WindDirection,
+		WS_Dry, WS_Melt, WS_CampRadius, WS_CampIntensity, WS_Count
+	};
+
+	// True while the live refresh moves the sliders. USlider::SetValue fires the slider's change event (engine behaviour), so
+	// without this the refresh would re-apply values to the actor (e.g. snap the ground during a normal weather blend).
+	bool bSyncingWeatherSliders = false;
+
+	const TCHAR* const WeatherNames[5] = { TEXT("Clear"), TEXT("Rain"), TEXT("Snow"), TEXT("Storm"), TEXT("Sand") };
+
+	FString FormatHour(float Hour)
+	{
+		const int32 Minutes = FMath::FloorToInt32(FMath::Fmod(FMath::Max(0.0f, Hour), 24.0f) * 60.0f + 0.5f) % (24 * 60);
+		return FString::Printf(TEXT("%02d:%02d"), Minutes / 60, Minutes % 60);
+	}
+
+	// The text shown next to a slider.
+	FString FormatWeatherValue(int32 Id, float V)
+	{
+		switch (Id)
+		{
+		case WS_Hour:          return FormatHour(V);
+		case WS_DayLength:
+		case WS_Dry:
+		case WS_Melt:          return FString::Printf(TEXT("%.0f s"), V);
+		case WS_ClockRate:     return FString::Printf(TEXT("%.1fx"), V);
+		case WS_NightEV:       return FString::Printf(TEXT("%.1f"), V);
+		case WS_Intensity:     return FString::Printf(TEXT("%.2f"), V);
+		case WS_WindDirection: return FString::Printf(TEXT("%.0f deg"), V);
+		default:               return FString::Printf(TEXT("%.0f"), V); // wind strength, campfire radius / intensity
+		}
+	}
+}
+
+void UNomadsHudWidget::BuildWeatherPanel(UCanvasPanel* Canvas)
+{
+	constexpr float LabelWidth = 130.0f; // px: the text left of each slider
+	constexpr float ValueWidth = 64.0f;  // px: the value text right of each slider
+
+	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("WeatherPanel"));
+	Border->SetBrushColor(PanelColor);
+	Border->SetPadding(FMargin(6.0f));
+	// Width fixed; height grows with the content up to WeatherPanelMaxHeight, then the scroll box takes over.
+	USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("WeatherPanelSize"));
+	Size->SetWidthOverride(WeatherPanelWidth);
+	Size->SetMaxDesiredHeight(WeatherPanelMaxHeight);
+	UScrollBox* Scroll = WidgetTree->ConstructWidget<UScrollBox>(UScrollBox::StaticClass(), TEXT("WeatherPanelScroll"));
+	UVerticalBox* Root = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("WeatherPanelRoot"));
+	Scroll->AddChild(Root);
+	Size->AddChild(Scroll);
+	Border->SetContent(Size);
+
+	Root->AddChildToVerticalBox(MakeText(TEXT("WeatherTitle"), TEXT("Time & weather"), SectionTitleColor));
+	WeatherMissingText = MakeText(TEXT("WeatherMissingText"), TEXT("No time/weather in this level"), FColor(255, 170, 120));
+	WeatherMissingText->SetVisibility(ESlateVisibility::Collapsed);
+	Root->AddChildToVerticalBox(WeatherMissingText);
+
+	// Everything else lives in one box, so it can be hidden when the level has no time/weather actor.
+	UVerticalBox* C = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("WeatherContent"));
+	WeatherContent = C;
+	Root->AddChildToVerticalBox(C);
+
+	WeatherSliders.SetNum(WS_Count);
+	WeatherValueTexts.SetNum(WS_Count);
+
+	auto AddHeader = [this, C](const TCHAR* Text)
+	{
+		if (UVerticalBoxSlot* S = C->AddChildToVerticalBox(MakeText(TEXT(""), Text, SectionTitleColor)))
+		{
+			S->SetPadding(FMargin(0.0f, 8.0f, 0.0f, 2.0f));
+		}
+	};
+	// One row: label | slider | value text. Returns the slider so the caller can bind its handler.
+	auto AddSlider = [this, C](int32 Id, const TCHAR* Label, const FNomadsPanelRange& Range) -> USlider*
+	{
+		UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		USizeBox* LabelBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		LabelBox->SetWidthOverride(LabelWidth);
+		LabelBox->AddChild(MakeText(TEXT(""), Label, FColor::White));
+		Row->AddChildToHorizontalBox(LabelBox);
+
+		USlider* Slider = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass(), *FString::Printf(TEXT("WPSlider%d"), Id));
+		Slider->SetMinValue(Range.Min);
+		Slider->SetMaxValue(FMath::Max(Range.Max, Range.Min + 0.001f));
+		Slider->SetStepSize(Range.Step);
+		Slider->SetValue(Range.Min);
+		if (UHorizontalBoxSlot* S = Row->AddChildToHorizontalBox(Slider))
+		{
+			S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			S->SetVerticalAlignment(VAlign_Center);
+		}
+
+		USizeBox* ValueBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		ValueBox->SetWidthOverride(ValueWidth);
+		UTextBlock* Value = MakeText(TEXT(""), FormatWeatherValue(Id, Range.Min), FColor::White);
+		Value->SetJustification(ETextJustify::Right);
+		ValueBox->AddChild(Value);
+		Row->AddChildToHorizontalBox(ValueBox);
+
+		WeatherSliders[Id] = Slider;
+		WeatherValueTexts[Id] = Value;
+		if (UVerticalBoxSlot* S = C->AddChildToVerticalBox(Row))
+		{
+			S->SetPadding(FMargin(0.0f, 2.0f));
+		}
+		return Slider;
+	};
+	// A row of equal-width buttons (quick times, weather choices).
+	auto AddButtonRow = [this, C]() -> UHorizontalBox*
+	{
+		UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		if (UVerticalBoxSlot* S = C->AddChildToVerticalBox(Row))
+		{
+			S->SetPadding(FMargin(0.0f, 2.0f));
+		}
+		return Row;
+	};
+	auto AddRowButton = [this](UHorizontalBox* Row, const TCHAR* ButtonName, const TCHAR* Caption) -> UButton*
+	{
+		UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), (ButtonName && *ButtonName) ? FName(ButtonName) : NAME_None);
+		Button->AddChild(MakeText(TEXT(""), Caption, FColor::White));
+		if (UHorizontalBoxSlot* S = Row->AddChildToHorizontalBox(Button))
+		{
+			S->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+			S->SetPadding(FMargin(1.0f, 0.0f));
+		}
+		return Button;
+	};
+
+	WeatherNowText = MakeText(TEXT("WeatherNowText"), TEXT("Now:"), FColor::White);
+	C->AddChildToVerticalBox(WeatherNowText);
+
+	// ---- Time ----
+	AddHeader(TEXT("Time"));
+	AddSlider(WS_Hour, TEXT("Hour"), HourRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPHour);
+	{
+		UHorizontalBox* Row = AddButtonRow();
+		AddRowButton(Row, TEXT("WPDawn"), TEXT("Dawn"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPDawn);
+		AddRowButton(Row, TEXT("WPNoon"), TEXT("Noon"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPNoon);
+		AddRowButton(Row, TEXT("WPDusk"), TEXT("Dusk"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPDusk);
+		AddRowButton(Row, TEXT("WPMidnight"), TEXT("Midnight"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPMidnight);
+	}
+	WPHoldButton = MakeCheatButton(C, TEXT("Hold clock: OFF"));
+	WPHoldButton->Rename(TEXT("WPHoldButton"), WidgetTree);
+	WPHoldButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPHold);
+	StyleToggleButton(WPHoldButton, TEXT("Hold clock"), false);
+	AddSlider(WS_DayLength, TEXT("Day length"), DayLengthRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPDayLength);
+	AddSlider(WS_ClockRate, TEXT("Clock rate"), ClockRateRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPClockRate);
+	AddSlider(WS_NightEV, TEXT("Night brightness"), NightBrightnessRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPNightEV);
+
+	// ---- Weather ----
+	AddHeader(TEXT("Weather"));
+	{
+		UHorizontalBox* Row = AddButtonRow();
+		WeatherButtons.Reset();
+		WeatherButtons.Add(AddRowButton(Row, TEXT("WPClear"), WeatherNames[0]));
+		WeatherButtons.Add(AddRowButton(Row, TEXT("WPRain"), WeatherNames[1]));
+		WeatherButtons.Add(AddRowButton(Row, TEXT("WPSnow"), WeatherNames[2]));
+		WeatherButtons.Add(AddRowButton(Row, TEXT("WPStorm"), WeatherNames[3]));
+		WeatherButtons.Add(AddRowButton(Row, TEXT("WPSand"), WeatherNames[4]));
+		WeatherButtons[0]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPClear);
+		WeatherButtons[1]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPRain);
+		WeatherButtons[2]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPSnow);
+		WeatherButtons[3]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPStorm);
+		WeatherButtons[4]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPSand);
+	}
+	AddSlider(WS_Intensity, TEXT("Intensity"), WeatherIntensityRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPIntensity);
+	AddSlider(WS_WindStrength, TEXT("Wind strength"), WindStrengthRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPWindStrength);
+	AddSlider(WS_WindDirection, TEXT("Wind direction"), WindDirectionRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPWindDirection);
+	WPReducedButton = MakeCheatButton(C, TEXT("Reduced effects: OFF"));
+	WPReducedButton->Rename(TEXT("WPReducedButton"), WidgetTree);
+	WPReducedButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPReduced);
+	StyleToggleButton(WPReducedButton, TEXT("Reduced effects"), false);
+	{
+		UButton* Funnel = MakeCheatButton(C, TEXT("Start sand funnel"));
+		Funnel->Rename(TEXT("WPFunnel"), WidgetTree);
+		Funnel->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPFunnel);
+	}
+	AddSlider(WS_Dry, TEXT("Dry time"), DryTimeRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPDry);
+	AddSlider(WS_Melt, TEXT("Melt time"), MeltTimeRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPMelt);
+
+	// ---- Campfire ----
+	AddHeader(TEXT("Campfire"));
+	AddSlider(WS_CampRadius, TEXT("Light radius"), CampfireRadiusRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPCampRadius);
+	AddSlider(WS_CampIntensity, TEXT("Light intensity"), CampfireIntensityRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPCampIntensity);
+
+	{
+		UButton* Reset = MakeCheatButton(C, TEXT("Reset to level start"));
+		Reset->Rename(TEXT("WPReset"), WidgetTree);
+		Reset->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWPReset);
+	}
+
+	WeatherPanel = Border;
+	Border->SetVisibility((bWeatherPanelOpen && bCheatsVisible) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(Border))
+	{
+		// Top, to the right of the cheats menu (same left edge as the cheats menu + WeatherPanelOffset.X).
+		CanvasSlot->SetAnchors(FAnchors(0.0f, 0.0f, 0.0f, 0.0f));
+		CanvasSlot->SetAlignment(FVector2D(0.0f, 0.0f));
+		CanvasSlot->SetPosition(FVector2D(EdgeMargin + ListMinWidth + 12.0f + 16.0f + WeatherPanelOffset.X, EdgeMargin + WeatherPanelOffset.Y));
+		CanvasSlot->SetAutoSize(true);
+	}
+}
+
+void UNomadsHudWidget::HandleWeatherPanelToggle()
+{
+	SetWeatherPanelOpen(!bWeatherPanelOpen);
+}
+
+void UNomadsHudWidget::SetWeatherPanelOpen(bool bOpen)
+{
+	bWeatherPanelOpen = bOpen;
+	if (WeatherPanel)
+	{
+		WeatherPanel->SetVisibility((bOpen && bCheatsVisible) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+	}
+	StyleToggleButton(WeatherPanelToggleButton, TEXT("Time & weather panel"), bOpen);
+	// Closing leaves every chosen setting in place: nothing is reset here.
+	if (bOpen)
+	{
+		RefreshWeatherPanel(); // show the live values straight away instead of after the next refresh
+	}
+}
+
+ANomadsTimeWeather* UNomadsHudWidget::GetTimeWeather()
+{
+	if (!WeatherActor.IsValid())
+	{
+		WeatherActor.Reset();
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<ANomadsTimeWeather> It(World); It; ++It)
+			{
+				WeatherActor = *It;
+				break;
+			}
+		}
+	}
+	return WeatherActor.Get();
+}
+
+float UNomadsHudWidget::ReadWeatherValue(int32 Id, const ANomadsTimeWeather& TW) const
+{
+	switch (Id)
+	{
+	case WS_Hour:          return TW.Hour;
+	case WS_DayLength:     return TW.DaySeconds;
+	case WS_ClockRate:     return TW.ClockRate;
+	case WS_NightEV:       return TW.NightEV100;
+	case WS_Intensity:     return TW.GetWeatherIntensity();
+	case WS_WindStrength:  return FVector2D(TW.Wind.X, TW.Wind.Y).Size();
+	case WS_WindDirection:
+	{
+		const float Degrees = FMath::RadiansToDegrees(FMath::Atan2(TW.Wind.Y, TW.Wind.X));
+		return Degrees < 0.0f ? Degrees + 360.0f : Degrees;
+	}
+	case WS_Dry:           return TW.DrySeconds;
+	case WS_Melt:          return TW.MeltSeconds;
+	case WS_CampRadius:    return TW.CampfireRadius;
+	case WS_CampIntensity: return TW.CampfireIntensity;
+	default:               return 0.0f;
+	}
+}
+
+void UNomadsHudWidget::WriteWeatherValue(int32 Id, float Value)
+{
+	ANomadsTimeWeather* TW = GetTimeWeather();
+	if (!TW)
+	{
+		return;
+	}
+	switch (Id)
+	{
+	case WS_Hour:      TW->SetHour(Value); break;
+	case WS_DayLength: TW->DaySeconds = FMath::Max(1.0f, Value); break;
+	case WS_ClockRate: TW->ClockRate = Value; break;
+	case WS_NightEV:   TW->NightEV100 = Value; break;
+	case WS_Intensity: TW->SetWeatherInstant(TW->GetWeatherTarget(), Value); break; // re-apply the active weather, no blend
+	case WS_WindStrength:
+	case WS_WindDirection:
+	{
+		// Wind is one vector: strength + direction come from the two sliders (the one just moved uses its new value).
+		const float Strength = (Id == WS_WindStrength || !WeatherSliders[WS_WindStrength]) ? Value : WeatherSliders[WS_WindStrength]->GetValue();
+		const float Degrees = (Id == WS_WindDirection || !WeatherSliders[WS_WindDirection]) ? Value : WeatherSliders[WS_WindDirection]->GetValue();
+		const float Radians = FMath::DegreesToRadians(Degrees);
+		TW->Wind = FVector(FMath::Cos(Radians) * Strength, FMath::Sin(Radians) * Strength, TW->Wind.Z);
+		break;
+	}
+	case WS_Dry:  TW->DrySeconds = FMath::Max(0.01f, Value); break;
+	case WS_Melt: TW->MeltSeconds = FMath::Max(0.01f, Value); break;
+	case WS_CampRadius:
+		TW->CampfireRadius = Value;
+		TW->ApplyCampfireSettings(); // the lights were created earlier: push the new value onto them
+		break;
+	case WS_CampIntensity:
+		TW->CampfireIntensity = Value;
+		TW->ApplyCampfireSettings();
+		break;
+	default: break;
+	}
+}
+
+void UNomadsHudWidget::OnWeatherSlider(int32 Id, float Value)
+{
+	if (bSyncingWeatherSliders)
+	{
+		return; // the refresh moved this slider to show the actor's value: nothing to apply
+	}
+	WriteWeatherValue(Id, Value);
+	if (WeatherValueTexts.IsValidIndex(Id))
+	{
+		SetTextIfChanged(WeatherValueTexts[Id], FText::FromString(FormatWeatherValue(Id, Value)));
+	}
+}
+
+void UNomadsHudWidget::SetWeatherChoice(int32 WeatherIndex)
+{
+	if (ANomadsTimeWeather* TW = GetTimeWeather())
+	{
+		// Keep the current intensity; if it was dragged to 0, restart from full so the choice is visible.
+		const float Intensity = TW->GetWeatherIntensity() > 0.01f ? TW->GetWeatherIntensity() : 1.0f;
+		TW->SetWeatherInstant(static_cast<ENomadsWeather>(WeatherIndex), Intensity);
+		RefreshWeatherPanel();
+	}
+}
+
+void UNomadsHudWidget::SetHourChoice(float Hour)
+{
+	if (ANomadsTimeWeather* TW = GetTimeWeather())
+	{
+		TW->SetHour(Hour);
+		RefreshWeatherPanel();
+	}
+}
+
+void UNomadsHudWidget::RefreshWeatherPanel()
+{
+	if (!bWeatherPanelOpen || !WeatherContent)
+	{
+		return;
+	}
+	ANomadsTimeWeather* TW = GetTimeWeather();
+	const ESlateVisibility ContentVis = TW ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed;
+	if (WeatherContent->GetVisibility() != ContentVis)
+	{
+		WeatherContent->SetVisibility(ContentVis);
+	}
+	if (WeatherMissingText)
+	{
+		const ESlateVisibility MissingVis = TW ? ESlateVisibility::Collapsed : ESlateVisibility::Visible;
+		if (WeatherMissingText->GetVisibility() != MissingVis)
+		{
+			WeatherMissingText->SetVisibility(MissingVis);
+		}
+	}
+	if (!TW)
+	{
+		return;
+	}
+
+	// Sliders follow the live values (the clock moves the hour). A slider under the mouse is left where the player put it.
+	const float WindStrength = ReadWeatherValue(WS_WindStrength, *TW);
+	for (int32 Id = 0; Id < WS_Count; ++Id)
+	{
+		USlider* Slider = WeatherSliders.IsValidIndex(Id) ? WeatherSliders[Id].Get() : nullptr;
+		if (!Slider)
+		{
+			continue;
+		}
+		float Value = ReadWeatherValue(Id, *TW);
+		if (Id == WS_WindDirection && WindStrength < 1.0f)
+		{
+			Value = Slider->GetValue(); // no wind = no direction: keep what the slider shows
+		}
+		SetTextIfChanged(WeatherValueTexts[Id], FText::FromString(FormatWeatherValue(Id, Value)));
+		if (!Slider->IsHovered() && !FMath::IsNearlyEqual(Slider->GetValue(), Value, 0.001f))
+		{
+			bSyncingWeatherSliders = true;
+			Slider->SetValue(Value); // fires the change event: OnWeatherSlider ignores it while the flag is set
+			bSyncingWeatherSliders = false;
+		}
+	}
+
+	// Weather buttons: the active one is green.
+	const int32 Active = static_cast<int32>(TW->GetWeatherTarget());
+	for (int32 i = 0; i < WeatherButtons.Num(); ++i)
+	{
+		if (WeatherButtons[i])
+		{
+			WeatherButtons[i]->SetBackgroundColor(i == Active ? ToggleOnColor : FLinearColor::White);
+		}
+	}
+	StyleToggleButton(WPHoldButton, TEXT("Hold clock"), TW->bHoldClock);
+	StyleToggleButton(WPReducedButton, TEXT("Reduced effects"), TW->bReducedEffects);
+
+	const bool bClear = TW->GetWeatherTarget() == ENomadsWeather::Clear;
+	SetTextIfChanged(WeatherNowText, FText::FromString(FString::Printf(TEXT("Now: %s   %s%s"), *FormatHour(TW->Hour),
+		WeatherNames[FMath::Clamp(Active, 0, 4)],
+		bClear ? TEXT("") : *FString::Printf(TEXT(" %.0f%%"), TW->GetWeatherIntensity() * 100.0f))));
+}
+
+void UNomadsHudWidget::HandleWPHour(float Value) { OnWeatherSlider(WS_Hour, Value); }
+void UNomadsHudWidget::HandleWPDayLength(float Value) { OnWeatherSlider(WS_DayLength, Value); }
+void UNomadsHudWidget::HandleWPClockRate(float Value) { OnWeatherSlider(WS_ClockRate, Value); }
+void UNomadsHudWidget::HandleWPNightEV(float Value) { OnWeatherSlider(WS_NightEV, Value); }
+void UNomadsHudWidget::HandleWPIntensity(float Value) { OnWeatherSlider(WS_Intensity, Value); }
+void UNomadsHudWidget::HandleWPWindStrength(float Value) { OnWeatherSlider(WS_WindStrength, Value); }
+void UNomadsHudWidget::HandleWPWindDirection(float Value) { OnWeatherSlider(WS_WindDirection, Value); }
+void UNomadsHudWidget::HandleWPDry(float Value) { OnWeatherSlider(WS_Dry, Value); }
+void UNomadsHudWidget::HandleWPMelt(float Value) { OnWeatherSlider(WS_Melt, Value); }
+void UNomadsHudWidget::HandleWPCampRadius(float Value) { OnWeatherSlider(WS_CampRadius, Value); }
+void UNomadsHudWidget::HandleWPCampIntensity(float Value) { OnWeatherSlider(WS_CampIntensity, Value); }
+void UNomadsHudWidget::HandleWPDawn() { SetHourChoice(DawnHour); }
+void UNomadsHudWidget::HandleWPNoon() { SetHourChoice(NoonHour); }
+void UNomadsHudWidget::HandleWPDusk() { SetHourChoice(DuskHour); }
+void UNomadsHudWidget::HandleWPMidnight() { SetHourChoice(MidnightHour); }
+void UNomadsHudWidget::HandleWPClear() { SetWeatherChoice(static_cast<int32>(ENomadsWeather::Clear)); }
+void UNomadsHudWidget::HandleWPRain() { SetWeatherChoice(static_cast<int32>(ENomadsWeather::Rain)); }
+void UNomadsHudWidget::HandleWPSnow() { SetWeatherChoice(static_cast<int32>(ENomadsWeather::Snow)); }
+void UNomadsHudWidget::HandleWPStorm() { SetWeatherChoice(static_cast<int32>(ENomadsWeather::Storm)); }
+void UNomadsHudWidget::HandleWPSand() { SetWeatherChoice(static_cast<int32>(ENomadsWeather::Sand)); }
+
+void UNomadsHudWidget::HandleWPHold()
+{
+	if (ANomadsTimeWeather* TW = GetTimeWeather())
+	{
+		TW->bHoldClock = !TW->bHoldClock;
+		RefreshWeatherPanel();
+	}
+}
+
+void UNomadsHudWidget::HandleWPReduced()
+{
+	if (ANomadsTimeWeather* TW = GetTimeWeather())
+	{
+		TW->bReducedEffects = !TW->bReducedEffects;
+		RefreshWeatherPanel();
+	}
+}
+
+void UNomadsHudWidget::HandleWPFunnel()
+{
+	ANomadsTimeWeather* TW = GetTimeWeather();
+	if (!TW)
+	{
+		return;
+	}
+	// The funnel only draws in sand weather, so switch to full sand first when something else is active.
+	if (TW->GetWeatherTarget() != ENomadsWeather::Sand || TW->GetWeatherIntensity() <= 0.01f)
+	{
+		TW->SetWeatherInstant(ENomadsWeather::Sand, 1.0f);
+	}
+	// Where: at the shown nomad, else under the camera pawn.
+	FVector Where = FVector::ZeroVector;
+	if (const ANomadsUnit* Unit = GetActiveUnit())
+	{
+		Where = Unit->GetActorLocation();
+	}
+	else if (const APawn* Pawn = GetOwningPlayerPawn())
+	{
+		Where = Pawn->GetActorLocation();
+	}
+	TW->StartSandFunnel(Where);
+	RefreshWeatherPanel();
+}
+
+void UNomadsHudWidget::HandleWPReset()
+{
+	if (ANomadsTimeWeather* TW = GetTimeWeather())
+	{
+		TW->ResetToStartSettings();
+		RefreshWeatherPanel();
+	}
+}
+
+// ---------------------------------------------------------------------------
 // Refresh (polled)
 // ---------------------------------------------------------------------------
 
@@ -848,6 +1346,7 @@ void UNomadsHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshToggleButtons(WidgetTree, Active);
 	RefreshLog(Active);
 	RefreshTimePanel();
+	RefreshWeatherPanel();
 	SyncOverheadWidgets();
 }
 

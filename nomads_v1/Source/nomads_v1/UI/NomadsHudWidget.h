@@ -7,6 +7,7 @@
 #include "NomadsHudWidget.generated.h"
 
 class ANomadsPortraitStudio;
+class ANomadsTimeWeather;
 class ANomadsUnit;
 class UButton;
 class UImage;
@@ -15,9 +16,24 @@ class UNomadsBarsWidget;
 class UNomadsListRowWidget;
 class UBorder;
 class UScrollBox;
+class USlider;
 class UTextBlock;
 class UVerticalBox;
 class UWidget;
+
+/** Range of one slider on the Time & Weather cheat panel: lowest value, highest value, and the step it snaps to. */
+USTRUCT()
+struct FNomadsPanelRange
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere) float Min = 0.0f;
+	UPROPERTY(EditAnywhere) float Max = 1.0f;
+	UPROPERTY(EditAnywhere) float Step = 0.01f;
+
+	FNomadsPanelRange() {}
+	FNomadsPanelRange(float InMin, float InMax, float InStep) : Min(InMin), Max(InMax), Step(InStep) {}
+};
 
 /**
  * The whole in-game HUD as one UMG widget (created by ANomadsHUD):
@@ -196,6 +212,55 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
 	bool bTimePanelStartsOpen = false;
 
+	/** Time & weather cheat panel (top, right of the cheats menu; cheats menu "Time & weather panel"). Notes/weather-panel.md.
+	 *  Every control applies the moment it changes. Position: X = gap to the right of the cheats menu, Y = extra gap below the top margin (px). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel")
+	FVector2D WeatherPanelOffset = FVector2D(240.0f, 0.0f);
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel", meta = (ClampMin = 200))
+	float WeatherPanelWidth = 440.0f;
+
+	/** The panel scrolls when its content is taller than this (px). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel", meta = (ClampMin = 100))
+	float WeatherPanelMaxHeight = 700.0f;
+
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel")
+	bool bWeatherPanelStartsOpen = false;
+
+	/** Quick time buttons (hour of day, 0-24). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel", meta = (ClampMin = 0, ClampMax = 24))
+	float DawnHour = 6.0f;
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel", meta = (ClampMin = 0, ClampMax = 24))
+	float NoonHour = 12.0f;
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel", meta = (ClampMin = 0, ClampMax = 24))
+	float DuskHour = 18.0f;
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel", meta = (ClampMin = 0, ClampMax = 24))
+	float MidnightHour = 0.0f;
+
+	/** Slider ranges (lowest, highest, snap step). Values outside a range on the actor still work; the slider just shows its end. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange HourRange = FNomadsPanelRange(0.0f, 24.0f, 0.05f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange DayLengthRange = FNomadsPanelRange(10.0f, 1800.0f, 10.0f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange ClockRateRange = FNomadsPanelRange(0.0f, 20.0f, 0.1f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange NightBrightnessRange = FNomadsPanelRange(-2.0f, 8.0f, 0.1f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange WeatherIntensityRange = FNomadsPanelRange(0.0f, 1.0f, 0.05f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange WindStrengthRange = FNomadsPanelRange(0.0f, 800.0f, 10.0f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange WindDirectionRange = FNomadsPanelRange(0.0f, 360.0f, 5.0f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange DryTimeRange = FNomadsPanelRange(1.0f, 120.0f, 1.0f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange MeltTimeRange = FNomadsPanelRange(1.0f, 180.0f, 1.0f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange CampfireRadiusRange = FNomadsPanelRange(0.0f, 3000.0f, 50.0f);
+	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel|Ranges")
+	FNomadsPanelRange CampfireIntensityRange = FNomadsPanelRange(0.0f, 10000.0f, 50.0f);
+
 	UPROPERTY(EditAnywhere, Category = "HUD|Look")
 	FLinearColor PanelColor = FLinearColor(0.0f, 0.0f, 0.0f, 0.6f);
 
@@ -273,6 +338,46 @@ private:
 	/** Index of the step nearest to Speed (0 when there are no steps). */
 	int32 NearestSpeedIndex(float Speed) const;
 
+	// Time & weather cheat panel (top, right of the cheats menu). Edits the level's ANomadsTimeWeather live.
+	void BuildWeatherPanel(class UCanvasPanel* Canvas);
+	void SetWeatherPanelOpen(bool bOpen);
+	/** The level's time/weather actor (found once, then remembered). Null when the level has none. */
+	ANomadsTimeWeather* GetTimeWeather();
+	/** Every refresh while the panel is open: moves sliders/buttons to the actor's live values, shows "No time/weather" if missing. */
+	void RefreshWeatherPanel();
+	/** Slider number -> value on the actor, and back. Id is an index into WeatherSliders (see EWeatherSlider in the .cpp). */
+	float ReadWeatherValue(int32 Id, const ANomadsTimeWeather& TW) const;
+	void WriteWeatherValue(int32 Id, float Value);
+	/** Called by every slider handler below: applies the new value, updates its label. */
+	void OnWeatherSlider(int32 Id, float Value);
+	void SetWeatherChoice(int32 WeatherIndex);
+	void SetHourChoice(float Hour);
+	UFUNCTION() void HandleWeatherPanelToggle();
+	UFUNCTION() void HandleWPHour(float Value);
+	UFUNCTION() void HandleWPDayLength(float Value);
+	UFUNCTION() void HandleWPClockRate(float Value);
+	UFUNCTION() void HandleWPNightEV(float Value);
+	UFUNCTION() void HandleWPIntensity(float Value);
+	UFUNCTION() void HandleWPWindStrength(float Value);
+	UFUNCTION() void HandleWPWindDirection(float Value);
+	UFUNCTION() void HandleWPDry(float Value);
+	UFUNCTION() void HandleWPMelt(float Value);
+	UFUNCTION() void HandleWPCampRadius(float Value);
+	UFUNCTION() void HandleWPCampIntensity(float Value);
+	UFUNCTION() void HandleWPDawn();
+	UFUNCTION() void HandleWPNoon();
+	UFUNCTION() void HandleWPDusk();
+	UFUNCTION() void HandleWPMidnight();
+	UFUNCTION() void HandleWPClear();
+	UFUNCTION() void HandleWPRain();
+	UFUNCTION() void HandleWPSnow();
+	UFUNCTION() void HandleWPStorm();
+	UFUNCTION() void HandleWPSand();
+	UFUNCTION() void HandleWPHold();
+	UFUNCTION() void HandleWPReduced();
+	UFUNCTION() void HandleWPFunnel();
+	UFUNCTION() void HandleWPReset();
+
 	// Cheat: random morph for every selected nomad (a new random palette + marking each press).
 	void RandomMorphForSelected();
 	UFUNCTION() void HandleRandomMorph();
@@ -339,6 +444,31 @@ private:
 	bool bTimePanelOpen = false;
 	bool bTimePaused = false;
 	float SpeedValue = 1.0f; // the time bar's speed (kept while paused)
+
+	// Time & weather panel widgets + state
+	UPROPERTY()
+	TObjectPtr<UWidget> WeatherPanel;
+	UPROPERTY()
+	TObjectPtr<UButton> WeatherPanelToggleButton;
+	UPROPERTY()
+	TObjectPtr<UWidget> WeatherContent;      // all the rows; hidden when the level has no time/weather actor
+	UPROPERTY()
+	TObjectPtr<UTextBlock> WeatherMissingText;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> WeatherNowText;   // "Now: 13:30 - Rain 100%"
+	UPROPERTY()
+	TArray<TObjectPtr<USlider>> WeatherSliders;
+	UPROPERTY()
+	TArray<TObjectPtr<UTextBlock>> WeatherValueTexts;
+	UPROPERTY()
+	TArray<TObjectPtr<UButton>> WeatherButtons; // Clear, Rain, Snow, Storm, Sand (the active one is green)
+	UPROPERTY()
+	TObjectPtr<UButton> WPHoldButton;
+	UPROPERTY()
+	TObjectPtr<UButton> WPReducedButton;
+	TWeakObjectPtr<ANomadsTimeWeather> WeatherActor;
+	bool bWeatherPanelOpen = false;
+
 	FString LastInfoSignature;
 	bool bListOpen = true;
 	float RefreshTimer = 0.0f;
