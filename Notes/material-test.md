@@ -1,6 +1,6 @@
 # Material test (material-test-1)
 
-Matched PIE captures of the material options in `Notes/art-material-test-matrix.md` (Codex Advisor), on the real
+Matched PIE captures of the material options listed in `Notes/material-test/mt_plan.py` (chosen by the Codex Advisor), on the real
 placed Gym assets. Run 2026-12-21. Material tests only: no gameplay changes, nothing saved in `Lvl_Gym`.
 Status: **captures + manifest done, waiting for the Advisor's HTML and the designer's pick.** Nothing installed globally.
 
@@ -9,7 +9,7 @@ Status: **captures + manifest done, waiting for the Advisor's HTML and the desig
   - 143 captures `group__frame__option[__grey].png`, `manifest.json` (source of truth) + `manifest.md`
   - `contact/<group>.png` (one sheet per group: rows = views, columns = options), `_calib/` (exposure ladder),
     `_debug/water_basin__gameplay__masks.png`, `gpu/*.txt` (raw ProfileGPU), `stats.json`, `observations.json`
-- **Manifest copy for the Advisor:** `Notes/material-test-manifest.md`
+- **Manifest:** `manifest.json` in the capture folder; `mt_run.py` can write a readable copy
 - **Scripts** (`Notes/material-test/`): `mt_plan.py` (options, frames, manifest, offline maths), `mt_build.py`
   (builds the test parents, PIE stopped), `mt_run.py` (PIE captures), `mt_images.ps1` (pixel maths + contact sheets),
   `test_mt.py` (offline checks: `python -I -B test_mt.py` → 25 pass), `build_receipt.json`

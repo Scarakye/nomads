@@ -81,4 +81,4 @@ Scripts ran: `setup_highlight.create` + `patch_band` OK (band patched, readback 
 - PASS Stockpile: `SM_Stockpile_Dirt` on `Res_Patch_1` (scale 1, radius 310), select outlines the disc. Piles outline not exercised (stockpile empty).
 - PASS Grass 2x: `BP_Grass` 70 x 70 x 70, Amount 3; `BP_Grass_Large` 70 x 70 x 118, Amount 6; display shrinks with depletion (z 2.0 -> 1.36 after 2 of 6).
 - Not tested: a physical RMB click (same pick function as hover), piles outline, packaged build. `Lvl_Gym` shows dirty only from temporary test actors (all removed): discard, do not save.
-- Level data still to do (vegetation step): the 60 existing `GYM_Grass_*` keep their old 0.35 root scale (their art is now 2x via the BP, footprint not), campfire display copies in the level are still plain meshes.
+- Level data for the vegetation step: DONE and saved 2026-12-22 15:21 UTC (grass at 2x, live campfires, new trees and grass). Details: `Notes/art-gym-vegetation-batch3.md`.

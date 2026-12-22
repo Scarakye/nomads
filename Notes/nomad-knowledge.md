@@ -64,7 +64,7 @@ Status: **BUILT + VERIFIED by PIE script, 17/17 checks passed** (2026-12-21, aft
 Not yet seen by a human: the one-decimal list on screen (manual playtest below).
 Only `Knowledge/` touched (`NomadsKnowledgeComponent.h/.cpp`); no hooks requested; nothing else in the code base reads the old 2 %/s rate.
 Shared (cosmetic): knowledge list lines now show one decimal ("Gather Plants 0.4%") in the left-edge panel (HUD / `UI/` readers).
-Spec (`Notes/batch2-spec.md`, Knowledge): own task 1 % per 60 s · watching: an idle/wandering nomad within 500 cm of a
+Spec (batch 2): own task 1 % per 60 s · watching: an idle/wandering nomad within 500 cm of a
 working nomad gains 20 % of the worker's exp, same tag · shared: 2+ nomads working the same resource actor gain x1.1 each (flat).
 
 ## Decisions (tie-break: simpler option) — for review

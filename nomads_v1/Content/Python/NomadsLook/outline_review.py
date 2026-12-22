@@ -1,4 +1,4 @@
-"""Outline continuity review captures (Notes/art-outline-continuity-plan.md). For the Advisor's art review only.
+"""Outline continuity review captures (Notes/look-dev.md). For the Advisor's art review only.
 Importing changes nothing; nothing is saved to the project (PNG files only, under Saved/NomadsLook/).
 
 In the Editor, in a running Lvl_Gym PIE:

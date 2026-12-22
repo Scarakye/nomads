@@ -1,6 +1,6 @@
 """Material test plan + pure helpers (material-test-1). No Unreal import here: safe to run and test offline.
 
-Matrix (Codex Advisor): Notes/art-material-test-matrix.md. Feature note: Notes/material-test.md.
+Matrix (Codex Advisor) and feature note: Notes/material-test.md.
 Editor side: mt_build.py (creates the candidate parents, PIE stopped), mt_run.py (captures in PIE).
 Offline (pixel maths in mt_images.ps1, .NET System.Drawing; no new dependency):
     python -I -B mt_plan.py calib <run_dir>/_calib  # after: mt_images.ps1 -Dir <run_dir>/_calib  -> chosen EV100
@@ -84,7 +84,7 @@ GROUP_OPTIONS = {"rock": "rock", "grass": "grass", "tree": "tree", "water_basin"
 
 GRASS, GRASSLAND, DIRT, FOREST = (.24, .42, .16), (.36, .45, .20), (.36, .27, .17), (.16, .20, .10)
 WET, ROCKY, MOUNTAIN = (.17, .24, .13), (.37, .36, .27), (.40, .37, .32)
-POND = {"WetCentre": (-5200.0, 1800.0), "WetHalf": (800.0, 600.0)}  # env-preflight.md; runner re-reads the basin
+POND = {"WetCentre": (-5200.0, 1800.0), "WetHalf": (800.0, 600.0)}  # environment-plan.md; runner re-reads the basin
 GROUND_TYPES = {  # matrix: "for each ground type, a plain colour-only treatment and the proposed treatment"
     "grass": ({"BaseColor": GRASS},
               {"BaseColor": GRASS, "VarAmount": .6, "VarColor": (.31, .47, .19), "VarScale": 900.0}),
@@ -255,7 +255,7 @@ def count_shots(plan):
 
 # ---- manifest ----------------------------------------------------------------------------------------------
 def new_manifest(run_id, conditions=None):
-    return dict(schema="nomads-material-test/1", run_id=run_id, matrix="Notes/art-material-test-matrix.md",
+    return dict(schema="nomads-material-test/1", run_id=run_id, matrix="Notes/material-test.md",
                 conditions=conditions or {}, assets_created=[], rows=[], debug=[], untested=list(UNTESTED),
                 skipped=[], notes=[])
 

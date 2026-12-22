@@ -1,4 +1,4 @@
-"""Material test captures in PIE (material-test-1). Matrix: Notes/art-material-test-matrix.md. Plan: mt_plan.py.
+"""Material test captures in PIE (material-test-1). Matrix: Notes/material-test.md. Plan: mt_plan.py.
 Note: Notes/material-test.md. Needs the parents from mt_build.build(confirm=True) (PIE stopped) first.
 
 In the Editor's Python, in short steps (each returns a small receipt):
@@ -31,7 +31,7 @@ except Exception:
 GS = ue.GameplayStatics
 STATE = globals().get("STATE", {})  # kept across importlib.reload
 HERE = Path(__file__).resolve().parent
-NOTES_MD = HERE.parent / "material-test-manifest.md"
+NOTES_MD = HERE / "manifest-copy.md"
 RECEIPT = HERE / "build_receipt.json"
 ROCK_MESH = "/Game/Nomads/Environment/Resources/SM_Rock_Medium"
 MESHES = {"rock": ("SM_Rock_Medium",), "grass": ("SM_Grass_Small", "SM_Grass_Large"),
@@ -255,7 +255,7 @@ def _rock_fixture(R):
     if not r2 or not mesh:
         return None
     l2, s2 = r2.get_actor_location(), r2.get_actor_scale3d()
-    bottom = l2.z - 50.0 * s2.z  # mesh bounds extent 50 cm, centred pivot (rock-proof.md)
+    bottom = l2.z - 50.0 * s2.z  # mesh bounds extent 50 cm, centred pivot
     out = [dict(actor="Res_Rock_2", comp=r2.get_component_by_class(ue.StaticMeshComponent), mesh="SM_Rock_Medium",
                 note="original, scale %.2f" % s2.z)]
     # Both copies on the -Y side: +Y of Res_Rock_2 is the pond (hole from y 1200).

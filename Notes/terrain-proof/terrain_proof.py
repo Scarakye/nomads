@@ -1,5 +1,5 @@
 """Temporary Gym terrain proof (terrain-proof-1). Editor world, PIE stopped. Importing changes nothing.
-Plan: Notes/art-terrain-implementation.md. Note: Notes/terrain-proof.md.
+Note: Notes/terrain-proof.md.
   build_material(confirm=True)      -> /Game/Nomads/Terrain/Proof/M_TerrainProof + MI_Proof_{Top,Ramp,Ground}  (saved assets, deleted at cleanup)
   actors()                          -> readback of the target actors (labels, bounds, slot-0 material)
   apply(variant="B", confirm=True)  -> per-component overrides on the 3 target actors (NOT saved with the level)

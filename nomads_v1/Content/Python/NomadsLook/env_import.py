@@ -18,7 +18,7 @@ PREFIXES = ("ENVDISPLAY_", "ENVLIVE_", "ENVTMP_")
 GRASS_SCALE = 2.0  # batch 3 (2026-12-22, designer): all grass is 2x bigger, everywhere grass is defined
 
 # Display copies: label, new mesh (None = copy of the live look), location (cm), scale.
-# Area A (env-preflight.md): front row x -1450 (low items), back row x -900 (tall items), old left of new along +Y.
+# Area A (environment-plan.md): front row x -1450 (low items), back row x -900 (tall items), old left of new along +Y.
 FRONT, BACK = -1450, -900
 NEW_DISPLAY = [
     ("Campfire_Small", "Campfire/SM_Campfire_Small", (FRONT, -4300, 0)),

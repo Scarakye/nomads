@@ -162,8 +162,8 @@ Set `UseSmoothed` OFF for any new mesh without UV1, or it decodes to garbage.
 | Resources per rock | `Res_Rock_2` → Amount | 25 |
 | Shrink as resources leave | `Res_Rock_2` → Resource\|Depletion → `Min Shrink Scale` / `Shrink Axes` | 0.2 / 1,1,1 |
 
-## Terrain proof (temporary, not in the saved level)
-Applied only by script: `terrain_proof.py` → `apply("B", confirm=True)` (undo: `restore(confirm=True)`). Never save `Lvl_Gym` while applied.
+## Terrain palette B (saved in `Lvl_Gym` since 2026-12-21)
+Permanent in the Gym. How it was applied and how to go back: `Notes/terrain-proof.md`.
 | What | Where in the Editor | Now |
 |---|---|---|
 | Plateau top colour | `/Game/Nomads/Terrain/Proof/MI_Proof_Top` → `TopColor` | (.39, .51, .25) (plan start value) |
@@ -223,3 +223,9 @@ All on `BP_NomadsUnit` → Components → **Knowledge** → Details.
 | Display art, size, offset per resource | resource BP > Resource\|Look > `DisplayMesh`, `DisplayScale` (grass 2), `DisplayOffset`, `bHideBaseMesh`, `bDisplayClickable` | see BP |
 | Stockpile art | `BP_ResourcePatch` > Patch\|Look > `DiscDisplayMesh`, `DiscDisplayHeight` | see BP |
 | Outline on / off | console `nomads.Highlight 1\|0` | on |
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Re-importing over SM_Rock_Medium wipes the hand-set collision (sphere radius 50 cm, centred); redo it. Mesh corners outside the sphere let clicks pass through; add a convex hull if that matters.
+- Original Res_Rock_2 for revert: mesh /Engine/BasicShapes/Sphere, slot 0 /Game/Gym/Materials/MI_Gym_Rock, Color By Type off. Res_Rock_4 stays as the untouched sphere baseline (yaw 120 vs 40).

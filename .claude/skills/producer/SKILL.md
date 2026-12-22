@@ -101,7 +101,7 @@ Worktrees are **not** used: Unreal copies need their own build and Editor, and `
 | Spin-off that needs the parent's recent context (e.g. "tune what we just built") | **Fork** of that session |
 | Quick question, review, one edit | No new session: do it in the owning session, or a subagent |
 | Read-only research / notes / review | Fresh, cheaper model (see §5) |
-| Next feature after a long session | Fresh, with a handoff note in `Notes/` (like `handoff-unit-state-system.md`) |
+| Next feature after a long session | Fresh, with a handoff note in `Notes/` |
 Start sessions yourself when the user names a feature; give every brief: goal, owned files, done-criteria, stop points,
 "read the board, only edit owned files, ask the Producer before taking new files", its feature note path
 (`Notes/<feature>.md`), and a **Read first** list (below).

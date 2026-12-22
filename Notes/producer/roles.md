@@ -20,7 +20,7 @@ The Codex Advisor may start its own threads and do whatever it needs for its tas
 - No source edits (C++, config, scripts under the project), no commits.
 - No Editor use without the slot. It must ASK the Claude Producer for the slot, and may use it only for reading, screenshots in PIE, or other tasks that make no changes in Git. Never save `Lvl_Gym` or any asset.
 - Does not edit `board.md`. Send board changes as a message to the Claude Producer, who reviews them.
-- Keeps its own findings in its own notes, e.g. `Notes/producer/visual-pass.md` (or `Notes/art-*.md`).
+- Keeps its own findings in its own notes, e.g. `Notes/art-*.md`.
 
 ## Message format (both directions, first line)
 `from: <ChatGPT-Producer | Claude-Producer> · type: request | info | answer · needs reply: yes | no`

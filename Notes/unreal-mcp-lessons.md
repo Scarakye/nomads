@@ -127,3 +127,10 @@ Rule: a session that Live-Codes a change reports it as "UNBUILT: live-patch only
 
 ## Python in the Editor (knowledge-1, 2026-12-21)
 No gameplay-tag library in Editor Python: read tags with `tag.export_text()`. A script on disk with top-level await can run via `compile(src, name, 'exec', flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)`.
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- FBX collision helper must be named USP_<mesh node name>_00 (sphere) or UCX_<name>_00 (convex); a mismatched name or a UBX_ box is silently dropped, giving 0 shapes and no warning.
+- Test tip: wandering nomads strip all rocks in about 70 s; pin them with set_held_still(True) and release one for gather tests.
+- Scripted PIE driver API: pc.select_unit, pc.issue_move_order_to, pc.issue_gather_order (call game code directly, so real mouse input/camera controls are never exercised and need a human).

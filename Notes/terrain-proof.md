@@ -1,6 +1,6 @@
 # Terrain proof (terrain-proof-1)
 
-Plan: `art-terrain-implementation.md` (follow it). Owner: terrain-proof-1. **Status: implemented in Gym, saved (2026-12-21, user: make it permanent). Original proof was temporary; palette B is now in `Lvl_Gym`.**
+Owner: terrain-proof-1. **Status: implemented in Gym, saved (2026-12-21, user: make it permanent). Original proof was temporary; palette B is now in `Lvl_Gym`.**
 
 ## Status (2026-12-21)
 - DONE: proof run, rolled back, slot released (see RESULT).

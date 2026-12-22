@@ -1,6 +1,6 @@
 # Character panel portrait (session portrait-1)
 
-Started 2026-12-21 (batch 2, batch mode). Spec: `Notes/batch2-spec.md` "Character panel".
+Started 2026-12-21 (batch 2, batch mode).
 Status: **built and verified in PIE** (2026-12-21, see Test log). No defaults changed, nothing saved. Ready for the
 user's eye-check and the Producer's commit. Portrait follows the panel's nomad = LAST selected (Producer, pending the user's
 call; switch to "first" = one line in `UNomadsHudWidget::GetActiveUnit`: `Selected.Last()` → `Selected[0]`).

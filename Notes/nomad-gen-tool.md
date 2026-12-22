@@ -131,3 +131,10 @@ User: "mandatory" slots = **default** slots, "bonus" slots = **extra** slots, in
 | Which parts are Default / Extra parts | Code only: `GetPartGroup` in `Genetics/NomadGeneticsTypes.h` | Default = Head, arms, legs |
 | Chance edits take effect in game | Tool: **Save to asset** (the game reads the saved asset) | - |
 Values marked as the dummy set are from `PopulateDummyData`; the asset may differ if edited since (the tool shows the live numbers).
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Gen Tool morph work: NomadGeneticsConfig has palette + marking weights and default IDs (old configs: empty pools, Original defaults); NomadGenSession holds one preview appearance, deterministic morph rolls on a SEPARATE random stream (body seed unchanged), compatibility filtering, snapshot/dirty tracking; the preview choice is not saved with the config; NomadGenToolWidget has palette/marking selectors, effective-status line, roll weights, default controls.
+- Test script Notes/morph-gen-tests/check_session.py (transient config): body-seed parity morphs on/off, pool-order independence, randomise, resets, invalid picks. Run in Editor console: exec(open(r"F:/UnrealProjects/Nomads/Notes/morph-gen-tests/check_session.py", encoding="utf-8").read()) or import and call run(). Avoids save tests on shared assets.
+- Eye-check: pick Lagoon + Star on a mixed build, colour reaches all parts, Reset Camera keeps morph; Randomise All needs non-zero weights in a scratch config; then Save to asset / Reset to saved keeps the preview choice if IDs stay valid. Not wired: runtime random morph generation (since done in game mode), breeding, save-game.

@@ -154,7 +154,9 @@ def blockers(data, path, going):
         why.append("has changes that are not committed")
     name = os.path.basename(path)
     stem = name.rsplit(".", 1)[0]
-    word = re.escape(stem) if "-" in stem else re.escape(name)  # a one-word name like "portrait" only counts with its ending
+    word = re.escape(name)
+    if "-" in stem:  # also catch mentions without the ending; a one-word name like "portrait" only counts with it
+        word = rf"(?:{word}|{re.escape(stem)}(?!\.(?:md|html)))"
     found = git("grep", "--untracked", "-l", "-I", "-P", rf"(?<![\w-]){word}(?![\w-])", "--", ".", ":!Notes/agents/dashboard/data.js")
     found = [f for f in found if f not in going]
     if found:

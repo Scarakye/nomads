@@ -31,7 +31,7 @@ Owner: look-dev-1. Taking over the `NomadsLook` Python prototype (ChatGPT adviso
 - Outline: still 84 parts at 5 cm. At standard zoom the line is **still hard to see** on the small nomads (dark ink against grey/orange fur); it reads best on the dark shadow side. Next to try if wanted: close zoom, or 8-10 cm (limit 10), or a lighter/coloured ink.
 - PIE ended unsaved; `Lvl_Gym` unsaved; no other assets saved.
 
-## Implementation (look-dev-2, plan: `art-look-dev-implementation.md`)
+## Implementation (look-dev-2)
 **CP1 DONE 2026-12-21: Live Coding compiled OK, `MI_NomadInk` created + saved (Width 5), PIE checked, slot released.**
 - PIE readback: 84/84 mesh parts had the ink overlay (Cat, Dog, Rabbit all present); `nomads.Outline 0` -> 0 overlays, base materials `MI_Nomad_Cat/Dog/Rabbit` unchanged; `1` -> 84 again.
 - Captures: `nomads_v1/Saved/NomadsLook/cp1_outline_5cm/` (`standard|close` x `outline_on|off`). Close zoom: thin dark line visible; standard: subtle (same as earlier finding). Not checked: crowded frame-time, dog ears by eye, spawn after a live re-roll.
@@ -56,7 +56,7 @@ Exact changes (script `gym_preset.apply(confirm=True)`, editor world, PIE stoppe
 - Originals stored in `Content/Python/NomadsLook/gym_original.json` (written before the first change).
 - **Revert:** `gym_preset.revert(confirm=True)` then save `Lvl_Gym` (or discard: just don't save / `git checkout` the level). Quick grade off: untick `Enabled` on `LOOK_Grade`.
 
-## Outline fix round 2 (plan: `art-outline-continuity-plan.md`; user: face parts outlined, gaps)
+## Outline fix round 2 (user: face parts outlined, gaps)
 - **Step 1 = review captures only, no runtime/art change.** Script `NomadsLook/outline_review.py` (written, offline-tested, NOT run in Editor yet): `await outline_review.review()` in a fresh PIE. One frozen all-Dog unit, close camera (arm 300), 4 yaw angles x variants A ink-off / B current 5 cm / C bright magenta ink / H Dog hidden. Eye adaptation + Dog shadows off during the run; everything restored in `finally`.
 - Mock-up D: `python -I -B outline_review.py mockup <folder>` (stdlib only, no new dependency): merged silhouette mask = A minus H, outside-only flat band of 1/2/3/4/6 px on the A frame -> `yawNNN_D_band_Npx.png`. Art-direction still only; no pixel-to-cm match yet (Advisor picks the width that matches the clean crown).
 - Current implementation stays selectable (`nomads.Outline 1` + `MI_NomadInk`; `UseSmoothed` OFF gives the old vertex-normal hull).
@@ -142,7 +142,7 @@ Open `F:\UnrealProjects\Nomads\Notes\visual-review.html` in a browser, then load
 | Outline width / colour (PIE experiment) | `look.outline(cm, (r,g,b))` |
 
 ## Outline band refinement round (2026-12-21)
-User feedback: outline jitters even when still; too stark/black; too thick at max zoom. Plan + reasoning: `art-outline-band-refinement.md`.
+User feedback: outline jitters even when still; too stark/black; too thick at max zoom.
 
 **What changed (all in `M_OutlineBand` / its instances; no C++/level change)**
 - **Jitter fix:** the band now runs at `BL_SCENE_COLOR_BEFORE_DOF` (was after tonemapper). After the tonemapper, TSR has not resolved the stencil/depth the band samples, so the edge shimmered. Measured stationary changed pixels/frame: after-tonemap 738-1708, BeforeDOF 16-42 (no-outline baseline 19-38).
@@ -155,3 +155,11 @@ User feedback: outline jitters even when still; too stark/black; too thick at ma
 **Eye-check:** (1) stationary nomads: no shimmer; (2) walking: edge stable; (3) colour in sun, shadow, on terrain palettes; (4) max zoom: line thin, not heavy; (5) behind walls/rocks (not verified by me); (6) touching nomads / crowd. Not measured: GPU cost, 4K widths.
 
 **Revert:** `nomads.OutlineBand=0` in DefaultEngine.ini `[SystemSettings]` = old hull outline. Or in-Editor: set `M_OutlineBand` blendable location back to After Tonemapping (brings jitter back).
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Usage in fresh single-player Lvl_Gym PIE via execute_python (top-level await, never asyncio.run): import NomadsLook as look; await look.capture('standard', width=2.5) writes Saved/NomadsLook/<timestamp>_<preset>/ with 01_baseline, 02_after, 03_outline, 04_grey.
+- Live tuning calls: look.zoom('close') (close 1100 / standard 2500 / far 4600 cm), look.apply(sun=4.0, fill=1.2, softness=3.0, exposure=0.0), look.grey(True/False), look.outline(3.5,(.025,.04,.055)), look.outline(0).
+- If import NomadsLook fails because the Editor predates the folder, add Content/Python to sys.path once. setup_ink.create(confirm=True) needs PIE stopped and refuses to overwrite.
+- Cautions: end PIE to discard world changes (never Keep Simulation Changes or save the map); look.apply before a capture spoils the baseline, so use fresh PIE; separate PIE starts re-randomise units, so use look.zoom in one session for identical units; exposure is compensation, allow settle=2.5.

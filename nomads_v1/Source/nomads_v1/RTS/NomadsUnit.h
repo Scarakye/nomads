@@ -145,7 +145,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Unit|Stamina")
 	void AddStamina(float Amount, bool bIgnoreFreeze = false);
 
-	// --- Cheat: hold still (HUD cheat panel; see Notes/cheats-fixes.md) ---
+	// --- Cheat: hold still (HUD cheat panel; see Notes/hud-features.md) ---
 
 	/** Held = the StateTree is stopped, so the nomad does no auto-moves (wander, eat, drink, auto-gather). Any player order releases it. */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Cheats")

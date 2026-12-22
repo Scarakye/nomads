@@ -50,6 +50,12 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   owners to decide. Nothing deleted.
 - Rules for every agent are in `CLAUDE.md` ("Parallel sessions", "Notes"); the Codex Advisor's skill points there. Threads
   started before these rules may not have read them; a refresh fixes that.
+- **Sorting the 46 old docs** (user OK 2026-12-22): backup `e251bf7` pushed · suggestions made (18 delete, 12 save facts then
+  delete, 4 hold, 12 living) approved 2026-12-22 ("Go ahead with all your suggestions").
+  Facts moved, links in notes fixed, the user's briefs are in `Notes/design-briefs.md`. Left: the Producer fixes mentions in code,
+  its board and skill, then deletes and commits. On hold until batch 3 closes: `away-log-2026-12-22.md`,
+  `batch3-feedback-2026-12-22.md` (moves into the design briefs), `art-gym-vegetation-batch3.md` (moves into `interact-env.md`).
+  `producer/status.html` waits for the Producer skill clean-up.
 - Item counts come from `t3_thread_list`, so they are as fresh as the last `dash.py items`.
 
 ## Confirmed by the user

@@ -167,3 +167,13 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Cheat panel position (right of Nomads list) | not a property: `BuildCheatPanel` in `NomadsHudWidget.cpp` (x = Edge Margin + List Min Width + 28) | — |
 | Effect bar colours | not a property: `EffectColor()` in `NomadsBarsWidget.cpp` | placeholders |
 | Camera glide time | `BP_NomadsRTSController` (or its class defaults) → Focus Duration | 0.5 s |
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Hold still (per nomad): stops its StateTree (StopLogic) and walk, state Idle; needs and status still change. ANY player order (MoveToLocation, GatherResource, MeetNomad, ConsumeAtPatch) releases it via ReleaseHold(), which restarts the tree before the order event. Fallback if restart misbehaves: PauseLogic/ResumeLogic. Getters IsHeldStill()/IsFrozen() are Blueprint-readable.
+- Freeze status (user decision 2026-12-21): freezes ALL bars incl. stamina (passive change only). Min/Max stamina and status cheats and eating/drinking still change bars (AddStamina bIgnoreFreeze).
+- Toggle buttons: new value = opposite of the last-selected nomad's, applied to all selected; captions 'Hold still: ON/OFF', 'Freeze status: ON/OFF', 'Bar labels: ON/OFF'; ON green, OFF red; button shows the last-selected nomad's state (OFF if none).
+- User asked: overhead bar labels start OFF. Panel/overhead task text gets ' [cheat]' when held or frozen ('Held [cheat]', 'Idle [cheat]'); '(frozen)' text removed, '(tired)' stays. Hold is a runtime flag, not saved.
+- Eye-check of button colours/captions was still pending in the note; script PIE test (2026-12-21) only covered numbers/task text.
+- Unchecked then and still unverified by eye: label overlap above clustered nomads; panel at real 1080p. Pre-existing log spam 'gave up on BP_Rock_Medium_C_0 after 4 tries' (37x in 5 min) had no owner.

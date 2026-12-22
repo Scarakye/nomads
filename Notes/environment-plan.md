@@ -74,3 +74,22 @@ Decided 2026-12-19. Status: blockout gym level in progress.
 
 ## Batch 3 (2026-12-22): environment as real game elements
 Trees, grass (now 2x), rocks, water, stockpile and campfire are hoverable (soft white outline), LMB-selectable (outline sticks) and RMB-orderable (stockpile = force delivery). Details, Editor steps, tuning table and item-16 population needs: **`Notes/interact-env.md`**. Code on disk, UNBUILT.
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Resource size always signals a gathering amount range (examples: small 10-20, medium 20-50, large 50-100; small grass 3, large grass 6). Examples only, no global rebalance.
+- Designer allows collision footprint widths to differ to suit each asset size (grass, trees included); always verify clicking, gathering stance and movement around adjusted footprints.
+- Art sources, exports and previews are organised per asset under F:/3D Modelling/Projects/Nomads; placement rules should suit generated maps with overrides for hand-placed set pieces.
+- Out of first pass: separate stumps, regrowth, decorative variants, animated ripples, new storage meshes. Storage ideas: low bundle, loose stones, cut stalks, water container so the four piles read by form.
+- Stockpile pile assumes a 100 cm sphere with only the upper half visible; native pile diameter 50-180 cm, cap 50. Patch art should read as walkable ground.
+- New resource meshes: ground-centred pivot, simple convex collision matching the usable footprint; footprint uses render bounds, so a wide crown must not inflate gather stance.
+- Pond: 1600x1200 hole x -6000..-4400, y 1200..2400 between GYM_Ground_00-03. GYM_Water_Surface (BP_Water, SW-corner pivot (-6000,1200,-100)) z -100..-30, height-only shrink to 0.2 (70 to 14 cm); GYM_Water_Floor z -600..-100.
+- Pond blockers: GYM_Water_NavBlock (NavModifierVolume) centre (-5200,1800,0) ext 800x600x200; GYM_Water_PawnBlocker centre (-5200,1800,100) ext 800x600x200; four GYM_Water_POI_0..3 cylinders (120 dia x 30) sit on the surface. Gather footprint radius 800, stance from closest point on the box collision; any new shoreline needs its own collision plus matching nav cut and blocker.
+- Free display areas on tier 0: A x -1800..-600, y -4600..600 (best); B x 1600..3400, y -1800..-200; C x 3400..4200, y -4600..1400. GYM_Ground_00 is one slab x -6400..6400, y -4800..1200, top z 0.
+- Camera pawn defaults: pitch -55 (limits -85..-20), arm 2500 (min 800, max 6000, zoom step 300), 90 deg horizontal FOV, pan 2500/s, height offset -400..2000. Default frame width about 3600 near / 5000 focus / 8300 far; camera 2048 above and 1434 behind focus.
+- Scale rulers: nomad capsule radius 30, half-height 90 (180x60); trees 2.5 / 3.3 / 4.2 nomad heights; pond about 27x20 nomad widths.
+- Resource values 2026-12-21: Rock S/M/B amount 10/25/60, scale 1/1.6/2.6; Wood S/M/B 15/30/50, scale (.45,.45,4.5)/(.6,.6,6)/(.8,.8,7.5), trunk radius 22.5/30/40, shrink Z only; Water 1000; grass 3 (large 6).
+- Stockpiles: Res_Patch_1 (-4400,-1170,2) and Res_Patch_2 (-4390,-210,2), instance Radius 310, Slot Count 6, Slot Gap 20 (BP default 200/4/20).
+- Status areas (flat 4 cm, no collision): Poisoned x -4000..-3200 y 2000..2800; Burned x -4800..-4000 y -3200..-2400; Cold x -3350..-2650 y -1750..-1050; Hot x -3250..-2550 y -550..150; Hungry x -6150..-5450 y -1750..-1050; Thirsty x -6150..-5450 y -2650..-1950; Wet x -5650..-4750 y 2750..3650; Insane (pit floor) x -3000..-2200 y 3400..4200.
+- Baseline vs new rock gather stance was equal (153 vs 149 cm from centre, 91-98 cm from edge); the saved NavMesh does not carve sphere rocks either, only the big Rock_3 (separate existing issue).

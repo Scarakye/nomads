@@ -34,4 +34,12 @@ At the 55° gameplay camera, can a player find a particular nomad in a group, sp
 - **Genetics and crowds.** See [Niche, lead artist Severin Walker](https://strayfawnstudio.com/presskit/sheet.php?p=niche_a_genetics_survival_game) for variation within a family of creatures and [Adam deGrandis’s Tooth and Tail development studies](https://www.adamdegrandis.com/project_pocketwatch.html) for judging figures against busy terrain.
 - **Line and colour.** Artist interviews cover [Gregorios Kythreotis on Sable](https://filmstories.co.uk/features/the-first-class-inspiration-behind-sable/), [Justin Baldwin on The Wild at Heart](https://www.gamedeveloper.com/design/turning-personal-art-into-wild-at-heart) and [Cédric Babouche on Dordogne](https://www.gamedeveloper.com/design/q-a-hand-painting-the-watercolor-world-of-i-dordogne-i-).
 
-One open question for a future review is whether players can follow a particular nomad through a turn when several neighbours share its head type. Check which ear, back or tail markings help from above. The [biped proof](biped-implementation-plan.md) sets the 50-nomad test target. This reference pass did not test it.
+One open question for a future review is whether players can follow a particular nomad through a turn when several neighbours share its head type. Check which ear, back or tail markings help from above. The [biped proof](biped.md) sets the 50-nomad test target. This reference pass did not test it.
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Morph palettes may be cartoonish and fantastical and may include markings; a nomad has one morph palette across all its assembled body parts.
+- Designer decision: Wood is a compact leafy tree with a visible trunk fork and grouped crown (reference: Oak Tree by Esdras Paravizo, poly.pizza/m/56cDueZB7TR).
+- Designer decision: Water depicts the whole pond with an accessible shoreline matching the existing gather footprint (reference: Stardew Valley farm pond).
+- Shape rules: rock = asymmetric carved chunk, stepped shoulder, 2-3 large planes, warm grey top, quieter shadow face; grass = low open fan of 3-5 broad tapering blades with a gap between two tips.

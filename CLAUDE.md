@@ -76,7 +76,7 @@ Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode"
 
 ## Notes
 - Save plans and decisions as notes, and look there before starting new work.
-- **Living or transient:** decide which every doc is when you create it. Living (it will keep being updated): list it on the agent board with `dash.py note`. Transient (for me to review, then finished with): put it under "Your Actions" with `dash.py deliver`. Once I've ticked it and nothing needs it any more, delete the file. Usage is at the top of `Notes/agents/dashboard/dash.py`.
+- **Living or transient:** decide which every doc is when you create it. Living (it will keep being updated): list it on the agent board with `dash.py note`. Transient (for me to review, then finished with): put it under "Your Actions" with `dash.py deliver`. Once I've ticked it and nothing needs it any more, delete it with `dash.py delete`, never by hand. Usage is at the top of `Notes/agents/dashboard/dash.py`.
 - Notes live in `Notes/`. Read `Notes/unreal-mcp-lessons.md` before using the Unreal Editor tools.
 
 ## Token habits (agreed 2026-12-20)

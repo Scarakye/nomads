@@ -1,6 +1,6 @@
 # Environment import + Gym comparison (env-import-1, 2026-12-21)
 
-Owner: env-import-1 (batch mode). Step 2 of [art-environment-morph-batch.md](art-environment-morph-batch.md). Facts used: [env-preflight.md](env-preflight.md), method: [rock-proof.md](rock-proof.md).
+Owner: env-import-1 (batch mode). Step 2 of the environment, materials and morphs batch. Gym measurements: [environment-plan.md](environment-plan.md), end of note.
 **State:** imported, placed, script-checked; committed by the Producer in `4611529`. Basin collision fix saved after that (uncommitted: `SM_Water_Basin.uasset`, this note, `env_import.py`). Live Gym resources untouched. Nothing judged by eye.
 
 ## 1. Assets (`/Game/Nomads/Environment/`)

@@ -218,7 +218,7 @@ Also per effect: `ExposureCooldownPerSecond` 2 (exposure timer drain). Per statu
 
 # Batch 2 (session behaviour-1, started 2026-12-21)
 
-Spec: `Notes/batch2-spec.md` (Gathering, Stamina and resting, Survival). Batch mode: decide small things, log them.
+Batch 2 spec: Gathering, Stamina and resting, Survival. Batch mode: decide small things, log them.
 Status: **built (Producer's batch build, 2026-12-21); ST_Nomad edited, compiled clean, saved; PIE-script verified (see "Test results"). Not committed (the Producer commits). Next: the user's eye-check.**
 
 ## What changes (plain words)

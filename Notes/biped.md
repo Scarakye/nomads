@@ -1,6 +1,6 @@
 # Biped proof of concept: feature note
 
-Plan (source of truth): `Notes/biped-implementation-plan.md`. This note tracks decisions and status.
+Built and verified. This note is the source of truth for the biped: decisions, status and what is left for later.
 
 ## Decisions (user, 2026-12-21)
 - Art (skeleton, 21 pieces, walk cycle) is made in a separate session; the user sends it when the Producer asks.
@@ -182,3 +182,9 @@ Open Lvl_Gym, press Play. All 12 units are Cat with a Dog LEFT arm (test config)
 
 **Dog ear fix 2026-12-21:** re-imported `SK_Biped_Dog_Head` from the fixed FBX over the existing asset (legacy importer, same settings as other parts, shared Skeleton, no extra assets created). Before and after: 1 material slot `M_Nomad_VertexColor` = `MI_Nomad_Dog`, 0 sockets, Skeleton `SK_Biped_Cat_Torso_Skeleton`. `DA_NomadBipedLookup` still references the same path (unchanged, not saved).
 Checked by asset thumbnail only (both ears solid and outward-facing); winding not measured by script (no Python mesh-data API). Needs a look in PIE/viewer from the side.
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Adding a fourth compatible creature needs only 7 meshes plus new lookup rows; generator, preview and movement need no species-specific logic. Cat/Dog/Rabbit are proof data only; a trait affecting several parts changes the shared translate step (NomadBiped::Resolve).
+- Outside the proof (deferred): extra rigs, different joint layouts, extra limbs, additive visuals, independent tails, flying, swimming, final shaders, mesh merging, custom optimisation tools. Moving shoulder joints or changing leg lengths needs a separate compatibility test.

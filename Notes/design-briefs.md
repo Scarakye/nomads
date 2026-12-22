@@ -1,0 +1,73 @@
+# Design briefs
+
+The user's original feature briefs and answers. Text in quotation marks is the user's own words, copied unchanged from the old Producer log.
+The bullets after each quote are the Producer's record of the user's details and answers. Later playtest feedback has changed some of these rules:
+the feature notes say how things work now, this note says what was asked for.
+
+## Genetics (2026-12-19/20)
+
+"Support each nomad having a unique identity by implementing genetic traits."
+
+- Slots per body part: head 3, left arm 2, right arm 2, left leg 2, right leg 2, tail 1, wings 1, passives 3, extra limbs 4.
+- Mandatory (always filled at spawn): head 1, left arm 1, right arm 1, left leg 1, right leg 1. All other slots are optional bonus slots.
+- Dummy trait pools based on animals (cat, dog, reptile...). Each body part has its own pool; a trait may be in several pools. A pool can mix animals.
+- Trait kinds: **exclusive** (max one per body part, e.g. cat OR dog) and **additive** (any number, e.g. spiky). Same trait never twice on one part. Cat head + cat arm is fine. Effects: labels only.
+- Bonus slots use thresholds, each with its own fill chance, e.g. bonus slots 0-2 = 100 %, 3-5 = 50 %, "and so on". Must be data/editable (UPROPERTY): modifiers will later change slot counts and chances.
+- Proof: selecting nomad(s) lists each selected nomad's traits (slot used + trait) in a text widget at the left edge. Multi-select: list only selected nomads (no special trigger).
+- Assumptions (Producer, from reading the brief): mandatory slots get an exclusive trait; display list capped for many selected nomads.
+
+## HUD (2026-12-20)
+
+"* Move all info panels to the right edge of the screen
+   * Rearrange the existing info panels so that Knowledge appears before Genetic Traits
+* Near the top-left corner, add a button labelled 'Nomads' that toggles the Nomads List (positioned at the left edge). The Nomads List contains all nomads in the scene as interactable buttons.
+   * When the player clicks on a nomad's name:
+      * The nomad becomes selected, i.e. the selection ring appears, it can be issued an order, and its information (Knowledge and Genetic Traits) is displayed on the right side of the screen
+      * The camera moves to focus on the selected nomad (this should be a smooth transition movement, not an instant snap)
+* Only one nomad's information is displayed at a time. If multiple nomads are selected by box or shift+click, show the last one in the selection
+* In the bottom-right corner of the screen, display the selected nomad's status widget, which contains:
+   * Portrait of the nomad
+   * Current task ("idle", "resting", etc.)
+   * Current status effects and %"
+- User answers: placeholder portrait (coloured square + name); names "Nomad 1..N"; smooth ~0.5 s camera pan to the nomad, no auto-follow (toggle later); list scrolls/updates/highlights selected, HUD clicks don't pass through to the world; cap panel height as safety net; build with **UMG widgets** (groundwork for restyling later); user is PRESENT: autonomous mode OFF for this session (ask before compile/Editor/PIE).
+
+## Nomad Gen Tool (2026-12-20)
+
+"I need an editor tool that supports both manual and random nomad generation. I'll use this tool to make future design decisions such as the number of body part slots, the number of traits in each pool, which traits are compatible with each other, etc. The goal is that I gain a better understanding of all the different possible nomads that can be generated, and both myself and Claude can use it for testing.
+For the first pass, it should:
+* Show a placeholder character model for the nomad (we don't have any real art yet)
+* Contain a field for the nomad's name, which can be randomised or inputted manually
+* Display all possible genetic trait slots that currently exist for each nomad
+   * Clicking on a slot will display the full pool of traits for that slot
+* Contain a 'Randomise All' button that fills all fields when clicked, respecting the existing probabilities for random chances
+   * The current probabilities are also displayed and editable from this tool
+   * The tool should accurately present a result that could occur in a real game"
+- User answers: Editor Utility Widget (UMG); 3D preview of the nomad mesh + slot list; manual picking with invalid picks blocked + reason shown, exclusive and additive traits coloured differently; probability edits WRITE to the real config asset `DA_NomadGenetics`; pools/slots view-only (edit in next pass); placeholder syllable name generator; tool calls the SAME generation code as the game, exposed to Python for Claude's testing. User is PRESENT: not autonomous (ask before compile/Editor/PIE).
+
+## Survival (2026-12-20)
+
+"* Nomads can choose, or be ordered to drink water from the stockpile (patch of dropped off resources) to replenish Thirsty
+* Nomads can choose, or be ordered to eat plants from the stockpile to replenish Hungry
+* Nomads can choose to pick up water and/or plants from the stockpile and carry it with them. Currently this is just a random behaviour, but later there will be conditions to do so.
+* If a Nomad is carrying water and/or plants, it can choose to drink or eat wherever it is.
+   * It can also choose to give some water/plants to another Nomad that is Thirsty or Hungry
+* A Nomad that is Thirsty or Hungry can request water/plants from a nearby Nomad that is carrying them"
+- User answers: 1-4 yes (25 %/unit placeholder restore; act on own at threshold ~50 %, below player orders; order = right-click the stockpile, uses the higher need; separate personal supply, e.g. 2 water + 2 plants, random pick-up chance per stockpile visit). Display: add the nomad's inventory (haul + personal supply) to the STATUS WIDGET (hud-features' `NomadsHudWidget`/`WBP_NomadsHud`). Giving/requesting assumed as proposed (radius ~5 m, give 1 unit if holding >=2 or not in need, nearest carrier, no negotiation). Rebuild held until hud-features and nomad-gen-tool release the Editor.
+
+## Status effects (2026-12-19/20)
+
+"Support each nomad feeling like an individual being."
+
+- Status effects besides tired: Hungry, Thirsty, Cold, Hot, Wet, Poisoned, Burned, Insane. Each has a 0-100 % amount. Shown in the debug text above the nomad's head.
+- Applied when a nomad spends enough time on a task or inside an area.
+- Proof: map areas that apply effects. Areas may contain resources/points of interest that add (a) bonus % chance and (b) a time-elapsed multiplier, when a nomad interacts with them. Existing points of interest must become selectable/interactable (reuse the Working state).
+- Tuneable parameters in the relevant Blueprints.
+- User answers (B): decay is optional per effect (flag on each effect's data); Hungry/Thirsty rise on their own slowly; "chance" = odds an effect starts at the time threshold, then amount builds while in the area; labels/numbers only (Tired exists already); points of interest = the **yellow cylinders** in Lvl_Gym from map generation (see `Notes/environment-plan.md`); areas = box volumes, one per effect.
+- **Architecture decision (user: "healthier architecture for future scalability")**: A and B each add their own **ActorComponent** (`UNomadGeneticsComponent`, `UNomadStatusComponent`) plus data assets/structs; `NomadsUnit.*` gets only a minimal hook per feature (create component, one event/getter). Debug text above head and the left-edge list read from the components. Both can run in parallel; `NomadsUnit.*` edits are tiny and sequenced by the Producer (A first, B after A reports its NomadsUnit edit done); `NomadsHUD.*` is A's only; B uses the existing above-head debug text via a getter.
+
+## Knowledge (2026-12-19/20)
+
+"Support each nomad feeling like an individual being that lives its own life by implementing nomad-specific knowledge."
+
+- When a nomad interacts with a resource or point of interest, or experiences a status effect, it gains a knowledge tag + % experience towards it (e.g. gathered plants -> "gathering plants" X %; burned -> "burned" X %).
+- Proof: text on the left edge of the screen, **below the genetic traits** list.

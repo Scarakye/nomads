@@ -4,7 +4,7 @@
 
 Batch 3 item 19 covers the playable day/night cycle, genuinely dark nights, local visibility from campfires and other light sources, and weather. Start from the Gym daylight setup. At night after exposure settles, unlit map geometry must disappear. Use the edge of a light pool to check the ground and ramp transition, then cross overlapping pools and confirm that darkness returns beyond both lights.
 
-Keep the one-light Gym comparison as the **first acceptance gate**. Capture matched clear midday, unlit midnight, and clear and rainy midnight with one temporary light. Hold the hour and let exposure settle before moving the camera. Score the route, rock and nomad inside the light pool. The previous proof measured why exposure and ambient light need to change. [Previous Gym proof](timeweather-proof.md)
+Keep the one-light Gym comparison as the **first acceptance gate**. Capture matched clear midday, unlit midnight, and clear and rainy midnight with one temporary light. Hold the hour and let exposure settle before moving the camera. Score the route, rock and nomad inside the light pool. The previous proof measured why exposure and ambient light need to change. Its measurements are at the end of this note.
 
 Weather covers clear, rain, snow, storm and blowing sand, plus an optional anchored sand funnel. Blend from the current weather mixture when a change is interrupted. Wet ground darkens and dries gradually. Snow settles gradually and should preserve the ramp and face contrast. Storm uses gusts and rain. At full night the weather must preserve the visibility boundary.
 
@@ -199,6 +199,12 @@ Use these for light, value, weather marks and silhouette. All eight source image
 
 ### Project sources
 
-[Art direction](art-direction.md) · [Latest lighting and outline notes](look-dev.md) · [Terrain test brief](art-terrain-implementation.md) · [Saved terrain and measured dimensions](terrain-proof.md) · [Ownership](producer/roles.md) · [Camera defaults](../nomads_v1/Source/nomads_v1/RTS/NomadsCameraPawn.h)
+[Art direction](art-direction.md) · [Latest lighting and outline notes](look-dev.md) · [Saved terrain and measured dimensions](terrain-proof.md) · [Ownership](producer/roles.md) · [Camera defaults](../nomads_v1/Source/nomads_v1/RTS/NomadsCameraPawn.h)
 
 The visual study was made offline. The runtime implementation and its remaining acceptance gates are listed in the approved brief above.
+
+## Saved from older docs (sorted 2026-12-22)
+Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
+
+- Proof result (PIE, midday/night/night-rain): midday readable (luma 119). With exposure held at midday level, night (luma 22-32) loses the ramp entrance and the rock is marginal; with auto-exposure adapted 8 s, night reads (luma 95-97) but looks like day-for-night. Plan rule: fix lighting, ramp-toe contrast and an exposure rule (narrow Min/Max EV, tested night floor) before adding weather.
+- Local proof tools tw.py and stills.py (clock, weather blend, hold_exposure, contrast numbers) live only in nomads_v1/Saved/NomadsLook/timeweather/ (git-ignored); stills in 20261222_010754/. Not committed.
