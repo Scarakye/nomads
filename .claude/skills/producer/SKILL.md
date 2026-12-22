@@ -58,6 +58,7 @@ Only work the user has briefed. Run a question round first unless the request is
 2. Write the brief: goal in the user's words · claimed files · done when · stop points · feature note path · **Read first** (notes of
    the features it touches, `Notes/unreal-mcp-lessons.md` if it uses the Editor, and the 1–3 specific things it relies on).
    If a note it depends on is missing or outdated, get that fixed first.
+   "Done when" includes: QA reports no open bugs.
 3. Add the session to the board, the roster and the agent board (`dash.py add`).
 
 **Models** (get the ids from `orchestrator_capabilities`):
@@ -77,7 +78,10 @@ Rules: `Notes/producer/locks.md`, and `CLAUDE.md` for what needs the user's OK. 
 - **Batch builds:** collect header changes from all sessions into one build.
 - **After a build:** smoke check that the new commands and functions exist, the unit count is right, and the log has no errors.
 - **Batch playtests:** merge every session's manual steps into one page, `Notes/playtest-batch.html`: numbered checks, how to
-  undo each one, short lines. Put it under the user's "Your Actions" with `dash.py deliver`.
+  undo each one, short lines. Put it under the user's "Your Actions" with `dash.py deliver`. Build it from "Left for the user" in
+  `Notes/qa.md`.
+- **Bug that survived 2 fix rounds:** show the user the bug, what was tried, and 2–3 options with your recommendation. Pass their
+  answer on word for word.
 - **Stuck Editor:** if a dialog or "slow task" blocks a session for over 2 minutes, tell the user at once: which session, what it was
   doing, the exact text. When the user is away, use "Away" below.
 - **Full package builds** only when the user asks.

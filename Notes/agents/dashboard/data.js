@@ -68,10 +68,15 @@ window.dashData({
      "start": "2026-12-22T18:46:53Z",
      "min": null,
      "end": "2026-12-22T18:47:50Z"
+    },
+    {
+     "title": "Create the QA agent",
+     "start": "2026-12-22T18:50:28Z",
+     "min": null,
+     "end": "2026-12-22T18:52:17Z"
     }
    ],
-   "items": 17,
-   "waiting": "your picks for the QA agent"
+   "items": 17
   },
   {
    "id": "producer",
@@ -85,15 +90,16 @@ window.dashData({
      "title": "Batch 3 coordination",
      "start": "2026-12-22T14:26:57Z",
      "end": "2026-12-22T15:27:00Z"
+    },
+    {
+     "title": "Build the time & weather panel when its code is ready",
+     "start": "2026-12-22T18:06:50Z",
+     "min": null,
+     "end": "2026-12-22T18:51:39Z"
     }
    ],
    "items": 23,
-   "current": {
-    "title": "Build the time & weather panel when its code is ready",
-    "start": "2026-12-22T18:06:50Z",
-    "min": null
-   },
-   "waiting": "you: eye-check the weather panel, then OK closing your Editor; batch 3 playtest notes"
+   "waiting": "you: playtests postponed (2026-12-22) while you sort project management. Both are under Your Actions"
   },
   {
    "id": "build-manager",
@@ -195,7 +201,7 @@ window.dashData({
     }
    ],
    "items": 113,
-   "waiting": "rebuild, then re-run the headless test (30/31; one fix on disk)"
+   "waiting": "your panel check and OK to close the Editor, then rebuild and re-run the test (30/31)"
   },
   {
    "id": "dashboard-keeper",
@@ -213,9 +219,23 @@ window.dashData({
     }
    ],
    "items": 9
+  },
+  {
+   "id": "qa",
+   "name": "QA",
+   "group": "standing",
+   "model": "Sonnet 5.5",
+   "reports": "The session that asked",
+   "queue": [
+    {
+     "title": "Port 5 old test scripts to headless (after your batch 3 playtest)",
+     "min": null
+    }
+   ],
+   "done": []
   }
  ],
- "updated": "2026-12-22T18:47:51Z",
+ "updated": "2026-12-22T18:53:44Z",
  "itemsAt": "2026-12-22T18:38:25Z",
  "editor": null,
  "notes": [
@@ -458,18 +478,37 @@ window.dashData({
    "path": "Notes/design-briefs.md",
    "title": "Your design briefs, in your words",
    "group": "Agents and planning"
+  },
+  {
+   "path": ".claude/skills/qa/SKILL.md",
+   "title": "QA skill",
+   "group": "Skills"
+  },
+  {
+   "path": "Notes/qa.md",
+   "title": "QA note: coverage, bugs, how to ask for a test",
+   "group": "Agents and planning"
   }
  ],
- "actions": [],
- "unsorted": [],
- "reserved": "batch 3 playtest",
- "reviewed": [
+ "actions": [
   {
    "path": "Notes/playtest-batch.html",
+   "title": "Playtest batch 3: your notes, or all good",
+   "kind": "playtest",
    "by": "producer",
-   "at": "2026-12-22T18:29:13Z"
+   "at": "2026-12-22T18:51:38Z"
+  },
+  {
+   "path": "Notes/weather-panel-check.html",
+   "title": "Weather panel: quick check, then OK to close your Editor",
+   "kind": "other",
+   "by": "producer",
+   "at": "2026-12-22T18:51:38Z"
   }
  ],
+ "unsorted": [],
+ "reserved": "batch 3 playtest",
+ "reviewed": [],
  "held": [
   {
    "path": "Notes/art-gym-vegetation-batch3.md",
@@ -485,11 +524,6 @@ window.dashData({
   }
  ],
  "attention": [
-  {
-   "path": "Notes/playtest-batch.html",
-   "kind": "reviewed",
-   "why": "You ticked this, but producer has not deleted it"
-  },
   {
    "path": "Notes/nomad-survival.md",
    "kind": "older",

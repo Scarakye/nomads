@@ -29,8 +29,9 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - Standing agents were all refreshed on 2026-12-22 (thread ids in the roster).
 - **Waiting on the user, in the Producer's thread:** the weather panel eye-check, their OK to close their Editor for a rebuild, and
   batch 3 playtest feedback. behaviour-2, interact-2 and hud-morph-2 stay open until that feedback is in.
-- **QA agent:** the user asked for one on 2026-12-22 (feature sessions hand it playtests, it reports back to them for fix rounds; what a
-  session can't fix goes to the Producer, who asks the user). Suggestions for its scope are with the user; create it after their answer.
+- **QA** exists since 2026-12-22 (skill `qa`, note `Notes/qa.md`); `CLAUDE.md` and the Producer's skill point to it. No real test run yet: watch
+  the first one. Five old test scripts get ported to headless after the user's batch 3 playtest (user: "yes, port later"); the Producer
+  starts it.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
 - The "Producer heartbeat" scheduled task is paused, bound to a retired thread and obsolete: the Producer now starts its own wake-up when the
@@ -71,6 +72,10 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   sub agent (Dashboard Keeper) that maintains the board and takes messages from other agents.
 - 2026-12-22 · The Producer's cleaned-up skill is in place, and all four standing agents get refreshed. Only the Producer commits; it lists
   its own feature sessions on the roster and board; the old "Sessions" view (`queue` files, status page) is gone.
+
+- 2026-12-22 · QA: feature sessions hand it tests, it reports bugs back to them; what a session can't fix goes to the Producer, who asks the
+  user. Tests against the user's words, never fixes, 2 fix rounds, keeps every test, tries to break things, shortens the user's playtest
+  page. No performance check (user's choice).
 
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.

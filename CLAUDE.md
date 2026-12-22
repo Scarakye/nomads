@@ -47,6 +47,7 @@ Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode"
 - **Feature note:** each session keeps one note, `Notes/<feature>.md`, current as it works (not only at the end): decisions, what exists, and anything other features can use or depend on (functions, events, StateTree tasks, Blueprint hooks, tags). Knowledge lives in notes, not in conversations.
 - **Shared changes:** if you change something another feature uses (shared header, event, tag, Blueprint hook, shared asset), add one line to "Shared changes" on the board: date · what changed · who it affects.
 - Before starting work, read the notes listed in your brief's "Read first".
+- **Testing:** once your feature is built, ask QA for a test (how: top of `Notes/qa.md`), then end your turn: QA's report wakes you, also in autonomous mode. Fix what it finds and ask for a re-test. When QA says 2 fix rounds are used, stop and send the bug to the Producer, who asks me.
 - **End every turn with a short report (≤5 lines):** done · waiting on · next. Details go in your feature note, not the report (the Producer re-reads every report).
 - When you start, finish or queue a task, update the agent board with `Notes/agents/dashboard/dash.py`, with an estimate in minutes if you have a basis for one.
 - Archive-ready = work committed or listed on the board, and your feature note is current.
