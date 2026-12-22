@@ -16,7 +16,7 @@ Claude Producer leads. Only the lead edits the board, assigns the Editor, starts
 - Keep the Advisor thread for coordination. Give discrete Editor execution or art production work a fresh specialist thread, with a runbook and any Editor lock assigned to that specialist. The Advisor collects results and brings previews to the designer. At the refresh cue, prepare the handoff and launch a replacement at the first safe point before taking on another execution task.
 
 - For visual research that needs references, matched mock-ups and an illustrated implementation plan, use the project `illustrated-art-plan` skill.
-- Always give the designer a direct HTML link for each completed illustrated plan. Keep the path in the feature handoff so the page can be linked again on request.
+- Put every completed plan, yours or a specialist's, under the designer's "Your Actions" with `python Notes/agents/dashboard/dash.py deliver codex-advisor "<path>" "<title>" --kind plan`, then give the direct HTML link too. Keep the path in the feature handoff.
 
 - The gameplay camera supports zoom, pan, pitch and rotation. Use 55° / 2500 cm as a matched reference view when relevant. Also test representative camera extremes and movement for silhouette, scale, occlusion, seams and effect stability. Label any views that are offline approximations.
 

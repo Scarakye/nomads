@@ -21,6 +21,6 @@ description: Turn game art feedback or a visual system brief into credited refer
 
 - Share the first useful visual inline in the Advisor thread. Say what the designer can judge from it and link the gallery or specialist thread.
 - Deliver a readable local HTML page with an overview, jump links, credited references, labeled mock-ups and the implementation plan. Include a shortlist and a recommendation. Verify image paths and comparison controls. Keep the full-resolution source images accessible.
-- Send the HTML link to the designer when the illustrated plan is complete, and record its path in the Markdown handoff. If the designer asks for the page later, retrieve and link the existing HTML. If a plan has no HTML yet, publish a local HTML copy and link it.
+- When the illustrated plan is complete, record its path in the Markdown handoff and report it to the Advisor, who puts it on the agent board and links it to the designer. If a plan has no HTML yet, make a local HTML copy first.
 - Write the implementation handoff in Markdown under `Notes/`. Specify the initial scope, target assets, starting settings, validation and rollback. Include readability, gameplay and performance checks appropriate to the change. List decisions and dependencies still open.
 - Follow the Nomads Producer workflow for specialist routing, Editor access and handoff. A research brief does not authorize Unreal implementation. Keep project-specific values in the feature notes.
