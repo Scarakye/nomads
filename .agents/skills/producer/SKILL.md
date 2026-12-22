@@ -13,6 +13,8 @@ Claude Producer leads. Only the lead edits the board, assigns the Editor, starts
 
 ## Coordinate art work
 
+- Keep the Advisor thread for coordination. Give discrete Editor execution or art production work a fresh specialist thread, with a runbook and any Editor lock assigned to that specialist. The Advisor collects results and brings previews to the designer. At the refresh cue, prepare the handoff and launch a replacement at the first safe point before taking on another execution task.
+
 - For visual research that needs references, matched mock-ups and an illustrated implementation plan, use the project `illustrated-art-plan` skill.
 - Always give the designer a direct HTML link for each completed illustrated plan. Keep the path in the feature handoff so the page can be linked again on request.
 

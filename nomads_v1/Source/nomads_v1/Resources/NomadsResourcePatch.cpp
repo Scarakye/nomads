@@ -44,7 +44,9 @@ void ANomadsResourcePatch::RearrangeSlots()
 	Modify(); // lets Ctrl+Z undo the button
 	SpreadSlotsOnRing();
 	// Called from the Details button: rebuild the look straight away.
+#if WITH_EDITOR // RerunConstructionScripts() only exists in Editor builds (packaged Game target)
 	RerunConstructionScripts();
+#endif
 }
 
 void ANomadsResourcePatch::SpreadSlotsOnRing()

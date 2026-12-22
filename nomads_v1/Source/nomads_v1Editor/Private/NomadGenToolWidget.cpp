@@ -1,7 +1,5 @@
 #include "NomadGenToolWidget.h"
 
-#if WITH_EDITOR
-
 #include "NomadGenSession.h"
 #include "NomadGeneticsConfig.h"
 #include "NomadsUnit.h"
@@ -1035,5 +1033,3 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildTraitsPanel()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[KindFilters]
 		+ SVerticalBox::Slot().FillHeight(1.0f)[SNew(SScrollBox) + SScrollBox::Slot()[List]];
 }
-
-#endif // WITH_EDITOR

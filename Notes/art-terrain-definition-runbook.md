@@ -10,3 +10,7 @@ Editor handoff for the [terrain definition plan](art-terrain-definition-plan.md)
 6. Restore the original slot even if capture fails, end PIE without saving, and verify the original level is clean. Return capture paths, settings, readings and blockers. The designer selects a direction before any material rollout.
 
 Do not attempt the later ramp accents, mask authoring or terrain rollout during this proof. Those depend on the first comparison.
+
+## Result
+
+Ran 24 matched PIE stills in colour and grey at 2500 cm, 1100 cm and an alternate yaw/pitch. [Comparison gallery](../nomads_v1/Saved/NomadsLook/terrain_definition_20261222_004709/Terrain-Proof.html). Lower softness clarified the patch boundary at gameplay distance, but the large, mostly empty slab still reads plain. The smaller patch scale is available alongside it. No recommendation to roll out from stills alone. Continuous motion, native-resolution and GPU checks were not captured in this slot. Original slot restored, PIE ended, and the Editor reported zero dirty map and content packages.

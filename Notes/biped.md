@@ -33,7 +33,7 @@ Scope: plan steps 2 + 3, everything that needs no art. ONE batch of header chang
    - `NomadBipedRig.*`: plain class owning 7 `USkeletalMeshComponent`s. `Apply(...)`: Torso = leader, others Leader Pose; unfilled/unmapped slots set to null (no accumulation). Used by tool AND unit.
    - `NomadBipedAppearanceComponent.*`: on the unit. Listens to `OnGenesGenerated` AND reads existing genes at BeginPlay; builds rig on the capsule; walk driver in Tick.
 3. `RTS/NomadsUnit.*`: add `Appearance` component + getter; hide BodyMesh/NoseMesh when an appearance is set up. Capsule, ring, labels, navigation untouched.
-4. `Tools/NomadGenToolWidget.*`: preview = rig (cylinder removed) fed by `OnGenesChanged`; missing meshes shown in the message line; tool loads the proof config + lookup (soft paths as `EditAnywhere` props). Randomise All kept.
+4. `nomads_v1Editor/Private/NomadGenToolWidget.*`: preview = rig (cylinder removed) fed by `OnGenesChanged`; missing meshes shown in the message line; tool loads the proof config + lookup (soft paths as `EditAnywhere` props). Randomise All kept.
 5. `RTS/NomadsGameMode.*`: probably no change (spawner uses `TestUnitClass`).
 6. Editor, after rebuild: create the 2 assets, point `BP_NomadsUnit` (Genetics Config + Appearance lookup) at them, torso row = existing character mesh as wiring placeholder.
 
@@ -51,7 +51,7 @@ Scope: plan steps 2 + 3, everything that needs no art. ONE batch of header chang
 | `Appearance/NomadBipedRig.*` | `FNomadBipedRig`: 7 skeletal mesh components, `Apply(genes, OutMissing)` (assembly; Torso leads, others Leader Pose; unfilled parts set to null), `UpdateMotion(speed)` (walk driver). Used by tool + unit. |
 | `Appearance/NomadBipedAppearanceComponent.*` | On `ANomadsUnit` (`GetAppearance()`). Inactive until `Lookup` is set. Assembles on `OnGenesGenerated` and from genes already present; walk driver in Tick; logs missing meshes once per part/trait (`LogNomads`). `RefreshAppearance()` + `HasBipedBody()` are Blueprint-callable. |
 | `RTS/NomadsUnit.*` | New `Appearance` component, `GetAppearance()`, `SetPlaceholderBodyVisible(bool)` (hides cylinder + nose). |
-| `Tools/NomadGenToolWidget.cpp` | Preview = rig fed from `RefreshNomadPanels` (runs on `OnGenesChanged`). Loads proof config + lookup from fixed paths (`NomadBiped::ProofConfigPath` / `LookupPath` = `/Game/Nomads/Data/DA_NomadGeneticsProof`, `DA_NomadBipedLookup`). Missing meshes show in the message line. |
+| `nomads_v1Editor/Private/NomadGenToolWidget.cpp` | Preview = rig fed from `RefreshNomadPanels` (runs on `OnGenesChanged`). Loads proof config + lookup from fixed paths (`NomadBiped::ProofConfigPath` / `LookupPath` = `/Game/Nomads/Data/DA_NomadGeneticsProof`, `DA_NomadBipedLookup`). Missing meshes show in the message line. |
 | `Tools/NomadGenSession.cpp` | `GetSlotViews` now lists Default parts then Extra parts (Torso under Default). |
 
 ## Editor steps (done 2026-12-21 unless marked)
@@ -85,7 +85,7 @@ Shared skeleton, 21 meshes, walk cycle + standing frame. See plan "Minimum art h
 - **Materials:** vertex colours DO import (eyes, nose, stripes show). The art's base colour is white, so parts looked plain. `M_Nomad_VertexColor` now = VertexColor x `Tint`; one Material Instance per species, assigned to all 21 meshes. Checked by screenshot (orange Cat, brown Dog, pale blue Rabbit).
 - **Preview lighting:** default FPreviewScene sky light had no cubemap (no ambient fill) + strong key light = harsh split. Now: Persona's soft sky cubemap + dimmer key light.
 - **Preview flicker (cause NOT confirmed):** best guess is Lumen GI/reflections, AO, TAA and dynamic shadows shimmering on the tiny skinned scene. All switched off in the preview client's show flags. Needs the user's eyes; if it still flickers, next suspect is the realtime sky capture.
-- **Preview sensitivity:** `FNomadPreviewClient` (in `NomadGenToolWidget.cpp`) scales mouse movement; camera speed lowered. Values are console variables (UHT forbids UPROPERTY in the WITH_EDITOR widget; CVars need no header change).
+- **Preview sensitivity:** `FNomadPreviewClient` (in `NomadGenToolWidget.cpp`) scales mouse movement; camera speed lowered. Values are console variables, so tuning them needs no header change.
 - **Build/verify (2026-12-21):** rebuilt OK (no errors), Editor reopened, tool tab spawned, log has no errors/warnings for the tool. A script screenshot only captures the level viewport, not the tool tab, so lighting/flicker/sensitivity are **unverified by me**: user's eyes needed. Flicker cause still unconfirmed.
 
 ### Fix round 2 (2026-12-21, Opus; user: "still blow-out, still flickering, camera flies off")

@@ -26,4 +26,12 @@ At the 55° gameplay camera, can a player find a particular nomad in a group, sp
 
 ## Additional reference
 
-- Cult of the Lamb — in the designer's shrine reference, the followers share red outfits and remain distinguishable through different head silhouettes and colours. For Nomads, explore a shared marking alongside distinct ear and tail shapes. Try clustering detailed foliage in quieter walking areas so it leaves gameplay silhouettes clear. These are exploration ideas.
+- Cult of the Lamb — in the designer's shrine reference, the followers share red outfits and remain distinguishable through different head silhouettes and colours. For Nomads, explore a shared marking alongside distinct ear and tail shapes. Try clustering detailed foliage along the edges of walking areas so the ground behind moving nomads stays quiet. These are exploration ideas.
+
+## Artist reference handoff · 22 December 2026
+
+- **Shape and markings.** Compare [Yasushi Koyama’s carved animals](https://www.yasushikoyama.com/wood), [Wolfram Kampffmeyer’s folded animals](https://www.creativeboom.com/work/beautiful-animals-made-out-of-paper/) and [Charley Harper’s Big Rac Attack](https://charleyharperprints.com/product/big-rac-attack/). Look at which cuts, folds and markings still identify an animal when only its head is visible.
+- **Genetics and crowds.** See [Niche, lead artist Severin Walker](https://strayfawnstudio.com/presskit/sheet.php?p=niche_a_genetics_survival_game) for variation within a family of creatures and [Adam deGrandis’s Tooth and Tail development studies](https://www.adamdegrandis.com/project_pocketwatch.html) for judging figures against busy terrain.
+- **Line and colour.** Artist interviews cover [Gregorios Kythreotis on Sable](https://filmstories.co.uk/features/the-first-class-inspiration-behind-sable/), [Justin Baldwin on The Wild at Heart](https://www.gamedeveloper.com/design/turning-personal-art-into-wild-at-heart) and [Cédric Babouche on Dordogne](https://www.gamedeveloper.com/design/q-a-hand-painting-the-watercolor-world-of-i-dordogne-i-).
+
+One open question for a future review is whether players can follow a particular nomad through a turn when several neighbours share its head type. Check which ear, back or tail markings help from above. The [biped proof](biped-implementation-plan.md) sets the 50-nomad test target. This reference pass did not test it.

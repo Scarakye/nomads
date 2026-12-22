@@ -68,6 +68,6 @@ Defer additional rigs, different joint layouts, extra limbs, additive visuals, i
 ## Project entry points
 
 - [Body parts and grouping](../nomads_v1/Source/nomads_v1/Genetics/NomadGeneticsTypes.h) and [existing generator](../nomads_v1/Source/nomads_v1/Genetics/NomadGeneticsGenerator.cpp)
-- [Tool session](../nomads_v1/Source/nomads_v1/Tools/NomadGenSession.cpp) and [preview viewport](../nomads_v1/Source/nomads_v1/Tools/NomadGenToolWidget.cpp)
+- [Tool session](../nomads_v1/Source/nomads_v1/Tools/NomadGenSession.cpp) and [preview viewport](../nomads_v1/Source/nomads_v1Editor/Private/NomadGenToolWidget.cpp)
 - [Startup spawner](../nomads_v1/Source/nomads_v1/RTS/NomadsGameMode.cpp) and [unit movement and placeholder visuals](../nomads_v1/Source/nomads_v1/RTS/NomadsUnit.cpp)
 - [Epic's modular character guide](https://dev.epicgames.com/documentation/en-us/unreal-engine/working-with-modular-characters-in-unreal-engine) explains Leader Pose and its matching-bone requirements.

@@ -1,5 +1,13 @@
 # Nomads art Advisor handoff
 
+## Current refresh · 22 December 2026
+
+- Lead is [Producer](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/mcp:60ed29ae-7e82-44d7-aa26-f7972d382231). Earlier lead references below are historical. The designer explicitly requested this refresh after the outgoing Advisor passed the 150-item cue. The new Advisor uses its own count.
+- Keep the Advisor thread for coordination. Use fresh specialists for discrete production and Editor execution. See the current Producer skill, roles, board and locks. Environment precedes character work. Claude owns technical game systems, shared builds and routing.
+- Next: [Gym tree and grass checks](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/mcp:e0e6cd20-c65a-4247-a11c-f26f73e2d253) needs the next Editor slot after packaging. Runbook `Notes/art-env-followthrough-runbook.md`. Wait for Claude to assign the lock to the specialist, then relay results and show previews.
+- Terrain definition proof done and restored (24 Unreal stills; `Notes/art-terrain-definition-runbook.md`). Lower softness helped patch edges but plainness remains. No rollout; motion/GPU unchecked. Gen Tool full build and scripted checks passed; visual approval pending. Morph pilot verified and in `Notes/playtest-batch.html`.
+- Queue after environment follow-through: global time/weather visual proof (`Notes/art-global-time-weather-plan.md`), extra anatomy (`Notes/art-extra-bones-plan.md`), Compact quadruped (`Notes/art-quadruped-anatomy-plan.md`), then morph follow-ups. Keep work to user briefs, coordinate slots via Claude. Keep HTML links in feature handoffs and show demonstrative work early.
+
 21 December 2026 · Corrected comparison delivered. Outgoing Advisor gave the 150-item reminder at 181 items. New Advisors use their own count.
 
 - Codex Advisors use GPT-6.2 Sol. The Advisor may launch top-level Codex threads for specialist planning, research and art creation, keeping the Advisor thread for coordination. Choose the specialist model based on task difficulty. Always use GPT-6.3 Astra for actual art asset creation. See roles.md and the Producer skill.

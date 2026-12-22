@@ -29,10 +29,11 @@
       "slot_state": "queued"
     }
   },
+  "gentool-editor-module-1": "mcp:a2182e93-59a1-4300-bc15-12b6b791e1f3 (Codex, code on disk: Editor-only module split, then rebuild + package proof)",
+  "timeweather-proof-1": "mcp:e03c5023-6ec8-4006-8cb8-a45625d61541 (Claude Sonnet/med, taken from Codex's unstarted queue; phase 1 disk prep, then PIE proof after Editor slots)",
   "editorQueue": [
     "timescale-cheat-1 (holder)",
-    "Build Manager (F12 edit, full build, Editor closed)",
-    "Gen Tool tests",
-    "Codex terrain proof"
+    "Build Manager: package proof (Editor CLOSED, holder)",
+    "Gym tree/grass specialist mcp:e0e6cd20-… (Notes/art-env-followthrough-runbook.md)"
   ]
 }

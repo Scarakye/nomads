@@ -6,16 +6,6 @@ public class nomads_v1 : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-			// Editor-only: the Nomad Generation Tool window (Editor Utility Widget + 3D preview). Never added to a game build.
-			if (Target.bBuildEditor)
-			{
-				PrivateDependencyModuleNames.AddRange(new string[] {
-					"Blutility",   // UEditorUtilityWidget
-					"UMGEditor",
-					"UnrealEd"     // SEditorViewport, FPreviewScene
-				});
-			}
-
 		PublicDependencyModuleNames.AddRange(new string[] {
 			"Core",
 			"CoreUObject",
@@ -40,7 +30,7 @@ public class nomads_v1 : ModuleRules
 			"nomads_v1/Genetics",
 			"nomads_v1/SidePanel",
 			"nomads_v1/UI",
-				"nomads_v1/Tools"
+			"nomads_v1/Tools"
 		});
 	}
 }

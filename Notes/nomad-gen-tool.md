@@ -4,14 +4,16 @@ Started 2026-12-20. Status: **C++ written, NOT yet compiled or tested. Widget as
 Goal: an Editor window to see, hand-build and randomise nomads, and edit the bonus-slot chances, so the user can make design decisions
 (slot counts, pool sizes, compatibility). Claude uses the same logic from Python for tests.
 
-## What exists (`Source/nomads_v1/`)
+## What exists under `Source/`
+
+Paths for runtime files are relative to `Source/nomads_v1/`.
 | File | What |
 |---|---|
 | `Genetics/NomadGeneticsGenerator.*` | THE generation rules as pure functions: `GenerateGenes`, `PickTrait`, `CanPlaceTrait` (validation for manual picks), `GenerateName` (placeholder syllables: the ONE name function). |
 | `Genetics/NomadGeneticsComponent.*` | Edited minimally: `GenerateGenes()` now calls the generator (passes its own `GetSlotCount` etc. as hooks, so modifiers still work). `PickTrait` moved out. Behaviour unchanged. |
 | `Tools/NomadGenSession.*` | `UNomadGenSession`: the nomad being designed (name + genes), randomise, manual pick + validation, slot/pool views, chance editing, unsaved marker, reset, save. Python-callable. Not Editor-only except `SaveConfig`. |
-| `Tools/NomadGenToolWidget.*` | `UNomadGenToolWidget` (Editor Utility Widget base, `#if WITH_EDITOR`): whole layout built in code with Slate. Includes `SNomadPreviewViewport` (3D preview: cylinder + nose sized from `BP_NomadsUnit`'s capsule). |
-| `nomads_v1.Build.cs` | Include path `nomads_v1/Tools`; Editor-only modules `Blutility`, `UMGEditor`, `UnrealEd` (user approved 2026-12-20). |
+| `nomads_v1Editor/Private/NomadGenToolWidget.*` | `UNomadGenToolWidget` (Editor Utility Widget base in the Editor module): whole layout built in code with Slate. Includes `SNomadPreviewViewport` (3D preview: cylinder + nose sized from `BP_NomadsUnit`'s capsule). |
+| `nomads_v1Editor/nomads_v1Editor.Build.cs` | Builds the window with the Editor modules `Blutility` and `UnrealEd`, using the runtime generation code. |
 
 ## Rules the tool enforces (manual picks; `CanPlaceTrait`)
 Trait must be in the slot's pool; no duplicate on a body part; max one exclusive per body part; a mandatory slot must hold an exclusive trait
@@ -46,7 +48,7 @@ Fill-rate check: roll N times, for each bonus slot count how often it is filled,
 - Slots/pools are view-only; `UNomadGenSession` reads them through `Config->FindRules`, so add/remove editing can be added there later.
 - Only chance tiers are editable now (tiers can't be added/removed yet). Spin boxes edit live; slot list redraws on commit.
 - Name field: random or typed; the typed name lives only in the session (not on any unit yet).
-- `NomadGenSession` is compiled into the game too (tiny, no Editor deps except `SaveConfig`); the widget file is fully `#if WITH_EDITOR`.
+- `NomadGenSession` stays in the runtime module, with its save implementation guarded for the Editor. The widget lives at `/Script/nomads_v1Editor.NomadGenToolWidget`. A class redirect resolves the former parent path stored by the existing widget asset.
 
 ## Status (2026-12-20)
 - [x] Generator extracted, component uses it
@@ -72,7 +74,7 @@ Approved by the user via the Producer ("Approve the plan"). Asked and answered: 
 
 **Plan**
 1. Session logic (`Tools/NomadGenSession.*`, Python-testable): `SetSlotCounts`, `SetBonusSlotChance`, `GetTraitRows(partFilter, kindFilter)`, `SetTraitDisplayName`, `SetTraitKind`, `SetPoolWeight`, `MovePoolEntry`. Unsaved marker + Reset now cover the whole config (traits, slots, chances, pools).
-2. Window (`Tools/NomadGenToolWidget.*`): tab bar. **Nomad** (preview, slots, pool; warning line if the nomad breaks rules after a config edit) · **Slot Chances** (per body part: total + mandatory spin boxes, every slot listed, mandatory = locked 100 %, bonus = editable %) · **All Traits** (filter by slot type and Exclusive/Additive; per row: name, slot-type dropdown that moves the entry, kind toggle, weight). Save/Reset/unsaved marker on tabs 2 and 3.
+2. Window (`nomads_v1Editor/Private/NomadGenToolWidget.*`): tab bar. **Nomad** (preview, slots, pool; warning line if the nomad breaks rules after a config edit) · **Slot Chances** (per body part: total + mandatory spin boxes, every slot listed, mandatory = locked 100 %, bonus = editable %) · **All Traits** (filter by slot type and Exclusive/Additive; per row: name, slot-type dropdown that moves the entry, kind toggle, weight). Save/Reset/unsaved marker on tabs 2 and 3.
 3. Test with `Content/Nomads/Tools/test_gen_round2.py` (run in the Editor; never saves, undoes with `reset_to_saved`), then the user looks at the window.
 
 **Calls made (tie-break: simpler option)**
@@ -95,7 +97,7 @@ Mapping: "Default/Bonus" = a group of each **body part**. Today's mandatory/bonu
 **Plan** (recommended answers assumed)
 1. `Genetics/NomadGeneticsTypes.h`: new enum `ENomadSlotGroup { Default, Bonus }` + `GetSlotGroup(Part)` (fixed in code: the 5 parts above = Default). No asset/save change; genes untouched.
 2. `Genetics/NomadGeneticsComponent.cpp`: Genetics panel lists "Default" parts, then "Bonus" parts (two sub-headings). Lines are built here, so **no HUD file changes**.
-3. `Tools/NomadGenToolWidget.*`: Slot Chances tab = two columns by group. Nomad tab slot list and All Traits filter grouped the same way.
+3. `nomads_v1Editor/Private/NomadGenToolWidget.*`: Slot Chances tab = two columns by group. Nomad tab slot list and All Traits filter grouped the same way.
 4. On-screen words only: inner "mandatory"/"bonus slot" → "Guaranteed"/"Chance" (avoids two meanings of "Bonus"). Asset fields `MandatorySlots`/`BonusChanceTiers` keep their names (UPROPERTY data kept).
 5. Test: extend `test_gen_round2.py` (group per part, 300 valid nomads); full build (header change = Editor restart). Files outside my claims: none.
 
