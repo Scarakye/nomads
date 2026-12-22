@@ -33,6 +33,7 @@ protected:
 	virtual void ReleaseSlateResources(bool bReleaseChildren) override;
 
 private:
+	TSharedRef<SWidget> BuildMorphPanel();
 	TSharedRef<SWidget> BuildSlotsPanel();
 	TSharedRef<SWidget> BuildPoolPanel();
 	TSharedRef<SWidget> BuildProbabilityPanel();   // tab 2: Slot Chances

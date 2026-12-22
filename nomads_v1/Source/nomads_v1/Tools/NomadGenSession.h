@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "UObject/Object.h"
 #include "NomadGeneticsTypes.h"
+#include "Appearance/NomadMorphLibrary.h"
 #include "NomadGenSession.generated.h"
 
 class UNomadGeneticsConfig;
@@ -107,6 +108,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NomadGen")
 	void ClearSlot(ENomadBodyPart Part, int32 SlotIndex);
 
+	UPROPERTY(BlueprintReadOnly, Category = "Morph")
+	FNomadMorphAppearance Morph;
+
+	UFUNCTION(BlueprintCallable, Category = "Morph")
+	bool SetPreviewMorph(FName PaletteId, FName MarkingId);
+
+	UFUNCTION(BlueprintCallable, Category = "Morph")
+	bool SetDefaultMorph(FName PaletteId, FName MarkingId);
+
+	UFUNCTION(BlueprintCallable, Category = "Morph")
+	bool SetMorphWeight(bool bPalette, FName Id, float Weight);
+
+	TArray<FName> GetMorphOptions(bool bPalette) const;
+	FString GetMorphLabel(bool bPalette, FName Id) const;
+	float GetMorphWeight(bool bPalette, FName Id) const;
+
 	// --- Reading (what the window draws) ---
 
 	/** Every slot that exists, in body-part order, filled or empty. */
@@ -206,6 +223,18 @@ private:
 	/** Same for the trait library. */
 	UPROPERTY(Transient)
 	TArray<FNomadTraitDef> SavedTraits;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UNomadBipedLookup> MorphLookup;
+
+	TMap<FName, float> SavedMorphPaletteWeights;
+	TMap<FName, float> SavedMorphMarkingWeights;
+	FNomadMorphAppearance SavedDefaultMorph;
+
+	const UNomadMorphLibrary* GetMorphLibrary() const;
+	bool HasMorphIds(FName PaletteId, FName MarkingId) const;
+	FNomadMorphAppearance GetDefaultMorph() const;
+	void RollMorph(FRandomStream& Stream);
 
 	static bool SameRules(const TArray<FNomadBodyPartRules>& A, const TArray<FNomadBodyPartRules>& B);
 	static bool SameTraits(const TArray<FNomadTraitDef>& A, const TArray<FNomadTraitDef>& B);

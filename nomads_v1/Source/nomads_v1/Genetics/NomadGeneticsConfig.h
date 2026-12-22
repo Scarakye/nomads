@@ -26,6 +26,19 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Genetics")
 	TArray<FNomadBodyPartRules> BodyParts;
 
+	/** Empty pools keep the legacy Original appearance. None in the marking pool means Plain. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Morph")
+	TMap<FName, float> MorphPaletteWeights;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Morph")
+	TMap<FName, float> MorphMarkingWeights;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Morph")
+	FName DefaultMorphPalette;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Morph")
+	FName DefaultMorphMarking;
+
 	const FNomadTraitDef* FindTrait(FName Id) const;
 	const FNomadBodyPartRules* FindRules(ENomadBodyPart Part) const;
 

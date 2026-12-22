@@ -8,9 +8,9 @@ Scope: the plan's visual PILOT in Unreal (import, data, material, resolver, fall
 |---|---|
 | 0. Plan (this note) | done 2026-12-21 |
 | 1. Art export (Blender, scripted) | done + verified 2026-12-21 (see "Art export") |
-| 2. C++ (Appearance/) | written + statically reviewed, UNBUILT (one full build by the Producer) |
-| 3. Editor: import, material, data asset | script written (`morph_pilot.py`, not run); waits for build + Editor slot |
-| 4. Verification (script + PIE + stills) | script written (not run); waits |
+| 2. C++ (Appearance/ + D14 portrait lines) | built 2026-12-22 (Producer, batch-2b, 0 errors) |
+| 3. Editor: import, material, data asset | done + saved 2026-12-22 (built 2026-12-22, batch-2b) |
+| 4. Verification (script + PIE + stills) | **all 7 PASS** 2026-12-22 (see "Results"); uncommitted; waits for the Advisor / user eye-check |
 
 ## Decisions (batch mode: logged, not asked)
 - **D1 Separate painted copies.** 21 new meshes `SK_Biped_<Kit>_<Part>_Morph` = the current art + UV2 `CoatUV` + UV3 lock code. Originals, `MI_Nomad_*`, `M_Nomad_VertexColor` untouched. **Original look = the original mesh + its own material** (exactly today).
@@ -70,7 +70,23 @@ Editor Python console; full list in the `morph_pilot.py` docstring. Asset steps 
 6. Outline band still drawn (stencil + custom depth unchanged on morphed parts); portrait matches the unit after colour-only change (if D14 approved).
 7. Cost: mask memory, instance count, frame time 12 units original vs morph. Stills for the Advisor (few, paths in report).
 
-## Portrait patch (D14, approved + applied 2026-12-21, UNBUILT)
+## Results (2026-12-22, Lvl_Gym PIE, 12 nomads; re-run any time with `morph_pilot.py`)
+| # | Check | Result |
+|---|---|---|
+| 1 | Import parity (`check_assets`) | PASS: 0 problems on 21 meshes; locks 9,888 / 544 / 264 = audit; UV0/UV1 = originals; slot 0 = original material; 1 LOD; build settings as D4 |
+| 2 | Trio + sharing | PASS: Lagoon/Star, Orchid/Bloom, Ember/Tide each = 7 painted copies + one instance; same combo on 2 nomads = same instance; recolouring one leaves the other |
+| 3 | Mid-walk swaps | PASS: left-arm swap changes only Arm_L; walk clip position identical (0.044 s @ 0.93) across arm swap, Original <-> morph torso swap (D12) and colour-only change |
+| 4 | 54 pairings + no tail | PASS: 9 builds x 6 parts, 0 misses; no tail = 6 parts, Ember / Tide |
+| 5 | Fallbacks | PASS: profile gone -> Original; mask gone -> Ember / **Plain**; marking unsupported -> Ember / **Plain**; Plain unusable too -> Original; palette gone -> Original; restore -> Ember / Tide, library digest identical. Each reason logged once (`LogNomads`, "Morph: ...") |
+| 5b | Off / debug switches | PASS: `nomads.Morph 0` -> every nomad original art within 3 frames (0 stale parts); `nomads.Morph.Debug 1` -> debug instance, 0 -> same shared instance back |
+| 6 | Outline + portrait | PASS: every part keeps custom depth on + stencil 1; portrait (D14) = unit's meshes + same instance for morph, colour-only change and Original |
+| 7 | Cost | 4 shared instances for 12 nomads (one per combo). Masks 15.8 MB each (63 MB for 4). GPU 12 nomads on screen: Original 9.47 / 9.64, morph 9.71 / 9.86, Original again 9.67 / 9.77 ms = ~0.15 ms, within the run-to-run spread (not measurable here) |
+
+Stills (Advisor HTML only): `nomads_v1/Saved/NomadsMorph/stills/trio_{original,morph,debug}_{1100,2500}cm.png` (trio side by side, gameplay camera). Ink/glint are too small to judge at 1,100 cm; lock codes are proven by check 1.
+
+**Test lesson:** `get_editor_property` returns LIVE views of an asset's arrays, so "keep a copy, edit, restore the copy" edits the copy too (first run left `DA_NomadMorphs` broken in memory; repaired + re-saved, never saved broken). The fallback test now rebuilds arrays (`fill_library`) and compares a value-only digest (struct `str()` includes memory addresses).
+
+## Portrait patch (D14, approved + applied 2026-12-21, built + verified 2026-12-22)
 In `ANomadsPortraitStudio::ShowNomad`: read `Unit->GetAppearance()->GetMorph()` (no component = empty record = Original), fingerprint = `PortraitGeneFingerprint(Genes) + Rig.GetMorphFingerprint(Morph)`, call `Rig.Apply(Genes, Missing, Morph)`; include `Appearance/NomadBipedAppearanceComponent.h`. No morph set: the fingerprint gains a constant suffix, so portraits re-apply only when genes, record, palette colours or the switches change.
 
 ## Where to tune
@@ -90,3 +106,5 @@ In `ANomadsPortraitStudio::ShowNomad`: read `Unit->GetAppearance()->GetMorph()` 
 - 2026-12-21: plan written; engine checked (UV limit 4, NPOT mips, DDX in ray tracing).
 - 2026-12-21: art export + FBX verify PASS (CoatUV = proof, bit-identical). C++ written (header changes batched: `NomadMorphLibrary.h` new, `NomadBipedLookup.h`, `NomadBipedRig.h`, `NomadBipedAppearanceComponent.h`), statically reviewed, UNBUILT. `morph_pilot.py` written (not run): fixed framing dict name, actor move call, and made the fallback test never edit the saved copies. Waiting: one full build, D14 answer, Editor slot.
 - 2026-12-21: D14 approved; portrait patch on disk (UNBUILT). Build goes with timescale-cheat-1's change; Editor queue after the build: morph-pilot-1 first.
+- 2026-12-22: full build OK (Producer, batch-2b). Editor was gone when I got the slot (killed ~00:13, no crash); relaunched 00:16. Editor step DONE + SAVED (28 assets: 21 meshes, 4 masks, `M_Nomad_Morph`, `DA_NomadMorphs`, `DA_NomadBipedLookup`). Material compiles (227 PS instr., no shader errors). **Verification 1 PASS** (`check_assets`: 0 problems; locks 9,888/544/264 = audit; UV0/UV1 = originals; slot 0 = original material; build settings as planned). Masks: 15.8 MB each (4 = 63 MB).
+- 2026-12-22: PIE verification 2-7 PASS + portrait + cost + 6 stills (see "Results"). Test script fixed twice (live array views; digest without addresses); added `fill_library`, `library_digest`, `portrait_check`, `frame_cost`. End state: PIE stopped, cvars default, 0 unsaved packages, all nomads Original. Nothing committed. Gen Tool plan may start once the Advisor / user approve the pilot.

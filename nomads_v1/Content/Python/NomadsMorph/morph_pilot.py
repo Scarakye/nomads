@@ -232,6 +232,68 @@ def create_material(*, confirm=False, replace=False):
     return "built"
 
 
+def fill_library(data, skip_palettes=(), no_mask=(), skip_profiles=(), unsupported=None):
+    """Writes the library's three arrays from the constants above, built fresh every time. No arguments = the canonical
+    contents (what create_library saves). The tweaks exist for the fallback test: get_editor_property returns LIVE views of
+    an asset's arrays, so "save a copy, edit, restore the copy" silently edits the copy too. Rebuilding avoids that."""
+    palettes = []
+    for pid, (coat, light, deep, accent) in PALETTES.items():
+        if pid in skip_palettes:
+            continue
+        p = ue.NomadMorphPalette()
+        p.set_editor_properties(dict(id=pid, label=pid, revision=1, coat=_color(coat), light=_color(light),
+                                     deep=_color(deep), accent=_color(accent)))
+        palettes.append(p)
+    markings = []
+    for mid in MARKS:
+        m = ue.NomadMorphMarking()
+        mask = None if mid in no_mask else ue.load_asset("%s/T_NomadMorph_%s" % (DEST, mid))
+        m.set_editor_properties(dict(id=mid, label=mid, atlas_id=ATLAS, mask=mask))
+        markings.append(m)
+    profiles = []
+    for kit in KITS:
+        for part in PARTS:
+            if (kit, part) in skip_profiles:
+                continue
+            drop = (unsupported or {}).get((kit, part))
+            r = ue.NomadMorphMeshProfile()
+            r.set_editor_properties(dict(
+                body_part=getattr(ue.NomadBodyPart, ENUM[part]), trait_id=kit, mesh=ue.load_asset(mesh_path(kit, part)),
+                atlas_id=ATLAS, coat_uv_index=2, lock_uv_index=3, lock_encoding_version=1,
+                supported_markings=[x for x in MARKS if x != drop], validated_lod_count=1))
+            profiles.append(r)
+    data.set_editor_properties(dict(palettes=palettes, markings=markings, profiles=profiles))
+    return dict(palettes=len(palettes), markings=len(markings), profiles=len(profiles))
+
+
+def _hexc(c):
+    return "%02X%02X%02X%02X" % (c.r, c.g, c.b, c.a)
+
+
+def library_digest(data):
+    """One string covering every field the resolver reads: equal digests = identical library contents.
+    Values only: str() of an unreal struct includes its memory address, so rebuilt-but-equal structs would differ."""
+    rows = ["%s %s %s %s|%s %s %s %s" % (data.get_editor_property("atlas_id"), data.get_editor_property("coat_uv_index"),
+                                       data.get_editor_property("lock_uv_index"), data.get_editor_property("lock_encoding_version"),
+                                       data.get_editor_property("plain_marking_id"), data.get_editor_property("base_material").get_name(),
+                                       _hexc(data.get_editor_property("ink_color")), _hexc(data.get_editor_property("glint_color")))]
+    for p in data.get_editor_property("palettes"):
+        rows.append("P %s %d %s %s %s %s" % (p.get_editor_property("id"), p.get_editor_property("revision"),
+                                            _hexc(p.get_editor_property("coat")), _hexc(p.get_editor_property("light")),
+                                            _hexc(p.get_editor_property("deep")), _hexc(p.get_editor_property("accent"))))
+    for m in data.get_editor_property("markings"):
+        mask = m.get_editor_property("mask")
+        rows.append("M %s %s %s" % (m.get_editor_property("id"), m.get_editor_property("atlas_id"), mask.get_name() if mask else None))
+    for r in data.get_editor_property("profiles"):
+        mesh = r.get_editor_property("mesh")
+        rows.append("R %s %s %s %s %s %s %s %s %s" % (
+            r.get_editor_property("body_part"), r.get_editor_property("trait_id"), mesh.get_name() if mesh else None,
+            r.get_editor_property("atlas_id"), r.get_editor_property("coat_uv_index"), r.get_editor_property("lock_uv_index"),
+            r.get_editor_property("lock_encoding_version"), ",".join(str(x) for x in r.get_editor_property("supported_markings")),
+            r.get_editor_property("validated_lod_count")))
+    return "\n".join(rows)
+
+
 def create_library(*, confirm=False):
     """DA_NomadMorphs: 4 palettes, 4 markings, 21 part profiles; then DA_NomadBipedLookup > Morph Library = it."""
     _confirm(confirm)
@@ -241,32 +303,12 @@ def create_library(*, confirm=False):
         factory = ue.DataAssetFactory()
         factory.set_editor_property("data_asset_class", ue.NomadMorphLibrary)
         data = ue.AssetToolsHelpers.get_asset_tools().create_asset("DA_NomadMorphs", DEST, ue.NomadMorphLibrary, factory)
-    palettes = []
-    for pid, (coat, light, deep, accent) in PALETTES.items():
-        p = ue.NomadMorphPalette()
-        p.set_editor_properties(dict(id=pid, label=pid, revision=1, coat=_color(coat), light=_color(light),
-                                     deep=_color(deep), accent=_color(accent)))
-        palettes.append(p)
-    markings = []
-    for mid in MARKS:
-        m = ue.NomadMorphMarking()
-        m.set_editor_properties(dict(id=mid, label=mid, atlas_id=ATLAS, mask=ue.load_asset("%s/T_NomadMorph_%s" % (DEST, mid))))
-        markings.append(m)
-    profiles = []
-    for kit in KITS:
-        for part in PARTS:
-            r = ue.NomadMorphMeshProfile()
-            r.set_editor_properties(dict(
-                body_part=getattr(ue.NomadBodyPart, ENUM[part]), trait_id=kit, mesh=ue.load_asset(mesh_path(kit, part)),
-                atlas_id=ATLAS, coat_uv_index=2, lock_uv_index=3, lock_encoding_version=1,
-                supported_markings=list(MARKS), validated_lod_count=1))
-            profiles.append(r)
     data.set_editor_properties(dict(
         base_material=ue.load_asset(MATERIAL), ink_color=_color(INK), glint_color=_color(GLINT), atlas_id=ATLAS,
-        coat_uv_index=2, lock_uv_index=3, lock_encoding_version=1, plain_marking_id="Plain",
-        palettes=palettes, markings=markings, profiles=profiles))
+        coat_uv_index=2, lock_uv_index=3, lock_encoding_version=1, plain_marking_id="Plain"))
+    counts = fill_library(data)
     ue.load_asset(LOOKUP).set_editor_property("morph_library", data)
-    return dict(palettes=len(palettes), markings=len(markings), profiles=len(profiles))
+    return counts
 
 
 def setup(*, confirm=False):
@@ -579,56 +621,34 @@ async def pie_checks():
     out["4_pairings"] = dict(builds=9, pairings=54, misses=misses, no_tail=dict(status=status(u), wrong=expect(u, no_tail, "Ember"),
                                                                                 visible=len(parts(u))))
 
-    # 5. Fallback order + recovery: edit DA_NomadMorphs IN MEMORY, re-apply, restore exactly (never saved).
+    # 5. Fallback order + recovery: change DA_NomadMorphs IN MEMORY (rebuilt arrays, see fill_library), re-apply, then
+    #    rebuild the canonical contents. Never saved. Ember / Tide uses the Dog tail, so each case hits this nomad.
     u = us[4]
     spec = dict(TRIO[2][2])
     set_build(u, spec)
     look(u).set_morph("Ember", "Tide")
-    keys = ("profiles", "markings", "palettes")
-    saved = {k: data.get_editor_property(k) for k in keys}  # restore copies: never edited below
+    canonical = library_digest(data)
+    fb = dict(start=status(u))
 
-    def fresh(k):  # a new copy of the asset's array to edit
-        return data.get_editor_property(k)
+    def case(**tweak):
+        fill_library(data, **tweak)
+        look(u).refresh_appearance()
 
-    def dog_tail(p):
-        return str(p.get_editor_property("trait_id")) == "Dog" and p.get_editor_property("body_part") == ue.NomadBodyPart.TAIL
-
-    fb = {}
     try:
-        data.set_editor_property("profiles", [p for p in fresh("profiles") if not dog_tail(p)])
-        look(u).refresh_appearance()
+        case(skip_profiles={("Dog", "Tail")})
         fb["profile_removed"] = dict(status=status(u), wrong=expect(u, spec, None))
-        data.set_editor_property("profiles", saved["profiles"])
-        marks = []
-        for m in fresh("markings"):
-            if str(m.get_editor_property("id")) == "Tide":
-                m.set_editor_property("mask", None)
-            marks.append(m)
-        data.set_editor_property("markings", marks)
-        look(u).refresh_appearance()
-        fb["mask_removed"] = dict(status=status(u), slot=parts(u)["Torso"][1])
-        data.set_editor_property("markings", saved["markings"])
-        profs = []
-        for p in fresh("profiles"):
-            if dog_tail(p):
-                p.set_editor_property("supported_markings", [x for x in MARKS if x != "Tide"])
-            profs.append(p)
-        data.set_editor_property("profiles", profs)
-        look(u).refresh_appearance()
-        fb["marking_unsupported"] = status(u)
-        data.set_editor_property("profiles", saved["profiles"])
-        data.set_editor_property("palettes", [p for p in fresh("palettes") if str(p.get_editor_property("id")) != "Ember"])
-        look(u).refresh_appearance()
+        case(no_mask={"Tide"})
+        fb["mask_removed"] = dict(status=status(u), wrong=expect(u, spec, "Ember"), slot=parts(u)["Torso"][1])
+        case(unsupported={("Dog", "Tail"): "Tide"})
+        fb["marking_unsupported"] = dict(status=status(u), wrong=expect(u, spec, "Ember"), slot=parts(u)["Torso"][1])
+        case(no_mask={"Tide", "Plain"})
+        fb["plain_unusable_too"] = dict(status=status(u), wrong=expect(u, spec, None))
+        case(skip_palettes={"Ember"})
         fb["palette_removed"] = dict(status=status(u), wrong=expect(u, spec, None))
     finally:
-        for k in keys:
-            data.set_editor_property(k, saved[k])
-    # The asset must be exactly as loaded: 21 profiles all supporting 4 markings, 4 masks, 4 palettes.
-    intact = (len(data.get_editor_property("profiles")) == 21 and len(data.get_editor_property("palettes")) == 4
-              and all(m.get_editor_property("mask") for m in data.get_editor_property("markings"))
-              and all(len(p.get_editor_property("supported_markings")) == 4 for p in data.get_editor_property("profiles")))
+        fill_library(data)
     look(u).refresh_appearance()
-    fb["recovered"] = dict(status=status(u), wrong=expect(u, spec, "Ember"), library_intact=intact)
+    fb["recovered"] = dict(status=status(u), wrong=expect(u, spec, "Ember"), library_intact=library_digest(data) == canonical)
     out["5_fallbacks"] = fb
 
     # 6. Switches: off restores every base slot within a frame; debug view swaps to the debug instances.
@@ -657,6 +677,70 @@ async def pie_checks():
     return out
 
 
+async def portrait_check():
+    """D14: the HUD portrait of the selected nomad shows its coat (same painted copies + the same shared instance); a
+    colour-only change (genes unchanged) reaches the portrait; Original brings back the original art."""
+    w = world()
+    u = units(w)[0]
+    pc = ue.GameplayStatics.get_player_controller(w, 0)
+    set_build(u, TRIO[0][2])
+    pc.select_unit(u, False)
+    res = {}
+    for name, pal, mark in (("morph", "Lagoon", "Star"), ("colour_only", "Dusk", "Star"), ("original", "", "")):
+        look(u).set_morph(pal, mark)
+        await _frames(6)
+        studios = ue.GameplayStatics.get_all_actors_of_class(w, ue.NomadsPortraitStudio)
+        mine = {k: v[:2] for k, v in parts(u).items()}
+        pic = {k: v[:2] for k, v in parts(studios[0]).items()} if studios else None
+        res[name] = dict(match=mine == pic, unit_torso=mine.get("Torso"), portrait_torso=(pic or {}).get("Torso"))
+    pc.clear_selection()
+    return res
+
+
+async def frame_cost(call_tool, samples=90):
+    """Plan item 7: mean frame timings, every nomad on screen in a grid (same builds, same camera): Original, then morphed
+    (4 palette + marking combos), then Original again (the two Original runs show the noise). call_tool = the
+    execute_python built-in, for PerfToolset.StatsToolset.GetFrameTimings."""
+    import NomadsLook.framing as framing
+    w = world()
+    us = units(w)
+    centre = ue.Vector(-1200, -2000, 0)  # framing "gameplay" focus
+    for i, u in enumerate(us):
+        u.set_held_still(True)
+        u.set_actor_location_and_rotation(centre + ue.Vector((i // 4 - 1) * 220, (i % 4 - 1.5) * 180, 100),
+                                          ue.Rotator(roll=0, pitch=0, yaw=180), False, True)
+    await framing.pie("gameplay")
+    combos = [(p, m) for (p, m, _) in TRIO] + [("Dusk", "Plain")]
+    keys = ("frameMs", "gameThreadMs", "renderThreadMs", "gpuMs")
+
+    async def measure():
+        await asyncio.sleep(0.5)
+        acc = dict.fromkeys(keys, 0.0)
+        for _ in range(samples):
+            await asyncio.sleep(0.02)
+            t = await call_tool("PerfToolset.StatsToolset.GetFrameTimings")
+            try:
+                t = t["returnValue"]
+            except (KeyError, TypeError):
+                pass
+            for k in keys:
+                acc[k] += float(t[k])
+        return {k: round(v / samples, 2) for k, v in acc.items()}
+
+    res = {}
+    for state in ("original", "morph", "original_again"):
+        for i, u in enumerate(us):
+            look(u).set_morph(*(combos[i % len(combos)] if state == "morph" else ("", "")))
+        res[state] = await measure()
+        if state == "morph":  # shared instances in use while all nomads are morphed (expected: one per combo)
+            res["morph_instances"] = len({r[1] for x in us for r in parts(x).values() if (r[1] or "").startswith("MI_Morph_")})
+            res["nomads"] = len(us)
+    for u in us:
+        look(u).set_morph("", "")
+        u.set_held_still(False)
+    return res
+
+
 async def stills(folder=None, zoom_cm=(1100, 2500)):
     """Trio side by side, still: Original, morph and debug view at the plan's distances (55 deg camera; the pawn's
     minimum arm is 800 cm). PNGs for the Advisor's HTML only."""
@@ -667,6 +751,9 @@ async def stills(folder=None, zoom_cm=(1100, 2500)):
     folder.mkdir(parents=True, exist_ok=True)
     centre = ue.Vector(-1200, -2000, 0)  # framing "gameplay" focus (open display area)
     trio = us[:3]
+    others = us[3:]
+    for x in others:  # only the trio in shot (restored below)
+        x.set_actor_hidden_in_game(True)
     for i, (u, (pal, mark, spec)) in enumerate(zip(trio, TRIO)):
         set_build(u, spec)
         u.set_held_still(True)
@@ -690,4 +777,6 @@ async def stills(folder=None, zoom_cm=(1100, 2500)):
     for u in trio:
         look(u).set_morph("", "")
         u.set_held_still(False)
+    for x in others:
+        x.set_actor_hidden_in_game(False)
     return shots

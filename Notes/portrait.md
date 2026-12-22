@@ -120,3 +120,5 @@ clear → frame time), and a stdlib PNG alpha-strip helper.
 Open for the user (eye-check, no change made): framing (tall ears cropped → `Camera Distance` up or `Focus Height` up),
 backdrop colour, light warmth, brightness (`Exposure`). If the ~0.8 ms ever matters, a lower capture rate is the lever
 (not built: no unrequested features).
+
+- 2026-12-22 · Decision (user): portrait follows the LAST selected nomad (spec said first; user chose last). No code change needed.

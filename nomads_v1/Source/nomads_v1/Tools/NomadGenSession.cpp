@@ -12,6 +12,39 @@ DEFINE_LOG_CATEGORY_STATIC(LogNomadGenTool, Log, All);
 
 namespace
 {
+	FName PickMorphId(const TMap<FName, float>& Weights, const TArray<FName>& Eligible, FRandomStream& Stream, FName Fallback)
+	{
+		TArray<FName> Ids;
+		for (const FName Id : Eligible)
+		{
+			const float Weight = Weights.FindRef(Id);
+			if (FMath::IsFinite(Weight) && Weight > 0.0f)
+			{
+				Ids.AddUnique(Id);
+			}
+		}
+		Ids.Sort(FNameLexicalLess());
+		double Total = 0.0;
+		for (const FName Id : Ids)
+		{
+			Total += Weights.FindRef(Id);
+		}
+		if (Ids.IsEmpty())
+		{
+			return Fallback;
+		}
+		double Roll = Stream.GetFraction() * Total;
+		for (const FName Id : Ids)
+		{
+			Roll -= Weights.FindRef(Id);
+			if (Roll < 0.0)
+			{
+				return Id;
+			}
+		}
+		return Ids.Last();
+	}
+
 	const TCHAR* DefaultConfigPath = TEXT("/Game/Nomads/Data/DA_NomadGenetics.DA_NomadGenetics");
 
 	FString PartName(ENomadBodyPart Part)
@@ -28,7 +61,9 @@ bool UNomadGenSession::Initialize(UNomadGeneticsConfig* InConfig)
 		UE_LOG(LogNomadGenTool, Warning, TEXT("Could not load %s"), DefaultConfigPath);
 		return false;
 	}
+	MorphLookup = LoadObject<UNomadBipedLookup>(nullptr, NomadBiped::LookupPath);
 	TakeSnapshot();
+	Morph = GetDefaultMorph();
 	Genes.Reset();
 	NomadName.Reset();
 	OnGenesChanged.Broadcast();
@@ -48,6 +83,9 @@ void UNomadGenSession::RandomiseGenes()
 	if (Config)
 	{
 		NomadGeneticsGenerator::GenerateGenes(*Config, Genes);
+		FRandomStream MorphStream;
+		MorphStream.GenerateNewSeed();
+		RollMorph(MorphStream);
 		OnGenesChanged.Broadcast();
 	}
 }
@@ -60,6 +98,9 @@ void UNomadGenSession::RandomiseGenesSeeded(int32 Seed)
 		FNomadGenerationHooks Hooks;
 		Hooks.Random = &Stream;
 		NomadGeneticsGenerator::GenerateGenes(*Config, Genes, Hooks);
+		// Fixed morph domain. Never consume from the established body-gene stream.
+		FRandomStream MorphStream(static_cast<int32>(static_cast<uint32>(Seed) ^ 0x4D4F5250u));
+		RollMorph(MorphStream);
 		OnGenesChanged.Broadcast();
 	}
 }
@@ -68,6 +109,168 @@ void UNomadGenSession::RandomiseAll()
 {
 	RandomiseName();
 	RandomiseGenes();
+}
+
+const UNomadMorphLibrary* UNomadGenSession::GetMorphLibrary() const
+{
+	return MorphLookup ? MorphLookup->MorphLibrary.Get() : nullptr;
+}
+
+TArray<FName> UNomadGenSession::GetMorphOptions(bool bPalette) const
+{
+	TArray<FName> Options = { NAME_None };
+	if (const UNomadMorphLibrary* Library = GetMorphLibrary())
+	{
+		if (bPalette)
+		{
+			for (const FNomadMorphPalette& Palette : Library->Palettes)
+			{
+				Options.AddUnique(Palette.Id);
+			}
+		}
+		else
+		{
+			for (const FNomadMorphMarking& Marking : Library->Markings)
+			{
+				if (Marking.Id != Library->PlainMarkingId)
+				{
+					Options.AddUnique(Marking.Id);
+				}
+			}
+		}
+	}
+	return Options;
+}
+
+FString UNomadGenSession::GetMorphLabel(bool bPalette, FName Id) const
+{
+	if (Id.IsNone())
+	{
+		return bPalette ? TEXT("Original") : TEXT("Plain");
+	}
+	if (const UNomadMorphLibrary* Library = GetMorphLibrary())
+	{
+		if (bPalette)
+		{
+			if (const FNomadMorphPalette* Palette = Library->FindPalette(Id))
+			{
+				return Palette->Label.IsEmpty() ? Id.ToString() : Palette->Label;
+			}
+		}
+		else if (const FNomadMorphMarking* Marking = Library->FindMarking(Id))
+		{
+			return Marking->Label.IsEmpty() ? Id.ToString() : Marking->Label;
+		}
+	}
+	return Id.ToString();
+}
+
+bool UNomadGenSession::HasMorphIds(FName PaletteId, FName MarkingId) const
+{
+	const UNomadMorphLibrary* Library = GetMorphLibrary();
+	return (PaletteId.IsNone() || (Library && Library->FindPalette(PaletteId)))
+		&& (MarkingId.IsNone() || (Library && Library->FindMarking(MarkingId)));
+}
+
+FNomadMorphAppearance UNomadGenSession::GetDefaultMorph() const
+{
+	FNomadMorphAppearance Result;
+	if (Config && HasMorphIds(Config->DefaultMorphPalette, Config->DefaultMorphMarking))
+	{
+		Result.PaletteId = Config->DefaultMorphPalette;
+		Result.MarkingId = Config->DefaultMorphPalette.IsNone() ? NAME_None : Config->DefaultMorphMarking;
+	}
+	return Result;
+}
+
+bool UNomadGenSession::SetPreviewMorph(FName PaletteId, FName MarkingId)
+{
+	if (!HasMorphIds(PaletteId, MarkingId))
+	{
+		return false;
+	}
+	Morph.PaletteId = PaletteId;
+	Morph.MarkingId = PaletteId.IsNone() ? NAME_None : MarkingId;
+	OnGenesChanged.Broadcast();
+	return true;
+}
+
+bool UNomadGenSession::SetDefaultMorph(FName PaletteId, FName MarkingId)
+{
+	if (!Config || !HasMorphIds(PaletteId, MarkingId))
+	{
+		return false;
+	}
+	Config->DefaultMorphPalette = PaletteId;
+	Config->DefaultMorphMarking = PaletteId.IsNone() ? NAME_None : MarkingId;
+	return true;
+}
+
+float UNomadGenSession::GetMorphWeight(bool bPalette, FName Id) const
+{
+	return Config ? (bPalette ? Config->MorphPaletteWeights : Config->MorphMarkingWeights).FindRef(Id) : 0.0f;
+}
+
+bool UNomadGenSession::SetMorphWeight(bool bPalette, FName Id, float Weight)
+{
+	if (!Config || !GetMorphOptions(bPalette).Contains(Id) || !FMath::IsFinite(Weight) || Weight < 0.0f)
+	{
+		return false;
+	}
+	TMap<FName, float>& Weights = bPalette ? Config->MorphPaletteWeights : Config->MorphMarkingWeights;
+	if (Weight == 0.0f)
+	{
+		Weights.Remove(Id);
+	}
+	else
+	{
+		Weights.Add(Id, Weight);
+	}
+	return true;
+}
+
+void UNomadGenSession::RollMorph(FRandomStream& Stream)
+{
+	Morph = GetDefaultMorph();
+	const UNomadMorphLibrary* Library = GetMorphLibrary();
+	if (!Config || !Library)
+	{
+		return;
+	}
+
+	Morph.PaletteId = PickMorphId(Config->MorphPaletteWeights, GetMorphOptions(true), Stream, Morph.PaletteId);
+	if (Morph.PaletteId.IsNone())
+	{
+		Morph.MarkingId = NAME_None;
+		return;
+	}
+
+	TArray<FNomadBipedChoice> Choices;
+	TArray<FString> Missing;
+	NomadBiped::Resolve(Genes, MorphLookup.Get(), Choices, Missing);
+	TArray<FName> Eligible = { NAME_None };
+	for (const FNomadMorphMarking& Marking : Library->Markings)
+	{
+		if (!Marking.Mask || Marking.AtlasId != Library->AtlasId || Marking.Id == Library->PlainMarkingId)
+		{
+			continue;
+		}
+		const bool bSupported = !Choices.ContainsByPredicate([Library, &Marking](const FNomadBipedChoice& Choice)
+		{
+			if (!Choice.Mesh)
+			{
+				return false;
+			}
+			const FNomadMorphMeshProfile* Profile = Library->FindProfile(Choice.Part, Choice.TraitId);
+			return !Profile || !Profile->SupportedMarkings.Contains(Marking.Id);
+		});
+		if (bSupported)
+		{
+			Eligible.AddUnique(Marking.Id);
+		}
+	}
+	Morph.MarkingId = PickMorphId(Config->MorphMarkingWeights, Eligible, Stream,
+		Eligible.Contains(Morph.MarkingId) ? Morph.MarkingId : NAME_None);
 }
 
 void UNomadGenSession::ClearGenes()
@@ -571,13 +774,21 @@ bool UNomadGenSession::SameTraits(const TArray<FNomadTraitDef>& A, const TArray<
 
 bool UNomadGenSession::HasUnsavedChanges() const
 {
-	return Config && (!SameRules(Config->BodyParts, SavedBodyParts) || !SameTraits(Config->Traits, SavedTraits));
+	return Config && (!SameRules(Config->BodyParts, SavedBodyParts) || !SameTraits(Config->Traits, SavedTraits)
+		|| !Config->MorphPaletteWeights.OrderIndependentCompareEqual(SavedMorphPaletteWeights)
+		|| !Config->MorphMarkingWeights.OrderIndependentCompareEqual(SavedMorphMarkingWeights)
+		|| Config->DefaultMorphPalette != SavedDefaultMorph.PaletteId
+		|| Config->DefaultMorphMarking != SavedDefaultMorph.MarkingId);
 }
 
 void UNomadGenSession::TakeSnapshot()
 {
 	SavedBodyParts = Config ? Config->BodyParts : TArray<FNomadBodyPartRules>();
 	SavedTraits = Config ? Config->Traits : TArray<FNomadTraitDef>();
+	SavedMorphPaletteWeights = Config ? Config->MorphPaletteWeights : TMap<FName, float>();
+	SavedMorphMarkingWeights = Config ? Config->MorphMarkingWeights : TMap<FName, float>();
+	SavedDefaultMorph.PaletteId = Config ? Config->DefaultMorphPalette : NAME_None;
+	SavedDefaultMorph.MarkingId = Config ? Config->DefaultMorphMarking : NAME_None;
 }
 
 void UNomadGenSession::ResetToSaved()
@@ -588,6 +799,14 @@ void UNomadGenSession::ResetToSaved()
 	}
 	Config->BodyParts = SavedBodyParts;
 	Config->Traits = SavedTraits;
+	Config->MorphPaletteWeights = SavedMorphPaletteWeights;
+	Config->MorphMarkingWeights = SavedMorphMarkingWeights;
+	Config->DefaultMorphPalette = SavedDefaultMorph.PaletteId;
+	Config->DefaultMorphMarking = SavedDefaultMorph.MarkingId;
+	if (!HasMorphIds(Morph.PaletteId, Morph.MarkingId))
+	{
+		Morph = GetDefaultMorph();
+	}
 	// Drop genes in slots that no longer exist after the reset.
 	Genes.RemoveAll([&](const FNomadGene& G) { return G.SlotIndex >= GetSlotCount(G.BodyPart); });
 	OnProbabilitiesReloaded.Broadcast();

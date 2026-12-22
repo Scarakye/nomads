@@ -234,14 +234,15 @@ public:
 	}
 
 	/** Shows these genes. Returns "Part / Trait" for every gene whose mesh is missing in the lookup. */
-	TArray<FString> ShowGenes(const TArray<FNomadGene>& Genes)
+	TArray<FString> ShowGenes(const TArray<FNomadGene>& Genes, const FNomadMorphAppearance& Morph)
 	{
 		TArray<FString> Missing;
-		Rig.Apply(Genes, Missing);
+		Rig.Apply(Genes, Missing, Morph);
 		return Missing;
 	}
 
 	bool HasLookup() const { return bHasLookup; }
+	const FString& GetMorphStatus() const { return Rig.GetMorphStatus(); }
 
 	void ResetCamera()
 	{
@@ -424,6 +425,10 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildNomadTab()
 					.Text_Lambda([this]() { return MessageText; })
 					.ColorAndOpacity_Lambda([this]() { return FSlateColor(MessageColor); })
 				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
+				[
+					BuildMorphPanel()
+				]
 				// Config edits (kind, slot counts) can make the nomad break the rules: say so, don't change it.
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
 				[
@@ -487,7 +492,7 @@ void UNomadGenToolWidget::RefreshNomadPanels()
 	// Preview first: it follows every change of the genes (randomise, manual pick, clear). Missing meshes are named by part + trait.
 	if (PreviewViewport.IsValid() && Session)
 	{
-		const TArray<FString> Missing = PreviewViewport->ShowGenes(Session->Genes);
+		const TArray<FString> Missing = PreviewViewport->ShowGenes(Session->Genes, Session->Morph);
 		if (!PreviewViewport->HasLookup())
 		{
 			ShowMessage(TEXT("No DA_NomadBipedLookup found (/Game/Nomads/Data): the preview stays empty."), true);
@@ -522,6 +527,110 @@ void UNomadGenToolWidget::RefreshProbabilityPanel()
 		ProbabilityBox->SetContent(BuildProbabilityPanel());
 	}
 	RefreshTraitsPanel(); // also runs after Reset to saved, which changes both tabs
+}
+
+TSharedRef<SWidget> UNomadGenToolWidget::BuildMorphPanel()
+{
+	const auto MakeSelector = [this](bool bPalette)
+	{
+		return SNew(SComboButton)
+			.ButtonContent()
+			[
+				SNew(STextBlock).Text_Lambda([this, bPalette]()
+				{
+					const FName Id = Session ? (bPalette ? Session->Morph.PaletteId : Session->Morph.MarkingId) : NAME_None;
+					return FText::FromString(Session ? Session->GetMorphLabel(bPalette, Id) : FString());
+				})
+			]
+			.OnGetMenuContent_Lambda([this, bPalette]() -> TSharedRef<SWidget>
+			{
+				FMenuBuilder Menu(true, nullptr);
+				if (Session)
+				{
+					for (const FName Id : Session->GetMorphOptions(bPalette))
+					{
+						const FText Name = FText::FromString(Session->GetMorphLabel(bPalette, Id));
+						Menu.AddMenuEntry(Name, FText::GetEmpty(), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([this, bPalette, Id]()
+						{
+							if (Session)
+							{
+								Session->SetPreviewMorph(bPalette ? Id : Session->Morph.PaletteId,
+									bPalette ? Session->Morph.MarkingId : Id);
+							}
+						})));
+					}
+				}
+				return Menu.MakeWidget();
+			});
+	};
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[Label(TEXT("MORPH"))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().FillWidth(1.0f)[MakeSelector(true)]
+			+ SHorizontalBox::Slot().FillWidth(1.0f).Padding(4, 0, 0, 0)[MakeSelector(false)]
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(STextBlock).AutoWrapText(true).Text_Lambda([this]()
+			{
+				return FText::FromString(PreviewViewport.IsValid() ? PreviewViewport->GetMorphStatus() : FString());
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)
+		[
+			SNew(SButton).Text(FText::FromString(TEXT("Use as morph default")))
+			.OnClicked_Lambda([this]()
+			{
+				if (Session)
+				{
+					Session->SetDefaultMorph(Session->Morph.PaletteId, Session->Morph.MarkingId);
+				}
+				return FReply::Handled();
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight()
+		[
+			SNew(SComboButton)
+			.ButtonContent()[Label(TEXT("Morph roll weights"))]
+			.OnGetMenuContent_Lambda([this]() -> TSharedRef<SWidget>
+			{
+				TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
+				if (Session)
+				{
+					for (const bool bPalette : { true, false })
+					{
+						Rows->AddSlot().AutoHeight()[Label(bPalette ? TEXT("Palette") : TEXT("Marking"))];
+						for (const FName Id : Session->GetMorphOptions(bPalette))
+						{
+							Rows->AddSlot().AutoHeight().Padding(2)
+							[
+								SNew(SHorizontalBox)
+								+ SHorizontalBox::Slot().FillWidth(1.0f)[Label(Session->GetMorphLabel(bPalette, Id))]
+								+ SHorizontalBox::Slot().AutoWidth()
+								[
+									SNew(SBox).WidthOverride(75.0f)
+									[
+										SNew(SSpinBox<float>).MinValue(0.0f)
+										.Value_Lambda([this, bPalette, Id]() { return Session ? Session->GetMorphWeight(bPalette, Id) : 0.0f; })
+										.OnValueChanged_Lambda([this, bPalette, Id](float Value)
+										{
+											if (Session)
+											{
+												Session->SetMorphWeight(bPalette, Id, Value);
+											}
+										})
+									]
+								]
+							];
+						}
+					}
+				}
+				return SNew(SBox).WidthOverride(250.0f)[Rows];
+			})
+		];
 }
 
 TSharedRef<SWidget> UNomadGenToolWidget::BuildSlotsPanel()
