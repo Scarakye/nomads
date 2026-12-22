@@ -20,6 +20,14 @@ code{background:rgba(127,127,127,.18);padding:1px 6px;border-radius:5px}
 .tag.ok{border-color:var(--acc);color:var(--acc)}
 .start{background:var(--card);border-left:4px solid var(--acc);padding:8px 16px;margin:12px 0;border-radius:6px}
 .start ol{margin:.2em 0;padding-left:1.3em}
+table{border-collapse:collapse;width:100%;font-size:.92rem;margin:.4em 0}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+h2.big{font-size:1.25rem;margin:2em 0 .2em;padding-top:.6em;border-top:3px solid var(--acc)}
+.ret h3{margin:1.2em 0 .3em}
+.ret ul{margin:.3em 0;padding-left:1.2em}
+.ret li{margin:2px 0}
+.bad{color:var(--warn);font-weight:600}
 </style></head><body>
 <h1>Playtest batch 2</h1>
 <p class="sub">Nomads = your units. Resources = things they gather.</p>
@@ -130,12 +138,12 @@ code{background:rgba(127,127,127,.18);padding:1px 6px;border-radius:5px}
 <div class="card"><h2>10. F12 hides / shows cheats <span class="tag ok">Already verified by you</span></h2>
 <ul>
 <li>F12 hides and shows the Cheats button, the cheats panel and the time scale panel.</li>
-<li>Packaged build (starts hidden): not tested yet.</li>
+<li>Packaged build (starts hidden): script-verified, F12 shows Cheats (see card 18). Your own press there is still worth one try.</li>
 </ul>
 <label><input type="checkbox" checked disabled>Verified by you in PIE (2026-12-22)</label>
 <div class="rev">If wrong: tell the Producer. Commit: already committed (a2281c4).</div></div>
 
-<div class="card"><h2>11. Gen Tool: morphs <span class="tag">Automated test passed</span> <span class="tag">Needs rebuild first</span></h2>
+<div class="card"><h2>11. Gen Tool: morphs <span class="tag ok">Built</span> <span class="tag">Automated test passed</span></h2>
 <ul>
 <li>Open the Gen Tool window. Pick palette Lagoon + marking Star on a mixed build.</li>
 <li>Check: the colour reaches all parts, and the status line makes sense.</li>
@@ -144,7 +152,7 @@ code{background:rgba(127,127,127,.18);padding:1px 6px;border-radius:5px}
 <li>Check part swap and fallback by eye.</li>
 </ul>
 <label><input type="checkbox">Gen Tool behaves as listed</label>
-<div class="rev">Randomise needs non-zero weights in a scratch config (see <code>Notes/morph-gen-tool.md</code>). The Gen Tool window moved to a new Editor module; that move is not built yet. If the window will not open, tell the Producer. Commit: morph code committed (a2281c4). Module move: NOT committed.</div></div>
+<div class="rev">Randomise needs non-zero weights in a scratch config (see <code>Notes/morph-gen-tool.md</code>). The Gen Tool window moved to a new Editor-only module. It is built. <code>EUW_NomadGenTool</code> still resolves through the redirect. If the window will not open, tell the Producer. Commit: morph code a2281c4; module move 3157358.</div></div>
 
 <h3>Morph pilot and environment</h3>
 
@@ -178,22 +186,30 @@ code{background:rgba(127,127,127,.18);padding:1px 6px;border-radius:5px}
 <label><input type="checkbox">New assets read well</label>
 <div class="rev">If wrong: tell the Producer which asset. Remove all: <code>Notes/env-import.md</code> section 5. Commit: already committed (4611529, d7ad96c).</div></div>
 
-<div class="card"><h2>15. Live grass cluster: gather <span class="tag">Not yet run</span></h2>
+<div class="card"><h2>15. Live grass cluster: gather <span class="tag">Script-run: 3 / 3 / 6</span></h2>
 <ul>
 <li>Folder <code>ENVLIVE</code>: old, small and large grass tufts.</li>
 <li>Order a gather on a large tuft: expect 6 units. On a small one: 3.</li>
 <li>Tufts shrink and vanish at 0. Easy to click near nomad feet.</li>
+<li>Script run (card 16) already got 3 / 3 / 6 units. You only check the feel.</li>
 </ul>
 <label><input type="checkbox">Gather amounts and clicking work</label>
-<div class="rev">The PIE gather run is pending, see <code>Notes/env-import.md</code> section 7. If wrong: tell the Producer. Commit: already committed (4611529).</div></div>
+<div class="rev">Script numbers: <code>Notes/gym-env-proof.md</code>. If wrong: tell the Producer. Commit: already committed (4611529).</div></div>
 
-<div class="card"><h2>16. Gym tree and grass proof <span class="tag">Not yet run</span></h2>
+<div class="card"><h2>16. Tree and grass: canopy eye-check <span class="tag">Script-run, eye-check pending</span></h2>
 <ul>
-<li>Nothing to play yet. The Editor run has not happened; no result exists.</li>
-<li>Plan and result: see <code>Notes/gym-env-proof.md</code>.</li>
+<li>Script-checked (nothing for you to redo):</li>
+<li>Tree footprint 22.5 cm, unchanged by the canopy.</li>
+<li>Grass gives 3 / 3 / 6 (old / small / large).</li>
+<li>Stockpile and water OK.</li>
+<li>Your job: look at the 3 canopy pairs (approved vs gradient material).</li>
+<li>Each pair = gameplay, close, rotated view.</li>
+<li>Open: <code>nomads_v1/Saved/NomadsLook/env_followthrough/20261222_005943/canopy_pairs.json</code> (links to the shots).</li>
+<li>Judge: does the canopy read as a tree? Does it hide the nomad too much?</li>
+<li>Script saw: in the rotated view the tree partly hides the nomad. Gradient looked subtle.</li>
 </ul>
-<label><input type="checkbox">Result read (once the Producer reports it)</label>
-<div class="rev">Pending. Commit: nothing to commit yet.</div></div>
+<label><input type="checkbox">Canopy pairs look right (pick approved or gradient)</label>
+<div class="rev">Detail: <code>Notes/gym-env-proof.md</code>. Nothing saved in the level. Commit: nothing to commit (<code>Saved/</code> is ignored).</div></div>
 
 <div class="card"><h2>17. Material test assets (housekeeping)</h2>
 <ul>
@@ -202,6 +218,167 @@ code{background:rgba(127,127,127,.18);padding:1px 6px;border-radius:5px}
 <label><input type="checkbox">OK to keep</label>
 <div class="rev">If not: delete the folder in the Editor (<code>Notes/material-test.md</code>). Commit: already committed (f597c8e).</div></div>
 
+<h3>Packaged game and look-dev</h3>
+
+<div class="card"><h2>18. Packaged game (.exe) <span class="tag ok">Script-verified</span></h2>
+<ul>
+<li>Run: <code>F:\NomadsBuilds\001_f597c8e+wip_Development\Windows\nomads_v1.exe</code></li>
+<li>Size 1157 MB. Development config.</li>
+<li>Script saw: loads <code>Lvl_Gym</code>, 12 / 12 units, 0 log errors.</li>
+<li>Script saw: cheats hidden at start. F12 shows Cheats.</li>
+<li>First run: a Windows Firewall prompt may appear. Allow or cancel. Harmless.</li>
+<li>You check: look and materials vs the Editor (grey Nanite?).</li>
+<li>You check: nomads behave. F12 works under your own hand.</li>
+<li>Quit with Esc or Alt+F4.</li>
+<li>Not checked by script: sound, performance, Esc behaviour, Shipping config.</li>
+</ul>
+<label><input type="checkbox">Looks like the Editor</label>
+<label><input type="checkbox">Nomads behave</label>
+<label><input type="checkbox">F12 toggles Cheats</label>
+<div class="rev">Folder name says <code>f597c8e+wip</code>. The <code>+wip</code> part holds the Editor-module split and the Resources fix. They were uncommitted then. Now committed (3157358). Details: <code>Notes/build-manager.md</code>. If wrong: tell the Producer.</div></div>
+
+<div class="card"><h2>19. Time of day / weather proof (stills only) <span class="tag">PARTIAL / FAIL gate</span></h2>
+<ul>
+<li>Open: <code>nomads_v1/Saved/NomadsLook/timeweather/20261222_010754/</code> (<code>sheet_full.png</code>, <code>sheet_crops.png</code>).</li>
+<li>Midday: readable.</li>
+<li>Night + rainy night: readable only when auto exposure adapts. Looks like day-for-night.</li>
+<li>With midday exposure held: ramp entrance is LOST. Rock is marginal.</li>
+<li>Plan rule: fix lighting, contrast and exposure before rain.</li>
+<li>Your question: how should night look?</li>
+<li>Readable (day-for-night) or really dark (needs more contrast on the ramp)?</li>
+</ul>
+<label><input type="checkbox">Looked at the sheets</label>
+<label><input type="checkbox">Decided: readable or dark night</label>
+<div class="rev">Controller works (clock, scrub, hold, weather blend). Rain was thick debug lines, not real rain. Detail: <code>Notes/timeweather-proof.md</code>. Nothing saved or committed.</div></div>
+
 <div class="card"><h2>Not checked by scripts</h2>
-<p>Every number above is a placeholder you tune. The F12 key in a packaged build and the real feel of the time panel are not yet tested.</p></div>
+<p>Every number above is a placeholder you tune. Your own feel of the time panel is not tested. Packaged-build sound and performance are not tested.</p></div>
+
+<div class="ret">
+<h2 class="big">Return report (while you were away)</h2>
+<p class="sub">Away from about 01:05 UTC. All times UTC.</p>
+
+<h3>1. Work done</h3>
+<table>
+<tr><th>Item</th><th>Result</th><th>UTC</th></tr>
+<tr><td>New Producer refresh</td><td>Threads re-pointed</td><td>00:37</td></tr>
+<tr><td>Time scale panel (timescale-cheat-1)</td><td>PIE 24/24. Detached Editor relaunch proven</td><td>~00:30-00:39</td></tr>
+<tr><td>Terrain proof (Codex, 24 stills)</td><td>Sharper patch edge reads. Slab plain. No rollout. <code>Saved/NomadsLook/terrain_definition_20261222_004709/Terrain-Proof.html</code></td><td>~00:47 (stamp)</td></tr>
+<tr><td>Full build</td><td>OK, 2m21s (Gen Tool + F12 + timescale). Commit a2281c4</td><td>00:55</td></tr>
+<tr><td>MaterialTest assets kept</td><td>Commit f597c8e</td><td>~00:55</td></tr>
+<tr><td>F12 toggle</td><td>Verified by you in PIE</td><td>~01:00</td></tr>
+<tr><td>Gen Tool tests</td><td>PASS (5 seeds)</td><td>not logged</td></tr>
+<tr><td>Gym tree / grass checks</td><td>Done (card 16)</td><td>00:59-01:06</td></tr>
+<tr><td>Time / weather proof</td><td>Partial / fail (card 19)</td><td>01:07-01:11</td></tr>
+<tr><td>Package attempt 1</td><td class="bad">FAILED (UHT: Editor-only class in runtime module)</td><td>~01:10</td></tr>
+<tr><td>Editor-only module split (Codex, gentool-editor-module-1)</td><td>Rebuild OK after 1 include fix</td><td>~01:10-01:16</td></tr>
+<tr><td>Package attempt 2</td><td>SUCCEEDED. Cook + package 11m56s, 1157 MB</td><td>01:10-01:29</td></tr>
+<tr><td>Second Game-only error</td><td>Fixed: 1 line <code>#if WITH_EDITOR</code> in <code>Resources/NomadsResourcePatch.cpp</code></td><td>during package</td></tr>
+<tr><td>Commit 3157358</td><td>Module split, Resources fix, first package, env + time/weather proofs, batch-2 page</td><td>after 01:29</td></tr>
+<tr><td>Advisor refresh</td><td>New Codex Advisor (you confirmed)</td><td>earlier</td></tr>
+<tr><td>Heartbeat task</td><td>Hourly</td><td>running</td></tr>
+<tr><td>Thread cleanup</td><td>6+ finished threads settled</td><td>ongoing</td></tr>
+</table>
+
+<h3>2. Time taken</h3>
+<ul>
+<li>Active work: about 1 h (00:37 to ~01:35).</li>
+<li>Editor closed about 20 min for the package.</li>
+</ul>
+
+<h3>3. Token cost</h3>
+<p><b>Not measured.</b> T3 gives no usage numbers.</p>
+<p>Rough thread sizes (items, not tokens):</p>
+<table>
+<tr><th>Thread</th><th>Model</th><th>Size</th></tr>
+<tr><td>Old Producer</td><td>Sonnet 5.5</td><td>750 items</td></tr>
+<tr><td>timescale-cheat-1</td><td>Opus 5.5</td><td>327</td></tr>
+<tr><td>Build Manager</td><td>Sonnet 5.5</td><td>~150+</td></tr>
+<tr><td>gentool-editor-module-1</td><td>Codex GPT-6.2 Sol</td><td>n/a</td></tr>
+<tr><td>timeweather-proof-1</td><td>Sonnet 5.5</td><td>n/a</td></tr>
+<tr><td>Gym specialist</td><td>Codex GPT-6.2 Sol</td><td>~95</td></tr>
+<tr><td>This Producer</td><td>Sonnet 5.5</td><td>n/a</td></tr>
+<tr><td>Earlier batch-2: behaviour</td><td>Opus 5.5</td><td>369</td></tr>
+<tr><td>Earlier batch-2: knowledge</td><td>Opus 5.5</td><td>186</td></tr>
+<tr><td>Earlier batch-2: portrait</td><td>Opus 5.5</td><td>306</td></tr>
+<tr><td>Earlier batch-2: env-import</td><td>Opus 5.5</td><td>111</td></tr>
+<tr><td>Earlier batch-2: material-test</td><td>Opus 5.5</td><td>384</td></tr>
+<tr><td>Earlier batch-2: morph-pilot</td><td>Opus 5.5</td><td>510</td></tr>
+</table>
+<p>For real numbers: read <code>/usage</code> (Claude) and the Codex usage page.</p>
+
+<h3>4. Issues</h3>
+<p><b>Bugs</b></p>
+<ul>
+<li>Package failed: <code>NomadGenToolWidget.h</code> UCLASS on <code>UEditorUtilityWidget</code> sat in the runtime module. UHT ignores <code>#if WITH_EDITOR</code>. Fixed by the Editor-only module.</li>
+<li>Second Game-only error: <code>RerunConstructionScripts()</code> in <code>NomadsResourcePatch.cpp</code>. Fixed with 1 line.</li>
+<li>Specialist: natural control run paused repeatedly for stamina.</li>
+<li>Specialist: hauling bag alone undercounts grass (2 go straight to supplies).</li>
+<li>Specialist: normal-speed tree stances differed by 3 cm.</li>
+<li>Time/weather: rain debug lines too thick (proof only).</li>
+</ul>
+<p><b>Bottlenecks</b></p>
+<ul>
+<li>Editor died when its launching session ended. Solved: launch detached via Task Scheduler.</li>
+<li>Synthetic key presses never reach the game. Key features need a real press (you did F12).</li>
+<li>Package: 11m56s, Editor must stay closed.</li>
+<li>Old Producer thread hit 750 items before refresh.</li>
+<li>Time/weather: PIE viewport only 1093x595; no perf data.</li>
+</ul>
+<p><b>Real blockers (could not be avoided)</b></p>
+<ul>
+<li>Editor must be closed for a package: the cook rewrites a locked DLL.</li>
+<li>Real key presses need a human.</li>
+<li>Night readability needs your design call (see section 6). A design question, not a bug.</li>
+</ul>
+<p><b>Preventable blockers</b></p>
+<ul>
+<li>First package failure. A Game-target compile check while writing the Gen Tool would have caught it.</li>
+<li>Second Game-only error (<code>RerunConstructionScripts</code>). Same check.</li>
+<li>Firewall prompt on first run of each exe path. An allow rule would prevent it.</li>
+<li>A Codex thread edited <code>board.md</code> (Producer-only). Harmless. Stricter file ownership would prevent it.</li>
+<li>Time/weather: ramp vs ground value too close at night. Ramp-toe contrast + night fill floor in the plan would prevent it.</li>
+<li>5.9 API names differed from expectation (<code>set_light_color</code>, <code>get_actor_bounds</code>, <code>project</code>). Fixed in the script.</li>
+</ul>
+
+<h3>5. Design assumptions made without you</h3>
+<ul>
+<li>Saved <code>Lvl_Gym</code> incl. rock swap. Terrain proof NOT saved. Proof assets kept in <code>/Game/Nomads/Terrain/Proof/</code> (A1-A3).</li>
+<li>Advisor refresh to a new Codex Advisor (you confirmed).</li>
+<li>MaterialTest assets kept and committed (<code>M_MT_Ground</code> is used by the terrain runbook).</li>
+<li>Order change: time/weather proof before the rebuild + package, to save one Editor restart.</li>
+<li>Time/weather proof taken from Codex's unstarted queue. Simpler option: PIE-only controller, rain = debug lines.</li>
+<li>Behaviour/knowledge decisions D1-D9: <code>Notes/nomad-behaviour.md</code>, <code>Notes/nomad-knowledge.md</code>.</li>
+<li>Build Manager: Development config for playtests.</li>
+<li>Build Manager: output in <code>F:\NomadsBuilds</code>, outside the repo.</li>
+<li>Build Manager: cancelled the firewall dialog.</li>
+<li>Build Manager: Editor keeps cheats visible; only packaged builds start hidden.</li>
+<li>Time/weather: moved <code>Res_Rock_1</code> and a nomad in PIE only to stage the view.</li>
+<li>Time/weather: one light as sun and moon on one path.</li>
+<li>Time/weather: tints, elevations, fog density are guesses.</li>
+<li>Time/weather: light colour edited as 0-255 bytes. No exposure value chosen.</li>
+<li>Gym specialist: small tree, middle grass patches.</li>
+<li>Gym specialist: temporary grass status freeze + faster clock after the approach; native <code>TakeUnits</code> to shorten tree/water checks. PIE only, nothing saved.</li>
+</ul>
+
+<h3>6. Waiting for you (decisions)</h3>
+<ul>
+<li><b>Night look:</b> readable (day-for-night) or dark? (card 19)</li>
+<li><b>Extra bones plan</b> (<code>Notes/art-extra-bones-plan.md</code>):
+<ul>
+<li>Head: vetted combined ears/horns sets, or ears and horns that breed independently? Is "Bare" selectable or diagnostic only?</li>
+<li>Wings: how much folded silhouette stays visible? Is an expressive display worth the extra rig?</li>
+<li>Lengths: how extreme per family? A second visible bend?</li>
+<li>Inheritance: cross-family traits, unexpressed traits, deliberate asymmetry?</li>
+</ul></li>
+<li><b>Quadruped plan</b> (<code>Notes/art-quadruped-anatomy-plan.md</code>):
+<ul>
+<li>A (Compact) or B (High chest: third paw visible, longer)?</li>
+<li>Acceptable overlap and tail height? Is a fast gait needed?</li>
+<li>Can families breed? Parental weights, unsupported inheritance, symmetry, rarity, colour link?</li>
+</ul></li>
+<li><b>Advisor items:</b> keep or revert (the away log does not list them; ask the Producer).</li>
+<li><b>Eye-checks:</b> cards 16, 18, 19, plus 9, 11-15.</li>
+</ul>
+</div>
 </body></html>
