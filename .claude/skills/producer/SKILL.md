@@ -227,3 +227,6 @@ Sidebar update (2026-12-22): T3 does not draw mod panes or slash commands, so th
 
 ## Editor dialogs in away/auto mode (user, 2026-12-22)
 User present: flag as above. User away (auto mode, CLAUDE.md): do NOT wait. Resolve the dialog yourself, safest choice that loses nothing: "Restore Packages" → Skip/Don't restore; unsaved-changes prompts → Save only your own assets, otherwise Don't Save; crash reporter → close; "slow task"/modal that won't clear in ~2 min → close the Editor process and relaunch DETACHED (see lessons: Editor dies with the launching session). Log each one (time, dialog text, choice) in your feature note and the Producer's away log; report them all when the user returns. Never click anything that deletes or overwrites assets you don't own.
+
+## Packaging, token cost, push (user, 2026-12-22): standing rule
+Do NOT cook a full package build unless the user specifically asks. Batches end after the Editor build + PIE verifies (+ Game-target compile check if cheap). Don't report token cost in return reports and don't send phone pushes: the user handles both in T3 settings.

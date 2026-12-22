@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent note</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:wght@600;700&display=swap">
+<style>
+/* Shows a project .md file as a readable page. Reads the file fresh each time, so there is no copy to keep up. */
+:root { color-scheme: light; --bg: #EDF1EE; --panel: #FAFCFA; --ink: #18241F; --muted: #56675F; --line: #D3DDD6; --accent: #1E6B57; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #121916; --panel: #1A2320; --ink: #E4ECE7; --muted: #9BACA3; --line: #2D3A35; --accent: #5CC3A3; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px 60px; background: var(--bg); color: var(--ink); font: 17px/1.6 "Atkinson Hyperlegible", "Segoe UI", sans-serif; }
+main, nav { max-width: 780px; margin: 0 auto; }
+nav { font-size: 14px; color: var(--muted); margin-bottom: 18px; overflow-wrap: anywhere; }
+h1, h2, h3, h4 { font-family: "Bricolage Grotesque", "Segoe UI", sans-serif; line-height: 1.2; margin: 1.5em 0 .4em; text-wrap: balance; }
+h1 { font-size: 32px; margin-top: 0; } h2 { font-size: 23px; border-top: 1px solid var(--line); padding-top: .8em; } h3 { font-size: 19px; } h4 { font-size: 17px; }
+p, li { overflow-wrap: anywhere; } p { margin: .6em 0; } ul, ol { padding-left: 26px; margin: .4em 0; } li { margin: .25em 0; }
+a { color: var(--accent); }
+code { font: 14px/1.5 Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; } pre code { border: 0; padding: 0; background: none; }
+blockquote { margin: .8em 0; padding-left: 14px; border-left: 3px solid var(--line); color: var(--muted); }
+.table { overflow-x: auto; margin: 1em 0; } table { border-collapse: collapse; font-size: 15px; } th, td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; min-width: 70px; } th { background: var(--panel); }
+img { max-width: 100%; } hr { border: 0; border-top: 1px solid var(--line); margin: 2em 0; }
+</style>
+</head>
+<body>
+<nav id="path"></nav>
+<main id="note">Loading…</main>
+<script>
+const ART = "F:/3D Modelling/Projects/Nomads/", ROOT = "F:/UnrealProjects/Nomads/";
+const file = decodeURIComponent(location.search.slice(1)); // "/Notes/biped.md"
+const esc = t => t.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/* Link targets in notes are relative to the note, full Windows paths, or web addresses. */
+function url(t) {
+  t = t.replace(/&amp;/g, "&").replace(/^<|>$/g, "").replace(/^file:\/\/\//, "").replace(/^\/(?=[A-Z]:)/, "").replace(/%20/g, " ").replace(/\\/g, "/");
+  if (/^(https?|t3-thread):/.test(t) || t[0] === "#") return t;
+  if (t.startsWith(ART)) t = "/art/" + t.slice(ART.length);
+  else if (t.startsWith(ROOT)) t = "/" + t.slice(ROOT.length);
+  else if (/^\w+:/.test(t)) return null;
+  const u = new URL(t.replace(/:\d+$/, "").split("/").map(p => encodeURIComponent(p)).join("/").replace(/%23/, "#"), location.origin + encodeURI(file));
+  return /\.md$/.test(u.pathname) ? "note.html?" + u.pathname : u.pathname + u.hash;
+}
+function inline(text) {
+  const keep = [], hold = h => "\u0001" + (keep.push(h) - 1) + "\u0001"; // finished HTML is set aside so later rules can't touch it
+  let t = text.replace(/(`+)(.+?)\1/g, (_, q, c) => hold("<code>" + esc(c.trim()) + "</code>"));
+  t = t.replace(/\\([\\`*_{}\[\]()#+\-.!|<>])/g, (_, c) => hold(esc(c)));
+  t = t.replace(/(!?)\[([^\]]*)\]\((<[^>]+>|[^()\s]*(?:\([^()]*\)[^()\s]*)*)(?:\s+"[^"]*")?\)/g, (_, img, label, to) => {
+    const u = url(to);
+    if (u === null) return label + " (" + hold("<code>" + esc(to.replace(/^<|>$/g, "")) + "</code>") + ")";
+    return img ? hold('<img alt="' + esc(label) + '" src="' + esc(u) + '">') : hold('<a href="' + esc(u) + '">') + label + hold("</a>");
+  });
+  t = t.replace(/https?:\/\/[^\s<>)]+/g, u => hold('<a href="' + esc(u) + '">' + esc(u) + "</a>"));
+  t = esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/(^|[^\w*])\*([^\s*](?:[^*]*[^\s*])?)\*(?!\w)/g, "$1<em>$2</em>").replace(/(^|[^\w])_([^\s_](?:[^_]*[^\s_])?)_(?!\w)/g, "$1<em>$2</em>");
+  while (/\u0001\d+\u0001/.test(t)) t = t.replace(/\u0001(\d+)\u0001/g, (_, i) => keep[i]);
+  return t;
+}
+const cells = l => l.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(c => c.trim());
+const ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+
+function blocks(lines) {
+  let out = "", i = 0;
+  const starts = l => /^\s*$|^#{1,6}\s|^\s*(```|~~~)|^\s*>|^\s*([-*_])(\s*\2){2,}\s*$/.test(l) || ITEM.test(l);
+  while (i < lines.length) {
+    const l = lines[i];
+    let m;
+    if (/^\s*$/.test(l)) { i++; continue; }
+    if (m = l.match(/^\s*(```|~~~)/)) {
+      const body = [];
+      for (i++; i < lines.length && !lines[i].trim().startsWith(m[1]); i++) body.push(lines[i]);
+      i++; out += "<pre><code>" + esc(body.join("\n")) + "</code></pre>"; continue;
+    }
+    if (m = l.match(/^(#{1,6})\s+(.*?)\s*#*$/)) { const n = Math.min(4, m[1].length); out += `<h${n}>${inline(m[2])}</h${n}>`; i++; continue; }
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out += "<hr>"; i++; continue; }
+    if (/^\s*>/.test(l)) {
+      const body = [];
+      while (i < lines.length && /^\s*>/.test(lines[i])) body.push(lines[i++].replace(/^\s*> ?/, ""));
+      out += "<blockquote>" + blocks(body) + "</blockquote>"; continue;
+    }
+    if (l.includes("|") && /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(lines[i + 1] || "") && lines[i + 1].includes("-")) {
+      out += '<div class="table"><table><tr>' + cells(l).map(c => "<th>" + inline(c) + "</th>").join("") + "</tr>";
+      for (i += 2; i < lines.length && lines[i].includes("|") && lines[i].trim(); i++) out += "<tr>" + cells(lines[i]).map(c => "<td>" + inline(c) + "</td>").join("") + "</tr>";
+      out += "</table></div>"; continue;
+    }
+    if (m = l.match(ITEM)) {
+      const indent = m[1].length, ordered = /\d/.test(m[2]), first = parseInt(m[2]) || 1;
+      out += ordered ? `<ol start="${first}">` : "<ul>";
+      while (i < lines.length && (m = lines[i].match(ITEM)) && m[1].length >= indent && m[1].length < indent + 2 && /\d/.test(m[2]) === ordered) {
+        const body = [m[3]], pad = indent + 2;
+        for (i++; i < lines.length; i++) {
+          const n = lines[i], deep = n.match(/^\s*/)[0].length;
+          if (!n.trim()) { if (i + 1 < lines.length && lines[i + 1].trim() && lines[i + 1].match(/^\s*/)[0].length >= pad) { body.push(""); continue; } break; }
+          if (deep < pad && starts(n)) break;
+          body.push(n.slice(Math.min(deep, pad)));
+        }
+        while (i < lines.length && !lines[i].trim() && ITEM.test(lines[i + 1] || "")) i++;
+        const html = blocks(body.map((b, k) => k ? b : b.replace(/^\[( |x|X)\]\s/, (_, x) => x === " " ? "☐ " : "☑ ")));
+        out += "<li>" + html.replace(/^<p>([\s\S]*?)<\/p>/, "$1") + "</li>";
+      }
+      out += ordered ? "</ol>" : "</ul>"; continue;
+    }
+    const para = [l.trim()];
+    for (i++; i < lines.length && !starts(lines[i]); i++) para.push(lines[i].trim());
+    out += "<p>" + inline(para.join(" ")) + "</p>";
+  }
+  return out;
+}
+function render(text) {
+  let head = "";
+  text = text.replace(/^\uFEFF/, "").replace(/\r/g, "").replace(/^---\n([\s\S]*?)\n---\n/, (_, h) => { head = h; return ""; });
+  const about = head.match(/^description:\s*(.*)$/m);
+  return blocks(text.replace(/<!--[\s\S]*?-->/g, "").split("\n")).replace(/(<\/h1>|^)/, m => m + (about ? "<blockquote>" + inline(about[1].replace(/^"|"$/g, "")) + "</blockquote>" : ""));
+}
+
+document.getElementById("path").textContent = file.slice(1);
+fetch(encodeURI(file)).then(r => { if (!r.ok) throw 0; return r.text(); }).then(t => {
+  document.getElementById("note").innerHTML = render(t);
+  document.title = document.querySelector("h1")?.textContent || file.split("/").pop();
+}).catch(() => { document.getElementById("note").textContent = "This note could not be opened. It may have been moved or deleted, or the board's server has stopped."; });
+</script>
+</body>
+</html>

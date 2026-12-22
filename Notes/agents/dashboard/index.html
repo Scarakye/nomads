@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nomads agent board</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;700&display=swap">
+<style>
+/* Layout: folding sections in order of use: calendar, agents, docs to review, living notes. Colour means task state, never which agent. */
+:root {
+  color-scheme: light;
+  --bg: #EDF1EE; --panel: #FAFCFA; --ink: #18241F; --muted: #56675F; --line: #D3DDD6;
+  --accent: #1E6B57; --on-accent: #FFFFFF; --soft: #D2E7DE;
+  --wait: #875000; --wait-soft: #F8E6C6; --over: #A8322A;
+  --display: "Bricolage Grotesque", "Segoe UI", sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  color-scheme: dark;
+  --bg: #121916; --panel: #1A2320; --ink: #E4ECE7; --muted: #9BACA3; --line: #2D3A35;
+  --accent: #5CC3A3; --on-accent: #0B1A14; --soft: #204136;
+  --wait: #F2BC66; --wait-soft: #3E2F14; --over: #F39186;
+} }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink); font: 15px/1.35 var(--body); }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2 { font-family: var(--display); margin: 0; line-height: 1.15; }
+h1 { font-size: 24px; } h2 { font-size: 18px; display: inline; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+
+header { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; margin-bottom: 12px; }
+header .fresh { flex: 1; min-width: 200px; font-size: 13px; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 3px 10px; }
+.btn:hover { border-color: var(--accent); }
+.banner { background: var(--wait-soft); color: var(--wait); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-weight: 700; }
+
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 12px; }
+summary { padding: 9px 12px; cursor: pointer; }
+summary .muted { margin-left: 10px; font-size: 14px; }
+.body { padding: 0 12px 12px; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.bar b { flex: 1; min-width: 180px; }
+.scroll { overflow-x: auto; }
+.grid { min-width: 100%; border: 1px solid var(--line); border-width: 1px 0 0 1px; font-size: 13px; }
+.lane { display: grid; row-gap: 2px; border-bottom: 1px solid var(--line); }
+.name { grid-column: 1; grid-row: 1 / -1; position: sticky; left: 0; z-index: 1; background: var(--panel); border-right: 1px solid var(--line); padding: 3px 4px; }
+.cell { grid-row: 1 / -1; border-right: 1px solid var(--line); min-height: 26px; }
+.hour { border-right: 1px solid var(--line); padding: 2px 0 2px 4px; color: var(--muted); white-space: nowrap; }
+.hour.today { color: var(--accent); font-weight: 700; }
+.open { border: 0; background: none; padding: 1px 2px; font-weight: 700; text-align: left; }
+.open:hover { color: var(--accent); text-decoration: underline; }
+.task { border: 1px solid transparent; border-radius: 4px; padding: 1px 5px; margin: 0 3px 0 2px; align-self: start; }
+.task.first { margin-top: 3px; } .task.last { margin-bottom: 3px; }
+.task .n { overflow-wrap: anywhere; margin-right: 7px; }
+.task .d { white-space: nowrap; opacity: .85; }
+.task.done { color: var(--muted); padding-block: 0; }
+.task.current { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.task.queued { background: var(--soft); }
+.task.held { border: 1px dashed var(--muted); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; font-size: 12px; }
+.key .task { margin: 0; }
+
+.pill { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 10px; margin-left: 10px; border: 1px solid var(--accent); color: var(--accent); white-space: nowrap; }
+.pill.busy { background: var(--wait-soft); border-color: transparent; color: var(--wait); }
+.agent .pill { margin: 6px 0 0; align-self: flex-start; }
+.doc { display: flex; gap: 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--line); }
+.doc:first-child { border-top: 0; }
+.doc label { flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center; cursor: pointer; }
+.doc input { width: 18px; height: 18px; flex: none; accent-color: var(--accent); margin: 0; }
+.doc .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.doc small { display: block; font-size: 12px; color: var(--muted); }
+.doc.ticked b { text-decoration: line-through; color: var(--muted); }
+a.btn { text-decoration: none; color: inherit; white-space: nowrap; font-size: 14px; }
+h3 { font: 700 13px var(--body); color: var(--muted); margin: 0 0 2px; }
+.groups { columns: 340px; column-gap: 28px; }
+.group { break-inside: avoid; margin-bottom: 14px; }
+.more { background: none; margin: 0; } .more summary { padding: 7px 10px; } .more .body { padding: 0 10px 8px; }
+.list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; }
+.agent { display: flex; flex-direction: column; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; }
+.agent:hover, .agent[aria-current="true"] { border-color: var(--accent); }
+.top { display: flex; gap: 8px; align-items: baseline; }
+.top b { flex: 1; font-size: 16px; }
+.state { font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.state.working { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.state.waiting { background: var(--wait-soft); border-color: transparent; color: var(--wait); }
+.line { display: flex; gap: 8px; margin-top: 3px; font-size: 14px; }
+.line .k { flex: 0 0 44px; color: var(--muted); }
+.line .v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.line .t { color: var(--muted); white-space: nowrap; }
+.over { color: var(--over) !important; font-weight: 700; }
+.items { display: flex; gap: 8px; align-items: center; margin-top: auto; padding-top: 6px; font-size: 12px; color: var(--muted); }
+.meter { flex: 1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent); }
+.meter.high i { background: var(--over); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Nomads agent board</h1>
+  <span class="fresh muted num" id="fresh">Loading data.js…</span>
+  <button class="btn" id="example" type="button">Show example day</button>
+</header>
+<div class="banner" id="banner" hidden>Example data. None of this is real work.</div>
+<div class="banner" id="offline" hidden></div>
+
+<details id="calendar" open>
+  <summary><h2>Calendar</h2><span class="muted" id="calendar-sum"></span></summary>
+  <div class="body">
+    <div class="bar">
+      <button class="btn" id="back" type="button" hidden>All agents</button>
+      <b id="heading"></b>
+      <button class="btn" id="finished" type="button"></button>
+      <button class="btn" id="prev" type="button">Earlier</button>
+      <button class="btn" id="today" type="button">Today</button>
+      <button class="btn" id="next" type="button">Later</button>
+    </div>
+    <div class="scroll" id="scroll"><div class="grid" id="grid"></div></div>
+    <div class="key"><span class="task current">Now</span><span class="task queued">Queued</span><span class="task held">Queued, on hold</span><span class="task done" id="key-done">✓ Finished</span></div>
+  </div>
+</details>
+
+<details id="agents">
+  <summary><h2>All agents</h2><span class="muted" id="agents-sum"></span><span class="pill" id="editor"></span></summary>
+  <div class="body"><div class="list" id="list"></div></div>
+</details>
+
+<details id="actions" open>
+  <summary><h2>Your Actions</h2><span class="muted" id="actions-sum"></span></summary>
+  <div class="body" id="actions-list"></div>
+</details>
+
+<details id="notes">
+  <summary><h2>Agent Notes</h2><span class="muted" id="notes-sum"></span></summary>
+  <div class="body" id="notes-list"></div>
+</details>
+
+<script>
+const MIN = 60000, UNKNOWN = 15; // UNKNOWN: minutes assumed when working out what follows a task with no estimate
+const WIDE = 112, NARROW = 25, NAME = 124; // column widths in px: a column where a task starts, an empty one, agent names
+const $ = id => document.getElementById(id);
+const FILE = location.protocol === "file:";
+let real = null, example = false, offset = 0, lastText = "";
+const saved = { get: k => { try { return localStorage.getItem("dash-" + k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("dash-" + k, v); } catch {} } };
+let showDone = saved.get("finished") === "shown";
+
+function el(tag, cls, text, kids) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  if (kids) e.append(...kids);
+  return e;
+}
+const clock = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+const mins = m => m == null ? "no estimate" : m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + m % 60 + " min" : "");
+const dayStart = (t, add = 0) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add).getTime(); };
+
+/* Turns an agent's stored tasks into dated blocks. Queued tasks follow the current one, in order. */
+function plan(agent, now) {
+  const blocks = (agent.done || []).map(t => ({ ...t, kind: "done", s: Date.parse(t.start), e: Date.parse(t.end) })).sort((a, b) => a.s - b.s);
+  let cursor = now;
+  if (agent.current) {
+    const c = agent.current, s = Date.parse(c.start), due = s + (c.min ?? UNKNOWN) * MIN;
+    cursor = Math.max(due, now);
+    blocks.push({ ...c, kind: "current", s, e: cursor, due, late: c.min != null && now > due ? Math.round((now - due) / MIN) : 0 });
+  }
+  for (const t of agent.queue || []) {
+    const e = cursor + (t.min ?? UNKNOWN) * MIN;
+    blocks.push({ ...t, kind: agent.waiting ? "held" : "queued", s: cursor, e });
+    cursor = e;
+  }
+  return blocks;
+}
+const stateOf = a => a.current ? "working" : a.waiting ? "waiting" : "idle";
+const isNext = b => b.kind === "queued" || b.kind === "held";
+const left = (b, now) => b.min == null ? "no estimate" : b.late ? b.late + " min over" : mins(Math.max(1, Math.round((b.due - now) / MIN))) + " left";
+
+function row(k, v, t, late) {
+  return el("div", "line", null, [el("span", "k", k), el("span", "v", v), el("span", "t num" + (late ? " over" : ""), t)]);
+}
+
+function drawCards(data, view, now) {
+  const focus = document.activeElement?.dataset?.view;
+  $("list").replaceChildren(...data.agents.map(a => {
+    const blocks = plan(a, now), queue = blocks.filter(isNext), cur = blocks.find(b => b.kind === "current"), st = stateOf(a);
+    const c = el("button", "agent", null, [el("div", "top", null, [el("b", "", a.name), el("span", "state " + st, st[0].toUpperCase() + st.slice(1))])]);
+    c.type = "button"; c.dataset.view = a.id;
+    c.setAttribute("aria-current", a.id === view);
+    c.onclick = () => { $("calendar").open = true; go(a.id); };
+    if (cur) c.append(row("Now", cur.title, left(cur, now), cur.late));
+    if (a.waiting) c.append(row("Needs", a.waiting, ""));
+    if (data.editor?.agent === a.id) c.append(el("span", "pill busy", "Using the Editor" + (data.editor.purpose ? ": " + data.editor.purpose : "")));
+    queue.forEach((b, i) => c.append(row(i ? "" : "Next", (i + 1) + ". " + b.title, mins(b.min))));
+    if (!queue.length) c.append(row("Next", "Nothing queued", ""));
+    if (a.items != null) {
+      const high = a.items >= data.itemLimit, fill = el("i");
+      fill.style.width = Math.min(100, a.items / data.itemLimit * 100) + "%";
+      c.append(el("div", "items num", null, [el("span", high ? "over" : "", a.items + " items"), el("span", "meter" + (high ? " high" : ""), null, [fill]),
+        el("span", "", high ? "refresh due" : "limit " + data.itemLimit)]));
+    }
+    return c;
+  }));
+  if (focus) [...$("list").children].find(c => c.dataset.view === focus)?.focus({ preventScroll: true });
+}
+
+function chip(b, now) {
+  const time = b.kind === "done" ? "" : b.kind === "current" ? left(b, now) : b.min == null ? "" : mins(b.min);
+  const c = el("div", "task " + b.kind, null, [el("span", "n", (b.kind === "done" ? "✓ " : "") + b.title), el("span", "d num", time)]);
+  c.title = b.title + "\n" + (b.kind === "done" ? clock(b.s) + "–" + clock(b.e) : b.kind === "held" ? "On hold, " + mins(b.min) : mins(b.min));
+  return c;
+}
+
+/* rows: {label, view, blocks}. cols: {label, short, from, to, today}.
+   A task's bar runs from the column it starts in to the one it ends in. Columns where nothing starts shrink. */
+function drawGrid(rows, cols) {
+  const first = cols[0].from, end = cols[cols.length - 1].to, colAt = t => cols.findIndex(c => t < c.to);
+  const placed = rows.map(r => {
+    const ends = []; // last column used on each line, so bars share a line when they don't overlap
+    let line = 0; // never goes back up, so reading down gives the order of work
+    return r.blocks.filter(b => b.e > first && b.s < end && (showDone || b.kind !== "done")).map(b => {
+      const from = colAt(Math.max(b.s, first)), to = Math.max(from, colAt(Math.min(b.e, end) - 1));
+      while (ends[line] >= from) line++;
+      ends[line] = to;
+      return { b, from, to, line };
+    });
+  });
+  const wide = cols.map((_, i) => placed.some(p => p.some(x => x.from === i)));
+  const named = rows.length > 1, lead = named ? 1 : 0;
+  const columns = (named ? NAME + "px " : "") + wide.map(w => w ? "minmax(" + WIDE + "px, 1fr)" : cols.length > 7 ? NARROW + "px" : "minmax(52px, .3fr)").join(" ");
+  const lane = (kids, lines) => { const l = el("div", "lane", null, kids); l.style.gridTemplateColumns = columns; l.style.gridTemplateRows = "repeat(" + lines + ", auto)"; return l; };
+  const head = lane([...(named ? [el("div", "name")] : []), ...cols.map((c, i) => el("div", "hour num" + (c.today ? " today" : ""), wide[i] ? c.label : c.short))], 1);
+  const body = rows.map((r, y) => {
+    const lines = Math.max(1, ...placed[y].map(x => x.line + 1)), kids = [];
+    if (named) {
+      const open = el("button", "open", r.label);
+      open.type = "button"; open.onclick = () => go(r.view);
+      kids.push(el("div", "name", null, [open]));
+    }
+    cols.forEach((_, i) => { const c = el("div", "cell"); c.style.gridColumn = i + 1 + lead; kids.push(c); });
+    for (const { b, from, to, line } of placed[y]) {
+      const c = chip(b, Date.now());
+      if (line === 0) c.classList.add("first");
+      if (line === lines - 1) c.classList.add("last");
+      c.style.gridColumn = (from + 1 + lead) + " / " + (to + 2 + lead); c.style.gridRow = line + 1;
+      kids.push(c);
+    }
+    return lane(kids, lines);
+  });
+  $("grid").style.width = "max(100%, " + (lead * NAME + wide.reduce((n, w) => n + (w ? WIDE : cols.length > 7 ? NARROW : 52), 0)) + "px)";
+  $("grid").replaceChildren(head, ...body);
+}
+
+function drawCalendar(data, agent, now) {
+  $("finished").textContent = showDone ? "Hide finished" : "Show finished";
+  $("key-done").hidden = !showDone;
+  $("back").hidden = !agent;
+  if (agent) { // one agent: a week, Monday first
+    const from = dayStart(now, -((new Date(now).getDay() + 6) % 7) + offset * 7);
+    const cols = Array.from({ length: 7 }, (_, i) => {
+      const d = dayStart(from, i), label = new Date(d).toLocaleDateString([], { weekday: "short", day: "numeric" });
+      return { from: d, to: dayStart(from, i + 1), today: d === dayStart(now), label, short: label };
+    });
+    drawGrid([{ blocks: plan(agent, now) }], cols);
+    $("heading").textContent = agent.name + ", week of " + new Date(from).toLocaleDateString([], { day: "numeric", month: "long" });
+  } else { // all agents: one day, hour by hour
+    const day = new Date(dayStart(now, offset)), at = h => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h).getTime();
+    const cols = Array.from({ length: 24 }, (_, h) => {
+      const hh = String(h).padStart(2, "0");
+      return { from: at(h), to: at(h + 1), today: offset === 0 && new Date(now).getHours() === h, label: hh + ":00", short: hh };
+    });
+    drawGrid(data.agents.map(a => ({ label: a.name, view: a.id, blocks: plan(a, now) })), cols);
+    $("heading").textContent = day.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  }
+}
+
+function drawEditor(data) {
+  const e = data.editor, kept = !e && data.reserved;
+  $("editor").className = "pill" + (e || kept ? " busy" : "");
+  $("editor").textContent = e ? "Editor in use: " + e.name : kept ? "Editor kept for you: " + kept : "Editor free";
+  $("editor").title = e ? [e.purpose, e.since && "since " + clock(e.since)].filter(Boolean).join(", ") : "";
+}
+
+/* Notes open in the reader (note.html); HTML pages open as they are. */
+function openLink(path) {
+  const a = el("a", "btn", "Open"), url = "/" + path.replace("F:/3D Modelling/Projects/Nomads/", "art/").split("/").map(encodeURIComponent).join("/");
+  a.href = FILE ? "http://localhost:8765" : path.endsWith(".md") ? "note.html?" + url : url;
+  a.target = "_blank";
+  return a;
+}
+function doc(title, detail, path) {
+  const d = el("div", "doc", null, [el("span", "t", null, [el("b", "", title), el("small", "", detail)]), openLink(path)]);
+  d.lastChild.setAttribute("aria-label", "Open " + title);
+  return d;
+}
+
+const KINDS = { playtest: "Playtest page", plan: "Implementation plan", other: "Document" };
+function drawActions(data) {
+  const list = data.actions || [], order = Object.keys(KINDS), left = list.filter(d => !d.ticked).length;
+  $("actions-sum").textContent = left ? left + " to review" : "Nothing to review";
+  const focus = document.activeElement?.dataset?.path;
+  $("actions-list").replaceChildren(...[...list].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).map(d => {
+    const by = data.agents.find(a => a.id === d.by)?.name || d.by, when = new Date(d.at).toLocaleDateString([], { day: "numeric", month: "short" });
+    const line = doc(d.title, KINDS[d.kind] + " from " + by + ", " + when + (d.ticked ? ". Reviewed: leaves the list at the next update" : ""), d.path);
+    const box = el("input"); box.type = "checkbox"; box.checked = !!d.ticked; box.disabled = FILE; box.dataset.path = d.path;
+    box.onchange = () => {
+      box.disabled = true;
+      fetch("/tick", { method: "POST", body: JSON.stringify({ path: d.path, on: box.checked }) }).then(r => { if (!r.ok) throw 0; poll(); })
+        .catch(() => { box.checked = !box.checked; box.disabled = false; offline(); });
+    };
+    line.prepend(el("label", "", null, [box, line.firstChild]));
+    if (d.ticked) line.classList.add("ticked");
+    return line;
+  }));
+  if (!list.length) $("actions-list").append(el("div", "muted", "Agents put pages and plans here when they need you to look at something."));
+  if (focus) [...document.querySelectorAll("#actions-list input")].find(b => b.dataset.path === focus)?.focus({ preventScroll: true });
+}
+
+function drawNotes(data) {
+  const notes = data.notes || [], loose = data.unsorted || [], groups = [...new Set(notes.map(n => n.group))];
+  $("notes-sum").textContent = notes.length + " living notes" + (loose.length ? ", " + loose.length + " docs not sorted yet" : "");
+  const kids = [el("div", "groups", null, groups.map(g => el("div", "group", null, [el("h3", "", g), el("div", "", null, notes.filter(n => n.group === g).map(n => doc(n.title, n.path, n.path)))])))];
+  if (loose.length) {
+    const open = $("loose")?.open, box = el("details", "more", null, [el("summary", "", "Not sorted yet (" + loose.length + ")"),
+      el("div", "body", null, [el("div", "muted", "No agent has decided whether these are living or can be deleted."), el("div", "groups", null, loose.map(p => { const d = doc(p.split("/").pop(), p, p); d.style.breakInside = "avoid"; return d; }))])]);
+    box.id = "loose"; box.open = !!open;
+    kids.push(box);
+  }
+  $("notes-list").replaceChildren(...kids);
+}
+
+const go = id => { offset = 0; if (location.hash.slice(1) === id) draw(); else location.hash = id; };
+function draw() {
+  const data = example ? exampleData() : real;
+  if (!data) return;
+  const now = Date.now(), agent = data.agents.find(a => a.id === location.hash.slice(1));
+  const count = s => data.agents.filter(a => stateOf(a) === s).length, due = data.agents.filter(a => a.items >= data.itemLimit).length;
+  drawCalendar(data, agent, now);
+  drawCards(data, agent?.id, now);
+  drawEditor(data);
+  for (const id of ["actions", "notes"]) $(id).hidden = example;
+  $("calendar-sum").textContent = count("working") + " in progress, " + data.agents.reduce((n, a) => n + (a.queue || []).length, 0) + " queued";
+  $("agents-sum").textContent = [count("working") + " working", count("waiting") + " waiting", count("idle") + " idle", due && due + " due a refresh"].filter(Boolean).join(", ");
+  $("fresh").textContent = example ? "" : "Updated " + clock(data.updated) + (data.itemsAt ? " · item counts from " + clock(data.itemsAt) : "");
+}
+
+/* A page opened from disk cannot fetch() a file, but it can load a script. So data.js is a script, loaded again every 10 s. */
+window.dashData = data => {
+  const text = JSON.stringify(data);
+  if (text === lastText) return;
+  lastText = text; real = data; draw(); drawActions(data); drawNotes(data);
+};
+function offline() {
+  $("offline").hidden = false;
+  $("offline").replaceChildren(FILE ? "You opened this as a plain file, so ticks and Open buttons are off. " : "The board has stopped updating. ",
+    'Double-click "Open dashboard.cmd" in Notes\\agents\\dashboard' + (FILE ? "." : ", then reload this page."));
+}
+if (FILE) offline();
+function poll() {
+  const s = document.createElement("script");
+  s.src = "data.js?" + Date.now();
+  s.onload = () => { s.remove(); if (!FILE) $("offline").hidden = true; };
+  s.onerror = () => { s.remove(); offline(); };
+  document.head.append(s);
+}
+
+function exampleData() {
+  const base = Math.floor(Date.now() / 3600000) * 3600000, at = m => new Date(base + m * MIN).toISOString();
+  const t = (title, min) => ({ title, min }), d = (title, a, b) => ({ title, start: at(a), end: at(b) });
+  const A = (id, name, items, rest) => ({ id, name, items, queue: [], done: [], ...rest });
+  return { itemLimit: 150, editor: { agent: "interact", name: "interact", purpose: "script checks", since: at(-15) }, agents: [
+    A("agent-manager", "Agent Manager", 64, { done: [d("Refresh Build Manager", -70, -55)], current: { title: "Trim the board", start: at(-5), min: 90 }, queue: [t("Check message routing", 20)] }),
+    A("producer", "Producer", 88, { done: [d("Brief three sessions", -90, -60)], current: { title: "Review session reports", start: at(-20), min: 95 }, queue: [t("Merge header changes", 25), t("Commit safe point", 10), t("Write playtest page", 30)] }),
+    A("build-manager", "Build Manager", 41, { waiting: "all code ready", done: [d("Game-target check", -50, -20)], queue: [t("Full Editor build", 35), t("Smoke test", 15)] }),
+    A("codex-advisor", "Codex Advisor", 120, { current: { title: "Ear and horn set briefs", start: at(-30), min: 120 }, queue: [t("Quadruped brief", 60), t("Review grass look", null)] }),
+    A("behaviour", "behaviour", 97, { current: { title: "Rest at night", start: at(-60), min: 45 }, queue: [t("Script checks", 25)] }),
+    A("interact", "interact", 162, { done: [d("Campfire select", -80, -15)], current: { title: "Stockpile orders", start: at(-15), min: 100 }, queue: [t("Script checks", 25)] }),
+    A("hud", "hud", 35, { done: [d("Weather icon", -60, -10)] }),
+  ] };
+}
+
+/* Each section stays open or closed as you left it, in this browser. */
+for (const id of ["calendar", "agents", "actions", "notes"]) {
+  const v = saved.get(id);
+  if (v) $(id).open = v === "open";
+  $(id).addEventListener("toggle", e => { if (e.target === $(id)) saved.set(id, $(id).open ? "open" : "closed"); });
+}
+$("finished").onclick = () => { showDone = !showDone; saved.set("finished", showDone ? "shown" : "hidden"); draw(); };
+$("back").onclick = () => go("all");
+$("prev").onclick = () => { offset--; draw(); };
+$("next").onclick = () => { offset++; draw(); };
+$("today").onclick = () => { offset = 0; draw(); };
+$("example").onclick = () => {
+  example = !example;
+  $("banner").hidden = !example;
+  $("example").textContent = example ? "Back to real data" : "Show example day";
+  draw();
+};
+addEventListener("hashchange", draw);
+poll();
+setInterval(poll, 10000);
+setInterval(draw, 30000);
+</script>
+</body>
+</html>

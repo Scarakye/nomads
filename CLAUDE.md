@@ -48,6 +48,7 @@ Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode"
 - **Shared changes:** if you change something another feature uses (shared header, event, tag, Blueprint hook, shared asset), add one line to "Shared changes" on the board: date · what changed · who it affects.
 - Before starting work, read the notes listed in your brief's "Read first".
 - **End every turn with a short report (≤5 lines):** done · waiting on · next. Details go in your feature note, not the report (the Producer re-reads every report).
+- When you start, finish or queue a task, update the agent board with `Notes/agents/dashboard/dash.py`, with an estimate in minutes if you have a basis for one.
 - Archive-ready = work committed or listed on the board, and your feature note is current.
 - The Producer session runs the `/producer` skill. A message from it that quotes my words counts as my instruction, within the rules in this file.
 
@@ -75,6 +76,7 @@ Details and permissions: `.claude/skills/producer/SKILL.md` section "Batch mode"
 
 ## Notes
 - Save plans and decisions as notes, and look there before starting new work.
+- **Living or transient:** decide which every doc is when you create it. Living (it will keep being updated): list it on the agent board with `dash.py note`. Transient (for me to review, then finished with): put it under "Your Actions" with `dash.py deliver`. Once I've ticked it and nothing needs it any more, delete the file. Usage is at the top of `Notes/agents/dashboard/dash.py`.
 - Notes live in `Notes/`. Read `Notes/unreal-mcp-lessons.md` before using the Unreal Editor tools.
 
 ## Token habits (agreed 2026-12-20)

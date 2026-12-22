@@ -1,0 +1,276 @@
+"""Updates the agent dashboard's data (data.js, next to this file). The page only draws it.
+
+  python Notes/agents/dashboard/dash.py start  <agent> "<task>" [--min 20]   begin a task (takes it off the queue if queued)
+  python Notes/agents/dashboard/dash.py done   <agent>                       finish the current task
+  python Notes/agents/dashboard/dash.py queue  <agent> "<task>" [--min 10] [--pos 1]
+  python Notes/agents/dashboard/dash.py drop   <agent> "<task>"              remove a queued task
+  python Notes/agents/dashboard/dash.py wait   <agent> "<what for>"          show as waiting ("" clears; start clears too)
+  python Notes/agents/dashboard/dash.py items  <agent>=<n> [<agent>=<n> ...]
+  python Notes/agents/dashboard/dash.py add    <agent> "<name>" --model "<model>" --reports "<who>" [--group feature]
+  python Notes/agents/dashboard/dash.py remove <agent>
+
+Docs (paths from the project folder, e.g. Notes/biped.md):
+  python Notes/agents/dashboard/dash.py deliver <agent> <path> "<title>" [--kind playtest|plan|other]
+        transient doc for the user to review: goes on "Your Actions". Deliver again after a new version. A new playtest
+        page replaces the old one. Once the user ticks it, your next command takes it off the board and names the file.
+  python Notes/agents/dashboard/dash.py note    <path> "<title>" --group "<group>"   living doc: goes on "Agent Notes"
+  python Notes/agents/dashboard/dash.py unnote  <path>
+  python Notes/agents/dashboard/dash.py delete  <path> [<path> ...]   the only way to delete a doc. Refuses, and deletes
+        nothing, if any is listed as living, waits for the user's tick, is not saved in git, or is still mentioned
+        somewhere (mentions among the docs being deleted together don't count). The Producer commits the deletion.
+  python Notes/agents/dashboard/dash.py reserve "<why>"     Editor kept for the user while no agent holds it ("" clears)
+
+The Editor flag comes from Notes/producer/locks/editor.lock. sync and tick are for the page's server (serve.py).
+
+Leave out --min when there is no basis for an estimate: the page then says "no estimate".
+"""
+import argparse, json, os, re, subprocess, sys, time
+from datetime import datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA, LOCK = os.path.join(HERE, "data.js"), os.path.join(HERE, "data.lock")
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
+ART = "F:/3D Modelling/Projects/Nomads/"  # art studies live outside the project folder
+HEAD, TAIL = "window.dashData(", ");\n"
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def lock():
+    """One writer at a time, so two agents updating together cannot lose each other's change."""
+    for _ in range(50):
+        try:
+            os.close(os.open(LOCK, os.O_CREAT | os.O_EXCL))
+            return
+        except (FileExistsError, PermissionError):
+            try:
+                if time.time() - os.path.getmtime(LOCK) > 30:  # left behind by a crash
+                    os.remove(LOCK)
+            except OSError:
+                pass
+            time.sleep(0.1)
+    sys.exit("dashboard data is locked, try again")
+
+
+def load():
+    if not os.path.exists(DATA):
+        return {"itemLimit": 150, "agents": []}
+    with open(DATA, encoding="utf-8") as f:
+        return json.loads(f.read().strip()[len(HEAD):-len(TAIL.strip())])
+
+
+def full(path):
+    return path if path.startswith(ART) else os.path.join(ROOT, path)
+
+
+def clean(path):
+    path = path.replace("\\", "/")
+    root = ROOT.replace("\\", "/") + "/"
+    if path.lower().startswith(root.lower()):
+        path = path[len(root):]
+    if ".." in path or not os.path.isfile(full(path)):
+        sys.exit(f"no such file: {path}")
+    return path
+
+
+def editor(data):
+    """Who holds the Editor, from the lock file. Threads are matched to agents through the roster."""
+    try:
+        with open(os.path.join(ROOT, "Notes/producer/locks/editor.lock"), encoding="utf-8-sig") as f:
+            text = f.read()
+    except OSError:
+        return None
+    try:
+        held = json.loads(text)
+    except ValueError:
+        held = {}
+    words = [v for v in held.values() if isinstance(v, str)]
+    try:
+        with open(os.path.join(ROOT, "Notes/agents/roster.md"), encoding="utf-8") as f:
+            rows = [line for line in f if line.startswith("|")]
+    except OSError:
+        rows = []
+    roles = [row.split("|")[1].strip() for row in rows for w in words if w.startswith("mcp:") and w in row]
+    agent = next((a for a in data["agents"] for w in words + roles if w.lower().startswith((a["name"].lower(), a["id"]))), None)
+    plain = [held.get(k) for k in ("name", "holder") if held.get(k) and ":" not in held[k]]
+    return {"agent": agent and agent["id"], "name": agent["name"] if agent else (plain or ["Unnamed holder"])[0],
+            "purpose": held.get("purpose", ""), "since": held.get("since")}
+
+
+def refresh(data):
+    """The parts of the board that come from files rather than from commands."""
+    data["editor"] = editor(data)
+    for key in ("notes", "actions"):
+        data[key] = [d for d in data.get(key, []) if os.path.isfile(full(d["path"]))]
+    listed = {d["path"] for d in data["notes"] + data["actions"]}
+    found = []
+    for folder, dirs, files in os.walk(os.path.join(ROOT, "Notes")):
+        dirs[:] = [d for d in dirs if d != "dashboard"]
+        found += [os.path.relpath(os.path.join(folder, f), ROOT).replace("\\", "/") for f in files if f.endswith((".md", ".html"))]
+    data["unsorted"] = sorted(f for f in found if f not in listed)
+
+
+def save(data):
+    data["updated"] = now()
+    tmp = DATA + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+        f.write(HEAD + json.dumps(data, indent=1, ensure_ascii=False) + TAIL)
+    for attempt in range(20):  # Windows refuses the swap while a browser is reading the file
+        try:
+            return os.replace(tmp, DATA)
+        except PermissionError:
+            time.sleep(0.1)
+    sys.exit("could not replace data.js")
+
+
+def collect(data, agent_id):
+    """Takes ticked docs off the board and tells their agent, who decides whether the file can go."""
+    for d in [d for d in data.get("actions", []) if d.get("ticked") and agent_id in (d["by"], "agent-manager")]:
+        data["actions"].remove(d)
+        print(f"reviewed by the user, off the board: {d['path']} (from {d['by']}). Delete the file if nothing needs it any more.")
+
+
+def git(*args):
+    out = subprocess.run(["git", "-C", ROOT, "-c", "core.quotepath=off", *args], capture_output=True, text=True, encoding="utf-8")
+    if out.returncode > 1 or (out.returncode and args[0] != "grep"):  # grep answers 1 for "no match"
+        sys.exit("git check failed, nothing deleted: " + out.stderr.strip())
+    return out.stdout.splitlines()
+
+
+def blockers(data, path, going):
+    """Every reason this doc may not be deleted."""
+    why = []
+    if not path.startswith("Notes/") or not path.endswith((".md", ".html")) or path.startswith("Notes/agents/dashboard/"):
+        return ["only .md and .html docs in Notes/ can be deleted this way"]
+    if any(n["path"] == path for n in data.get("notes", [])):
+        why.append("listed as a living note")
+    if any(d["path"] == path and not d.get("ticked") for d in data.get("actions", [])):
+        why.append("the user has not ticked it yet")
+    if not git("ls-files", "--", path):
+        why.append("never committed to git")
+    elif git("status", "--porcelain", "--", path):
+        why.append("has changes that are not committed")
+    name = os.path.basename(path)
+    stem = name.rsplit(".", 1)[0]
+    word = re.escape(stem) if "-" in stem else re.escape(name)  # a one-word name like "portrait" only counts with its ending
+    found = git("grep", "--untracked", "-l", "-I", "-P", rf"(?<![\w-]){word}(?![\w-])", "--", ".", ":!Notes/agents/dashboard/data.js")
+    found = [f for f in found if f not in going]
+    if found:
+        why.append("still mentioned in " + ", ".join(found))
+    return why
+
+
+def finish(agent):
+    task = agent.pop("current", None)
+    if task:
+        task["end"] = now()
+        agent.setdefault("done", []).append(task)
+        agent["done"] = agent["done"][-60:]
+    return task
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("cmd", choices=["start", "done", "queue", "drop", "wait", "items", "add", "remove",
+                                   "deliver", "note", "unnote", "reserve", "sync", "tick", "delete"])
+    p.add_argument("args", nargs="*")
+    p.add_argument("--min", type=int)
+    p.add_argument("--pos", type=int)
+    p.add_argument("--model", default="")
+    p.add_argument("--reports", default="")
+    p.add_argument("--group", default="standing", help="add: standing or feature. note: heading to list it under")
+    p.add_argument("--kind", choices=["playtest", "plan", "other"], default="other")
+    a = p.parse_args()
+    need = {"sync": 0, "done": 1, "delete": 1, "remove": 1, "unnote": 1, "reserve": 1, "deliver": 3}.get(a.cmd, 2)
+    if a.cmd not in ("items", "delete") and len(a.args) != need or not a.args and need:
+        p.error(f"{a.cmd} needs {need} value(s), with quotes round any text. See --help")
+
+    lock()
+    try:
+        data = load()
+        before = json.dumps(data)
+        by_id = {x["id"]: x for x in data["agents"]}
+
+        def find(key):
+            if key not in by_id:
+                sys.exit(f"unknown agent '{key}'. Known: {', '.join(by_id)}. A new agent needs 'add' first.")
+            return by_id[key]
+
+        if a.cmd == "items":
+            for pair in a.args:
+                key, n = pair.split("=")
+                find(key)["items"] = int(n)
+            data["itemsAt"] = now()
+        elif a.cmd == "add":
+            if a.args[0] in by_id:
+                sys.exit("agent already exists")
+            data["agents"].append({"id": a.args[0], "name": a.args[1], "group": a.group, "model": a.model,
+                                   "reports": a.reports, "queue": [], "done": []})
+        elif a.cmd == "note":
+            if a.group == "standing":
+                sys.exit("note needs --group, e.g. " + ", ".join(sorted({n["group"] for n in data.get("notes", [])})))
+            path = clean(a.args[0])
+            data["notes"] = [n for n in data.get("notes", []) if n["path"] != path] + [{"path": path, "title": a.args[1], "group": a.group}]
+        elif a.cmd == "unnote":
+            data["notes"] = [n for n in data.get("notes", []) if n["path"] != a.args[0]]
+        elif a.cmd == "delete":
+            paths = [clean(x) for x in a.args]
+            stops = [f"{x}: " + "; ".join(why) for x in paths if (why := blockers(data, x, paths))]
+            if stops:
+                sys.exit("Nothing deleted.\n" + "\n".join(stops))
+            for x in paths:
+                os.remove(full(x))
+                print("deleted " + x)
+        elif a.cmd == "reserve":
+            data["reserved"] = a.args[0]
+        elif a.cmd == "tick":  # tick <path> on|off
+            for d in data.get("actions", []):
+                if d["path"] == a.args[0]:
+                    d["ticked"] = a.args[1] == "on"
+        elif a.cmd == "deliver":
+            find(a.args[0])
+            path = clean(a.args[1])
+            data["actions"] = [d for d in data.get("actions", []) if d["path"] != path and not (a.kind == d["kind"] == "playtest")]
+            data["actions"].append({"path": path, "title": a.args[2], "kind": a.kind, "by": a.args[0], "at": now()})
+        elif a.cmd != "sync":
+            agent = find(a.args[0])
+            text = a.args[1] if len(a.args) > 1 else ""
+            queue = agent.setdefault("queue", [])
+            if a.cmd == "start":
+                finish(agent)
+                agent.pop("waiting", None)
+                queued = next((t for t in queue if t["title"] == text), None)
+                if queued:
+                    queue.remove(queued)
+                minutes = a.min if a.min is not None else (queued or {}).get("min")
+                agent["current"] = {"title": text, "start": now(), "min": minutes}
+            elif a.cmd == "done":
+                if not finish(agent):
+                    sys.exit("no current task")
+            elif a.cmd == "queue":
+                at = len(queue) if a.pos is None else max(0, a.pos - 1)
+                queue.insert(at, {"title": text, "min": a.min})
+            elif a.cmd == "drop":
+                if not any(t["title"] == text for t in queue):
+                    sys.exit("no queued task with that title")
+                agent["queue"] = [t for t in queue if t["title"] != text]
+            elif a.cmd == "wait":
+                agent["waiting"] = text
+                if not text:
+                    del agent["waiting"]
+            elif a.cmd == "remove":
+                data["agents"].remove(agent)
+        if a.cmd in ("start", "done", "queue", "wait", "deliver"):
+            collect(data, a.args[0])
+        refresh(data)
+        if json.dumps(data) != before:
+            save(data)
+        if a.cmd != "sync":
+            print("ok")
+    finally:
+        os.remove(LOCK)
+
+
+main()
