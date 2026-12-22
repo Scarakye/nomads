@@ -49,8 +49,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FNomadKnowledgeChanged, FGameplay
  * Sources (all checked by this component itself; nothing to call):
  *  - Own task: working a resource or work site (state Gathering + within reach of its target).
  *    x SharedWorkExpMultiplier while at least one other nomad works the same resource actor.
- *  - Watching: an idle or wandering nomad within WatchRange of a working nomad gains WatchExpFraction of that worker's
- *    gain, on the worker's tag (nearest worker only).
+ *  - Watching (batch 3): a nomad in the Watching state (it chose to watch; ANomadsUnit::GetWatchTarget) gains
+ *    WatchExpFraction of that worker's gain, on the worker's tag, while within WatchRange and the worker is working.
  *  - Status effects (and Tired) for as long as the nomad has them.
  * Other systems can add time with AddExperienceTime(Tag, Seconds). Tags are free: any tag under Knowledge.* works.
  *
@@ -106,7 +106,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0))
 	float DefaultExperiencePerSecond = 1.0f / 60.0f;
 
-	/** Watching: an idle or wandering nomad this close (cm) to a working nomad learns that nomad's task. */
+	/** Watching: learning stops while the watched nomad is further than this (cm). Starting to watch: the unit's WatchStartRange. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0, Units = "cm"))
 	float WatchRange = 500.0f;
 
@@ -117,6 +117,10 @@ public:
 	/** Experience multiplier for each nomad while 2 or more nomads work the same resource (flat: a third adds nothing). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0))
 	float SharedWorkExpMultiplier = 1.1f;
+
+	/** Knowledge-panel colour of an entry that is growing right now ([Doing], [Watching], [Affected]). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge")
+	FColor ActiveLineColor = FColor(110, 230, 110);
 
 	/** Decimal places in the knowledge list (1 = "Gather Plants 0.4%"; 0 = whole numbers). Rounded down. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Knowledge", meta = (ClampMin = 0, ClampMax = 3))
@@ -161,6 +165,18 @@ private:
 	/** Resource this nomad is working right now (null = not working). Used for the shared boost. */
 	TWeakObjectPtr<const ANomadsResource> WorkedResource;
 
+	/** True while TaskExpPerSecond includes the shared boost (panel: "[Doing] (Bonus: Shared)"). */
+	bool bTaskShared = false;
+
+	/** Knowledge gained by watching right now (empty = none). */
+	FGameplayTag WatchTag;
+
+	/** Status-effect knowledge growing right now (panel: "[Affected]"). */
+	TArray<FGameplayTag> ActiveStatusTags;
+
+	/** "[Doing]", "[Doing] (Bonus: Shared)", "[Watching]", "[Affected]" or empty for an entry. */
+	FString GetActivityTag(FGameplayTag Tag) const;
+
 	const FNomadKnowledgeEntry* FindEntry(FGameplayTag Tag) const;
 
 	/** Experience per second of a tag for this nomad: its rule, else DefaultExperiencePerSecond. */
@@ -172,7 +188,7 @@ private:
 	/** Own task: gathering / work site, with the shared boost. Updates TaskTag, TaskExpPerSecond and WorkedResource. */
 	void LearnFromOwnTask(const ANomadsUnit& Unit, float DeltaTime);
 
-	/** Watching: idle or wandering, learns from the nearest working nomad in range. */
+	/** Watching: in the Watching state, learns from the unit's watch target while it works within WatchRange. */
 	void LearnFromWatching(const ANomadsUnit& Unit, float DeltaTime);
 
 	/** Status effects (and Tired) the nomad has right now. */

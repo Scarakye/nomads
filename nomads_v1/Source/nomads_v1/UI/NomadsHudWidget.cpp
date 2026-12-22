@@ -7,6 +7,7 @@
 #include "NomadsUnit.h"
 #include "NomadsSidePanelSource.h"
 #include "Status/NomadsStatusComponent.h"
+#include "Appearance/NomadBipedAppearanceComponent.h"
 #include "Log/NomadsActivityLogComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
@@ -22,7 +23,6 @@
 #include "Components/ScrollBox.h"
 #include "Components/ScrollBoxSlot.h"
 #include "Components/SizeBox.h"
-#include "Components/SpinBox.h"
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
@@ -349,6 +349,7 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 	UButton* FreezeButton = MakeCheatButton(Buttons, TEXT("Freeze status: OFF"));
 	FreezeButton->Rename(TEXT("FreezeStatusButton"), WidgetTree);
 	FreezeButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleFreezeToggle);
+	MakeCheatButton(Buttons, TEXT("Random morph"))->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleRandomMorph);
 	UButton* LabelsButton = MakeCheatButton(Buttons, TEXT("Bar labels: OFF"));
 	LabelsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleLabelsToggle);
 	LabelsToggleText = Cast<UTextBlock>(LabelsButton->GetChildAt(0));
@@ -542,6 +543,23 @@ void UNomadsHudWidget::ToggleFrozenForSelected()
 	}
 }
 
+void UNomadsHudWidget::RandomMorphForSelected()
+{
+	if (const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
+	{
+		for (ANomadsUnit* Unit : Controller->GetSelectedUnits())
+		{
+			// New random palette + marking per nomad; SetMorph redraws the body, and the portrait re-applies on its next refresh.
+			if (UNomadBipedAppearanceComponent* Look = Unit ? Unit->GetAppearance() : nullptr)
+			{
+				Look->RandomiseMorph();
+			}
+		}
+	}
+}
+
+void UNomadsHudWidget::HandleRandomMorph() { RandomMorphForSelected(); }
+
 void UNomadsHudWidget::HandleHoldToggle() { ToggleHeldForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
 void UNomadsHudWidget::HandleFreezeToggle() { ToggleFrozenForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
 
@@ -591,34 +609,63 @@ void UNomadsHudWidget::BuildTimePanel(UCanvasPanel* Canvas)
 
 	Place(MakeText(TEXT("TimeScaleTitle"), TEXT("Time scale"), SectionTitleColor), 0, 0, 2);
 
-	// Speed scale spin bar: drag left/right (the fill shows where the speed sits in its range) or click it and type a value.
-	// Range kept inside what the engine accepts (World Settings -> Min/Max Global Time Dilation: 0.0001..20 by default).
+	// Speed bar: [<] [0.25x][0.5x][1x][1.5x][2x][4x][8x][16x] [>]. The arrows move one step; the current step is highlighted.
+	// Speeds the engine will not accept (World Settings -> Min/Max Global Time Dilation, 0.0001..20 by default) are dropped.
 	const UWorld* World = GetWorld();
 	const AWorldSettings* WS = World ? World->GetWorldSettings(false, false) : nullptr;
 	const float EngineMin = WS ? WS->MinGlobalTimeDilation : PausedTimeScale;
 	const float EngineMax = WS ? WS->MaxGlobalTimeDilation : 20.0f;
-	const float SpinMin = FMath::Clamp(TimeScaleMin, EngineMin, EngineMax);
-	const float SpinMax = FMath::Clamp(TimeScaleMax, SpinMin, EngineMax);
-	SpeedValue = FMath::Clamp(TimeScaleDefault, SpinMin, SpinMax);
+	SpeedSteps.Reset();
+	for (const float Step : TimeScaleSteps)
+	{
+		if (Step >= EngineMin && Step <= EngineMax)
+		{
+			SpeedSteps.Add(Step);
+		}
+	}
+	if (SpeedSteps.IsEmpty())
+	{
+		SpeedSteps.Add(1.0f); // a mis-edited list never leaves the bar empty
+	}
+	SpeedIndex = NearestSpeedIndex(TimeScaleDefault);
+	SpeedValue = SpeedSteps[SpeedIndex];
 
-	SpeedSpin = WidgetTree->ConstructWidget<USpinBox>(USpinBox::StaticClass(), TEXT("SpeedSpin"));
-	SpeedSpin->SetMinValue(SpinMin);
-	SpeedSpin->SetMaxValue(SpinMax);
-	SpeedSpin->SetMinSliderValue(SpinMin); // a slider range makes the spin box draw a fill bar, and dragging moves along it
-	SpeedSpin->SetMaxSliderValue(SpinMax);
-	SpeedSpin->SetSliderExponent(TimeScaleSliderExponent); // > 1 gives the slow speeds (left end) more room on the bar
-	SpeedSpin->SetDelta(TimeScaleStep);
-	SpeedSpin->SetMinFractionalDigits(2);
-	SpeedSpin->SetMaxFractionalDigits(2);
-	SpeedSpin->SetMinDesiredWidth(TimeSpinWidth);
-	SpeedSpin->SetClearKeyboardFocusOnCommit(true); // after typing a value + Enter, the keyboard goes back to the camera
-	FSlateFontInfo SpinFont = SpeedSpin->GetFont();
-	SpinFont.Size = FontSize;
-	SpeedSpin->SetFont(SpinFont);
-	SpeedSpin->SetValue(SpeedValue);
-	SpeedSpin->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleSpeedChanged);
+	UHorizontalBox* Bar = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("SpeedBar"));
+	auto AddArrow = [this, Bar](const TCHAR* ButtonName, const TCHAR* Caption) -> UButton*
+	{
+		UButton* Arrow = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), ButtonName);
+		Arrow->AddChild(MakeText(TEXT(""), Caption, FColor::White));
+		if (UHorizontalBoxSlot* S = Bar->AddChildToHorizontalBox(Arrow))
+		{
+			S->SetPadding(FMargin(2.0f, 0.0f));
+			S->SetVerticalAlignment(VAlign_Fill);
+		}
+		return Arrow;
+	};
+	SpeedDownButton = AddArrow(TEXT("SpeedDownButton"), TEXT("<"));
+	SpeedDownButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleSpeedDown);
+	SpeedCells.Reset();
+	for (int32 i = 0; i < SpeedSteps.Num(); ++i)
+	{
+		USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+		Box->SetWidthOverride(TimeBarCellWidth);
+		UBorder* Cell = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), *FString::Printf(TEXT("SpeedCell%d"), i));
+		Cell->SetPadding(FMargin(2.0f, 3.0f));
+		Cell->SetHorizontalAlignment(HAlign_Center);
+		Cell->SetVerticalAlignment(VAlign_Center);
+		Cell->SetContent(MakeText(TEXT(""), FString::SanitizeFloat(SpeedSteps[i], 0) + TEXT("x"), FColor::White));
+		Box->AddChild(Cell);
+		if (UHorizontalBoxSlot* S = Bar->AddChildToHorizontalBox(Box))
+		{
+			S->SetPadding(FMargin(1.0f, 0.0f));
+		}
+		SpeedCells.Add(Cell);
+	}
+	SpeedUpButton = AddArrow(TEXT("SpeedUpButton"), TEXT(">"));
+	SpeedUpButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleSpeedUp);
+	StyleSpeedBar();
 	Place(MakeText(TEXT("SpeedLabel"), TEXT("Speed scale"), FColor::White), 1, 0, 1);
-	Place(SpeedSpin, 1, 1, 1);
+	Place(Bar, 1, 1, 1);
 
 	PauseButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("PauseButton"));
 	PauseButton->AddChild(MakeText(TEXT(""), TEXT("Pause: OFF"), FColor::White));
@@ -656,13 +703,14 @@ void UNomadsHudWidget::SetTimePanelOpen(bool bOpen)
 	{
 		TimePanel->SetVisibility(bOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
-	if (bOpen && SpeedSpin)
+	if (bOpen && !SpeedSteps.IsEmpty())
 	{
 		// Each opening starts at the default speed (1 = normal), so opening the panel never jumps to an old speed.
-		SpeedValue = FMath::Clamp(TimeScaleDefault, SpeedSpin->GetMinValue(), SpeedSpin->GetMaxValue());
-		SpeedSpin->SetValue(SpeedValue);
+		SpeedIndex = NearestSpeedIndex(TimeScaleDefault);
+		SpeedValue = SpeedSteps[SpeedIndex];
+		StyleSpeedBar();
 	}
-	ApplyTimeScale(); // open: the spin bar's speed; off: normal speed
+	ApplyTimeScale(); // open: the bar's speed; off: normal speed
 	StyleToggleButton(TimePanelToggleButton, TEXT("Time scale panel"), bOpen);
 }
 
@@ -724,14 +772,57 @@ void UNomadsHudWidget::HandlePauseToggle()
 	ApplyTimeScale();
 }
 
-void UNomadsHudWidget::HandleSpeedChanged(float Value)
+int32 UNomadsHudWidget::NearestSpeedIndex(float Speed) const
 {
-	SpeedValue = Value;
+	int32 Best = 0;
+	for (int32 i = 1; i < SpeedSteps.Num(); ++i)
+	{
+		if (FMath::Abs(SpeedSteps[i] - Speed) < FMath::Abs(SpeedSteps[Best] - Speed))
+		{
+			Best = i;
+		}
+	}
+	return Best;
+}
+
+void UNomadsHudWidget::SetSpeedIndex(int32 NewIndex)
+{
+	if (SpeedSteps.IsEmpty())
+	{
+		return;
+	}
+	SpeedIndex = FMath::Clamp(NewIndex, 0, SpeedSteps.Num() - 1);
+	SpeedValue = SpeedSteps[SpeedIndex];
+	StyleSpeedBar();
 	if (!bTimePaused)
 	{
-		ApplyTimeScale(); // live while dragging; while paused the new speed waits for Pause OFF
+		ApplyTimeScale(); // while paused the new speed waits for Pause OFF
 	}
 }
+
+void UNomadsHudWidget::StyleSpeedBar()
+{
+	static const FLinearColor CellOff(0.12f, 0.12f, 0.12f, 0.9f);
+	static const FLinearColor CellOn(0.10f, 0.55f, 0.15f, 1.0f); // same green as an ON toggle
+	for (int32 i = 0; i < SpeedCells.Num(); ++i)
+	{
+		if (SpeedCells[i])
+		{
+			SpeedCells[i]->SetBrushColor(i == SpeedIndex ? CellOn : CellOff);
+		}
+	}
+	if (SpeedDownButton)
+	{
+		SpeedDownButton->SetIsEnabled(SpeedIndex > 0); // nowhere slower to go
+	}
+	if (SpeedUpButton)
+	{
+		SpeedUpButton->SetIsEnabled(SpeedIndex < SpeedSteps.Num() - 1);
+	}
+}
+
+void UNomadsHudWidget::HandleSpeedDown() { SetSpeedIndex(SpeedIndex - 1); }
+void UNomadsHudWidget::HandleSpeedUp() { SetSpeedIndex(SpeedIndex + 1); }
 
 // ---------------------------------------------------------------------------
 // Refresh (polled)

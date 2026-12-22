@@ -140,7 +140,7 @@ struct FNomadsRestTaskData
 };
 
 /** Stands still and refills stamina (unit's StaminaRegenPerSecond). Succeeds at the unit's rest-until level (RestUntilFraction).
- *  If the unit ran out of stamina with an order queued, that order starts at ResumeOrderFraction and its event ends this state. */
+ *  If the unit ran out of stamina with an order queued, that order starts at its rest target (GetRestTargetFraction) and its event ends this state. */
 USTRUCT(meta = (DisplayName = "Unit: Rest", Category = "Nomads|Unit"))
 struct FNomadsRestTask : public FStateTreeAITaskBase
 {
@@ -365,8 +365,8 @@ struct FNomadsShouldRestConditionData
 	bool bInvert = false;
 };
 
-/** True when the unit should switch to resting: stamina ran out (always, orders too), or it is at or below RestBelowFraction
- *  while not carrying out a player order. False while it already rests. Use on transitions into Resting (root: On Tick). */
+/** True when the unit should switch to resting: stamina ran out (always, orders too), an order waits for a rest, or it is
+ *  tired (TiredFraction) while not carrying out a player order. False while it already rests. Use on transitions into Resting (root: On Tick). */
 USTRUCT(meta = (DisplayName = "Unit: Should Rest", Category = "Nomads|Unit"))
 struct FNomadsShouldRestCondition : public FStateTreeAIConditionBase
 {
@@ -498,6 +498,60 @@ struct FNomadsMeetNomadTask : public FStateTreeAITaskBase
 	GENERATED_BODY()
 
 	using FInstanceDataType = FNomadsMeetNomadTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Wants To Watch (condition) + Unit: Watch (task)   (batch 3, Notes/nomad-behaviour.md)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsWantsToWatchConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+};
+
+/** Idle / Wandering: a gathering nomad is within the unit's WatchStartRange and a WatchChance roll (once per
+ *  WatchDecisionInterval) passes. On true the watch target is stored on the unit. Use On Tick -> Watching. */
+USTRUCT(meta = (DisplayName = "Unit: Wants To Watch", Category = "Nomads|Unit"))
+struct FNomadsWantsToWatchCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsWantsToWatchConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+USTRUCT()
+struct FNomadsWatchTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	float Elapsed = 0.0f;
+	float Duration = 0.0f;
+};
+
+/** Stands still and watches the unit's watch target gather (no stamina use; the Knowledge component gives the learning).
+ *  Succeeds after a random WatchMinSeconds..WatchMaxSeconds, or early when the watched nomad gives up its gather job or
+ *  walks out of range. Logs "Watching <name> gather <type>". Clears the watch target on exit (orders / needs break it). */
+USTRUCT(meta = (DisplayName = "Unit: Watch", Category = "Nomads|Unit"))
+struct FNomadsWatchTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsWatchTaskData;
 
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;

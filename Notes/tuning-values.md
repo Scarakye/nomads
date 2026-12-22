@@ -13,10 +13,24 @@ Last updated: 2026-12-20 (commit: fixes 2 + default/extra rename).
 | Drain while walking | Unit\|Stamina → `StaminaDrainPerSecond` | 10/s |
 | Drain while gathering | Unit\|Gathering → `GatherStaminaDrainPerSecond` | 5/s |
 | Becomes tired below | Unit\|Stamina → `TiredFraction` | 0.25 (25 %) |
-| Rest speed | Unit\|Stamina → `StaminaRegenPerSecond` | 25/s |
+| Rest speed | Unit\|Stamina → `StaminaRegenPerSecond` | 5/s (0 → 100 % in 20 s) |
 | Stops resting at | `BP_NomadsUnit` → Unit\|Stamina → `RestUntilFraction` | 1.0 (100 %); keep ≥ 1 % above `TiredFraction` |
+| Decides to rest at (no player order) | Unit\|Stamina → `RestBelowFraction` | 10 % |
+| Queued order resumes at | Unit\|Stamina → `ResumeOrderFraction` | 25 % |
+| Rest target, autonomous | Unit\|Stamina → `Rest Until (Autonomous)` | 100 % |
+| Rest target before a move order / gather order | Unit\|Stamina → `Rest Until After Order: Move` / `Rest Until After Order: Gather` | 50 % / 100 % |
 | Carry capacity | Unit → `CarryCapacity` | 10 |
-| Gather time per unit | Unit → `GatherSecondsPerUnit` | 1 s |
+| Gather time per unit | Unit\|Gathering → `GatherSecondsPerUnit` | 60 s |
+
+## Nomad behaviour: movement and watching
+| What | Where in the Editor | Now |
+|---|---|---|
+| Haul slowdown bands (fullness → speed multiplier) | Unit\|Movement → `HaulSpeedBands` | 0.2 → 1.0, 0.5 → 0.85, 0.8 → 0.6, 1.0 → 0.3 |
+| Watch start range | Unit\|Watching → `WatchStartRange` | 500 cm |
+| Watch chance per decision | Unit\|Watching → `WatchChance` | 0.3 |
+| Time between watch decisions | Unit\|Watching → `WatchDecisionInterval` | 5 s |
+| Watch length (random) | Unit\|Watching → `WatchMinSeconds` / `WatchMaxSeconds` | 60 / 180 s |
+| Sit animation while resting | Unit\|Animation → `RestingAnimation` | empty (stand) |
 
 ## Nomad behaviour: hunger and thirst
 | What | Where in the Editor | Now |
@@ -29,6 +43,8 @@ Last updated: 2026-12-20 (commit: fixes 2 + default/extra rename).
 | Relief per item | Survival → `RestorePerUnit` (`UseSeconds` 1 s) | 25 % |
 | Supply cap per type | Survival → `MaxSupplyPerType` | 2 |
 | Retry cooldown | Survival → `RetryCooldown` | 5 s |
+| Eat / drink straight from a Water / Plants resource within | Survival\|Help → `ResourceSeekRadius` | 1500 cm |
+| Gap to a resource's edge when walking to eat / drink | `ST_Nomad` → Surviving → Unit: Survive → `Stand Gap` | 15 cm |
 Hungry and Thirsty never decay; they only fall by eating or drinking.
 
 ## Status effects (Status component → `EffectConfigs`)
@@ -156,3 +172,54 @@ Applied only by script: `terrain_proof.py` → `apply("B", confirm=True)` (undo:
 | Ramp height range | `MI_Proof_Ramp` → `ToeZ` / `CrestZ` | not recorded in note |
 | Top/face split sharpness | Normal-Z threshold and blend in `M_TerrainProof` | code in material |
 | Lip accent (not needed) | `MI_Proof_TopC` → `BandDepth` / `BandDarken` | off |
+
+## Knowledge (learning)
+All on `BP_NomadsUnit` → Components → **Knowledge** → Details.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Learning speed, own task and status effects | Knowledge → `Default Experience Per Second` | 0.016667 (1 % per 60 s; 0.033333 = 2x) |
+| Speed or name of one knowledge | Knowledge → `Rules` (tag → `Experience Per Second`, `Display Name`) | empty |
+| Watch range | Knowledge → `Watch Range` | 500 cm |
+| Watch share of the worker's gain | Knowledge → `Watch Exp Fraction` | 0.2 (0 = no watching) |
+| Shared-resource boost | Knowledge → `Shared Work Exp Multiplier` | 1.1 (flat for 2+ nomads) |
+| Learn from gathering / status effects | Knowledge → `Learn From Gathering` / `Learn From Status Effects` | on / on |
+| Decimals in the knowledge list | Knowledge → `Display Decimals` | 1 |
+| Update rate | Component Tick → `Tick Interval (secs)` | 0.2 s |
+| Green colour in the knowledge panel | Knowledge → `Active Line Color` | (110, 230, 110) |
+
+## Nomad morphs (pilot)
+| What | Where | Value |
+|---|---|---|
+| Palette colours (sRGB) | `DA_NomadMorphs` > Palettes > Coat / Light / Deep / Accent (bump Revision) | Lagoon, Orchid, Ember, Dusk |
+| Ink / eye glint | `DA_NomadMorphs` > Ink Color / Glint Color | #282038 / #FFFCF3 |
+| Markings (masks) | `DA_NomadMorphs` > Markings; `T_NomadMorph_*` | Plain, Star, Bloom, Tide |
+| Which painted copy per part + trait | `DA_NomadMorphs` > Profiles | 21 rows |
+| Mask sharpness at distance | `M_Nomad_Morph` > `MaskMaxMip` | 3 |
+| Coat roughness | `M_Nomad_Morph` > `Roughness` | 0.8 |
+| A nomad's morph | console `nomads.Morph.Set Lagoon Star`; unit Details > Appearance > Morph | default Original |
+| Off switch | console `nomads.Morph 0/1` | 1 |
+| Random morphs at map start (on/off, repeat seed) | `BP_NomadsGameMode` > Random Morphs > Random Morphs On Start / Morph Seed | on / 0 |
+| Random morph chances (palette / marking) | `DA_NomadGenetics` > Morph > Morph Palette Weights / Morph Marking Weights | empty = equal |
+| Role debug colours | console `nomads.Morph.Debug 1` | 0 |
+
+## Time scale cheat
+`WBP_NomadsHud` → Class Defaults → **HUD|Time Scale**. Applies at the next PIE start.
+| What | Field | Default |
+|---|---|---|
+| Speed the bar starts at each time the panel opens (x normal) | Time Scale Default | 1 |
+| Lowest / highest speed on the bar | Time Scale Min / Time Scale Max | 0.05 / 20 |
+| Drag snap step | Time Scale Step | 0.05 |
+| Bar shape (1 = even; higher = more room for slow speeds) | Time Scale Slider Exponent | 3 |
+| Panel position: X = gap right of the activity log, Y = px above bottom margin | Time Panel Offset | (16, 0) |
+| Spin bar width (px) | Time Spin Width | 150 |
+| Panel open at game start | Time Panel Starts Open | false |
+
+## Interaction highlight (hover / select outline)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Outline colour / width / softness / hover + selected strength | `BP_NomadsRTSController` > Highlight > `HighlightColor`, `HighlightWidthPx` / `HighlightSoftnessPx`, `HoverOpacity` / `SelectedOpacity` | 2 px / 3 px, 0.55 / 0.9 |
+| Pick leaves / campfire (complex collision) or trunk only | controller `bPickWithComplexCollision` | on |
+| Highlight material | controller `HighlightMaterial` | `/Game/Nomads/LookDev/MI_ResourceHighlight` |
+| Display art, size, offset per resource | resource BP > Resource\|Look > `DisplayMesh`, `DisplayScale` (grass 2), `DisplayOffset`, `bHideBaseMesh`, `bDisplayClickable` | see BP |
+| Stockpile art | `BP_ResourcePatch` > Patch\|Look > `DiscDisplayMesh`, `DiscDisplayHeight` | see BP |
+| Outline on / off | console `nomads.Highlight 1\|0` | on |

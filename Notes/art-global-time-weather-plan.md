@@ -1,14 +1,57 @@
 # Time of day & weather
 
+## Approved implementation brief · 22 December 2026
+
+Batch 3 item 19 covers the playable day/night cycle, genuinely dark nights, local visibility from campfires and other light sources, and weather. Start from the Gym daylight setup. At night after exposure settles, unlit map geometry must disappear. Use the edge of a light pool to check the ground and ramp transition, then cross overlapping pools and confirm that darkness returns beyond both lights.
+
+Keep the one-light Gym comparison as the **first acceptance gate**. Capture matched clear midday, unlit midnight, and clear and rainy midnight with one temporary light. Hold the hour and let exposure settle before moving the camera. Score the route, rock and nomad inside the light pool. The previous proof measured why exposure and ambient light need to change. [Previous Gym proof](timeweather-proof.md)
+
+Weather covers clear, rain, snow, storm and blowing sand, plus an optional anchored sand funnel. Blend from the current weather mixture when a change is interrupted. Wet ground darkens and dries gradually. Snow settles gradually and should preserve the ramp and face contrast. Storm uses gusts and rain. At full night the weather must preserve the visibility boundary.
+
+### Runtime entry points and validation
+
+The play world creates one environment owner if the map has no authored `NomadsTimeWeather` actor. Author a rig to set per-map clock keys, local-light values and lighting references. A single existing sun, sky light and fog can be bound automatically. Where several candidates exist, assign references or tag the intended actor of each type `NomadsGlobalLight`. The start hour is 12:00 and the default day lasts 600 game seconds. Weather begins clear until a Blueprint or preview command changes it. Hold freezes the clock while weather continues.
+
+| PIE command | Use |
+| --- | --- |
+| `nomads.Time 12` or `nomads.Time 0` | Jump to noon or midnight and hold the clock |
+| `nomads.Time 18 0` | Begin normal playback at 18:00 |
+| `nomads.Weather rain 1 0` | Full rain immediately |
+| `nomads.Weather snow 1 8` | Blend to full snow over eight game seconds |
+| `nomads.Weather storm 0.7 8` | Blend to 70% storm, with the remainder clear |
+| `nomads.Weather sand 1 0` | Start blowing sand |
+| `nomads.SandFunnel -1500 2000 0 275 30` | Place a funnel where a ground trace succeeds, with a radius in cm and lifetime in game seconds |
+| `nomads.Weather clear 1 0` | Stop incoming weather immediately and let surfaces recover |
+
+1. In an approved PIE slot, hold clear noon and frame the Gym ramp toe with the standard 55-degree, 2500 cm camera. Record the frame and the ambient and local light counts.
+2. Hold midnight and wait at least eight seconds. Inspect a patch outside every attenuation radius, then turn off the active local lights in PIE and repeat the matched frame. Check both clear and rainy midnight for visible dark silhouettes, stray grading and fog glow.
+3. Place one temporary movable point light near the toe. Pan and move a nomad across the boundary in both directions. Compare the same ground patch inside and outside its range. Repeat with the automatic Gym campfire light, then overlap a temporary point or spot light with it. Turn off the temporary source and confirm that only its contribution disappears.
+4. At noon, test full rain, storm, snow and sand, sand with a placed funnel, interrupted blends, return to clear, and pause/resume. Inspect the ramp for wet and snow transitions. At night repeat rain with a campfire in frame and check the dark patch again.
+5. End PIE and record whether the level and content are clean. Attach matched captures and results for each condition.
+
+**Assumptions and open validation.** Local visibility is rendered lighting. Legacy mesh-only Gym campfires are assumed lit. Gameplay props opt in via Is Light Source. An authored local light on the same actor takes precedence. The runtime uses lit instanced weather meshes and one dynamic material instance per distinct Gym terrain material. Niagara tuning, roof-aware precipitation and impacts, material breakup and performance profiling still need separate evidence. The current approach fades out the existing post-process outline at night to prevent unlit silhouettes. Check the lit silhouette in the Gym. The Gym evidence is recorded below. The prop flag and automatic light-height change still need the next build, and packaging remains open.
+
+### Batch 3 Gym check, 22 December 2026
+
+PIE ran from 15:14 to 15:18 UTC on the shared Editor build with one runtime rig, 12 nomads and three legacy campfire lights. At a matched campfire camera, daylight lit all 26,061 sampled pixels above RGB channel value 4. After eight seconds at midnight with local lights disabled, all 26,061 samples were black. A staged nomad showed in the medium pool, disappeared beyond its 950 cm radius and showed again on reentry. Overlap added light without revealing the rest of the scene. The ramp toe read with one repositioned light at clear and rainy midnight.
+
+Daylight rain and storm produced visible fine streaks. Snow brightened the ramp and plateau top while retaining the darker face. The approved blend sequence and anchored funnel ran in PIE. Snow reached 0.66 after the staged transitions. The clock advanced from 12.000 to 12.080 in about two seconds and held that value while paused. Night rain was very subtle in the stills. No gameplay errors were observed during the window. The Editor MCP HTTP bridge logged one socket-send failure, and the capture sequence still returned all requested PNGs.
+
+The large fire initially shadowed its own low light. Raising it in PIE expanded the readable pool. The follow-up C++ change derives height from prop bounds and honors Is Light Source on gameplay props while retaining legacy mesh discovery. Both source changes are pending rebuild. The test used staged nomad positions to compare the same view. The map's pre-existing dirty state was preserved, PIE ended, and no map or content was saved.
+
+[Gym capture folder](../nomads_v1/Saved/NomadsLook/timeweather/batch3) | [Settled unlit midnight](../nomads_v1/Saved/NomadsLook/timeweather/batch3/02-midnight-unlit.png) | [Overlapping pools](../nomads_v1/Saved/NomadsLook/timeweather/batch3/06-overlap.png) | [Rainy midnight ramp](../nomads_v1/Saved/NomadsLook/timeweather/batch3/16-ramp-single-rain.png)
+
+**Historical visual study.** The reference frames and values below predate the revised night visibility requirement. At full night the ambient floor and weak moonlight values are superseded by zero global illumination. The runtime design and acceptance instructions above govern item 19.
+
 Nomads · Visual research and implementation plan · 21 December 2026
 
 [Open the illustrated plan and interactive gallery](<F:/3D Modelling/Projects/Nomads/WeatherStudies/Time-and-Weather.html>) · [Full-resolution PNGs](<F:/3D Modelling/Projects/Nomads/WeatherStudies/Renders>)
 
-**Start with clear midday, clear night and rainy night in the Gym.** If a player can pick out the rabbit ears, the nearest rock and the ramp entrance in all three, build the rest of the day. If the route disappears, solve lighting and surface contrast before adding more particles.
+The offline comparison uses clear midday, clear night and rainy night. Use the rabbit ears, nearby rock and ramp entrance to compare readability in daylight and inside local light pools.
 
 ## 01 · What the pictures show
 
-The camera usually looks at the ground. Tell time through the direction, length and colour of shadows. Tell weather through movement, air and what happens where it touches the ground. A fire can mark a gathering place at night. The player still needs to recognise a nomad well away from it.
+The camera usually looks at the ground. Tell time through the direction, length and colour of shadows. Tell weather through movement, air and what happens where it touches the ground. A fire can mark a gathering place at night. Check how a nomad silhouette reads while crossing its light boundary.
 
 - **Daylight.** In frames 02 and 04 the shadows fall to different sides. Morning and midday come closest in colour. Keep the shadow change. If the clock must be read more precisely, let the HUD give the hour.
 - **Night rain.** In 07 and 12 the fire retains its colour and the cool side of the clearing darkens. In 13 the ears and feet still separate. In 14 the fire is easy to locate but faces are too small to rely on. Give silhouettes priority over fine markings.
@@ -128,16 +171,16 @@ Compare clear, peak storm, funnel and interrupted transitions on the same PC, ca
 
 ## 06 · Gym proof and acceptance
 
-The implementation team should use an approved Editor slot. Begin in a disposable PIE session. Keep the level unsaved. Obtain separate asset scope if a scratch material or Niagara system must be authored. Existing names below identify inspection targets only.
+Use the runtime acceptance steps above first. The wider study below describes follow-up art, transfer and profiling checks. Use an approved Editor slot and keep the Gym unsaved.
 
 1. **Record the baseline.** Read actual light transforms, mobility and intensities, sky capture, fog, grade, exposure, blendables, camera and material slots. Frame `GYM_Ground_02`, `GYM_Ramp_T0-T1_Wide_2cell` and `GYM_Tier1_Plateau`. The saved palette uses `MI_Proof_Ground`, `MI_Proof_Ramp` and `MI_Proof_Top`. Lock a repeatable group, rock and target. Capture the untouched scene and a neutral reset. Check move orders, gathering and selection first.
-2. **Prove the hardest three views.** Compare midday clear, night clear and night rain at 55° / 2500 cm. First light alone, then fog, then streaks. Keep the clock still while changing weather. Repeat with rain held while moving the clock. Stop here for a visual decision if the dark coat, drop or resource disappears.
+2. **Prove the hardest three views.** Compare midday clear, night clear and night rain at 55° / 2500 cm. First light alone, then fog, then streaks. Keep the clock still while changing weather. Repeat with rain held while moving the clock. Review any loss of readability inside the measured light pool and any visible terrain beyond it.
 3. **Complete the controls.** Sweep seven clock keys against five profiles. Save a 35-state contact sheet and paired greyscale checks for the worst reads. Add snow, wetness and the funnel one layer at a time. Test midnight, dawn and dusk in both directions, 1× and accelerated playback, pause, direct scrub and a rain → snow → clear interruption. Check for abrupt shadow flips, exposure pulses, residual particles and doubled precipitation.
 4. **Move the camera.** Cross 800 / 1100 / 2500 / 4600 / 6000 cm with 20° / 55° / 85° downward pitch. Rotate a full turn, sweep across the horizon and ramp, pan through the column, jump focus and reverse zoom. Watch for a travelling fog wall, near-lens streaks, exposed emitter bounds, overhead ring confusion and trails that follow the camera. Repeat with reduced effects, labels and selection markers on.
 5. **Check play and transfer.** Without labels, locate a specific nomad, a resource and the route before clicking. Repeat in greyscale. Check moving silhouettes in shadow, touching nomads, occlusion behind a rock, selection, travel up and down, an attempted cliff click and gathering against baseline. Reuse the same states on one hand-built map and two procedural seeds, including a tile seam and sheltered patch. If generation is unavailable, use two rearranged layouts and leave actual streaming unverified.
 6. **Measure and restore.** Run the cost comparison above. Let exposures settle before slowing time for matched captures. The look-dev notes report that pause blocked grade updates, so capture while ticking and restore time dilation in cleanup. Verify neutral grey pixels. End PIE, check original settings and asset cleanliness, then return the images, measurements and remaining failures for review.
 
-**Decisions for review.** Is the night floor bright enough outside the fire pool? Is storm too busy? Should sand weather always have a visible column, or only during a placed event? The recommended first proof uses a placed column, no damage and no lightning.
+**Decisions for review.** Does the campfire reveal enough ground to read the ramp or nearby nomads? Is storm too busy? The sand column appears as a placed event without damage or lightning.
 
 ## 07 · Reference shelf
 
@@ -158,4 +201,4 @@ Use these for light, value, weather marks and silhouette. All eight source image
 
 [Art direction](art-direction.md) · [Latest lighting and outline notes](look-dev.md) · [Terrain test brief](art-terrain-implementation.md) · [Saved terrain and measured dimensions](terrain-proof.md) · [Ownership](producer/roles.md) · [Camera defaults](../nomads_v1/Source/nomads_v1/RTS/NomadsCameraPawn.h)
 
-Offline only. No Unreal session, project source edits, runtime features, asset changes or Git operations. The implementation work remains with the lead Producer.
+The visual study was made offline. The runtime implementation and its remaining acceptance gates are listed in the approved brief above.

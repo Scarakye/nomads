@@ -13,8 +13,8 @@ class UImage;
 class UCanvasPanel;
 class UNomadsBarsWidget;
 class UNomadsListRowWidget;
+class UBorder;
 class UScrollBox;
-class USpinBox;
 class UTextBlock;
 class UVerticalBox;
 class UWidget;
@@ -177,33 +177,21 @@ public:
 protected:
 
 	/** Time scale cheat panel (bottom, right of the activity log; cheats menu "Time scale panel"). Notes/timescale-cheat.md.
-	 *  Speed scale spin bar: game speed (x normal) each time the panel opens. 1 = normal speed. */
+	 *  Speed bar with left/right arrows: the speed (x normal) each time the panel opens. The step nearest to it is used. 1 = normal. */
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0.01"))
 	float TimeScaleDefault = 1.0f;
 
-	/** Lowest speed on the spin bar (x normal). */
-	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0.01"))
-	float TimeScaleMin = 0.05f;
-
-	/** Highest speed on the spin bar (x normal). The engine caps game speed at 20 (World Settings -> Max Global Time Dilation). */
-	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0.01"))
-	float TimeScaleMax = 20.0f;
-
-	/** Dragging the spin bar snaps to multiples of this (0 = no snapping). Typed values are kept as typed. */
-	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0"))
-	float TimeScaleStep = 0.05f;
-
-	/** Shape of the spin bar: 1 = even; higher = more room for the slow speeds at the left end. */
-	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "1", ClampMax = "10"))
-	float TimeScaleSliderExponent = 3.0f;
+	/** The speeds on the bar, left to right (x normal). The arrows move one step. The engine caps game speed at 20 (World Settings -> Max Global Time Dilation). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
+	TArray<float> TimeScaleSteps = { 0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 4.0f, 8.0f, 16.0f };
 
 	/** Panel position: X = gap to the right of the activity log, Y = height above the bottom edge margin (px). */
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
 	FVector2D TimePanelOffset = FVector2D(16.0f, 0.0f);
 
-	/** Width of the spin bar (px). Wider = finer dragging. */
-	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = 40))
-	float TimeSpinWidth = 150.0f;
+	/** Width of each speed cell on the bar (px). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = 24))
+	float TimeBarCellWidth = 52.0f;
 
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
 	bool bTimePanelStartsOpen = false;
@@ -275,7 +263,19 @@ private:
 	void RefreshTimePanel();
 	UFUNCTION() void HandleTimePanelToggle();
 	UFUNCTION() void HandlePauseToggle();
-	UFUNCTION() void HandleSpeedChanged(float Value);
+	/** Time bar arrows: one step slower / faster. */
+	UFUNCTION() void HandleSpeedDown();
+	UFUNCTION() void HandleSpeedUp();
+	/** Moves the bar to a step (clamped), highlights it and, unless paused, applies it. */
+	void SetSpeedIndex(int32 NewIndex);
+	/** Highlights the current cell and greys the arrow that has nowhere to go. */
+	void StyleSpeedBar();
+	/** Index of the step nearest to Speed (0 when there are no steps). */
+	int32 NearestSpeedIndex(float Speed) const;
+
+	// Cheat: random morph for every selected nomad (a new random palette + marking each press).
+	void RandomMorphForSelected();
+	UFUNCTION() void HandleRandomMorph();
 
 	void HandleRowClicked(ANomadsUnit* Unit);
 	static void SetTextIfChanged(UTextBlock* Block, const FText& NewText);
@@ -325,14 +325,20 @@ private:
 	UPROPERTY()
 	TObjectPtr<UButton> TimePanelToggleButton;
 	UPROPERTY()
-	TObjectPtr<USpinBox> SpeedSpin;
+	TObjectPtr<UButton> SpeedDownButton;
+	UPROPERTY()
+	TObjectPtr<UButton> SpeedUpButton;
+	UPROPERTY()
+	TArray<TObjectPtr<UBorder>> SpeedCells; // one per step, left to right (the current one is highlighted)
+	TArray<float> SpeedSteps;                // sanitised copy of TimeScaleSteps, built with the panel
+	int32 SpeedIndex = 0;
 	UPROPERTY()
 	TObjectPtr<UButton> PauseButton;
 	UPROPERTY()
 	TObjectPtr<UTextBlock> SessionTimeText;
 	bool bTimePanelOpen = false;
 	bool bTimePaused = false;
-	float SpeedValue = 1.0f; // the spin bar's speed (kept while paused)
+	float SpeedValue = 1.0f; // the time bar's speed (kept while paused)
 	FString LastInfoSignature;
 	bool bListOpen = true;
 	float RefreshTimer = 0.0f;

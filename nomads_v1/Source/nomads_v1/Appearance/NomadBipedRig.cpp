@@ -190,7 +190,7 @@ FString FNomadBipedRig::GetMorphFingerprint(const FNomadMorphAppearance& Morph) 
 	return NomadMorph::Fingerprint(Morph, Lookup ? Lookup->MorphLibrary.Get() : nullptr);
 }
 
-void FNomadBipedRig::UpdateMotion(float GroundSpeed)
+void FNomadBipedRig::UpdateMotion(float GroundSpeed, UAnimSequence* RestAnim)
 {
 	// nomads.Morph / nomads.Morph.Debug flipped since the last Apply: redraw from the same genes and record (no new roll).
 	if (AppliedSwitches >= 0 && AppliedSwitches != NomadMorph::SwitchState())
@@ -217,12 +217,22 @@ void FNomadBipedRig::UpdateMotion(float GroundSpeed)
 	UAnimSequence* Stand = Lookup ? Lookup->StandingAnimation.Get() : nullptr;
 
 	const bool bWalking = GroundSpeed > Threshold && Walk != nullptr;
-	const int32 NewState = bWalking ? 1 : 0;
-	if (NewState != MotionState)
+	// Sitting to rest: still, and the unit supplied a rest animation (null = just stand).
+	const bool bSitting = !bWalking && GroundSpeed <= Threshold && RestAnim != nullptr;
+	const int32 NewState = bWalking ? 1 : (bSitting ? 2 : 0);
+	if (NewState != MotionState || (bSitting && SittingAnim != RestAnim))
 	{
 		MotionState = NewState;
 		Leader->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-		if (bWalking)
+		SittingAnim = bSitting ? RestAnim : nullptr;
+		if (bSitting)
+		{
+			// Once at normal speed from the start; a non-looping single-node animation stops on its last frame and holds it.
+			Leader->PlayAnimation(RestAnim, false);
+			Leader->SetPosition(0.0f, false);
+			Leader->SetPlayRate(1.0f);
+		}
+		else if (bWalking)
 		{
 			Leader->PlayAnimation(Walk, true);
 		}
@@ -245,4 +255,5 @@ void FNomadBipedRig::AddReferencedObjects(FReferenceCollector& Collector)
 {
 	Collector.AddReferencedObjects(Parts);
 	Collector.AddReferencedObject(Lookup);
+	Collector.AddReferencedObject(SittingAnim);
 }

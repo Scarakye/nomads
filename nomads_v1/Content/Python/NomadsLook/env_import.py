@@ -15,6 +15,8 @@ ENV = "/Game/Nomads/Environment/"
 GRASS_BP = "/Game/Nomads/Blueprints/Resources/BP_Grass"
 PREFIXES = ("ENVDISPLAY_", "ENVLIVE_", "ENVTMP_")
 
+GRASS_SCALE = 2.0  # batch 3 (2026-12-22, designer): all grass is 2x bigger, everywhere grass is defined
+
 # Display copies: label, new mesh (None = copy of the live look), location (cm), scale.
 # Area A (env-preflight.md): front row x -1450 (low items), back row x -900 (tall items), old left of new along +Y.
 FRONT, BACK = -1450, -900
@@ -36,8 +38,8 @@ OLD_DISPLAY = [
     ("Tree_Small_Old", "GYM_Tree_01", (BACK, -4300, 0), None),
     ("Tree_Medium_Old", "GYM_Tree_02", (BACK, -3650, 0), None),
     ("Tree_Large_Old", "GYM_Tree_00", (BACK, -2850, 0), None),
-    ("Grass_Small_Old", "GYM_Grass_000", (BACK, -1900, 0), (0.35, 0.35, 0.35)),
-    ("Grass_Large_Old", "GYM_Grass_000", (BACK, -1600, 0), (0.35, 0.35, 0.59)),
+    ("Grass_Small_Old", "GYM_Grass_000", (BACK, -1900, 0), (0.35 * GRASS_SCALE, 0.35 * GRASS_SCALE, 0.35 * GRASS_SCALE)),
+    ("Grass_Large_Old", "GYM_Grass_000", (BACK, -1600, 0), (0.35 * GRASS_SCALE, 0.35 * GRASS_SCALE, 0.59 * GRASS_SCALE)),
 ]
 # Live grass test cluster (BP_Grass, walk-through + clickable profile kept): label, mesh (None = BP default), Amount, y.
 LIVE_GRASS = [("Grass_Old", None, 3, -1250), ("Grass_Small", "Resources/Grass/SM_Grass_Small", 3, -850),
@@ -99,7 +101,8 @@ def place(confirm=False):
     receipt = {"reverted": revert(confirm=True)["removed"], "notes": []}
     live = _actors()
     for label, path, loc in NEW_DISPLAY:
-        _display(label, ue.load_asset(ENV + path), loc)
+        g = (GRASS_SCALE,) * 3 if label.startswith("Grass_") else (1, 1, 1)
+        _display(label, ue.load_asset(ENV + path), loc, g)
     for label, src, loc, scale in OLD_DISPLAY:
         c = live[src].root_component
         _display(label, c.get_editor_property("static_mesh"), loc,
@@ -120,8 +123,10 @@ def place(confirm=False):
             if path:
                 c = a.root_component
                 c.set_static_mesh(ue.load_asset(ENV + path))
-                a.set_actor_scale3d(ue.Vector(1, 1, 1))
+                a.set_actor_scale3d(ue.Vector(GRASS_SCALE, GRASS_SCALE, GRASS_SCALE))
                 c.set_material(0, None)  # clear the BP override so the mesh's M_Env_VertexColor shows
+            else:
+                a.set_actor_scale3d(ue.Vector(GRASS_SCALE, GRASS_SCALE, GRASS_SCALE))
     receipt["placed"] = sorted(l for l in _actors() if l.startswith(("ENVDISPLAY_", "ENVLIVE_")))
     return receipt
 

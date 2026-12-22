@@ -37,6 +37,21 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Appearance|Morph")
 	void SetMorph(FName PaletteId, FName MarkingId);
 
+	/**
+	 * Rolls a random palette + marking from the existing morph library for this nomad's current body (NomadMorph::Roll:
+	 * the Gen Tool's chances, equal chances while the config's morph pools are empty) and applies it. No Lookup = nothing.
+	 * This overload uses a fresh random seed (cheat button, Blueprint/Python).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Appearance|Morph")
+	void RandomiseMorph();
+
+	/** Same with a fixed seed (the Gen Tool's morph seed domain): the same seed + genes always give the same morph. For tests and scripts. */
+	UFUNCTION(BlueprintCallable, Category = "Appearance|Morph")
+	void RandomiseMorphSeeded(int32 Seed);
+
+	/** Same, from a caller-owned stream (map start: seeded per nomad, so a map seed repeats exactly). */
+	void RandomiseMorphFromStream(FRandomStream& Stream);
+
 	/** The requested record (what this nomad "is"). */
 	UFUNCTION(BlueprintPure, Category = "Appearance|Morph")
 	FNomadMorphAppearance GetMorph() const { return Morph; }

@@ -315,3 +315,152 @@ Dropped: the Producer's extra item (footprint from the collision instead of the 
 - A nomad with its own gather job eats / drinks only once the need is urgent (≥ `UrgentThreshold` 80 %): Resting → Gathering
   skips Idle, and Gathering's *Has Survival Need* is Urgent Only. Not new, but now visible: nomads at thirst 60-76 % kept
   gathering. Idle nomads act at 50 % (`ActThreshold`).
+
+# Batch 3 (session behaviour-2, started 2026-12-22)
+Feedback items 5 (bug), 4 (rest rules), 2 (haul bands + deliver order), 7 (watching). Status: **BUILT (Producer batch-3 build), ST_Nomad edited + compiled + SAVED, PIE-script VERIFIED 2026-12-22 (see 'Batch 3 test results'). Not committed. Eye-check: knowledge panel colours.**
+
+## Published hook for interact-2 (RMB on stockpile)
+```cpp
+// RTS/NomadsUnit.h (public)
+/** Player order: carry the hauling bag to this stockpile (patch or a pile's patch) and drop it off. Empty bag = no-op (logged). */
+UFUNCTION(BlueprintCallable, Category = "Unit|Orders")
+void OrderDeliverToStockpile(AActor* Stockpile);
+```
+`Stockpile` may be an `ANomadsResourcePatch` or one of its `ANomadsResourcePile`s (the unit resolves the pile's patch).
+Null / not a stockpile → falls back to the nearest patch with room. Suggested controller rule: selected nomad with a
+non-empty bag (`GetCarriedTotal() > 0`) + RMB on a stockpile → `OrderDeliverToStockpile`; empty bag → today's eat/drink
+order (`ConsumeAtPatch`). interact-2 decides the controller side.
+
+## Item 5 (bug): own-choice plant gatherer ignores a "gather water" order — ROOT CAUSE + FIX
+- Cause: the nomad's **stand spot** (the place it claimed next to the plant) was kept when the order switched its job to
+  the water. `IsInGatherReach(target)` also says "in reach" when the nomad stands on its claimed spot (Fixes 1, Bug A),
+  and it only checked that the target is the current job, not that the spot belongs to it. So right after the order:
+  root `Unit.Order.Gather` → Gathering re-selects its children (engine: the active parent is kept, children re-picked) →
+  *Approach* sees "in reach" at once → *Harvest* starts "gathering" the lake from beside the plant. On screen: stands
+  still, label Gathering, no unit for 60 s (progress was reset) = "neither gathers nor moves".
+- Fix (`NomadsUnit.cpp`): `GatherResource` and `SetGatherTarget` drop the stand spot whenever the job changes to a
+  different resource. Same job (e.g. resumed after a rest) keeps its spot and its progress.
+- Test: nomad gathering a plant on its own → order it to the lake → log "Ordered: gather Water", "Heading to Water
+  (ordered, N m)", it walks there and gathers.
+
+## Item 4: rest rules (built on Batch 2's exhaustion/queue code)
+| Situation | Rests until | Tunable (BP_NomadsUnit → Unit\|Stamina) |
+|---|---|---|
+| Acting on its own and tired (≤ 25 %) or exhausted (0 %) | 100 % | `Rest Until (Autonomous)` = `RestUntilFraction` 1.0 |
+| Order given while tired/exhausted and acting on its own: MOVE-type (move, meet, eat/drink order, deliver) | 50 % then does the order | `Rest Until After Order: Move` = `ResumeOrderFraction` **0.5** (was 0.25) |
+| Same, GATHER order | 100 % then gathers | `Rest Until After Order: Gather` = `ResumeGatherOrderFraction` 1.0 (new) |
+| Carrying out an order and hits 0 % (exhausted) | move-type 50 % / gather 100 %, then carries on | same two values |
+| Carrying out an order and tired (≤ 25 %) | no rest (tired never interrupts an order) | `TiredFraction` **0.25** (was 0.30) |
+- One function decides every target: `ANomadsUnit::GetRestTargetFraction(ENomadsOrderKind)` (BlueprintPure). A per-nomad
+  modifier (personality / age) goes there later; nothing else needs to change.
+- `RestBelowFraction` (old 10 % rule) is UNUSED now (category Unit|Unused; kept so no saved value is lost).
+- Orders that wait log "Tired: move waits until stamina is 50%" / "Exhausted: gather Wood waits until stamina is 100%";
+  the Resting label shows `next: <order> (at 50%)`. Latest order wins. An order whose target is already reached runs at once.
+
+## Item 2: haul slowdown in bands + deliver order
+- `HaulSpeedBands` (Unit\|Movement, list, read in order; first band whose `Up To Fullness` covers the bag wins):
+  ≤ 20 % → 1.0 · ≤ 50 % → 0.85 · ≤ 80 % → 0.6 · ≤ 100 % → 0.3. Bag = carried / `CarryCapacity` (10), supply not counted.
+  So with 10 slots: 0-2 units full speed, 3-5 = 340 cm/s, 6-8 = 240, 9-10 = 120 (base 400). `MinHaulSpeedFraction` UNUSED.
+- `OrderDeliverToStockpile(AActor*)` (signature above): sets a one-trip delivery flag + the stockpile, sends
+  `Unit.Order.Deliver`. *Unit: Is Carry Full* passes while the flag is on, so the existing **Deliver** state runs with a
+  part load; *Drop Off* goes to the ordered stockpile (`ChooseDropOffPatch`: ordered one if it can take something, else
+  nearest with room) and clears the flag on exit. The gather job is KEPT: Deliver → Succeeded + Has Gather Job → Approach.
+  Empty bag: log "Ordered: deliver, but the bag is empty", nothing else. New `ENomadsOrderKind::Deliver` (exhaustion queue works for it).
+
+## Item 7: Watching
+- New state `Unit.State.Watching`, condition *Unit: Wants To Watch*, task *Unit: Watch*.
+- Decision: Idle / Wandering, every `WatchDecisionInterval` (5 s) roll `WatchChance` (0.3) if a nomad that is working
+  (Gathering + in reach) is within `WatchStartRange` (500 cm); nearest worker is chosen.
+- Watch: stops, faces the worker, log "Watching Nomad 3 gather Plants". No stamina use. Ends after a random
+  `WatchMinSeconds`..`WatchMaxSeconds` (60..180 s) → "Finished watching …" → Idle (re-decides). Ends early when the worker
+  gives up its gather job or is > 1.5 × `WatchStartRange` away (worker resting/delivering between bouts does NOT end it).
+  Player orders (root events), needing rest (root *Should Rest*) and urgent needs (transition below) break it.
+- Knowledge (my `Knowledge/` edit): learning by watching now ONLY in the Watching state, from the chosen worker, while it
+  works within `WatchRange` 500 (20 % of its rate, incl. its x1.1 shared boost). Idle/wandering bystanders no longer learn.
+- Knowledge panel: an entry growing right now is green with a tag: `[Doing]`, `[Doing] (Bonus: Shared)`, `[Watching]`,
+  `[Affected]` (status effects incl. Tired). Colour `ActiveLineColor` on the Knowledge component. Uses the existing
+  `FNomadsPanelLine.Color` (no HUD edit; if hud-morph-2's widget ignores Color, the text tags still show).
+
+## Item 3 hook (sit animation, request from the Producer)
+Appearance/ is hud-morph-2's, so the unit only provides: `RestingAnimation` (TSoftObjectPtr<UAnimSequence>, Unit\|Animation,
+empty = stand), `GetRestingAnimation()` (null if unset/missing; soft ref so the build never depends on the asset),
+`IsSittingToRest()` (Resting + standing still). The rig side (play once at 1x on the torso, hold last frame, back to
+Stand on exit) belongs in `FNomadBipedRig::UpdateMotion` — requested via the Producer for hud-morph-2.
+
+## ST_Nomad edit (Editor slot, after the build)
+1. Root: transition **On Event `Unit.Order.Deliver` → Deliver** (the child state of Gathering), next to the other order events.
+2. New top-level state **Watching**: tasks *Unit: Set State* (`Unit.State.Watching`) + *Unit: Watch*.
+   Transitions: On Tick + *Unit: Has Survival Need* (Urgent Only = on) → Surviving; On Completed → Idle.
+   (Resting is covered by the root *Should Rest* transition.)
+3. **Idle** and **Wandering**: add On Tick + *Unit: Wants To Watch* → Watching, placed AFTER the Should Rest and
+   Has Survival Need transitions (rest and needs come first) and before Idle → Wandering.
+4. Set `RestingAnimation` on `BP_NomadsUnit` once Codex's `A_Biped_SitDown` exists (optional; empty = stand).
+
+## Headers changed (one batch → full build + Editor restart)
+`RTS/NomadsUnit.h` (enum value Deliver, USTRUCT `FNomadsHaulSpeedBand`, new UPROPERTYs, new functions; none removed or renamed;
+default changes `TiredFraction` 0.30→0.25, `ResumeOrderFraction` 0.25→0.5), `AI/NomadsGameplayTags.h` (2 tags),
+`AI/NomadsUnitStateTreeNodes.h` (1 condition, 1 task), `Knowledge/NomadsKnowledgeComponent.h` (`ActiveLineColor`, private fields).
+Batch 2 confirmed `BP_NomadsUnit` overrides none of the changed defaults; re-check by readback in PIE.
+
+## Decisions / assumptions (batch 3, for review)
+- B1 Rest targets follow the order TYPE (move-type 50 %, gather 100 %) for both "order given while tired/exhausted" and
+  "exhausted during an order" (Producer clarification). Meet, eat/drink order and deliver count as move-type.
+- B2 Tired (25 %) replaces the old 10 % "decide to rest" level for autonomous nomads (user: "a tired nomad acting by itself rests until 100 %").
+- B3 "Acting on its own" = no player order being carried out at the moment the new order arrives (`GetActiveOrder() == None`).
+- B4 Watch chance 30 % per 5 s decision (user gave no number); placeholder.
+- B5 Watching ends early if the worker gives up its job or walks > 750 cm away; it keeps watching through the worker's rests.
+- B6 Watching transitions out: only urgent needs (as in Gathering); non-urgent needs wait until the watch ends.
+- B7 Status effects get `[Affected]` in the panel (user's examples covered only tasks and watching).
+- B8 Bystanders (idle, not in Watching) no longer learn by proximity — watching is now a choice, per the new rule.
+- B9 Deliver order keeps the gather job and returns to it afterwards; a part-full bag is allowed (that's the point of the order).
+- B10 Haul band edges: exactly 20 % full counts as the first band (≤).
+
+## Where to tune (batch 3 additions; all on BP_NomadsUnit → Class Defaults unless noted)
+| What | Where | Default |
+|---|---|---|
+| Tired level (label + autonomous rest) | Unit\|Stamina `TiredFraction` | 0.25 |
+| Rest target, autonomous | Unit\|Stamina `Rest Until (Autonomous)` | 1.0 |
+| Rest target before a move-type order | Unit\|Stamina `Rest Until After Order: Move` | 0.5 |
+| Rest target before a gather order | Unit\|Stamina `Rest Until After Order: Gather` | 1.0 |
+| Haul slowdown bands | Unit\|Movement `HaulSpeedBands` (Up To Fullness / Speed Multiplier) | 0.2/1.0, 0.5/0.85, 0.8/0.6, 1.0/0.3 |
+| Watch start range | Unit\|Watching `WatchStartRange` | 500 cm |
+| Watch chance per decision | Unit\|Watching `WatchChance` | 0.3 |
+| Time between watch decisions | Unit\|Watching `WatchDecisionInterval` | 5 s |
+| Watch length (random) | Unit\|Watching `WatchMinSeconds` / `WatchMaxSeconds` | 60 / 180 s |
+| Sit animation while resting | Unit\|Animation `RestingAnimation` | empty (stand) |
+| Watch learning range / share | Knowledge component `Watch Range` / `Watch Exp Fraction` | 500 cm / 0.2 |
+| Green colour in the knowledge panel | Knowledge component `Active Line Color` | (110, 230, 110) |
+
+## Test plan (PIE script after the build + ST edit)
+1. Readback: values in the table above; ST_Nomad has the Deliver event, Watching state and Idle/Wandering → Watching.
+2. Item 5: SetGatherTarget(grass) (own choice), wait until Harvest; GatherResource(lake) → stand point cleared, walks (distance to lake falls), gathers.
+3. Haul: add_carried 2/3/6/9 → MaxWalkSpeed 400/340/240/120.
+4. Deliver: bag 3, gather job set, OrderDeliverToStockpile(pile) → state Delivering, bag 0 at the stockpile, back to Gathering on the same job.
+5. Rest: idle at 24 % → Resting → 100 %. Ordered walker at 24 % keeps walking; at 0 % → rests to 50 % → walks on. Ordered gatherer at 0 % → rests to 100 %.
+   Tired idle nomad gets a gather order → log "Tired: gather … waits until 100%"; move order → "…50%".
+6. Watching: WatchChance 1, interval 0.2 (test only), idle nomad 3 m from a gatherer → Watching, log line, stamina constant,
+   knowledge "[Watching]" on the worker's tag, worker shows "[Doing]"; second worker on the same resource → "[Doing] (Bonus: Shared)";
+   WatchMin/Max 5 s → back to Idle; move order mid-watch → Moving.
+
+## Batch 3 test results (PIE scripts on Lvl_Gym, 2026-12-22; nothing saved except ST_Nomad)
+Scripts: `Notes/behaviour-tests/st_edit_batch3.py` (ST edit, re-runnable), `verify_batch3.py` (2 calls, 4x time), `verify_batch3_focus.py`, plus 1x probes.
+ST_Nomad read back: root `Unit.Order.Deliver` → Deliver (5th event); Watching = Set State `Unit.State.Watching` + Watch, Tick + Has Survival
+Need (Urgent Only) → Surviving, Completed → Idle; Idle and Wandering: Tick + Wants To Watch → Watching (last). Compiles clean.
+- ✅ Readback: tired 0.25, move 0.5, gather 1.0, autonomous 1.0, bands 0.2/1.0 0.5/0.85 0.8/0.6 1.0/0.3, watch 500 / 0.3 / 5 s / 60-180 s.
+- ✅ Haul bands: bag 2 → 400, 3/5 → 340, 6/8 → 240, 9/10 → 120, empty → 400 cm/s.
+- ✅ Item 5: gathering a plant, ordered to the lake 52 m away: not "working" the lake at once, walks ("Heading to Water (ordered, 52 m)") and gathers it (87 cm from the shore).
+- ✅ Deliver order: 3 Wood + rock job → Delivering → "Delivered 3 Wood" → back to Gathering the same rock. Empty bag → log only.
+- ✅ Tired ordered walker (24 %) keeps walking; tired idle nomad rests to 100 %.
+- ✅ Tired on its own + gather order → "Tired: gather Rock waits until stamina is 100%"; + move order → "…50%"; both start at their target (log "Rested to 50%", "Resuming order").
+- ✅ Exhausted ordered walker (1x probe): 0 % → Resting (queued MOVE) → at 50 % Moving again → arrives → tired → rests to 100 % on its own.
+- ✅ Ordered gatherer: exhausted at 0 % → rests to 100 % → gathers again (log cycle).
+- ✅ Watching (1x probe): Idle 4 m from a worker → Watching in 1 s, target = that worker, log "Watching Nomad 11 gather Rock", knowledge
+  `WatchedWorker` = worker and its Rock entry grows (0.742 → 0.772 at 4x over 2 s), stamina flat while watching, "Finished watching Nomad 11 (6 s)",
+  then decides again; move order → Moving at once, watch target cleared. Shared boost: worker rate 0.01833 = 1/60 × 1.1 with 2 on one rock.
+- Not checkable by script: the green colour + tags in the knowledge panel (GetSidePanelLines isn't Blueprint-exposed) → playtest eye-check.
+- First-run FAILs were test faults (4x speed let tired nomads rest above 25 % before the order; goals too close / watcher already had its own job); fixed tests above.
+
+## Observation for the user (no change made)
+- A wanderer within `ResourceSightRadius` (5 m) of a resource usually TAKES a job there instead of watching (the Wander task grabs
+  resources on entry, before Watching's roll). Watching therefore shows up mostly for idle nomads 5+ m from the resource, or
+  near work the wanderer can't take. If you want more watching, raise `WatchChance` or lower `ResourceSightRadius`.

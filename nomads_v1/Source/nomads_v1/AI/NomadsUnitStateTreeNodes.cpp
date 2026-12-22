@@ -538,7 +538,7 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 	{
 		return EStateTreeRunStatus::Succeeded; // nothing to deliver
 	}
-	ANomadsResourcePatch* Patch = Unit->FindNearestPatch();
+	ANomadsResourcePatch* Patch = Unit->ChooseDropOffPatch(); // the ordered stockpile, else the nearest with room
 	if (!Patch)
 	{
 		Unit->AddLogEntry(TEXT("Couldn't deliver: no stockpile has room"));
@@ -586,7 +586,7 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
-	ANomadsResourcePatch* Patch = Unit ? Unit->FindNearestPatch() : nullptr;
+	ANomadsResourcePatch* Patch = Unit ? Unit->ChooseDropOffPatch() : nullptr;
 	if (!Patch)
 	{
 		if (Unit)
@@ -619,7 +619,12 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 void FNomadsDropOffTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
-	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	StopIfStillMoving(Unit, Data.MoveId);
+	if (Unit)
+	{
+		Unit->ClearDeliveryOrder(); // a delivery order lasts one trip (done, failed or interrupted)
+	}
 }
 
 // --- Unit: Is Carry Full ------------------------------------------------------------------------------------------
@@ -628,7 +633,8 @@ bool FNomadsIsCarryFullCondition::TestCondition(FStateTreeExecutionContext& Cont
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	const ANomadsUnit* Unit = GetUnit(Data.AIController);
-	const bool bFull = Unit && Unit->IsCarryFull();
+	// A delivery order (player, RMB on a stockpile) counts as full, so the Deliver state runs with a part load.
+	const bool bFull = Unit && (Unit->IsCarryFull() || Unit->IsDeliveryOrdered());
 	return bFull != Data.bInvert;
 }
 
@@ -1070,4 +1076,70 @@ void FNomadsMeetNomadTask::ExitState(FStateTreeExecutionContext& Context, const 
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
+}
+
+// --- Unit: Wants To Watch / Unit: Watch (batch 3) -----------------------------------------------------------------
+
+bool FNomadsWantsToWatchCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	return Unit && Unit->TryChooseWatchTarget();
+}
+
+EStateTreeRunStatus FNomadsWatchTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	ANomadsUnit* Worker = Unit ? Unit->GetWatchTarget() : nullptr;
+	if (!Worker || !Worker->HasGatherTarget())
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->StopMove();
+	Data.Elapsed = 0.0f;
+	Data.Duration = Unit->RollWatchSeconds();
+	const FVector ToWorker = (Worker->GetActorLocation() - Unit->GetActorLocation()).GetSafeNormal2D();
+	if (!ToWorker.IsNearlyZero())
+	{
+		Unit->SetActorRotation(ToWorker.Rotation());
+	}
+	Unit->AddLogEntry(FString::Printf(TEXT("Watching %s gather %s"), *Worker->GetNomadName().ToString(),
+		*ANomadsResource::GetResourceTypeName(Worker->GetGatherTarget()->GetResourceType())));
+	return EStateTreeRunStatus::Running;
+}
+
+EStateTreeRunStatus FNomadsWatchTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	const ANomadsUnit* Worker = Unit->GetWatchTarget();
+	// The worker may rest or deliver between bouts of work: keep watching while it still has its gather job nearby.
+	if (!Worker || !Worker->HasGatherTarget()
+		|| FVector::Dist2D(Unit->GetActorLocation(), Worker->GetActorLocation()) > Unit->GetWatchKeepRange())
+	{
+		Unit->AddLogEntry(FString::Printf(TEXT("Stopped watching after %.0f s: %s stopped gathering nearby"), Data.Elapsed,
+			Worker ? *Worker->GetNomadName().ToString() : TEXT("the other nomad")));
+		return EStateTreeRunStatus::Succeeded;
+	}
+	Data.Elapsed += DeltaTime;
+	if (Data.Elapsed >= Data.Duration)
+	{
+		Unit->AddLogEntry(FString::Printf(TEXT("Finished watching %s (%.0f s)"), *Worker->GetNomadName().ToString(), Data.Elapsed));
+		return EStateTreeRunStatus::Succeeded;
+	}
+	return EStateTreeRunStatus::Running;
+}
+
+void FNomadsWatchTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	if (ANomadsUnit* Unit = GetUnit(Data.AIController))
+	{
+		Unit->ClearWatchTarget();
+	}
 }

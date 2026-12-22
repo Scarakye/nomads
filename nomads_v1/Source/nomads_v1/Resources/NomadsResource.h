@@ -6,6 +6,7 @@
 #include "Status/NomadsStatusTypes.h"
 #include "NomadsResource.generated.h"
 
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
@@ -116,6 +117,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Resource")
 	TObjectPtr<UTextRenderComponent> InspectLabel;
 
+	/** The real art (Display Mesh below). Never blocks movement; sits on the ground under the placeholder, scale is its own. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Resource|Look")
+	TObjectPtr<UStaticMeshComponent> DisplayVisual;
+
 	// --- Tuning (per instance) ---
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource")
@@ -167,6 +172,34 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look", meta = (Units = "cm"))
 	float LabelOffset = 40.0f;
 
+	/**
+	 * The final art for this resource (e.g. SM_Tree_Small, SM_Grass_Large). Leave empty to show the placeholder mesh.
+	 * Gameplay (footprint, collision, standing spot, label) still comes from the placeholder root, so size and shape that
+	 * to the trunk / base. The display mesh is placed with its pivot on the placeholder's lowest point, uses its own
+	 * materials, and shrinks with the resource.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look")
+	TObjectPtr<UStaticMesh> DisplayMesh;
+
+	/** Size of the display mesh (1 = as authored). Grass is 2 (batch 3: all grass twice as big). Not affected by the placeholder's scale. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look")
+	FVector DisplayScale = FVector::OneVector;
+
+	/** Display mesh offset from the placeholder's lowest point (cm, in the resource's own axes). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look", meta = (Units = "cm"))
+	FVector DisplayOffset = FVector::ZeroVector;
+
+	/** On: hide the placeholder mesh when a display mesh is set (it still shapes collision and the NavMesh). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look")
+	bool bHideBaseMesh = true;
+
+	/**
+	 * On: the cursor can hit the display mesh itself (so a tree's leaves can be hovered, selected and ordered, not only the
+	 * trunk). It is still walk-through: only the mouse trace sees it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Look")
+	bool bDisplayClickable = true;
+
 	// --- Depletion look ---
 
 	/** Shrink the mesh as units are taken (bottom stays on the ground). */
@@ -193,6 +226,8 @@ private:
 	void UpdateLabel();
 	void PlaceLabel();
 	void UpdateDepletionLook();
+	/** Shows / hides / places the display mesh from the placeholder's current (full-size) bounds. */
+	void ApplyDisplayVisual();
 
 	/** Full-size mesh scale and location, captured at the start of play. */
 	FVector FullScale = FVector::OneVector;

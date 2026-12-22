@@ -29,6 +29,7 @@ ANomadsResourcePatch::ANomadsResourcePatch()
 	Disc->SetCanEverAffectNavigation(false);
 
 	PreviewDiscMesh = CylinderMesh.Object;
+	PlaceholderDiscMaterial = ShapeMaterial.Object;
 	PreviewPileMesh = SphereMesh.Object;
 	PileClass = ANomadsResourcePile::StaticClass();
 }
@@ -77,12 +78,32 @@ void ANomadsResourcePatch::OnConstruction(const FTransform& Transform)
 		SpreadSlotsOnRing();
 	}
 
-	// Engine cylinder: 100 cm across and tall, pivot in the middle. Make a 2 cm thick disc of the patch's size.
-	Disc->SetRelativeScale3D(FVector(Radius * 2.0f / 100.0f, Radius * 2.0f / 100.0f, 0.02f));
-	Disc->SetRelativeLocation(FVector(0.0f, 0.0f, 1.0f));
-	if (UMaterialInstanceDynamic* MID = Disc->CreateDynamicMaterialInstance(0))
+	if (DiscDisplayMesh)
 	{
-		MID->SetVectorParameterValue(TEXT("Color"), DiscColor);
+		// Final art: scaled sideways so its radius matches Radius (height unchanged), own materials and vertex colours.
+		Disc->SetStaticMesh(DiscDisplayMesh);
+		Disc->SetMaterial(0, nullptr); // use the art's own material (the placeholder's override would hide its vertex colours)
+		const FBoxSphereBounds ArtBounds = DiscDisplayMesh->GetBounds();
+		const float ArtRadius = FMath::Max(1.0f, FMath::Max(ArtBounds.BoxExtent.X, ArtBounds.BoxExtent.Y));
+		const float Side = Radius / ArtRadius;
+		Disc->SetRelativeScale3D(FVector(Side, Side, 1.0f));
+		Disc->SetRelativeLocation(FVector(0.0f, 0.0f, DiscDisplayHeight));
+	}
+	else
+	{
+		// Engine cylinder: 100 cm across and tall, pivot in the middle. Make a 2 cm thick disc of the patch's size.
+		if (Disc->GetStaticMesh() != PreviewDiscMesh)
+		{
+			// Disc Display Mesh was cleared: back to the placeholder.
+			Disc->SetStaticMesh(PreviewDiscMesh);
+			Disc->SetMaterial(0, PlaceholderDiscMaterial);
+		}
+		Disc->SetRelativeScale3D(FVector(Radius * 2.0f / 100.0f, Radius * 2.0f / 100.0f, 0.02f));
+		Disc->SetRelativeLocation(FVector(0.0f, 0.0f, 1.0f));
+		if (UMaterialInstanceDynamic* MID = Disc->CreateDynamicMaterialInstance(0))
+		{
+			MID->SetVectorParameterValue(TEXT("Color"), DiscColor);
+		}
 	}
 
 	BuildSlotPreviews();

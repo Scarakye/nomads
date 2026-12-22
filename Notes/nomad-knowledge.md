@@ -149,3 +149,12 @@ worker stops → its watcher 0 in 3 s. List text: "Gather Rock 25.0%". PIE stopp
 - A gathering nomad's entry grows 0.1 % every ~6 s (1 % per minute).
 - An idle nomad standing next to a gatherer gets the gatherer's entry (e.g. "Gather Wood") and it grows 5x slower.
 - Two nomads on one resource learn ~10 % faster each (too small to see by eye; the script checks it).
+
+---
+
+# Batch 3 (session behaviour-2, 2026-12-22) — UNBUILT
+- Watching is now a CHOICE: learning by watching only in `Unit.State.Watching`, from `ANomadsUnit::GetWatchTarget()`
+  (while it works within `Watch Range`). Idle/wandering bystanders no longer learn. Behaviour side: `Notes/nomad-behaviour.md` "Batch 3, Item 7".
+- Panel: entries growing right now are green (`Active Line Color`) with `[Doing]`, `[Doing] (Bonus: Shared)`, `[Watching]`, `[Affected]`.
+- `IsTired()` now ≤ 25 % (was 30 %) → `Knowledge.Status.Tired` starts at 25 %.
+- Shared boost unchanged (x1.1 flat).

@@ -22,6 +22,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "Animation/AnimSequence.h"
 
 ANomadsUnit::ANomadsUnit()
 {
@@ -291,15 +292,17 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	{
 		return;
 	}
+	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
 	OrderPatch = Patch;
 	ClearGatherTarget(); // eating / drinking replaces any gather job
 	ClearMeetTarget();
+	ClearDeliveryOrder();
 	AddLogEntry(FString::Printf(TEXT("%s: eat / drink at the stockpile (%.0f m away)"), OrderLogPrefix(),
 		FVector::Dist2D(GetActorLocation(), Patch->GetActorLocation()) / 100.0f));
-	if (QueueIfExhausted(ENomadsOrderKind::Consume))
+	if (QueueIfMustRest(ENomadsOrderKind::Consume, bWasAutonomous))
 	{
-		return; // starts when rested to ResumeOrderFraction
+		return; // starts when rested to the order's rest target
 	}
 	Survival->SetOrderedPatch(Patch);
 	ActiveOrderKind = ENomadsOrderKind::Consume;
@@ -340,6 +343,7 @@ namespace
 		case ENomadsOrderKind::Move:    return NomadsTags::Unit_State_Moving;
 		case ENomadsOrderKind::Meet:    return NomadsTags::Unit_State_Meeting;
 		case ENomadsOrderKind::Consume: return NomadsTags::Unit_State_Consuming;
+		case ENomadsOrderKind::Deliver: return NomadsTags::Unit_State_Delivering;
 		default:                        return FGameplayTag();
 		}
 	}
@@ -382,21 +386,27 @@ void ANomadsUnit::GatherResource(ANomadsResource* Resource)
 	{
 		return;
 	}
+	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
 	if (Resource != GatherTarget.Get())
 	{
-		GatherProgress = 0.0f; // a new job starts from scratch; the same job keeps its work
+		// A new job starts from scratch; the same job keeps its work.
+		// The stand spot belongs to the OLD resource: drop it, else IsInGatherReach would count "standing on my spot"
+		// as in reach of the new one and the nomad would "gather" it from where it stands (batch-3 bug, item 5).
+		GatherProgress = 0.0f;
+		bHasStandPoint = false;
 	}
 	GatherTarget = Resource;
 	bGatherJobOrdered = true;
 	ClearMeetTarget();
+	ClearDeliveryOrder();
 	// A full bag is delivered first (ST_Nomad Gathering > Deliver), then the nomad walks on to this target.
 	const FString DeliverNote = IsCarryFull() ? FString::Printf(TEXT(", delivering %s first"), *UnitBagSummary(this)) : FString();
 	AddLogEntry(FString::Printf(TEXT("%s: gather %s (%.0f m away)%s"), OrderLogPrefix(),
 		*ANomadsResource::GetResourceTypeName(Resource->GetResourceType()),
 		FVector::Dist2D(GetActorLocation(), Resource->GetClosestPointTo(GetActorLocation())) / 100.0f, *DeliverNote));
 
-	if (!QueueIfExhausted(ENomadsOrderKind::Gather))
+	if (!QueueIfMustRest(ENomadsOrderKind::Gather, bWasAutonomous))
 	{
 		ActiveOrderKind = ENomadsOrderKind::Gather;
 		// Like a move order: with a StateTree running, the order becomes an event the root reacts to.
@@ -423,6 +433,7 @@ void ANomadsUnit::SetGatherTarget(ANomadsResource* Resource)
 	if (Resource != GatherTarget.Get())
 	{
 		GatherProgress = 0.0f; // a new job starts from scratch
+		bHasStandPoint = false; // the old resource's spot (see GatherResource)
 	}
 	GatherTarget = Resource;
 	bGatherJobOrdered = false; // chosen by the nomad itself (e.g. spotted while wandering)
@@ -441,14 +452,16 @@ void ANomadsUnit::MeetNomad(ANomadsUnit* Target)
 	{
 		return;
 	}
+	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
 	MeetTarget = Target;
 	ClearGatherTarget(); // an order replaces any gather job
+	ClearDeliveryOrder();
 	AddLogEntry(FString::Printf(TEXT("%s: meet %s (%.0f m away)"), OrderLogPrefix(),
 		*Target->GetNomadName().ToString(), FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) / 100.0f));
-	if (QueueIfExhausted(ENomadsOrderKind::Meet))
+	if (QueueIfMustRest(ENomadsOrderKind::Meet, bWasAutonomous))
 	{
-		return; // starts when rested to ResumeOrderFraction
+		return; // starts when rested to the order's rest target
 	}
 	ActiveOrderKind = ENomadsOrderKind::Meet;
 
@@ -460,6 +473,102 @@ void ANomadsUnit::MeetNomad(ANomadsUnit* Target)
 	{
 		StartMove(Target->GetActorLocation()); // no tree: just walk there
 	}
+}
+
+void ANomadsUnit::OrderDeliverToStockpile(AActor* Stockpile)
+{
+	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
+	// A pile belongs to its patch (the patch spawns it as its owner).
+	ANomadsResourcePatch* Patch = Cast<ANomadsResourcePatch>(Stockpile);
+	if (!Patch && Stockpile)
+	{
+		Patch = Cast<ANomadsResourcePatch>(Stockpile->GetOwner());
+	}
+	if (GetCarriedTotal() == 0)
+	{
+		AddLogEntry(TEXT("Ordered: deliver, but the bag is empty"));
+		return;
+	}
+	ReleaseHold();
+	ClearMeetTarget();
+	DeliverPatch = Patch;
+	// The gather job is kept: Deliver > Succeeded + Has Gather Job -> Approach, so it goes back to work afterwards.
+	AddLogEntry(FString::Printf(TEXT("%s: deliver %s to the stockpile%s"), OrderLogPrefix(), *UnitBagSummary(this),
+		Patch ? *FString::Printf(TEXT(" (%.0f m away)"), FVector::Dist2D(GetActorLocation(), Patch->GetActorLocation()) / 100.0f) : TEXT(" (nearest)")));
+	if (QueueIfMustRest(ENomadsOrderKind::Deliver, bWasAutonomous))
+	{
+		return; // starts when rested to the order's rest target
+	}
+	bDeliveryOrdered = true; // "Unit: Is Carry Full" now passes, so the Deliver state runs with a part load
+	ActiveOrderKind = ENomadsOrderKind::Deliver;
+	if (UStateTreeAIComponent* Brain = GetRunningBrain())
+	{
+		Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Deliver);
+	}
+	else if (ANomadsResourcePatch* Target = ChooseDropOffPatch())
+	{
+		StartMove(Target->GetActorLocation()); // no tree: just walk there
+	}
+}
+
+ANomadsResourcePatch* ANomadsUnit::ChooseDropOffPatch() const
+{
+	ANomadsResourcePatch* Ordered = DeliverPatch.Get();
+	if (bDeliveryOrdered && IsValid(Ordered))
+	{
+		for (const TPair<ENomadsResourceType, int32>& Entry : Carried)
+		{
+			if (Entry.Value > 0 && Ordered->CanAccept(Entry.Key))
+			{
+				return Ordered; // the stockpile the player clicked, while it can take something in the bag
+			}
+		}
+	}
+	return FindNearestPatch();
+}
+
+bool ANomadsUnit::TryChooseWatchTarget()
+{
+	const UWorld* World = GetWorld();
+	if (!World || WatchChance <= 0.0f)
+	{
+		return false;
+	}
+	const float Now = World->GetTimeSeconds();
+	if (Now < NextWatchDecisionTime)
+	{
+		return false; // one decision per WatchDecisionInterval, not one per frame
+	}
+	NextWatchDecisionTime = Now + WatchDecisionInterval;
+
+	// Nearest nomad working a resource right now (Gathering + in reach), within range.
+	ANomadsUnit* Best = nullptr;
+	double BestDistSq = FMath::Square(static_cast<double>(WatchStartRange));
+	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
+	{
+		if (*It == this || !It->GetWorkingResource())
+		{
+			continue;
+		}
+		const double DistSq = FVector::DistSquared(GetActorLocation(), It->GetActorLocation());
+		if (DistSq <= BestDistSq)
+		{
+			BestDistSq = DistSq;
+			Best = *It;
+		}
+	}
+	if (!Best || FMath::FRand() >= WatchChance)
+	{
+		return false;
+	}
+	WatchTarget = Best;
+	return true;
+}
+
+float ANomadsUnit::RollWatchSeconds() const
+{
+	// Per-nomad modifiers (personality, age) go here later.
+	return FMath::FRandRange(FMath::Min(WatchMinSeconds, WatchMaxSeconds), FMath::Max(WatchMinSeconds, WatchMaxSeconds));
 }
 
 void ANomadsUnit::AddLogEntry(const FString& Text) const
@@ -559,10 +668,19 @@ void ANomadsUnit::UpdateHaulSpeed()
 	{
 		return; // before BeginPlay: the Blueprint's speed isn't known yet
 	}
-	// Haul = share of the bag in use (0 empty .. 1 full). Speed goes in a straight line from 100 % down to MinHaulSpeedFraction.
+	// Haul = share of the bag in use (0 empty .. 1 full). The first band that covers it sets the speed (steps, not a slope).
 	const float Haul = CarryCapacity > 0 ? FMath::Clamp(static_cast<float>(GetCarriedTotal()) / CarryCapacity, 0.0f, 1.0f) : 0.0f;
+	float Multiplier = 1.0f;
+	for (const FNomadsHaulSpeedBand& Band : HaulSpeedBands)
+	{
+		Multiplier = Band.SpeedMultiplier; // the last band also covers anything above its limit (badly set list)
+		if (Haul <= Band.UpToFullness + KINDA_SMALL_NUMBER)
+		{
+			break;
+		}
+	}
 	// The crowd (Detour) reads the movement component's max speed every tick, so this is all it takes.
-	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * FMath::Lerp(1.0f, MinHaulSpeedFraction, Haul);
+	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * FMath::Clamp(Multiplier, 0.05f, 1.0f);
 }
 
 ANomadsResourcePatch* ANomadsUnit::FindNearestPatch() const
@@ -667,12 +785,12 @@ void ANomadsUnit::UpdateStateLabel()
 	{
 		Text += TEXT(" (tired)");
 	}
-	// While resting, say what comes after: a queued order (starts at ResumeOrderFraction), else ST_Nomad's arrows out of Resting.
+	// While resting, say what comes after: a queued order (starts at its rest target), else ST_Nomad's arrows out of Resting.
 	if (UnitState == NomadsTags::Unit_State_Resting)
 	{
 		if (QueuedOrderKind != ENomadsOrderKind::None)
 		{
-			Text += FString::Printf(TEXT("\nnext: %s (at %.0f%%)"), *DescribeOrder(QueuedOrderKind), ResumeOrderFraction * 100.0f);
+			Text += FString::Printf(TEXT("\nnext: %s (at %.0f%%)"), *DescribeOrder(QueuedOrderKind), GetRestTargetFraction(QueuedOrderKind) * 100.0f);
 		}
 		else if (!HasGatherTarget())
 		{
@@ -816,8 +934,40 @@ bool ANomadsUnit::WantsToRest() const
 	{
 		return false; // already resting (so the tree's root transition into Resting never fires twice)
 	}
-	// Out of stamina: rest whatever it does. Low: rest, unless it is busy with a player order (orders win until 0).
-	return bExhausted || (Stamina <= MaxStamina * RestBelowFraction && GetActiveOrder() == ENomadsOrderKind::None);
+	// Out of stamina: rest whatever it does. An order waiting for a rest: rest. Tired: rest, unless it is busy with a
+	// player order (tired never interrupts an order; only 0 stamina does).
+	return bExhausted || QueuedOrderKind != ENomadsOrderKind::None || (IsTired() && GetActiveOrder() == ENomadsOrderKind::None);
+}
+
+float ANomadsUnit::GetRestTargetFraction(ENomadsOrderKind ForOrder) const
+{
+	// Per-nomad modifiers (personality, age, the player's standing orders...) go here later: one place for all rest targets.
+	switch (ForOrder)
+	{
+	case ENomadsOrderKind::None:
+		// Kept above Tired, else a rest would end while still tired and start again at once.
+		return FMath::Clamp(RestUntilFraction, FMath::Min(TiredFraction + 0.01f, 1.0f), 1.0f);
+	case ENomadsOrderKind::Gather:
+		return FMath::Clamp(ResumeGatherOrderFraction, 0.01f, 1.0f);
+	default: // move, meet, eat / drink at a stockpile, deliver
+		return FMath::Clamp(ResumeOrderFraction, 0.01f, 1.0f);
+	}
+}
+
+float ANomadsUnit::GetRestUntilStamina() const
+{
+	return MaxStamina * GetRestTargetFraction(QueuedOrderKind);
+}
+
+UAnimSequence* ANomadsUnit::GetRestingAnimation() const
+{
+	// Soft reference: no hard dependency on the asset (a missing asset just means "keep standing").
+	return RestingAnimation.IsNull() ? nullptr : RestingAnimation.LoadSynchronous();
+}
+
+bool ANomadsUnit::IsSittingToRest() const
+{
+	return UnitState == NomadsTags::Unit_State_Resting && GetVelocity().Size2D() <= 10.0f;
 }
 
 ENomadsOrderKind ANomadsUnit::GetActiveOrder() const
@@ -839,11 +989,11 @@ void ANomadsUnit::BecomeExhausted()
 	if (QueuedOrderKind != ENomadsOrderKind::None)
 	{
 		AddLogEntry(FString::Printf(TEXT("Exhausted (stamina 0%%): stopped to rest, then %s at %.0f%%"),
-			*DescribeOrder(QueuedOrderKind), ResumeOrderFraction * 100.0f));
+			*DescribeOrder(QueuedOrderKind), GetRestTargetFraction(QueuedOrderKind) * 100.0f));
 	}
 	else
 	{
-		AddLogEntry(TEXT("Exhausted (stamina 0%): stopped to rest"));
+		AddLogEntry(FString::Printf(TEXT("Exhausted (stamina 0%%): stopped to rest until %.0f%%"), GetRestTargetFraction(ENomadsOrderKind::None) * 100.0f));
 	}
 	UpdateStateLabel();
 }
@@ -858,19 +1008,34 @@ void ANomadsUnit::EndExhaustion()
 		AddLogEntry(FString::Printf(TEXT("Rested to %.0f%%"), MaxStamina > 0.0f ? 100.0f * Stamina / MaxStamina : 0.0f));
 		ResumeOrder(Queued); // its event interrupts Resting
 	}
-	// No queued order: the Rest task carries on to RestUntilFraction.
+	// No queued order: the Rest task ends at the same target (RestUntilFraction).
 	UpdateStateLabel();
 }
 
-bool ANomadsUnit::QueueIfExhausted(ENomadsOrderKind Kind)
+bool ANomadsUnit::QueueIfMustRest(ENomadsOrderKind Kind, bool bWasAutonomous)
 {
-	// Without a running tree nothing would rest the unit back up, so the order just runs.
-	if (!bExhausted || !GetRunningBrain())
+	// A queued order that starts again has had its rest. Without a running tree nothing would rest the unit, so it just runs.
+	if (bResumingOrder || !GetRunningBrain())
 	{
 		return false;
 	}
+	const float Target = GetRestTargetFraction(Kind);
+	const bool bTiredOnOwn = bWasAutonomous && IsTired(); // tired while acting on its own: rest first (feedback item 4)
+	if (!(bExhausted || bTiredOnOwn) || Stamina >= MaxStamina * Target)
+	{
+		// No rest needed (or already rested enough for THIS order, e.g. a move replacing a queued gather): go now.
+		if (bExhausted)
+		{
+			bExhausted = false;
+			QueuedOrderKind = ENomadsOrderKind::None;
+			UpdateStateLabel();
+		}
+		return false;
+	}
 	QueuedOrderKind = Kind; // the latest order wins
-	AddLogEntry(FString::Printf(TEXT("Exhausted: %s waits until stamina is %.0f%%"), *DescribeOrder(Kind), ResumeOrderFraction * 100.0f));
+	ActiveOrderKind = ENomadsOrderKind::None; // not carrying it out yet (GetActiveOrder must not report it while resting)
+	AddLogEntry(FString::Printf(TEXT("%s: %s waits until stamina is %.0f%%"), bExhausted ? TEXT("Exhausted") : TEXT("Tired"),
+		*DescribeOrder(Kind), Target * 100.0f));
 	UpdateStateLabel();
 	return true;
 }
@@ -914,6 +1079,9 @@ void ANomadsUnit::ResumeOrder(ENomadsOrderKind Kind)
 			AddLogEntry(TEXT("Queued order dropped: the other nomad is gone"));
 		}
 		break;
+	case ENomadsOrderKind::Deliver:
+		OrderDeliverToStockpile(DeliverPatch.Get()); // null = nearest stockpile with room
+		break;
 	default:
 		break;
 	}
@@ -931,6 +1099,8 @@ FString ANomadsUnit::DescribeOrder(ENomadsOrderKind Kind) const
 		return TEXT("eat / drink at the stockpile");
 	case ENomadsOrderKind::Meet:
 		return IsValid(MeetTarget.Get()) ? FString::Printf(TEXT("meet %s"), *MeetTarget->GetNomadName().ToString()) : FString(TEXT("meet"));
+	case ENomadsOrderKind::Deliver:
+		return TEXT("deliver to the stockpile");
 	default:
 		return TEXT("nothing");
 	}
@@ -992,9 +1162,9 @@ void ANomadsUnit::AddStamina(float Amount, bool bIgnoreFreeze)
 	{
 		BecomeExhausted(); // ran out: stop and rest, whatever it was doing
 	}
-	else if (bExhausted && Stamina >= MaxStamina * ResumeOrderFraction)
+	else if (Amount > 0.0f && (bExhausted || QueuedOrderKind != ENomadsOrderKind::None) && Stamina >= GetRestUntilStamina())
 	{
-		EndExhaustion(); // rested enough: a queued order starts again
+		EndExhaustion(); // rested to the target: a queued order starts (again)
 	}
 	if (bWasTired != IsTired())
 	{
@@ -1024,14 +1194,16 @@ void ANomadsUnit::SetSelected(bool bNewSelected)
 
 void ANomadsUnit::MoveToLocation(const FVector& Goal)
 {
+	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
 	OrderGoal = Goal;
 	ClearGatherTarget(); // a move order replaces any gather job
 	ClearMeetTarget();
+	ClearDeliveryOrder();
 	AddLogEntry(FString::Printf(TEXT("%s: move to target (%.0f m away)"), OrderLogPrefix(), FVector::Dist2D(GetActorLocation(), Goal) / 100.0f));
-	if (QueueIfExhausted(ENomadsOrderKind::Move))
+	if (QueueIfMustRest(ENomadsOrderKind::Move, bWasAutonomous))
 	{
-		return; // starts when rested to ResumeOrderFraction
+		return; // starts when rested to the order's rest target
 	}
 	ActiveOrderKind = ENomadsOrderKind::Move;
 

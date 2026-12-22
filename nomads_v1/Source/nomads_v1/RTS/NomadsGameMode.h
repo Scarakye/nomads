@@ -40,6 +40,19 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Test Units")
 	FVector SpawnNavSnapExtent = FVector(200.0f, 200.0f, 500.0f);
 
+	/**
+	 * On map start every nomad (spawned here or placed by hand) gets a random palette + marking from the existing morph
+	 * library (DA_NomadMorphs). No inheritance rules. OFF = every nomad keeps its Original look.
+	 * Chances: Gen Tool morph pools in DA_NomadGenetics (equal chances while they are empty). Notes/morph-pilot.md.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Random Morphs")
+	bool bRandomMorphsOnStart = true;
+
+	/** 0 = a new random mix every play (the seed used is logged). Any other number = the same mix every play. */
+	UPROPERTY(EditAnywhere, Category = "Random Morphs")
+	int32 MorphSeed = 0;
+
 private:
 	void SpawnTestUnits();
+	void RandomiseMorphs();
 };

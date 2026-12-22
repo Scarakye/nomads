@@ -34,6 +34,14 @@ ANomadsResource::ANomadsResource()
 	InspectLabel->SetCastShadow(false);
 	InspectLabel->SetVisibility(false);
 
+	// Final art (optional): visible only when DisplayMesh is set. Own scale, never blocks movement.
+	DisplayVisual = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DisplayVisual"));
+	DisplayVisual->SetupAttachment(Mesh);
+	DisplayVisual->SetUsingAbsoluteScale(true);
+	DisplayVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	DisplayVisual->SetCanEverAffectNavigation(false);
+	DisplayVisual->SetVisibility(false);
+
 	for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
 	{
 		TypeColors.Add(Type, GetDefaultTypeColor(Type));
@@ -63,13 +71,56 @@ void ANomadsResource::OnConstruction(const FTransform& Transform)
 	// Runs when placed or edited, so the type colour, collision and label height show in the Editor too.
 	ApplyCollisionMode();
 	ApplyTypeColor();
+	ApplyDisplayVisual();
 	PlaceLabel();
+}
+
+void ANomadsResource::ApplyDisplayVisual()
+{
+	const bool bUse = DisplayMesh != nullptr;
+	if (DisplayVisual->GetStaticMesh() != DisplayMesh)
+	{
+		DisplayVisual->SetStaticMesh(DisplayMesh);
+	}
+	DisplayVisual->SetVisibility(bUse);
+	Mesh->SetVisibility(!(bUse && bHideBaseMesh));
+	if (!bUse)
+	{
+		DisplayVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return;
+	}
+
+	if (bDisplayClickable)
+	{
+		// Mouse trace only: no walking into it, no NavMesh effect.
+		DisplayVisual->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		DisplayVisual->SetCollisionResponseToAllChannels(ECR_Ignore);
+		DisplayVisual->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	}
+	else
+	{
+		DisplayVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+
+	// Display meshes have their pivot at the bottom centre: put it on the placeholder's lowest point.
+	// (Called at full size: construction and BeginPlay, before any shrinking.)
+	const FBoxSphereBounds Bounds = Mesh->CalcBounds(Mesh->GetComponentTransform());
+	const FVector Base(Bounds.Origin.X, Bounds.Origin.Y, Bounds.Origin.Z - Bounds.BoxExtent.Z);
+	DisplayVisual->SetWorldLocation(Base + GetActorRotation().RotateVector(DisplayOffset));
+	DisplayVisual->SetRelativeScale3D(DisplayScale); // absolute scale: not multiplied by the placeholder's
 }
 
 void ANomadsResource::PlaceLabel()
 {
 	const FBoxSphereBounds Bounds = Mesh->CalcBounds(Mesh->GetComponentTransform());
-	InspectLabel->SetWorldLocation(FVector(Bounds.Origin.X, Bounds.Origin.Y, Bounds.Origin.Z + Bounds.BoxExtent.Z + LabelOffset));
+	float Top = Bounds.Origin.Z + Bounds.BoxExtent.Z;
+	if (DisplayMesh)
+	{
+		// The label sits above the visible art (a tree's crown), not just the placeholder trunk.
+		const FBoxSphereBounds Art = DisplayVisual->CalcBounds(DisplayVisual->GetComponentTransform());
+		Top = FMath::Max(Top, Art.Origin.Z + Art.BoxExtent.Z);
+	}
+	InspectLabel->SetWorldLocation(FVector(Bounds.Origin.X, Bounds.Origin.Y, Top + LabelOffset));
 }
 
 void ANomadsResource::BeginPlay()
@@ -80,6 +131,7 @@ void ANomadsResource::BeginPlay()
 	FullScale = Mesh->GetRelativeScale3D();
 	FullLocation = Mesh->GetRelativeLocation();
 	ApplyTypeColor();
+	ApplyDisplayVisual();
 	UpdateLabel();
 }
 
@@ -94,10 +146,17 @@ void ANomadsResource::UpdateDepletionLook()
 	const float Size = FMath::Lerp(MinShrinkScale, 1.0f, Left);
 
 	// Only the chosen axes shrink: an axis set to 0 keeps its full size.
-	const FVector NewScale = FullScale * FVector(
+	const FVector Factor(
 		FMath::Lerp(1.0f, Size, ShrinkAxes.X),
 		FMath::Lerp(1.0f, Size, ShrinkAxes.Y),
 		FMath::Lerp(1.0f, Size, ShrinkAxes.Z));
+	const FVector NewScale = FullScale * Factor;
+
+	// The display mesh shrinks the same way. Its pivot is at its base, so its bottom stays on the ground.
+	if (DisplayMesh)
+	{
+		DisplayVisual->SetRelativeScale3D(DisplayScale * Factor);
+	}
 
 	// Keep the bottom where it was. Meshes scale around their pivot; a sphere's pivot is its middle, so a shrinking
 	// rock would float. Move it down by how much its lowest point rose.

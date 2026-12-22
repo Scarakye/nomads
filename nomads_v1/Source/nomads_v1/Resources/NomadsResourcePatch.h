@@ -5,6 +5,8 @@
 #include "NomadsResource.h"
 #include "NomadsResourcePatch.generated.h"
 
+class UMaterialInterface;
+class UStaticMesh;
 class UStaticMeshComponent;
 class UPrimitiveComponent;
 class ANomadsResourcePile;
@@ -93,6 +95,18 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Patch|Look")
 	FLinearColor DiscColor = FLinearColor(0.45f, 0.35f, 0.2f);
 
+	/**
+	 * Final art for the disc (e.g. SM_Stockpile_Dirt, a flat 620 x 620 cm patch with its pivot at the bottom centre).
+	 * Empty = the placeholder cylinder tinted by Disc Color. When set, it is scaled sideways to match Radius,
+	 * keeps its own vertex colours, and replaces the placeholder as the walk-through click surface.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Patch|Look")
+	TObjectPtr<UStaticMesh> DiscDisplayMesh;
+
+	/** Height (cm) of the display disc above the patch's root (the dirt art sits just above the ground). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Patch|Look", meta = (Units = "cm"))
+	float DiscDisplayHeight = 2.0f;
+
 	UPROPERTY(EditAnywhere, Category = "Patch|Look")
 	FLinearColor SlotPreviewColor = FLinearColor(0.2f, 0.15f, 0.08f);
 
@@ -112,6 +126,10 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> PreviewDiscMesh;
+
+	/** The placeholder disc's tintable material (put back if Disc Display Mesh is cleared). */
+	UPROPERTY()
+	TObjectPtr<UMaterialInterface> PlaceholderDiscMaterial;
 
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> PreviewPileMesh;

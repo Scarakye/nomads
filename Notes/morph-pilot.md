@@ -89,6 +89,16 @@ Stills (Advisor HTML only): `nomads_v1/Saved/NomadsMorph/stills/trio_{original,m
 ## Portrait patch (D14, approved + applied 2026-12-21, built + verified 2026-12-22)
 In `ANomadsPortraitStudio::ShowNomad`: read `Unit->GetAppearance()->GetMorph()` (no component = empty record = Original), fingerprint = `PortraitGeneFingerprint(Genes) + Rig.GetMorphFingerprint(Morph)`, call `Rig.Apply(Genes, Missing, Morph)`; include `Appearance/NomadBipedAppearanceComponent.h`. No morph set: the fingerprint gains a constant suffix, so portraits re-apply only when genes, record, palette colours or the switches change.
 
+## Random morphs (batch 3, 2026-12-22, hud-morph-2; built, PIE script 13/14 + 1 skipped)
+User: "Implement random morph combinations in-game on map start" + cheat button "applies random morph combination to selected nomad(s)". Earlier decision still in force: no inheritance rules, no new parts, just random combinations of the EXISTING palettes / markings.
+- **Roll:** `NomadMorph::Roll(Genes, Lookup, Config, Stream)` (`Appearance/NomadMorphLibrary.*`). Same draw order and weighted pick as the Gen Tool's `RollMorph` (palette first, then a marking every VISIBLE part supports; Plain always allowed), same seed domain `NomadMorph::SeedDomain` (0x4D4F5250, "MORP"). Chances come from `DA_NomadGenetics` > Morph > `MorphPaletteWeights` / `MorphMarkingWeights` when set. **While those pools are EMPTY (today) every option is equally likely and Original is never rolled** (the tool itself keeps Original when its pools are empty; a game start where nobody gets a coat would show nothing).
+- **Component:** `UNomadBipedAppearanceComponent::RandomiseMorph()` (fresh seed; cheat button, Python), `RandomiseMorphSeeded(int32)` (repeatable; tests), `RandomiseMorphFromStream(FRandomStream&)` (map start). All end in `SetMorph`, so the walk keeps going and the portrait re-applies via its morph fingerprint.
+- **Map start:** `ANomadsGameMode::RandomiseMorphs()` after `SpawnTestUnits()`: every `ANomadsUnit` in the world (spawned or hand-placed), sorted by nomad number, one stream per nomad = `MorphSeed ^ SeedDomain ^ index*0x9E3779B1`. `MorphSeed` 0 = fresh each play (the seed is logged: `LogNomads: Random morphs: N nomads, seed S`; set it to repeat a mix). Flag `bRandomMorphsOnStart` (default ON) turns it off: nomads then keep Original.
+- **Cheat:** cheat panel button "Random morph" (selected nomads, new roll per nomad per press). Details `Notes/hud-features.md`.
+- Parity: for the same genes and a stream seeded `Seed ^ SeedDomain`, `Roll` equals the Gen Tool preview roll when the pools are set. `NomadGenSession::RollMorph` still has its own copy of the logic (not refactored: `Tools/` is the Gen Tool owner's active file); folding it onto `NomadMorph::Roll` is a later tidy-up.
+- Assumptions: R1 empty pools = equal chances, no Original (above). R2 morphs apply to all `ANomadsUnit` at start incl. hand-placed ones (the brief said "every spawned nomad"). R3 units without a biped Lookup are skipped silently.
+- Result 2026-12-22: 13/14 PASS, flag-OFF check SKIPPED (class-default flip ignored by PIE; verify by hand on `BP_NomadsGameMode`). Test: `Notes/hud-morph-tests/verify_random_morph.py` (PIE twice: flag ON checks + seeded repeat + cheat button on selected only; flag OFF = all Original, restored after).
+
 ## Where to tune
 | What | Where | Value |
 |---|---|---|
@@ -100,6 +110,9 @@ In `ANomadsPortraitStudio::ShowNomad`: read `Unit->GetAppearance()->GetMorph()` 
 | Coat roughness | `M_Nomad_Morph` > `Roughness` | 0.8 |
 | A nomad's morph | console `nomads.Morph.Set Lagoon Star` (selected or all); unit Details > Appearance > Morph; `SetMorph` | default Original |
 | Off switch | console `nomads.Morph 0/1` | 1 |
+| Random morphs at map start (on/off, repeat seed) | `BP_NomadsGameMode` > Random Morphs > Random Morphs On Start / Morph Seed | on / 0 |
+| Random morph chances (palette / marking) | `DA_NomadGenetics` > Morph > Morph Palette Weights / Morph Marking Weights (Gen Tool morph tab); empty = equal | empty |
+| Random morph on the selected nomads | cheat panel button "Random morph"; or `look.randomise_morph()` / `randomise_morph_seeded(N)` | - |
 | Role debug colours | console `nomads.Morph.Debug 1` (Coat grey, Light yellow, Deep blue, Accent magenta, ink red, glint green) | 0 |
 
 ## Log

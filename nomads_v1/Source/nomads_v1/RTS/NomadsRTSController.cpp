@@ -6,6 +6,10 @@
 #include "NomadsUnit.h"
 #include "NomadsResource.h"
 #include "NomadsResourcePatch.h"
+#include "NomadsResourcePile.h"
+#include "NomadsEnvProp.h"
+#include "NomadsHighlight.h"
+#include "Camera/CameraComponent.h"
 #include "DrawDebugHelpers.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -14,7 +18,15 @@
 #include "EngineUtils.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "NavigationSystem.h"
+
+namespace
+{
+	/** nomads.Highlight 1|0: soft white outline on hovered / selected resources, stockpiles and props. */
+	TAutoConsoleVariable<int32> CVarNomadsHighlight(TEXT("nomads.Highlight"), 1,
+		TEXT("1 = hovered / selected environment objects get a soft white outline. 0 = off."), ECVF_Default);
+}
 
 ANomadsRTSController::ANomadsRTSController()
 {
@@ -123,6 +135,7 @@ void ANomadsRTSController::PlayerTick(float DeltaTime)
 	UpdateSelectionBox();
 	UpdateCameraRotate();
 	UpdateCameraPan(DeltaTime);
+	UpdateHover();
 }
 
 // ---------------------------------------------------------------------------
@@ -180,6 +193,7 @@ void ANomadsRTSController::SelectInScreenRect(const FVector2D& A, const FVector2
 	if (!bAdditive)
 	{
 		ClearSelectionSilently();
+		SelectEnvironmentActor(nullptr); // a box-select replaces the selection: a selected resource lets go
 	}
 
 	const FBox2D Rect(FVector2D(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y)),
@@ -222,17 +236,137 @@ void ANomadsRTSController::SelectNearestToCursor(const FVector2D& Cursor, bool b
 {
 	ANomadsUnit* Best = GetUnitNearCursor(Cursor);
 
-	// No unit near the cursor: is it on a resource? Then inspect it (like selecting it), replacing the unit selection.
-	ANomadsResource* Resource = Best ? nullptr : GetResourceUnderCursor();
-	InspectResource(Resource);
+	// No unit near the cursor: is it on a resource, stockpile or prop? Then select it (outline sticks; a resource is
+	// also inspected), replacing the unit selection.
+	AActor* Env = Best ? nullptr : PickEnvActorUnderCursor();
+	InspectResource(Cast<ANomadsResource>(Env));
+	SelectEnvironmentActor(Env);
 
-	if (!bAdditive || Resource)
+	if (!bAdditive || Env)
 	{
-		ClearSelectionSilently(); // clicking empty ground or a resource clears the selection
+		ClearSelectionSilently(); // clicking empty ground or an environment object clears the selection
 	}
 	if (Best)
 	{
 		AddToSelection(Best);
+	}
+}
+
+void ANomadsRTSController::SelectEnvironmentActor(AActor* Actor)
+{
+	AActor* Previous = SelectedEnvActor.Get();
+	SelectedEnvActor = Actor;
+	if (Previous != Actor)
+	{
+		RefreshHighlight(Previous); // back to hover or none
+	}
+	RefreshHighlight(Actor);
+}
+
+// ---------------------------------------------------------------------------
+// Environment highlight (soft white outline)
+// ---------------------------------------------------------------------------
+
+void ANomadsRTSController::RefreshHighlight(AActor* Actor)
+{
+	if (!IsValid(Actor))
+	{
+		return;
+	}
+	ENomadsHighlight Level = ENomadsHighlight::None;
+	if (CVarNomadsHighlight.GetValueOnGameThread() != 0)
+	{
+		if (Actor == SelectedEnvActor.Get())
+		{
+			Level = ENomadsHighlight::Selected;
+		}
+		else if (Actor == HoveredEnvActor.Get())
+		{
+			Level = ENomadsHighlight::Hover;
+		}
+	}
+	FNomadsHighlight::Apply(Actor, Level);
+}
+
+void ANomadsRTSController::UpdateHover()
+{
+	const bool bEnabled = CVarNomadsHighlight.GetValueOnGameThread() != 0;
+
+	// Hover = the environment object under the cursor. A nomad under the cursor wins (nomads are not outlined here),
+	// and nothing is hovered while dragging a box or turning the camera.
+	AActor* NewHover = nullptr;
+	FVector2D Mouse;
+	if (bEnabled && !bRotating && !bBoxActive && GetMousePosition(Mouse.X, Mouse.Y) && !GetUnitNearCursor(Mouse))
+	{
+		NewHover = PickEnvActorUnderCursor();
+	}
+
+	AActor* OldHover = HoveredEnvActor.Get();
+	HoveredEnvActor = NewHover;
+	if (OldHover != NewHover)
+	{
+		RefreshHighlight(OldHover); // back to selected or none
+	}
+	// Re-applied every tick (cheap, two actors): a selected stockpile gets new piles, a display mesh may appear late.
+	RefreshHighlight(NewHover);
+	AActor* Selected = SelectedEnvActor.Get();
+	if (Selected && Selected != NewHover)
+	{
+		RefreshHighlight(Selected);
+	}
+
+	UpdateHighlightPostProcess(bEnabled && (IsValid(NewHover) || IsValid(Selected)));
+}
+
+void ANomadsRTSController::UpdateHighlightPostProcess(bool bAnyHighlight)
+{
+	// The outline material is a post-process blendable on the camera. Weight 0 = the pass is skipped (no cost when
+	// nothing is highlighted). Created lazily, on the first highlight.
+	if (!HighlightMID)
+	{
+		if (!bAnyHighlight || bHighlightMissingLogged)
+		{
+			return;
+		}
+		UMaterialInterface* Material = HighlightMaterial.LoadSynchronous();
+		if (!Material)
+		{
+			bHighlightMissingLogged = true;
+			UE_LOG(LogNomads, Warning, TEXT("Highlight material %s not found: no outline. Run Content/Python/NomadsEnv/setup_highlight.py (Notes/interact-env.md)."),
+				*HighlightMaterial.ToString());
+			return;
+		}
+		HighlightMID = UMaterialInstanceDynamic::Create(Material, this);
+	}
+
+	UCameraComponent* Camera = HighlightCamera.Get();
+	if (!Camera)
+	{
+		const APawn* ControlledPawn = GetPawn();
+		Camera = ControlledPawn ? ControlledPawn->FindComponentByClass<UCameraComponent>() : nullptr;
+		if (!Camera)
+		{
+			return;
+		}
+		Camera->PostProcessSettings.AddBlendable(HighlightMID.Get(), 1.0f);
+		HighlightCamera = Camera;
+	}
+
+	for (FWeightedBlendable& Blendable : Camera->PostProcessSettings.WeightedBlendables.Array)
+	{
+		if (Blendable.Object.Get() == static_cast<UObject*>(HighlightMID.Get()))
+		{
+			Blendable.Weight = bAnyHighlight ? 1.0f : 0.0f;
+		}
+	}
+	if (bAnyHighlight)
+	{
+		// Pushed every tick so values edited on the controller during PIE take effect at once.
+		HighlightMID->SetVectorParameterValue(TEXT("InkColor"), HighlightColor);
+		HighlightMID->SetScalarParameterValue(TEXT("WidthPx"), HighlightWidthPx);
+		HighlightMID->SetScalarParameterValue(TEXT("Softness"), HighlightSoftnessPx);
+		HighlightMID->SetScalarParameterValue(TEXT("HoverOpacity"), HoverOpacity);
+		HighlightMID->SetScalarParameterValue(TEXT("SelectedOpacity"), SelectedOpacity);
 	}
 }
 
@@ -257,11 +391,44 @@ void ANomadsRTSController::InspectResource(ANomadsResource* Resource)
 
 ANomadsResource* ANomadsRTSController::GetResourceUnderCursor() const
 {
-	// Units ignore the Visibility channel, so this trace passes through them and hits the resource behind.
+	return Cast<ANomadsResource>(PickEnvActorUnderCursor());
+}
+
+AActor* ANomadsRTSController::ResolveEnvTarget(AActor* Hit)
+{
+	if (!Hit)
+	{
+		return nullptr;
+	}
+	if (Hit->IsA<ANomadsResource>() || Hit->IsA<ANomadsResourcePatch>() || Hit->IsA<ANomadsEnvProp>())
+	{
+		return Hit;
+	}
+	if (Hit->IsA<ANomadsResourcePile>())
+	{
+		// A pile is spawned with its stockpile as owner: the pile stands for the stockpile.
+		AActor* Owner = Hit->GetOwner();
+		return Owner && Owner->IsA<ANomadsResourcePatch>() ? Owner : Hit;
+	}
+	return nullptr;
+}
+
+AActor* ANomadsRTSController::PickEnvActorUnderCursor() const
+{
+	// Units ignore the Visibility channel, so these traces pass through them and hit what is behind.
 	FHitResult Hit;
+	if (bPickWithComplexCollision && GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ true, Hit))
+	{
+		// Real triangles: finds a tree's leaves and campfires (no simple collision).
+		if (AActor* Found = ResolveEnvTarget(Hit.GetActor()))
+		{
+			return Found;
+		}
+	}
+	// Simple collision (what every pick used before): a tree's trunk, grass, stockpile disc.
 	if (GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ false, Hit))
 	{
-		return Cast<ANomadsResource>(Hit.GetActor());
+		return ResolveEnvTarget(Hit.GetActor());
 	}
 	return nullptr;
 }
@@ -326,6 +493,9 @@ void ANomadsRTSController::AddToSelection(ANomadsUnit* Unit)
 {
 	if (Unit && !Unit->IsSelected())
 	{
+		// Selecting a nomad lets go of a selected resource / stockpile / prop (and its outline).
+		InspectResource(nullptr);
+		SelectEnvironmentActor(nullptr);
 		Unit->SetSelected(true);
 		SelectedUnits.Add(Unit);
 		bSelectionDirty = true;
@@ -356,16 +526,17 @@ void ANomadsRTSController::OnCommandPressed()
 		IssueMeetOrder(Clicked);
 		return;
 	}
-	// RMB on a resource = gather it; anywhere else = move there.
-	if (ANomadsResource* Resource = GetResourceUnderCursor())
+	// RMB on a resource = gather it; on a stockpile = deliver the bag (or eat / drink if the bag is empty);
+	// on a prop (campfire) or anywhere else = move there.
+	AActor* Env = PickEnvActorUnderCursor();
+	if (ANomadsResource* Resource = Cast<ANomadsResource>(Env))
 	{
 		IssueGatherOrder(Resource);
 		return;
 	}
-	// RMB on a stockpile (patch or one of its piles) = eat / drink there.
-	if (ANomadsResourcePatch* Patch = GetPatchUnderCursor())
+	if (ANomadsResourcePatch* Patch = Cast<ANomadsResourcePatch>(Env))
 	{
-		IssueConsumeOrder(Patch);
+		IssueStockpileOrder(Patch);
 		return;
 	}
 
@@ -420,17 +591,32 @@ bool ANomadsRTSController::IssueMeetOrder(ANomadsUnit* Target)
 
 ANomadsResourcePatch* ANomadsRTSController::GetPatchUnderCursor() const
 {
-	FHitResult Hit;
-	if (GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ false, Hit) && Hit.GetActor())
+	return Cast<ANomadsResourcePatch>(PickEnvActorUnderCursor());
+}
+
+bool ANomadsRTSController::IssueStockpileOrder(ANomadsResourcePatch* Patch)
+{
+	const TArray<ANomadsUnit*> Units = GetSelectedUnits();
+	if (Units.Num() == 0 || !IsValid(Patch))
 	{
-		if (ANomadsResourcePatch* Patch = Cast<ANomadsResourcePatch>(Hit.GetActor()))
-		{
-			return Patch;
-		}
-		// A pile is spawned with the patch as its owner.
-		return Cast<ANomadsResourcePatch>(Hit.GetActor()->GetOwner());
+		return false;
 	}
-	return nullptr;
+	for (ANomadsUnit* Unit : Units)
+	{
+		if (Unit->GetCarriedTotal() > 0)
+		{
+			Unit->OrderDeliverToStockpile(Patch); // force delivery (behaviour-2, Notes/nomad-behaviour.md)
+		}
+		else
+		{
+			Unit->ConsumeAtPatch(Patch); // nothing to deliver: eat / drink there, as before
+		}
+	}
+	if (bDebugOrders)
+	{
+		DrawDebugSphere(GetWorld(), Patch->GetActorLocation(), Patch->GetRadius(), 16, FColor::Blue, false, 1.5f);
+	}
+	return true;
 }
 
 bool ANomadsRTSController::IssueConsumeOrder(ANomadsResourcePatch* Patch)

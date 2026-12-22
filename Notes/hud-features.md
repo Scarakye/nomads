@@ -1,6 +1,6 @@
 # HUD features (session hud-features)
 
-Started 2026-12-20. Status: C++ written, NOT yet compiled or tested. Working proof, no polish.
+Started 2026-12-20. Status (see Batch 3 results below for the latest). Working proof, no polish.
 Terms: "nomads" = player units, "resources" = gatherables.
 
 ## User brief (summary)
@@ -119,6 +119,28 @@ Chose not to add new UPROPERTYs (header = full rebuild): `LogWidth` already edit
 ### Fixes 2c — log tuning as properties (HEADER change: `UI/NomadsHudWidget.h`, full rebuild)
 `LogWidth` default now 600 (the 600 floor in the .cpp is gone). New `LogFontOffset` (default -3): log font = `FontSize + LogFontOffset` (min 6).
 
+## Batch 3 (2026-12-22, hud-morph-2, away mode) — built + PIE script-checked (results below)
+Items from `Notes/producer/batch3-feedback-2026-12-22.md`: 9 (time bar), 11 (random morphs at map start), 12 (cheat button).
+- **9 Time bar:** the spin box is gone. Panel row is now `[<] [0.25x][0.5x][1x][1.5x][2x][4x][8x][16x] [>]`. Arrows move one step, the current step's cell is green, an arrow greys out at its end. Default 1x (`TimeScaleDefault` picks the nearest step). Pause, panel ON/OFF reset, camera real-time and session clock logic are untouched (`ApplyTimeScale` etc.). Steps are a list (`TimeScaleSteps`), so adding 3x later = one list entry; steps outside the engine's time-dilation range are dropped, an empty list falls back to just 1x. Named widgets for scripts: `SpeedBar`, `SpeedDownButton`, `SpeedUpButton`, `SpeedCell0..7`. Details: `Notes/timescale-cheat.md`.
+- **11 Random morphs on map start:** `ANomadsGameMode::RandomiseMorphs()` (after the test units spawn) gives EVERY `ANomadsUnit` in the world a random palette + marking via `UNomadBipedAppearanceComponent::RandomiseMorphFromStream`. Flag `bRandomMorphsOnStart` (default ON) and `MorphSeed` (0 = new mix each play, seed logged; other = repeatable) on the game mode ("Random Morphs"). Details: `Notes/morph-pilot.md` "Random morphs".
+- **12 Cheat button "Random morph":** in the cheat panel (above "Bar labels"). Calls `RandomiseMorph()` on every selected nomad (fresh seed each press). `SetMorph` redraws the body; the portrait notices the new record through its morph fingerprint on its next refresh (0.1 s).
+- Header changes (one rebuild): `UI/NomadsHudWidget.h` (removed `SpeedSpin` + `TimeScaleMin/Max/Step/SliderExponent` + `TimeSpinWidth`, all still at their defaults in `WBP_NomadsHud`, nothing to lose; new `TimeScaleSteps`, `TimeBarCellWidth`, bar members, `HandleSpeedDown/Up`, `HandleRandomMorph`), `Appearance/NomadMorphLibrary.h`, `Appearance/NomadBipedAppearanceComponent.h`, `RTS/NomadsGameMode.h`.
+- Test scripts (PIE, for the Editor slot): `Notes/timescale-tests/verify_timescale.py` (ported to the bar) and `Notes/hud-morph-tests/verify_random_morph.py`.
+- Assumptions: A1 the bar is arrows + a display strip (cells are not clickable; simplest). A2 old tuning values `TimeScaleMin/Max/Step/SliderExponent/TimeSpinWidth` removed instead of kept dead. A3 cheat acts on all selected nomads (like the other cheats).
+
+### Batch 3 extras for behaviour-2 (2026-12-22, hud-morph-2; UNBUILT)
+- **Sit to rest (item 3):** `FNomadBipedRig::UpdateMotion(GroundSpeed, RestAnim = nullptr)` has a new motion state 2. The appearance component passes `Unit->GetRestingAnimation()` only while `Unit->IsSittingToRest()`. State 2 = that animation plays ONCE at 1x from frame 0 and holds its last frame (non-looping single-node play); leaving the state (walking, or no longer resting, or `GetRestingAnimation()` null) goes back to Walk / Stand. A different rest animation restarts it. Header change `Appearance/NomadBipedRig.h` (new defaulted param + `SittingAnim` member, GC-referenced). Applies to the torso leader, so all seven parts follow. Needs the rest anim to match the biped skeleton (Codex's job). Check: a resting nomad sits, stands when ordered to walk.
+- **Coloured info lines (item 7):** nothing to change: the info panel (`RefreshInfo`) already draws every `FNomadsPanelLine` in its own `Color` and includes the colour in its redraw signature, so a line turning green re-draws within 0.1 s.
+
+### Batch 3 results (2026-12-22, built by the Producer, PIE script-run in Lvl_Gym, 12 nomads; Editor slot released)
+- **Time bar** `verify_timescale.py`: **29/29 PASS** (bar 15 named widgets; default 1x highlighted; labels `0.25x..16x`; 16x -> ratio 16.0, camera custom dilation 0.0625, session clock +18 s/s, nomad walked 1501 -> 72 cm in 0.3 s real; `>` greyed at 16x, `<` greyed at 0.25x; 0.25x ratio 0.25; pause 0.0001, camera still glides 2023 cm paused, HUD + portrait follow; bar change while paused waits; Pause OFF resumes 2x; panel OFF/reopen returns to 1x; PIE ended open + paused with no error).
+- **Random morphs** `verify_random_morph.py`: **13/14 PASS + 1 SKIPPED** (12 nomads all got a palette, 9 distinct combos, none fell back to Original/Plain-fallback; seeded roll repeats (1234 twice = same) and 40 seeds give 16 different results; cheat button "Random morph" changes the SELECTED nomad only, result shown with no fallback; portrait studio alive). **SKIPPED: flag OFF** - the test flips the class default in memory and PIE ignored it (instance still true), so the OFF path is UNVERIFIED by script; it is a one-line early return. Hand test: untick `Random Morphs On Start` on `BP_NomadsGameMode`, play, nomads stay Original.
+- Log: no errors/warnings from morph, HUD or biped code; `LogNomads: Random morphs: 12 nomads, seed N` printed each start.
+- Screenshots (eye-check): `nomads_v1/Saved/NomadsMorph/stills/hud_timebar_cheat.png` (scene only; random coats visible: teal / purple / orange nomads) + the viewport capture with the HUD (0.25x green, `<` greyed, "Random morph" button, green Knowledge lines).
+- Sit-to-rest animation: NOT tested (no resting animation asset exists yet; `RestingAnimation` empty = nomads keep standing). Test once Codex's anim is assigned on `BP_NomadsUnit`.
+- `BP_NomadsGameMode` saved (touched by the test; values unchanged: flag ON, seed 0). `Lvl_Gym` left dirty and unsaved (interact-2's).
+- Eye-check items for the playtest: bar look/feel (cell width, green highlight, greyed arrows), colour variety on the map at game gameplay zoom, "Random morph" button on a selection of several nomads, portrait updating after the button.
+
 ## Where to tune
 All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_NomadsHud` (Content Browser → Nomads/UI) → Class Defaults → Details, category shown below. (Bars widgets take their sizes from these values.) Values in the Details panel override the defaults here.
 | What | Where in the Editor | Current value |
@@ -138,7 +160,9 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Overhead bars: width / height / font | HUD\|Overhead → Overhead Bar Width / Overhead Bar Height / Overhead Font Size | 70 / 7 px / 11 |
 | Activity log width / height | HUD\|Log → Log Width / Log Height | 600 / 260 px |
 | Activity log font (relative to Font Size) | HUD\|Log → Log Font Offset | -3 (= 11) |
-| Time scale cheat panel (speed spin bar default/range/step/shape, position, starts open) | HUD\|Time Scale (details: `Notes/timescale-cheat.md`) | see that note |
+| Time scale bar: steps list, default step, cell width, panel position, starts open | HUD\|Time Scale → Time Scale Steps / Time Scale Default / Time Bar Cell Width / Time Panel Offset / Time Panel Starts Open (details: `Notes/timescale-cheat.md`) | 0.25, 0.5, 1, 1.5, 2, 4, 8, 16 / 1 / 52 px / (16, 0) / false |
+| Random morphs at map start: on/off, repeatable seed | `BP_NomadsGameMode` → Random Morphs → Random Morphs On Start / Morph Seed (chances: `DA_NomadGenetics` Morph pools, see `Notes/morph-pilot.md`) | on / 0 (random) |
+| Cheat "Random morph" button | code only: `BuildCheatPanel` in `NomadsHudWidget.cpp` | — |
 | Nomads list / log / cheat panels start open | HUD → List Starts Open; HUD\|Log → Log Starts Open; HUD\|Cheats → Cheats Start Open | true / true / true |
 | Cheat panel position (right of Nomads list) | not a property: `BuildCheatPanel` in `NomadsHudWidget.cpp` (x = Edge Margin + List Min Width + 28) | — |
 | Effect bar colours | not a property: `EffectColor()` in `NomadsBarsWidget.cpp` | placeholders |

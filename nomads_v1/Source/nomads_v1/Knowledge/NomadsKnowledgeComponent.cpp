@@ -113,13 +113,35 @@ FText UNomadKnowledgeComponent::GetSidePanelTitle() const
 	return NSLOCTEXT("Nomads", "KnowledgeTitle", "Knowledge");
 }
 
+FString UNomadKnowledgeComponent::GetActivityTag(FGameplayTag Tag) const
+{
+	if (TaskTag.IsValid() && Tag == TaskTag)
+	{
+		return bTaskShared ? TEXT("[Doing] (Bonus: Shared)") : TEXT("[Doing]");
+	}
+	if (WatchTag.IsValid() && Tag == WatchTag)
+	{
+		return TEXT("[Watching]");
+	}
+	return ActiveStatusTags.Contains(Tag) ? TEXT("[Affected]") : FString();
+}
+
 void UNomadKnowledgeComponent::GetSidePanelLines(TArray<FNomadsPanelLine>& OutLines) const
 {
+	// Same lines as BuildDisplayLines (same order); entries growing right now are green with what affects them.
 	TArray<FString> Lines;
 	BuildDisplayLines(Lines);
-	for (const FString& Line : Lines)
+	for (int32 Index = 0; Index < Lines.Num(); ++Index)
 	{
-		OutLines.Add({Line, FColor::White});
+		const FString Activity = Entries.IsValidIndex(Index) ? GetActivityTag(Entries[Index].Tag) : FString();
+		if (Activity.IsEmpty())
+		{
+			OutLines.Add({Lines[Index], FColor::White});
+		}
+		else
+		{
+			OutLines.Add({Lines[Index] + TEXT(" ") + Activity, ActiveLineColor});
+		}
 	}
 }
 
@@ -148,6 +170,7 @@ void UNomadKnowledgeComponent::LearnFromOwnTask(const ANomadsUnit& Unit, float D
 	WorkedResource = Resource;
 	TaskTag = FGameplayTag();
 	TaskExpPerSecond = 0.0f;
+	bTaskShared = false;
 	if (!Resource)
 	{
 		return;
@@ -164,6 +187,7 @@ void UNomadKnowledgeComponent::LearnFromOwnTask(const ANomadsUnit& Unit, float D
 		bShared = Other && Other->WorkedResource == WorkedResource;
 	}
 
+	bTaskShared = bShared && SharedWorkExpMultiplier != 1.0f;
 	TaskExpPerSecond = GetExperiencePerSecond(TaskTag) * (bShared ? SharedWorkExpMultiplier : 1.0f);
 	AddExperienceAmount(TaskTag, TaskExpPerSecond * DeltaTime);
 }
@@ -171,45 +195,33 @@ void UNomadKnowledgeComponent::LearnFromOwnTask(const ANomadsUnit& Unit, float D
 void UNomadKnowledgeComponent::LearnFromWatching(const ANomadsUnit& Unit, float DeltaTime)
 {
 	WatchedWorker.Reset();
-	const FGameplayTag State = Unit.GetUnitState();
-	if (WatchExpFraction <= 0.0f || (State != NomadsTags::Unit_State_Idle && State != NomadsTags::Unit_State_Wandering))
+	WatchTag = FGameplayTag();
+	// Batch 3: only a nomad that CHOSE to watch (state Watching) learns, from the nomad it watches.
+	const ANomadsUnit* Worker = Unit.GetWatchTarget();
+	if (WatchExpFraction <= 0.0f || Unit.GetUnitState() != NomadsTags::Unit_State_Watching || !Worker)
 	{
-		return; // only a nomad with nothing to do watches others
+		return;
 	}
-
-	// Learn from the nearest working nomad in range (one at a time: several workers nearby don't stack).
-	const FVector Here = Unit.GetActorLocation();
-	double BestDistSq = FMath::Square(static_cast<double>(WatchRange));
-	const UNomadKnowledgeComponent* Worker = nullptr;
-	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
+	const UNomadKnowledgeComponent* Other = Worker->GetKnowledge();
+	if (!Other || !Other->TaskTag.IsValid() || Other->TaskExpPerSecond <= 0.0f
+		|| FVector::DistSquared(Unit.GetActorLocation(), Worker->GetActorLocation()) > FMath::Square(static_cast<double>(WatchRange)))
 	{
-		const UNomadKnowledgeComponent* Other = (*It != &Unit) ? It->GetKnowledge() : nullptr;
-		if (!Other || !Other->TaskTag.IsValid() || Other->TaskExpPerSecond <= 0.0f)
-		{
-			continue; // not working right now
-		}
-		const double DistSq = FVector::DistSquared(Here, It->GetActorLocation());
-		if (DistSq <= BestDistSq)
-		{
-			BestDistSq = DistSq;
-			Worker = Other;
-			WatchedWorker = *It;
-		}
+		return; // the worker is resting / delivering between bouts, or too far: nothing to learn this moment
 	}
-
-	if (Worker)
-	{
-		// A share of what the worker earns per second (incl. its shared boost), on the worker's knowledge.
-		AddExperienceAmount(Worker->TaskTag, WatchExpFraction * Worker->TaskExpPerSecond * DeltaTime);
-	}
+	WatchedWorker = const_cast<ANomadsUnit*>(Worker);
+	WatchTag = Other->TaskTag;
+	// A share of what the worker earns per second (incl. its shared boost), on the worker's knowledge.
+	AddExperienceAmount(Other->TaskTag, WatchExpFraction * Other->TaskExpPerSecond * DeltaTime);
 }
 
 void UNomadKnowledgeComponent::LearnFromStatusEffects(const ANomadsUnit& Unit, float DeltaTime)
 {
 	// A status effect counts for as long as the nomad has it (Tired = stamina low, from the unit itself).
+	ActiveStatusTags.Reset();
 	if (Unit.IsTired())
 	{
 		AddExperienceTime(NomadsKnowledgeTags::Status_Tired, DeltaTime);
+		ActiveStatusTags.Add(NomadsKnowledgeTags::Status_Tired);
 	}
 	if (const UNomadsStatusComponent* Status = Unit.FindComponentByClass<UNomadsStatusComponent>())
 	{
@@ -218,6 +230,7 @@ void UNomadKnowledgeComponent::LearnFromStatusEffects(const ANomadsUnit& Unit, f
 			if (Status->HasEffect(Effect))
 			{
 				AddExperienceTime(NomadsKnowledgeTags::ForStatusEffect(Effect), DeltaTime);
+				ActiveStatusTags.Add(NomadsKnowledgeTags::ForStatusEffect(Effect));
 			}
 		}
 	}

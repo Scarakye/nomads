@@ -10,6 +10,7 @@ class USkeletalMesh;
 class UTexture2D;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
+class UNomadGeneticsConfig;
 
 /**
  * A nomad's morph record: ONE palette and ONE marking for its whole assembled body (all seven parts).
@@ -221,4 +222,16 @@ namespace NomadMorph
 
 	/** nomads.Morph (bit 0) and nomads.Morph.Debug (bit 1) as one number, so a rig notices a flip. */
 	NOMADS_V1_API int32 SwitchState();
+
+	/** Seed domain for morph rolls ("MORP"). Same constant as the Gen Tool's morph stream, so tool and game agree. */
+	inline constexpr uint32 SeedDomain = 0x4D4F5250u;
+
+	/**
+	 * Random palette + marking from the EXISTING library (no inheritance, nothing new). Draw order = the Gen Tool's
+	 * RollMorph (palette first, marking second), so the same stream + genes give the same result as the tool.
+	 * Chances: Config's MorphPaletteWeights / MorphMarkingWeights when set; with an EMPTY pool every option is equally
+	 * likely (palettes: every palette, never Original; markings: Plain + every marking all visible parts support).
+	 * Returns an empty record (Original) when there is no library or no palette.
+	 */
+	NOMADS_V1_API FNomadMorphAppearance Roll(const TArray<FNomadGene>& Genes, const UNomadBipedLookup* Lookup, const UNomadGeneticsConfig* Config, FRandomStream& Stream);
 }

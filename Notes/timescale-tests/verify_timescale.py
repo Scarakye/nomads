@@ -1,7 +1,7 @@
 # timescale-cheat-1: PIE check of the time scale cheat panel (Notes/timescale-cheat.md, "Verification plan").
 # Run: Editor on Lvl_Gym, PIE NOT running, Editor slot held. Two calls to PythonScriptingTools.execute_python, each returns
 # a JSON receipt (state is kept in sys.modules between them):
-#   1. this whole file (ends in `await main("speed")`: starts PIE, panel defaults, open, 20x, 0.25x);
+#   1. this whole file (ends in `await main("speed")`: starts PIE, bar defaults, open, 16x (top step), 0.25x (bottom step));
 #   2. `import sys` + `await sys.modules["timescale_verify_state"].main("pause")` (pause, close/reopen, stops PIE).
 # PIE only, nothing is saved. Buttons are "clicked" by broadcasting their OnClicked (falls back to call_method).
 import asyncio
@@ -16,7 +16,9 @@ GS = ue.GameplayStatics
 LES = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 UES = ue.get_editor_subsystem(ue.UnrealEditorSubsystem)
 S = sys.modules.setdefault("timescale_verify_state", types.ModuleType("timescale_verify_state"))
-NAMES = ["TimeScalePanel", "SpeedSpin", "PauseButton", "SessionTimeText", "TimePanelToggleButton"]
+STEPS = [0.25, 0.5, 1.0, 1.5, 2.0, 4.0, 8.0, 16.0]  # the bar's default steps (HUD|Time Scale > Time Scale Steps)
+NAMES = (["TimeScalePanel", "SpeedBar", "SpeedDownButton", "SpeedUpButton", "PauseButton", "SessionTimeText", "TimePanelToggleButton"]
+         + ["SpeedCell" + str(i) for i in range(len(STEPS))])
 
 
 def ok(name, cond, detail=""):
@@ -47,12 +49,34 @@ def click(btn, handler):
         S.R["numbers"]["click_path"] = "call_method (" + str(e)[:60] + ")"
 
 
-def set_speed(v):
-    S.w_["SpeedSpin"].set_value(v)
+def cell_index():
+    """Index of the highlighted (green) cell on the speed bar, or None."""
+    for i in range(len(STEPS)):
+        c = S.w_["SpeedCell" + str(i)].get_editor_property("brush_color")
+        if c.g > 0.4 and c.r < 0.3:
+            return i
+    return None
+
+
+def enabled(btn):
     try:
-        S.w_["SpeedSpin"].on_value_changed.broadcast(v)
+        return bool(btn.get_editor_property("is_enabled"))
     except Exception:
-        S.hud.call_method("HandleSpeedChanged", (v,))
+        return bool(btn.get_is_enabled())
+
+
+def set_speed(v):
+    """Click the arrows until the highlighted step is v (one of STEPS)."""
+    target = STEPS.index(v)
+    for _ in range(len(STEPS) + 2):
+        cur = cell_index()
+        if cur is None or cur == target:
+            return cur == target
+        if cur < target:
+            click(S.w_["SpeedUpButton"], "HandleSpeedUp")
+        else:
+            click(S.w_["SpeedDownButton"], "HandleSpeedDown")
+    return cell_index() == target
 
 
 def dil():
@@ -114,7 +138,7 @@ async def speed_stage():
     S.hud = huds[0]
     S.w_ = {n: wfn(n) for n in NAMES}
     missing = [n for n, v in S.w_.items() if v is None]
-    ok("named_widgets", not missing, missing or "all 5")
+    ok("named_widgets", not missing, missing or "all " + str(len(NAMES)))
     if missing:
         return False
 
@@ -123,9 +147,10 @@ async def speed_stage():
     ok("start_hidden_off", not visible(S.w_["TimeScalePanel"]) and caption(S.w_["TimePanelToggleButton"]) == "Time scale panel: OFF",
        caption(S.w_["TimePanelToggleButton"]))
     ok("start_speed_1", near(dil(), 1.0, 0.001) and c == (1.0, 1.0), [round(dil(), 4), c])
-    spin = S.w_["SpeedSpin"]
-    ok("spin_range", near(spin.get_min_value(), 0.05, 0.01) and near(spin.get_max_value(), 20.0, 0.01) and near(spin.get_value(), 1.0, 0.01),
-       [spin.get_min_value(), spin.get_max_value(), spin.get_value()])
+    ok("bar_default_1x", cell_index() == STEPS.index(1.0) and enabled(S.w_["SpeedDownButton"]) and enabled(S.w_["SpeedUpButton"]),
+       [cell_index(), enabled(S.w_["SpeedDownButton"]), enabled(S.w_["SpeedUpButton"])])
+    ok("bar_labels", [str(S.w_["SpeedCell" + str(i)].get_child_at(0).get_text()) for i in range(len(STEPS))] == ["0.25x", "0.5x", "1x", "1.5x", "2x", "4x", "8x", "16x"],
+       [str(S.w_["SpeedCell" + str(i)].get_child_at(0).get_text()) for i in range(len(STEPS))])
 
     # Open the panel.
     click(S.w_["TimePanelToggleButton"], "HandleTimePanelToggle")
@@ -134,19 +159,20 @@ async def speed_stage():
        and near(dil(), 1.0, 0.001), [caption(S.w_["TimePanelToggleButton"]), round(dil(), 4)])
     ok("session_text", session_seconds() is not None, str(S.w_["SessionTimeText"].get_text()))
 
-    # 20x: world dilation, player compensation, game/real ratio, session clock speed.
-    set_speed(20.0)
+    # 16x (top step): world dilation, player compensation, game/real ratio, session clock speed.
+    ok("bar_to_16", set_speed(16.0), cell_index())
     await asyncio.sleep(0.2)
     c = customs()
-    ok("speed_20", near(dil(), 20.0, 0.01), round(dil(), 3))
-    ok("camera_realtime_20", all(x is not None and near(x * dil(), 1.0, 0.01) for x in c), c)
+    ok("speed_16", near(dil(), 16.0, 0.01), round(dil(), 3))
+    ok("up_arrow_disabled_at_top", not enabled(S.w_["SpeedUpButton"]), enabled(S.w_["SpeedUpButton"]))
+    ok("camera_realtime_16", all(x is not None and near(x * dil(), 1.0, 0.01) for x in c), c)
     s0 = session_seconds()
     ratio = await game_ratio(1.0)
     s1 = session_seconds()
-    ok("game_ratio_20", 12.0 <= ratio <= 21.0, round(ratio, 2))
-    ok("session_runs_fast", s0 is not None and s1 is not None and 10 <= s1 - s0 <= 25, [s0, s1])
+    ok("game_ratio_16", 10.0 <= ratio <= 17.0, round(ratio, 2))
+    ok("session_runs_fast", s0 is not None and s1 is not None and 8 <= s1 - s0 <= 20, [s0, s1])
 
-    # A nomad ordered to walk still arrives at 20x (status frozen so stamina/needs can't interrupt the walk).
+    # A nomad ordered to walk still arrives at 16x (status frozen so stamina/needs can't interrupt the walk).
     units = sorted(GS.get_all_actors_of_class(S.w, ue.NomadsUnit), key=lambda u: u.get_name())
     R["numbers"]["nomads"] = len(units)
     if len(units) >= 2:
@@ -163,10 +189,11 @@ async def speed_stage():
             t += 0.1
             best = min(best, xy_dist(a.get_actor_location(), goal))
         a.get_status().set_frozen(False)
-        ok("walk_arrives_20x", best <= 150.0, "start " + str(round(d0)) + " cm, closest " + str(round(best)) + " cm after " + str(round(t, 1)) + " s real")
+        ok("walk_arrives_16x", best <= 150.0, "start " + str(round(d0)) + " cm, closest " + str(round(best)) + " cm after " + str(round(t, 1)) + " s real")
 
     # Slow motion.
-    set_speed(0.25)
+    ok("bar_to_025", set_speed(0.25), cell_index())
+    ok("down_arrow_disabled_at_bottom", not enabled(S.w_["SpeedDownButton"]), enabled(S.w_["SpeedDownButton"]))
     await asyncio.sleep(0.2)
     ok("speed_025", near(dil(), 0.25, 0.01), round(dil(), 4))
     ratio = await game_ratio(1.0)
@@ -222,11 +249,11 @@ async def pause_stage():
        and caption(S.w_["TimePanelToggleButton"]) == "Time scale panel: OFF", [round(dil(), 4), customs()])
     click(S.w_["TimePanelToggleButton"], "HandleTimePanelToggle")
     await asyncio.sleep(0.2)
-    ok("reopen_at_1", near(S.w_["SpeedSpin"].get_value(), 1.0, 0.01) and near(dil(), 1.0, 0.001) and caption(pause) == "Pause: OFF",
-       [S.w_["SpeedSpin"].get_value(), round(dil(), 4)])
+    ok("reopen_at_1", cell_index() == STEPS.index(1.0) and near(dil(), 1.0, 0.001) and caption(pause) == "Pause: OFF",
+       [cell_index(), round(dil(), 4)])
 
-    # Leave it open at 3x AND paused, then end PIE: exercises the reset in NativeDestruct during teardown.
-    set_speed(3.0)
+    # Leave it open at 4x AND paused, then end PIE: exercises the reset in NativeDestruct during teardown.
+    set_speed(4.0)
     click(pause, "HandlePauseToggle")
     await asyncio.sleep(0.2)
     S.R["numbers"]["state_at_end_play"] = [round(dil(), 5), caption(pause)]
@@ -281,4 +308,4 @@ async def main(stage):
 
 
 S.main = main  # 2nd call: import sys / await sys.modules["timescale_verify_state"].main("pause")
-await main("speed")
+RESULT = await main("speed")

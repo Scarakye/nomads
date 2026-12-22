@@ -4,6 +4,7 @@
 #include "NomadsHUD.h"
 #include "NomadsRTSController.h"
 #include "NomadsUnit.h"
+#include "Appearance/NomadBipedAppearanceComponent.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 #include "NavigationSystem.h"
@@ -20,6 +21,50 @@ void ANomadsGameMode::StartPlay()
 {
 	Super::StartPlay();
 	SpawnTestUnits();
+	RandomiseMorphs();
+}
+
+void ANomadsGameMode::RandomiseMorphs()
+{
+	if (!bRandomMorphsOnStart)
+	{
+		return;
+	}
+
+	// Every nomad in the world, in numbered order so a fixed seed always deals the same coat to the same nomad.
+	TArray<ANomadsUnit*> Units;
+	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
+	{
+		Units.Add(*It);
+	}
+	Units.Sort([](const ANomadsUnit& A, const ANomadsUnit& B) { return A.GetNomadNumber() < B.GetNomadNumber(); });
+
+	int32 Seed = MorphSeed;
+	if (Seed == 0)
+	{
+		FRandomStream Fresh;
+		Fresh.GenerateNewSeed();
+		Seed = Fresh.GetCurrentSeed();
+		if (Seed == 0)
+		{
+			Seed = 1;
+		}
+	}
+
+	int32 Count = 0;
+	for (int32 i = 0; i < Units.Num(); ++i)
+	{
+		UNomadBipedAppearanceComponent* Look = Units[i] ? Units[i]->GetAppearance() : nullptr;
+		if (!Look)
+		{
+			continue;
+		}
+		// One stream per nomad, in the Gen Tool's morph seed domain (never touches the body-gene rolls).
+		FRandomStream Stream(static_cast<int32>(static_cast<uint32>(Seed) ^ NomadMorph::SeedDomain ^ (static_cast<uint32>(i) * 0x9E3779B1u)));
+		Look->RandomiseMorphFromStream(Stream);
+		++Count;
+	}
+	UE_LOG(LogNomads, Log, TEXT("Random morphs: %d nomads, seed %d%s"), Count, Seed, MorphSeed == 0 ? TEXT(" (random; set Morph Seed to repeat)") : TEXT(""));
 }
 
 void ANomadsGameMode::SpawnTestUnits()

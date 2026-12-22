@@ -138,12 +138,40 @@ void UNomadBipedAppearanceComponent::SetMorph(FName PaletteId, FName MarkingId)
 	RefreshAppearance(); // same genes, so only the coat (and painted copies) change
 }
 
+void UNomadBipedAppearanceComponent::RandomiseMorph()
+{
+	FRandomStream Stream;
+	Stream.GenerateNewSeed();
+	RandomiseMorphFromStream(Stream);
+}
+
+void UNomadBipedAppearanceComponent::RandomiseMorphSeeded(int32 Seed)
+{
+	FRandomStream Stream(static_cast<int32>(static_cast<uint32>(Seed) ^ NomadMorph::SeedDomain));
+	RandomiseMorphFromStream(Stream);
+}
+
+void UNomadBipedAppearanceComponent::RandomiseMorphFromStream(FRandomStream& Stream)
+{
+	const ANomadsUnit* Unit = Cast<ANomadsUnit>(GetOwner());
+	const UNomadGeneticsComponent* Genetics = Unit ? Unit->GetGenetics() : nullptr;
+	if (!Lookup || !Genetics)
+	{
+		return; // no biped body on this unit: nothing to colour
+	}
+	const FNomadMorphAppearance Rolled = NomadMorph::Roll(Genetics->GetGenes(), Lookup, Genetics->GetConfig(), Stream);
+	SetMorph(Rolled.PaletteId, Rolled.MarkingId); // redraws; the portrait notices the new record by its fingerprint
+}
+
 void UNomadBipedAppearanceComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	if (Rig.IsBuilt() && GetOwner())
 	{
 		// Movement supplies all travel; the animation only plays at a rate matching it (no root motion).
-		Rig.UpdateMotion(GetOwner()->GetVelocity().Size2D());
+		// Resting still: the unit's rest animation plays once and holds its last frame (none set = stays standing).
+		const ANomadsUnit* Unit = Cast<ANomadsUnit>(GetOwner());
+		UAnimSequence* RestAnim = (Unit && Unit->IsSittingToRest()) ? Unit->GetRestingAnimation() : nullptr;
+		Rig.UpdateMotion(GetOwner()->GetVelocity().Size2D(), RestAnim);
 	}
 }

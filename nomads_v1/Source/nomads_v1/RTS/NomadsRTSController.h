@@ -10,14 +10,19 @@ class ANomadsResourcePatch;
 class ANomadsCameraPawn;
 class UInputAction;
 class UInputMappingContext;
+class UCameraComponent;
+class UMaterialInterface;
+class UMaterialInstanceDynamic;
 struct FInputActionValue;
 
 /**
  * RTS-style player input (default bindings live in the Input Mapping Context asset, IMC_RTS):
- *   Select (LMB)              click = select one unit (empty ground clears; a resource = inspect it); drag = box-select
+ *   Select (LMB)              click = select one unit (empty ground clears; a resource / stockpile / prop = select it: white outline sticks,
+ *                             resources are also inspected); drag = box-select. Hovering those objects gives a soft white outline too.
  *   Select Add (Shift held)   add to the selection instead of replacing it
  *   Command (RMB)             on another nomad: meet it (trade needed water / plants); on a resource: gather it;
- *                             on a stockpile: eat / drink; on ground: move, spread in a grid around the point
+ *                             on the stockpile: deliver the bag (force delivery; empty bag = eat / drink there);
+ *                             on ground (or a prop): move, spread in a grid around the point
  *   Pan (WASD) / screen edges pan camera;  Zoom (mouse wheel);  Elevate (E up / Q down)
  *   Camera Rotate (MMB)       hold + move: left/right = turn, up/down = tilt;  click = reset turn and tilt
  *
@@ -62,12 +67,33 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Orders")
 	bool IssueMeetOrder(ANomadsUnit* Target);
 
+	/**
+	 * Selected nomads carry their bag to a stockpile and drop it off (force delivery). A nomad with an empty bag
+	 * eats / drinks there instead (as IssueConsumeOrder). Returns false if nothing was ordered.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Orders")
+	bool IssueStockpileOrder(ANomadsResourcePatch* Patch);
+
 	/** Show a resource's inspect label (null = inspect nothing). Only one resource is inspected at a time. */
 	UFUNCTION(BlueprintCallable, Category = "Selection")
 	void InspectResource(ANomadsResource* Resource);
 
 	UFUNCTION(BlueprintPure, Category = "Selection")
 	ANomadsResource* GetInspectedResource() const { return InspectedResource.Get(); }
+
+	/**
+	 * Select one environment object (a resource, stockpile or prop): its white outline sticks. Null = select nothing.
+	 * Resources are also inspected (label). Selecting a nomad or another object clears it.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Selection")
+	void SelectEnvironmentActor(AActor* Actor);
+
+	UFUNCTION(BlueprintPure, Category = "Selection")
+	AActor* GetSelectedEnvironmentActor() const { return SelectedEnvActor.Get(); }
+
+	/** The environment object the cursor is over (a nomad under the cursor wins and gives null), or null. */
+	UFUNCTION(BlueprintPure, Category = "Selection")
+	AActor* GetHoveredEnvironmentActor() const { return HoveredEnvActor.Get(); }
 
 protected:
 	virtual void BeginPlay() override;
@@ -168,6 +194,40 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Debug")
 	bool bDebugOrders = true;
 
+	// --- Environment highlight (soft white outline on hovered / selected resources, stockpile, props) ---
+	// Console: nomads.Highlight 0|1 switches it off / on. Notes/interact-env.md.
+
+	/** The post-process material that draws the outline (made by Content/Python/NomadsEnv/setup_highlight.py). Missing = no outline, one warning. */
+	UPROPERTY(EditAnywhere, Category = "Highlight")
+	TSoftObjectPtr<UMaterialInterface> HighlightMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Nomads/LookDev/MI_ResourceHighlight.MI_ResourceHighlight")));
+
+	/** Outline colour. Soft white by default. */
+	UPROPERTY(EditAnywhere, Category = "Highlight")
+	FLinearColor HighlightColor = FLinearColor(1.0f, 1.0f, 1.0f);
+
+	/** Solid part of the outline, in screen pixels at 1080p (scales with the screen height). */
+	UPROPERTY(EditAnywhere, Category = "Highlight", meta = (ClampMin = 0, ClampMax = 12))
+	float HighlightWidthPx = 2.0f;
+
+	/** Extra pixels over which the outline fades out (more = softer glow). */
+	UPROPERTY(EditAnywhere, Category = "Highlight", meta = (ClampMin = 0, ClampMax = 12))
+	float HighlightSoftnessPx = 3.0f;
+
+	/** Strength while only hovered (0..1). */
+	UPROPERTY(EditAnywhere, Category = "Highlight", meta = (ClampMin = 0, ClampMax = 1))
+	float HoverOpacity = 0.55f;
+
+	/** Strength while selected (0..1). */
+	UPROPERTY(EditAnywhere, Category = "Highlight", meta = (ClampMin = 0, ClampMax = 1))
+	float SelectedOpacity = 0.9f;
+
+	/**
+	 * On: the cursor pick also tests the real triangles, so a tree's leaves or a campfire (which has no simple collision)
+	 * can be hovered, selected and ordered. Off: only the simple collision (a tree's trunk) counts, as before.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Highlight")
+	bool bPickWithComplexCollision = true;
+
 private:
 	// --- Input handlers ---
 	void OnSelectPressed();
@@ -196,6 +256,15 @@ private:
 	ANomadsResource* GetResourceUnderCursor() const;
 	/** The stockpile under the cursor (its disc or one of its piles), or null. */
 	ANomadsResourcePatch* GetPatchUnderCursor() const;
+	/** What the cursor is over among resources, stockpiles (a pile gives its stockpile) and props. Null = none. */
+	AActor* PickEnvActorUnderCursor() const;
+	/** Resource / stockpile / prop that Hit belongs to, or null. */
+	static AActor* ResolveEnvTarget(AActor* Hit);
+
+	// --- Environment highlight ---
+	void UpdateHover();
+	void UpdateHighlightPostProcess(bool bAnyHighlight);
+	void RefreshHighlight(AActor* Actor);
 	TArray<FVector> BuildGridSlots(const FVector& Target, const FVector& Forward, int32 Count) const;
 	void AssignSlots(const TArray<ANomadsUnit*>& Units, const TArray<FVector>& Slots) const;
 
@@ -208,7 +277,14 @@ private:
 
 	TArray<TWeakObjectPtr<ANomadsUnit>> SelectedUnits;
 	TWeakObjectPtr<ANomadsResource> InspectedResource;
+	TWeakObjectPtr<AActor> SelectedEnvActor;
+	TWeakObjectPtr<AActor> HoveredEnvActor;
 	bool bSelectionDirty = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> HighlightMID;
+	TWeakObjectPtr<UCameraComponent> HighlightCamera;
+	bool bHighlightMissingLogged = false;
 
 	/** Nearest nomad to Cursor on screen, within ClickSelectRadius (the same pick as a select click), or null. */
 	ANomadsUnit* GetUnitNearCursor(const FVector2D& Cursor) const;

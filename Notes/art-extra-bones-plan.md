@@ -1,5 +1,11 @@
 # Optional anatomy for nomads
 
+## Approved implementation brief · 22 December 2026
+
+Prove that the generator can randomise compatible combinations of existing parts. Treat ears and horns as one authored set per selection. Make Bare selectable on a compatible clean head and keep existing baked heads compatible. Use only available compatible parts for random draws. Design wing mounts and articulation for folded and extended poses so the rig can support future flight.
+
+Run repeatable random draws across the available parts. Check that each result fits, Bare removes the head accessories, and repeated swaps clear previous geometry. Check folded and extended wing clearance where a compatible rig exists. Record any missing asset dependency and report the tested combinations. Limb-length variants, flight behaviour and inheritance rules are out of scope. Treat earlier proposals below on those topics as research.
+
 **Art study · 21 December 2026 · proposed, pending designer review.** [Offline illustrated plan](<F:/3D Modelling/Projects/Nomads/ExtraBones/Gallery.html>) · [Editable Blender study](<F:/3D Modelling/Projects/Nomads/ExtraBones/ExtraBones.blend>) · [Measurements](<F:/3D Modelling/Projects/Nomads/ExtraBones/Audit.json>) · [Full PNGs](<F:/3D Modelling/Projects/Nomads/ExtraBones/Renders/>)
 
 ## Recommendation

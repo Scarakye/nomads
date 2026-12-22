@@ -1,4 +1,10 @@
-﻿# Quadruped anatomy for nomads
+# Quadruped anatomy for nomads
+
+## Approved implementation brief · 22 December 2026
+
+Build the first reversible Gym proof with A · Compact alongside the current Cat. Use one fitted rig, one standing pose and one walking cycle. Compare silhouette, paw contact and overlap at the standard 55 degree / 2500 cm gameplay view, then at closer and rotated views. Capture a matched control and report clipping, sliding or readability issues.
+
+Stop after the single-visitor proof. The B study remains a reference. Part-library rollout and inheritance are future work. The approved selection supersedes earlier A/B decision prompts below.
 
 **Art proposal · 21–22 December 2026 · Offline only.** Try **A · Compact** as one temporary Gym visitor alongside the existing Cat. It retains a large face and a shorter body than B. Use the taller **B · High chest** if seeing a third paw throughout the reference view is worth the extra length. Ask for a visual decision before producing a part library. Neither shape, inheritance policy nor numerical trial is approved.
 

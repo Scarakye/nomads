@@ -7,6 +7,26 @@ declared once + defined once, no leftovers of the first draft, SpinBox calls exi
 base-class members (UE 5 treats shadowing as an error). Then PIE script checks per "Verification plan".
 Terms: "nomads" = player units.
 
+## REVISION batch 3 (2026-12-22, hud-morph-2; built + 29/29 PIE checks): spin bar -> arrows bar
+User (playtest): "Behaviour works but UI/UX could be improved. Let's use a bar with left/right arrows with the default setting at 1x" and steps 0.25x, 0.5x, (1x), 1.5x, 2x, 4x, 8x, 16x.
+- Row 1 of the panel is now `Speed scale  [<] [0.25x][0.5x][1x][1.5x][2x][4x][8x][16x] [>]`: arrows move one step, the current cell is green, an arrow greys out at its end. Default step 1x on every open. The text below ("Design", "Files", "Decisions") describes the OLD spin bar where it mentions it; everything about pause, 0.0001 dilation, real-time camera, session clock, panel OFF reset is unchanged and still true.
+- Code: `UI/NomadsHudWidget.*`: `BuildTimePanel` (bar), `SetSpeedIndex`, `StyleSpeedBar`, `NearestSpeedIndex`, `HandleSpeedDown/Up`. `SpeedValue` still holds the speed (kept while paused; arrows while paused only set the speed used after Pause OFF).
+- Removed properties (were at defaults, never edited): Time Scale Min / Max / Step / Slider Exponent, Time Spin Width. New: **Time Scale Steps** (list), **Time Bar Cell Width**. Kept: Time Scale Default, Time Panel Offset, Time Panel Starts Open.
+- Named widgets for scripts: `TimeScalePanel`, `SpeedBar`, `SpeedDownButton`, `SpeedUpButton`, `SpeedCell0..7`, `PauseButton`, `SessionTimeText`, `TimePanelToggleButton` (`SpeedSpin` is gone).
+- A8 (no "x" suffix) no longer applies: cells read `0.25x ... 16x`. Typing a speed is no longer possible (steps only); add steps to the list instead.
+- Test: `Notes/timescale-tests/verify_timescale.py` ported (clicks the arrows; top step 16x replaces 20x). **Run 2026-12-22 after the build: 29/29 PASS** (details `Notes/hud-features.md` Batch 3 results).
+
+### Where to tune (current)
+`WBP_NomadsHud` -> Class Defaults -> **HUD|Time Scale**. Applies at the next PIE start.
+| What | Field | Default |
+|---|---|---|
+| Speeds on the bar, left to right (x normal) | Time Scale Steps | 0.25, 0.5, 1, 1.5, 2, 4, 8, 16 |
+| Step used each time the panel opens (nearest step) | Time Scale Default | 1 |
+| Width of each speed cell (px) | Time Bar Cell Width | 52 |
+| Panel position: X = gap right of the activity log, Y = height above the bottom margin (px) | Time Panel Offset | (16, 0) |
+| Panel open at game start | Time Panel Starts Open | false |
+Code-only: pause value 0.0001 (`PausedTimeScale`), cell colours (`StyleSpeedBar`). Engine cap 20x (World Settings -> Max Global Time Dilation); steps above it are dropped.
+
 ## User request (verbatim)
 "Add the test speed up, speed down and pause as a cheat in runtime. There should be spin bars to set speed scale, and the
 current session time should be displayed. Place the panel next to the activity log (above or to the right, where there's

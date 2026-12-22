@@ -19,6 +19,8 @@ namespace NomadsTags
 
 	/** StateTree event sent when the player orders a nomad to go to another nomad and trade what either needs. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Meet);
+	/** Player ordered the unit to carry its bag to a stockpile (batch 3). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Deliver);
 
 	/** Unit states shown on the unit (label, Blueprint hook). Set by the "Unit: Set State" task. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Idle);
@@ -29,4 +31,5 @@ namespace NomadsTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Delivering);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Consuming);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Meeting);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Watching);
 }

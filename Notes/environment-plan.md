@@ -71,3 +71,6 @@ Decided 2026-12-19. Status: blockout gym level in progress.
 - Terrain trace channel + click-to-NavMesh (needs C++).
 - Master terrain material + Material Parameter Collection biome switch.
 - Replace LevelPrototyping blocks with a low-poly tile kit (Modeling Tools).
+
+## Batch 3 (2026-12-22): environment as real game elements
+Trees, grass (now 2x), rocks, water, stockpile and campfire are hoverable (soft white outline), LMB-selectable (outline sticks) and RMB-orderable (stockpile = force delivery). Details, Editor steps, tuning table and item-16 population needs: **`Notes/interact-env.md`**. Code on disk, UNBUILT.

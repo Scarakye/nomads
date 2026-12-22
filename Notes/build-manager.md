@@ -7,10 +7,18 @@ Owner: Build Manager session. Skill: `.claude/skills/build-manager/SKILL.md`. St
 ```
 powershell -ExecutionPolicy Bypass -File Tools\Build\Make-Build.ps1 [-Config Development|Shipping] [-SkipEditorBuild]
 ```
-- Output: `F:\NomadsBuilds\<NNN>_<commit>[+wip]_<Config>\Windows\nomads_v1.exe` (outside the repo; `+wip` = Source/Config has uncommitted changes).
-- Log: `F:\NomadsBuilds\logs\<same name>.log`. The script prints only errors + `RESULT exit/time/size/exe`.
+- Output: `F:\UnrealProjects\NomadsBuilds\<NNN>_<commit>[+wip]_<Config>\Windows\nomads_v1.exe` (outside the repo; `+wip` = Source/Config has uncommitted changes).
+- Log: `F:\UnrealProjects\NomadsBuilds\logs\<same name>.log`. The script prints only errors + `RESULT exit/time/size/exe`.
 - Refuses to run while `UnrealEditor.exe` is running.
 - Under the hood: `RunUAT.bat BuildCookRun -platform=Win64 -clientconfig=<Config> -build -cook -map=/Game/Maps/Lvl_Gym -stage -pak -compressed -prereqs -archive -archivedirectory=<out>`.
+
+## Routine (updated 2026-12-22, user OK "Ok to all")
+1. **Compile check first (new, built into `Make-Build.ps1`):** `Build.bat nomads_v1 Win64 <Config>` (Game target: UHT + compile, no cook) before the cook. Fails fast with exit 3 and the first errors, log `F:\UnrealProjects\NomadsBuilds\logs\<name>.compile-check.log`. Catches Editor-only code in the runtime module (the 2 errors we hit). Flags: `-CheckOnly` (check, no cook), `-SkipCompileCheck`. Run it whenever `Source/` changed. Not yet run (user playtesting; no builds).
+2. Then the cook/package as below. Logs are UTF-16 (script reads them with `-Encoding unicode`).
+3. **Firewall, automatic (2026-12-22, user: "make it automatic"; written, NOT yet run):** a firewall rule matches ONE exact exe path, so the no-prompt design is a **stable path**: after every successful package `Make-Build.ps1` mirrors the build to `F:\UnrealProjects\NomadsBuilds\Latest\` (robocopy /MIR; numbered folders stay as history, +~1.2 GB disk) and the ONE rule `Nomads build Latest` allows `Latest\Windows\nomads_v1\Binaries\Win64\nomads_v1.exe`. The rule is created once (one UAC prompt, first build only); later builds replace the files under the same path and need no prompt. **Play from `F:\UnrealProjects\NomadsBuilds\Latest\Windows\nomads_v1.exe`.** If a game is still running from Latest, the mirror fails and says so (numbered folder is still good).
+   - Prompt behaviour when the rule is missing: `-NoFirewall` or flag file `Notes\producer\locks\away.flag` (Producer creates it when the user leaves) = no prompt, report line `firewall rule pending: run Allow-Firewall.ps1 -Exe <path>`. Otherwise the script launches `Allow-Firewall.ps1` and waits max 90 s for the UAC answer, then kills it and reports `pending`. Never hangs.
+   - Old manual rule for build 001 stays (harmless); remove with the command below if wanted.
+   Manual tool (still works):  `Tools\Build\Allow-Firewall.ps1` adds an inbound Allow rule for one exact exe path (rule name `Nomads build <folder>`; one rule per build folder). Needs admin: it self-elevates, so a **UAC prompt appears on the user's screen** - only run when the Producer says so. Command: `powershell -ExecutionPolicy Bypass -File Tools\Build\Allow-Firewall.ps1 [-Exe <path to nomads_v1.exe under ...\Windows\nomads_v1\Binaries\Win64>]` (default = newest build). Remove rules: `Get-NetFirewallRule -DisplayName 'Nomads build *' | Remove-NetFirewallRule` (admin).
 
 ## Facts found (2026-12-22)
 | Item | Value |
@@ -35,7 +43,7 @@ Nothing is strictly required (`-map=` covers it). **Recommended** in `nomads_v1/
 ```
 [/Script/UnrealEd.ProjectPackagingSettings]
 BuildConfiguration=PPBC_Development
-StagingDirectory=(Path="F:/NomadsBuilds/editor-staging")
+StagingDirectory=(Path="F:/UnrealProjects/NomadsBuilds/editor-staging")
 FullRebuild=False
 UsePakFile=True
 bGenerateChunks=False
@@ -78,3 +86,7 @@ Order: compile 0 errors → LFS pointers real → no unsaved/dirty assets → re
   - Windows Firewall prompt appears on the first run of a new exe path (blocks nothing the game needs). I pressed Cancel (assumption). Each new build folder may prompt again: harmless; the user can click Cancel.
   - Editor relaunched detached (PID 27696), lock released.
   - Not checked: grey Nanite materials / look vs Editor (I only saw a 0.5x screenshot: looks like the Editor: green ground, tinted zones, water), shipping config, sound, performance, quit/ESC behaviour.
+- 2026-12-22: Firewall rule Nomads build 001_f597c8e+wip_Development created via Allow-Firewall.ps1 (UAC accepted by the user), verified with netsh (Get-NetFirewallRule needs admin to read; use `netsh advfirewall firewall show rule name=...`).
+
+- 2026-12-22: **Builds folder moved (designer): `F:\UnrealProjects\NomadsBuilds\`** (outside the repo `F:\UnrealProjects\Nomads`). Scripts updated (`Make-Build.ps1`, `Allow-Firewall.ps1`). Build 001 and its logs stay in the old `F:\NomadsBuilds\` (old firewall rule `Nomads build 001_...` points there; harmless, remove with the admin command above when wanted; folder can be deleted by the user). The next build starts numbering at 001 again in the new folder: ignore the old 001. Rule `Nomads build Latest` is created on the first build after the designer returns (away.flag exists = no UAC prompt, report says `firewall rule pending`). Play from `F:\UnrealProjects\NomadsBuilds\Latest\Windows\nomads_v1.exe`.
+- 2026-12-22 batch build (14:35-14:55 UTC): Editor build FAILED once on `RTS/NomadsGameMode.cpp:40` (hud-morph-2's file): `TArray<ANomadsUnit*>::Sort` hands the predicate DEREFERENCED elements (`const ANomadsUnit&`), the lambda took pointers. **I fixed it** (lambda params `const ANomadsUnit& A, B`, `A.GetNomadNumber()`). Then Editor build Succeeded; `Make-Build.ps1 -CheckOnly` (Game target) OK in 5m24s; Editor relaunched detached (PID 20364); smoke: PIE 12 units, 0 `Error:` in log, classes `NomadsEnvProp` + `NomadsTimeWeather` exist (CDO ok), `NomadsHighlight` is not a UCLASS (compiled helper). Not done: spawning a TimeWeather actor in PIE (no Python spawn API in the PIE world); lock released.

@@ -43,8 +43,12 @@ public:
 	/** Text that changes whenever this record would show differently. For owners that only re-apply on change (portrait). */
 	FString GetMorphFingerprint(const FNomadMorphAppearance& Morph) const;
 
-	/** Walk driver: playback rate = ground speed / authored speed; below the threshold shows the standing frame. */
-	void UpdateMotion(float GroundSpeed);
+	/**
+	 * Walk driver: playback rate = ground speed / authored speed; below the threshold shows the standing frame.
+	 * RestAnim (the unit's resting animation, passed only while it is sitting to rest; null = none): while the unit is
+	 * standing still it plays ONCE at 1x and holds its last frame; null or moving returns to Stand / Walk.
+	 */
+	void UpdateMotion(float GroundSpeed, UAnimSequence* RestAnim = nullptr);
 
 	bool IsBuilt() const { return Parts.Num() > 0; }
 
@@ -59,8 +63,11 @@ private:
 	TArray<TObjectPtr<USkeletalMeshComponent>> Parts; // same order as NomadBiped::GetParts(); [0] = Torso (leader)
 	TObjectPtr<UNomadBipedLookup> Lookup;
 
-	/** -1 = pose not set yet, 0 = standing, 1 = walking. Reset by Apply so a new torso gets its animation. */
+	/** -1 = pose not set yet, 0 = standing, 1 = walking, 2 = sitting to rest. Reset by Apply so a new torso gets its animation. */
 	int32 MotionState = -1;
+
+	/** The rest animation playing while MotionState is 2 (a different one restarts it). */
+	TObjectPtr<UAnimSequence> SittingAnim;
 
 	/** What the last Apply used, so flipping nomads.Morph / nomads.Morph.Debug can redraw without a new roll. */
 	TArray<FNomadGene> LastGenes;

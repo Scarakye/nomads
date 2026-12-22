@@ -1,5 +1,6 @@
 #include "NomadMorphLibrary.h"
 #include "nomads_v1.h"
+#include "NomadGeneticsConfig.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInterface.h"
@@ -282,5 +283,97 @@ namespace NomadMorph
 			Palette ? *Palette->Coat.ToHex() : TEXT(""), Palette ? *Palette->Light.ToHex() : TEXT(""),
 			Palette ? *Palette->Deep.ToHex() : TEXT(""), Palette ? *Palette->Accent.ToHex() : TEXT(""),
 			*Record.MarkingId.ToString(), Record.Version, SwitchState());
+	}
+
+	namespace
+	{
+		/** Weighted pick, same maths as the Gen Tool (ids sorted so the result never depends on map order). Empty pool = equal chances. */
+		FName PickId(const TMap<FName, float>& Weights, TArray<FName> Options, FRandomStream& Stream, FName Fallback)
+		{
+			Options.Sort(FNameLexicalLess());
+			auto WeightOf = [&Weights](FName Id) { return Weights.IsEmpty() ? 1.0 : static_cast<double>(Weights.FindRef(Id)); };
+			double Total = 0.0;
+			TArray<FName> Ids;
+			for (const FName Id : Options)
+			{
+				const double Weight = WeightOf(Id);
+				if (FMath::IsFinite(Weight) && Weight > 0.0 && !Ids.Contains(Id))
+				{
+					Ids.Add(Id);
+					Total += Weight;
+				}
+			}
+			if (Ids.IsEmpty())
+			{
+				return Fallback;
+			}
+			double Roll = Stream.GetFraction() * Total;
+			for (const FName Id : Ids)
+			{
+				Roll -= WeightOf(Id);
+				if (Roll < 0.0)
+				{
+					return Id;
+				}
+			}
+			return Ids.Last();
+		}
+	}
+
+	FNomadMorphAppearance Roll(const TArray<FNomadGene>& Genes, const UNomadBipedLookup* Lookup, const UNomadGeneticsConfig* Config, FRandomStream& Stream)
+	{
+		FNomadMorphAppearance Result; // empty = Original
+		const UNomadMorphLibrary* Library = Lookup ? Lookup->MorphLibrary.Get() : nullptr;
+		if (!Library || Library->Palettes.IsEmpty())
+		{
+			return Result;
+		}
+		static const TMap<FName, float> NoWeights;
+		const TMap<FName, float>& PaletteWeights = Config ? Config->MorphPaletteWeights : NoWeights;
+		const TMap<FName, float>& MarkingWeights = Config ? Config->MorphMarkingWeights : NoWeights;
+
+		// Palette. Options = every palette; Original (None) joins only when the pool is set and gives it a chance.
+		TArray<FName> PaletteOptions;
+		for (const FNomadMorphPalette& Palette : Library->Palettes)
+		{
+			PaletteOptions.AddUnique(Palette.Id);
+		}
+		if (!PaletteWeights.IsEmpty())
+		{
+			PaletteOptions.AddUnique(NAME_None);
+		}
+		Result.PaletteId = PickId(PaletteWeights, PaletteOptions, Stream, NAME_None);
+		if (Result.PaletteId.IsNone())
+		{
+			return Result;
+		}
+
+		// Marking. Only markings every VISIBLE part supports (otherwise the whole nomad would fall back to Plain anyway).
+		TArray<FNomadBipedChoice> Choices;
+		TArray<FString> Missing;
+		NomadBiped::Resolve(Genes, Lookup, Choices, Missing);
+		TArray<FName> Eligible = { NAME_None }; // None = Plain
+		for (const FNomadMorphMarking& Marking : Library->Markings)
+		{
+			if (!Marking.Mask || Marking.AtlasId != Library->AtlasId || Marking.Id == Library->PlainMarkingId)
+			{
+				continue;
+			}
+			const bool bSupported = !Choices.ContainsByPredicate([Library, &Marking](const FNomadBipedChoice& Choice)
+			{
+				if (!Choice.Mesh)
+				{
+					return false; // hidden part (e.g. no tail)
+				}
+				const FNomadMorphMeshProfile* Profile = Library->FindProfile(Choice.Part, Choice.TraitId);
+				return !Profile || !Profile->SupportedMarkings.Contains(Marking.Id);
+			});
+			if (bSupported)
+			{
+				Eligible.AddUnique(Marking.Id);
+			}
+		}
+		Result.MarkingId = PickId(MarkingWeights, Eligible, Stream, NAME_None);
+		return Result;
 	}
 }
