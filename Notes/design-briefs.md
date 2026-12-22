@@ -71,3 +71,29 @@ For the first pass, it should:
 
 - When a nomad interacts with a resource or point of interest, or experiences a status effect, it gains a knowledge tag + % experience towards it (e.g. gathered plants -> "gathering plants" X %; burned -> "burned" X %).
 - Proof: text on the left edge of the screen, **below the genetic traits** list.
+
+## Bible review and design answers (2026-12-22)
+
+The user's corrections to the design bible, typed to the Designer:
+"'What the game is': missing that the game is intended to be a roguelite. One "run" can be made up of many sessions, but a run is defined by the survival of the tribe. A single tribe can continue or die out completely, requiring the player to start a new tribe. Tribes inherit genetics, knowledge and traditions from their ancestors. Tribes may also learn from tribes that came before them (and died out). Pillars: Good. What it is, and what it isn't: Clarification - eventually, "unit" may include friendly units, neutral units and hostile units that are not nomads. Clarification - while there may be base building elements such as crafting permanent or semi-permanent objects that stay on the map, the tribe of nomads never stay in one place for too long. The vision is that many maps are procedurally generated and stitched together, and time-based challenges will incentivise or force the player to move the tribe to a new map. Principles: good. World and look: This is the vaguest area of direction in terms of visual style, that needs much more development. The game and tooling systems will be built and iterated upon more reliably, but all visuals could change in future. Vocabulary: All good, except that "Traits" will eventually have further subdivisions. Alongside genetic traits that influence creature anatomy and visuals (biological), there will also be genetic psychological traits (e.g. but placeholder: Thinker, Learner, Prefers manual work) in addition to personality traits that are formed by the nomad's experience (e.g. but placeholder: Lazy, Altruistic, Fearful) and may be partially but not entirely influenced by genetics or tribal knowledge."
+
+Answers to the design questions. These say what the game should do, not when it is built.
+| Topic | Decision | The user's words |
+|---|---|---|
+| What the player knows | In natural play, places and resources stay unknown until a nomad has seen them, and a nomad's traits until they were noticed in play. A cheat shows everything | "A for debug/cheats, B and C for natural gameplay" |
+| Night | Nomads without an order stay near light. Orders still send them into the dark | "B, for now, though in future some nomads may be comfortable in the dark" |
+| 100 % hungry or thirsty | The nomad collapses. Another nomad can save it with food or water. If nobody does, it dies | "B, and in future there will be many more ways to die (or be saved)" |
+| Bars above nomads | Later: bars only for selected or hovered nomads and urgent needs, or no bars at all, with posture and animation instead. Now: as built | "A was implemented for testing purposes. The long-term goal is B or C" |
+| Ears and horns | An extra body part of their own in the genes, with one slot. Empty means Bare | "A" |
+| Food from the stockpile | Eating straight from a plant stays as quick as it is | "A. The stockpile matters because future systems mean that nomads cannot move far away from it (e.g. hostile weather conditions, darkness, no resources within reach)" |
+| Length of a day | 20 minutes. Built: 10 minutes (`DaySeconds` 600) | "B. A full day at regular time scale is 20 minutes" |
+
+Correction to the stockpile answer, later the same day: "Nomads can physically wander and move far away from the stockpile, but future game mechanics will incentivise the player to create the stockpile (and campfire) in a specific location, because keeping those things together in a specific location will benefit the player as their temporary base in that map. However, there will never be a strict rule that nomads cannot leave the campsite."
+
+"Go with your recs for the rest" settled these:
+- Right-click on the stockpile with a loaded nomad: deliver first, then eat or drink if it is hungry or thirsty. Built: it only delivers.
+- Camera: the perspective camera that turns and tilts stays (the GDD said orthographic).
+- Nomads are creature hybrids, on two or four legs (the GDD said humanoid). The world is grounded, the nomads may be colourful.
+- No duplicate nomads: add a check when nomads get children.
+- Watching stays as built. Gathering, work sites and status effects all keep giving knowledge.
+- Points of interest share one knowledge entry until real ones exist.

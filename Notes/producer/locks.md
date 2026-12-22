@@ -19,4 +19,4 @@ Applies to ALL sessions, Claude and Codex. Lock files live in `Notes/producer/lo
 
 ## Work streams
 - The agent board holds each agent's queue. A session that finishes takes its next item from there without waiting for the user.
-- Codex writes code to disk freely in files it owns; anything needing a build or the Editor is queued as a request to the Producer (build) or takes the slot (tests).
+- Codex writes code only in files assigned to it on the board. Builds go through the Producer. Steps: `roles.md`, "Codex code and assets".

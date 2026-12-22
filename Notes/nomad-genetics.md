@@ -6,6 +6,8 @@ Status: DONE and self-tested in PIE 2026-12-20 (see "Test log" at the bottom). W
 Assets: `/Game/Nomads/Data/DA_NomadGenetics` (assigned on `BP_NomadsUnit`'s Genetics component). Edit traits, slots, chances and pools there.
 User brief: each nomad gets a unique identity from genetic traits (labels only, no stat effects yet).
 
+A **morph** is a genetic trait too, stored apart from the genes for now. The real trait list "is yet to be determined and could change at any time" (user, 2026-12-20).
+
 ## What exists
 | File | What it does |
 |---|---|

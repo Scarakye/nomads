@@ -12,13 +12,11 @@ Last updated: 2026-12-20 (commit: fixes 2 + default/extra rename).
 | Max stamina | `BP_NomadsUnit` → Unit\|Stamina → `MaxStamina` | 100 |
 | Drain while walking | Unit\|Stamina → `StaminaDrainPerSecond` | 10/s |
 | Drain while gathering | Unit\|Gathering → `GatherStaminaDrainPerSecond` | 5/s |
-| Becomes tired below | Unit\|Stamina → `TiredFraction` | 0.25 (25 %) |
+| Becomes tired below (an autonomous nomad then rests) | Unit\|Stamina → `TiredFraction` | 0.25 (25 %) |
 | Rest speed | Unit\|Stamina → `StaminaRegenPerSecond` | 5/s (0 → 100 % in 20 s) |
 | Stops resting at | `BP_NomadsUnit` → Unit\|Stamina → `RestUntilFraction` | 1.0 (100 %); keep ≥ 1 % above `TiredFraction` |
-| Decides to rest at (no player order) | Unit\|Stamina → `RestBelowFraction` | 10 % |
-| Queued order resumes at | Unit\|Stamina → `ResumeOrderFraction` | 25 % |
 | Rest target, autonomous | Unit\|Stamina → `Rest Until (Autonomous)` | 100 % |
-| Rest target before a move order / gather order | Unit\|Stamina → `Rest Until After Order: Move` / `Rest Until After Order: Gather` | 50 % / 100 % |
+| A waiting move order / gather order starts at | Unit\|Stamina → `Rest Until After Order: Move` / `Rest Until After Order: Gather` | 50 % / 100 % |
 | Carry capacity | Unit → `CarryCapacity` | 10 |
 | Gather time per unit | Unit\|Gathering → `GatherSecondsPerUnit` | 60 s |
 

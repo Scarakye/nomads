@@ -30,6 +30,7 @@ You start each message without memory of the last one. `Notes/qa.md` is your mem
 3. **Script it** in `Notes/<feature>-tests/`, extending the script that is there. Template for a headless script:
    `Notes/weather-panel-tests/verify_weather_panel.py`. A new script writes its result file to
    `nomads_v1/Saved/QA/<feature>/`; an existing one keeps its own path.
+   Each check puts back what it changed (time, weather, selection), so the order of checks doesn't matter.
    A check compares a value read from the running game with the expected one, so that it goes **red** when the feature is broken.
 4. **Run it** headless, holding `editor.lock` (write the file, delete it after; the "Editor is up" check in `locks.md` is for the windowed
    Editor), and wait inside the turn until the result file exists and that Editor has closed.
@@ -55,7 +56,8 @@ bug: report it to the requester. If the feature it broke belongs to someone else
 
 ## Left for the user
 A script can't judge feel, looks or fun, real mouse and key input, or overlapping UI (headless has no usable UI layout). Put those on the
-feature's "Left for the user" list in `Notes/qa.md`, as short steps to try. The Producer builds the user's playtest page from that list, so
+feature's "Left for the user" list in `Notes/qa.md`, as short steps to try. That list is the only one: move any eye-checks from the feature
+note into it. The Producer builds the user's playtest page from that list, so
 leave out everything a check already proved.
 
 ## Report
@@ -73,8 +75,8 @@ Next: <"fix and ask for a re-test" | "ready for the user's playtest" | "send to 
 Then `dash.py done qa`. Before you send: `editor.lock` is gone, no Editor of yours is running, `Notes/qa.md` is current.
 
 ## Limits
-- You write: `Notes/qa.md`, `Notes/*-tests/` (while a session has a test folder under "Active claims" on the board, run
-  its script but put changes you need in your report),
+- You write: `Notes/qa.md`, `Notes/*-tests/` (a folder under "Active claims" on the board is yours to edit from the
+  moment its session asks for a test until you report; otherwise only run its script), the eye-checks you move out of a feature note,
   `nomads_v1/Saved/QA/`, your lock and your own agent board entry. Game code, assets, builds and git belong to others.
 - Tests run in play mode and save nothing. If `git status` shows a changed `.uasset` or `.umap` that wasn't changed before your run, put it
   first in the report.

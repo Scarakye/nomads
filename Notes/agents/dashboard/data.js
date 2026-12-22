@@ -117,7 +117,7 @@ window.dashData({
     }
    ],
    "items": 78,
-   "waiting": "you: confirm the design bible, then send the other MS1 targets"
+   "waiting": "you: send the other MS1 targets"
   },
   {
    "id": "build-manager",
@@ -279,13 +279,24 @@ window.dashData({
      "start": "2026-12-22T21:42:37Z",
      "min": null,
      "end": "2026-12-22T21:44:07Z"
+    },
+    {
+     "title": "Record the user's answers, confirm the bible",
+     "start": "2026-12-22T22:34:19Z",
+     "min": null,
+     "end": "2026-12-22T22:34:56Z"
+    },
+    {
+     "title": "Correct the campsite line in the bible",
+     "start": "2026-12-22T22:47:39Z",
+     "min": null,
+     "end": "2026-12-22T22:47:40Z"
     }
    ],
-   "items": 14,
-   "waiting": "your yes to the draft bible, then Q1-Q5"
+   "items": 14
   }
  ],
- "updated": "2026-12-22T21:46:56Z",
+ "updated": "2026-12-22T22:47:41Z",
  "itemsAt": "2026-12-22T21:22:25Z",
  "editor": null,
  "notes": [
@@ -545,11 +556,6 @@ window.dashData({
    "group": "Agents and planning"
   },
   {
-   "path": "Notes/design-bible.md",
-   "title": "Design bible (draft)",
-   "group": "Design"
-  },
-  {
    "path": "Notes/design-questions.md",
    "title": "Design questions: waiting for you",
    "group": "Design"
@@ -563,6 +569,11 @@ window.dashData({
    "path": ".claude/skills/designer/SKILL.md",
    "title": "Designer skill",
    "group": "Skills"
+  },
+  {
+   "path": "Notes/design-bible.md",
+   "title": "Design bible",
+   "group": "Design"
   }
  ],
  "actions": [],
@@ -603,11 +614,6 @@ window.dashData({
    "why": "Older than the code it describes: NomadsResource, NomadsStatusComponent, NomadsUnit"
   },
   {
-   "path": "Notes/nomad-genetics.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadGeneticsConfig"
-  },
-  {
    "path": "Notes/morph-pilot.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsUnit"
@@ -631,11 +637,6 @@ window.dashData({
    "path": "Notes/unit-state-system-plan.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsResource, NomadsUnit"
-  },
-  {
-   "path": "Notes/tuning-values.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
   },
   {
    "path": "Notes/art-morph-gen-tool-plan.md",

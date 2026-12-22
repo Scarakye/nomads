@@ -23,6 +23,7 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
 - **Targets**, as above.
 - **Briefs**: one heading per target (`T1 · <name>`) with everything the user said about it, in their words, unchanged: first request, longer
   brief, answers. Write it in the same turn they say it; a chat message is not storage.
+- **Lanes**: who works on what, in which order (below).
 - **Assumptions**: what was chosen · why · where to change it (setting or file).
 - **Timeline**: one line per build point, with clock times and anything that made agents wait.
 - **Ideas**: anything new that came up. It waits for the user.
@@ -39,19 +40,36 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
    the run will be short and what could be added. The first unattended run ran dry after about 35 minutes of 11 hours.
 3. **Design check:** compare the targets with `Notes/design-bible.md` once it is confirmed.
 4. **Clean start:** unapproved work that isn't committed gets the user's decision: approve it, or make it a target.
-5. **Go check.** Report each line as ✅ or ❌:
+5. **Plan the lanes** (section "Lanes"), and send the Codex Advisor its list, so that its questions come before the user leaves.
+6. **Go check.** Report each line as ✅ or ❌:
+   - every lane has a first target that waits for nothing, and a next one; the Codex Advisor has no open question
    - every Must has "Done when", and no question is open
    - the user's Editor is closed (it blocks builds), and no lock is held
    - a build succeeds and one headless test runs
    - the PC doesn't go to sleep while plugged in, and no Windows restart is pending
-6. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
+7. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
+
+## Lanes
+A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that no lane stands still while it could work; equal shares don't matter.
+| Lane | Targets, in order | Files | Waits for |
+|---|---|---|---|
+- **Who gets what:** Claude lanes take code and systems. The Codex lane takes art, materials, assets and art plans, with
+  the code and Editor work they need (`roles.md`, "Codex code and assets"): claim its files on the board before "go". Two targets that need the same file go in the same lane.
+- **A target with art and code** becomes two parts. The code part starts with a placeholder, or its lane does another target first.
+- **The Codex lane gets its whole list at once:** per target the user's words, "done when", and what to do when it is blocked (skip to the next).
+  At "go", send it the user's words and "Autonomous mode (Unreal) is on per CLAUDE.md. After each target, `t3_thread_send` a report to the
+  Producer, then start the next one without waiting." Codex has its own usage limit, so it can carry on while Claude waits for a reset.
+- Put each lane's targets on the agent board with `dash.py queue`.
+- **Before you end any turn, go through the lanes.** A lane that is idle and could start something: start it. Its next target is blocked: take
+  another one that fits, then a Stretch. Nothing fits: write `<lane> idle: <why>` in the Timeline.
 
 ## 2. The loop
 Feature sessions write code side by side; building and testing take turns, because both need the one Editor slot.
 1. **Write.** Start 2–3 sessions on targets that share no files. Each session's brief names its target and puts the milestone file (its
-   target and its brief) first under "Read first". The QA request quotes the user's words from there. The Codex Advisor works on art targets at the same time.
-2. **Build point.** Wait until every session that is writing code has reported "code ready", so that no half-written file gets built. Then
-   one build for all of it.
+   target and its brief) first under "Read first". The QA request quotes the user's words from there. Codex works through its lane at the same time;
+   when it needs the Editor, it gets a turn at the build point, after QA.
+2. **Build point.** Wait until every session that is writing code, Codex included, has reported "code ready", so that no half-written file gets built. Have
+   Codex's code reviewed. Then one build for all of it.
 3. **Test and write.** QA tests the built targets one after another. Meanwhile the sessions fix reported bugs or write the next targets.
    A session that waits for QA and has a next target starts on it.
 4. **Commit** each target QA has passed, one commit per target, so that the user can undo one without the others.

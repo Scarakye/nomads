@@ -29,17 +29,18 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - Standing agents were all refreshed on 2026-12-22 (thread ids in the roster).
 - **Waiting on the user, in the Producer's thread:** the weather panel eye-check, their OK to close their Editor for a rebuild, and
   batch 3 playtest feedback. behaviour-2, interact-2 and hud-morph-2 stay open until that feedback is in.
-- **QA** exists since 2026-12-22 (skill `qa`, note `Notes/qa.md`); `CLAUDE.md` and the Producer's skill point to it. No real test run yet: watch
-  the first one. Five old test scripts get ported to headless at the start of the first milestone (user, 2026-12-22); the Producer starts it.
+- **QA** exists since 2026-12-22 (skill `qa`, note `Notes/qa.md`). First real test went well (weather panel, 39/39). The three gaps it
+  showed are fixed in its skill (checks undo their changes, one list of eye-checks, QA may edit the folder it tests). The five old test
+  scripts get ported at the start of MS1 (the Producer starts it).
 - **Milestone system:** designed and approved by the user on 2026-12-22: `Notes/producer/milestones.md`, `milestone-watch.md` (tested both ways:
   no milestone, and a pretend stall). Switched on in `CLAUDE.md`, the Producer's and QA's skills and `Notes/qa.md`. No real run yet: watch the
   first one, above all the restart after a usage limit.
 - **Designer** exists since 2026-12-22 (skill `designer`; pages: design bible, questions, briefs). First job: collect the decisions already made.
-  The rules that send other agents to the bible are in `CLAUDE.md` and the Producer's and QA's skills; they start to count when the user confirms
-  the bible. The user exported the GDD (`.md`, rough): top-level direction counts most, and they will re-export it as it grows. They want the bible
+  The rules that send other agents to the bible are in `CLAUDE.md` and the Producer's and QA's skills; live since the user confirmed
+  the bible on 2026-12-22. The user exported the GDD (`.md`, rough): top-level direction counts most, and they will re-export it as it grows. They want the bible
   accurate and not too specific.
-- **Before MS1 (user's yes, 2026-12-22):** the Producer rebuilds the weather panel and QA tests it as a warm-up (QA's first real test: watch it).
-  The panel becomes MS1's first target; batch 3 is playtested in MS1's review.
+- **MS1:** the user sends the targets to the Producer next. Target 1 is the weather panel (QA 39/39 green, waits for the
+  user's eye-checks, uncommitted); batch 3 is playtested in MS1's review.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
 
@@ -89,6 +90,9 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 
 - 2026-12-22 · Designer: helps the user shape the design and keeps the design bible; the user decides, nothing goes in without their yes. It
   isn't a gate: other agents read the bible themselves. Its output has its own "Design" section on the dashboard.
+
+- 2026-12-22 · Codex writes the code and saves the assets its own features need, in files the Producer assigned first; the Producer reviews and
+  builds, QA tests, the Producer commits. Rule: `roles.md`, "Codex code and assets".
 
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.

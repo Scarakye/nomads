@@ -178,13 +178,12 @@ Open `BP_NomadsUnit` → Class Defaults (Unit) or select a component → Details
 | Stamina max | Unit → "Unit\|Stamina" `MaxStamina` | | 100 |
 | Stamina drain, walking | "Unit\|Stamina" `StaminaDrainPerSecond` | per s | 10 |
 | Stamina drain, gathering | "Unit\|Gathering" `GatherStaminaDrainPerSecond` | per s | 5 |
-| Tired label (no behaviour) | "Unit\|Stamina" `TiredFraction` | share of max | **0.30** (batch 2; was 0.25) |
-| Decides to rest at (not under a player order) | "Unit\|Stamina" `RestBelowFraction` (batch 2, new) | share of max | 0.10 |
-| Queued order resumes at (after 0 %) | "Unit\|Stamina" `ResumeOrderFraction` (batch 2, new) | share of max | 0.25 |
+| Tired (an autonomous nomad then rests; an order is never interrupted) | "Unit\|Stamina" `TiredFraction` | share of max | 0.25 |
+| Waiting order starts at | "Unit\|Stamina" `ResumeOrderFraction` (move-type) / `ResumeGatherOrderFraction` (gather) | share of max | 0.5 / 1.0 |
 | Rest speed | "Unit\|Stamina" `StaminaRegenPerSecond` | per s | **5** (batch 2; was 25) = 0→100 % in 20 s |
-| Stop-resting threshold (no queued order) | "Unit\|Stamina" `RestUntilFraction` (kept 1 % above `RestBelowFraction` and `ResumeOrderFraction`) | share of max | 1.0 (full) |
+| Stop-resting threshold (no queued order) | "Unit\|Stamina" `RestUntilFraction` (autonomous nomads) | share of max | 1.0 (full) |
 | Gather time per unit | "Unit\|Gathering" `GatherSecondsPerUnit` | s | **60** (batch 2; was 1) |
-| Walk speed with a full bag | "Unit\|Movement" `MinHaulSpeedFraction` (batch 2, new) | share of normal | 0.25 (straight line from 1.0 empty) |
+| Walk speed by how full the bag is | "Unit\|Movement" `HaulSpeedBands` | share of normal | see "Batch 3", Where to tune |
 | Normal walk speed (empty bag) | `BP_NomadsUnit` → Character Movement → `Max Walk Speed` | cm/s | 400 |
 | Eat / drink straight from a Water / Plants resource within | Survival → "Survival\|Help" `ResourceSeekRadius` (batch 2, new) | cm | 1500 |
 | Thirsty/Hungry build-up (passive) | Status component → "Status" `EffectConfigs` → Hungry / Thirsty → `PassiveRisePerSecond` | %/s | Hungry 0.05, Thirsty 0.08 |
@@ -224,13 +223,12 @@ Status: **built (Producer's batch build, 2026-12-21); ST_Nomad edited, compiled 
 ## What changes (plain words)
 1. **Gathering:** 1 unit every **60 s**. Work done towards the next unit is **kept on the nomad** through rests and meals
    (lost only when its job changes), else a tired nomad could never finish a unit (see D1).
-2. **Haul slowdown:** walk speed = normal speed × (1.0 at an empty bag → **0.25** at a full bag, straight line).
+2. **Haul slowdown:** in bands, see "Batch 3", Item 2.
    Bag = hauled units / `CarryCapacity`; the personal supply doesn't count. Applied whenever the bag changes.
 3. **Stamina:**
-   - **Tired at 30 %**: label `(tired)` only, nothing else.
-   - **Rest at 10 %**, unless it is carrying out a player order. Rests to 100 % (`RestUntilFraction`).
+   - **When it rests, and until when:** see "Batch 3", Item 4.
    - **0 % = exhausted:** stops whatever it does (orders too) and rests. The order it was carrying out is **queued**;
-     orders given while exhausted replace it (latest wins). At **25 %** the queued order starts again. No queued order
+     orders given while exhausted replace it (latest wins), and it starts again at the level in "Batch 3", Item 4. No queued order
      → rests to 100 %. Label `(exhausted)`; the Resting `next:` line shows the queued order.
    - **Rest speed 5/s** (0 → 100 in 20 s). Stamina scale is 0..`MaxStamina` (100), so 5 points/s.
 4. **Survival:** a Thirsty / Hungry nomad can walk to a **Water / Plants resource** and drink / eat straight from it:
@@ -241,17 +239,17 @@ Status: **built (Producer's batch build, 2026-12-21); ST_Nomad edited, compiled 
   nomad works 18–20 s, then rests; with progress reset on every rest it would never reach 60 s.
 - **D2** "Carrying out a player order" = in the state of a move / meet / eat-at-stockpile order (Moving / Meeting /
   ordered Consuming), or holding an **ordered** gather job (incl. its delivery trips and the meals between).
-  Own-choice jobs (wanderers) rest at 10 %.
-- **D3** Exhausted lasts from 0 % until 25 %. Orders given then are queued; orders given after 25 % (even mid-rest)
-  act at once, as before. Exhaustion with no order: rest to 100 %.
-- **D4** One root StateTree transition **On Tick + *Unit: Should Rest* → Resting** covers the 10 % rest and the forced
+  Own-choice jobs (wanderers) rest when tired ("Batch 3", Item 4).
+- **D3** Exhausted starts at 0 %. Orders given then are queued until the level in "Batch 3", Item 4. Exhaustion with no
+  order: rest to 100 %.
+- **D4** One root StateTree transition **On Tick + *Unit: Should Rest* → Resting** covers the autonomous rest and the forced
   0 % rest from any state (orders too). *Should Rest* is false while already Resting, so it never re-fires. Idle / Wandering /
   Gathering keep their own copy (replacing *Is Tired*) so resting still comes before eating there. No new event tag.
 - **D5** Eat / drink source order: own supply → the **nearer** of a stockpile or a Water / Plants resource (each within
   its range, both 15 m) → a nearby carrier. Work sites (POIs) never feed. No new player order (RMB a resource = gather, unchanged).
 - **D6** Eating / drinking at a resource runs in `Unit.State.Consuming` (not Gathering): no gather knowledge, not "working".
-- **D7** Labels: `(tired)` 30 %…, `(exhausted)` while out of stamina, Resting `next: <queued order> (at 25%)`. Log lines:
-  "Exhausted …", "… queued until stamina is 25%", "Rested to 25%: resuming …", "Ate 1 Plants from a Plants resource".
+- **D7** Labels: `(tired)`, `(exhausted)` while out of stamina, Resting `next: <queued order> (at <level>)`. Log lines:
+  "Exhausted …", "Rested to …: resuming …", "Ate 1 Plants from a Plants resource".
 - **D8** Rest end (`RestUntilFraction`) is clamped to ≥ 1 % above both `RestBelowFraction` and `ResumeOrderFraction`
   (else rest and wake-up could loop, or the resume tick could be lost).
 - **D9** New C++-only hook for knowledge-1 (optional, they need none per K10): `GetWorkingResource()` = the resource the
