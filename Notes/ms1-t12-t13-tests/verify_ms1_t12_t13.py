@@ -323,9 +323,23 @@ async def mixed_scan(w, U, real_s=180.0):
         u.set_held_still(False); u.get_status().set_frozen(False); u.clear_gather_target()
     GS.set_global_time_dilation(w, 16.0)
     seen = {}; t = 0.0
+    # build 9 re-test: a "Heading to" line is a leftover only once the nomad has left the action. Per sample, per nomad: the state, the
+    # position of each Heading line (0 = newest) and how many Heading lines there are. Leftover = Heading line while the state is not an
+    # action state, in 2 samples in a row (64 game s), or 2+ Heading lines at once.
+    ACTIVE = ("Gathering", "Moving", "Delivering", "Meeting", "Rescuing", "Consuming")
+    streak = {}; stale = {}; evid = []; hseen = {}
     while t < real_s:
         for u in U:
-            for l in lines(u): seen.setdefault(u.get_name(), set()).add(l)
+            ls = lines(u); st = state(u); n = u.get_name()
+            for l in ls: seen.setdefault(n, set()).add(l)
+            hs = [(i, strip(l)) for i, l in enumerate(ls) if strip(l).startswith("Heading to")]
+            for i, l in hs:
+                hseen.setdefault((n, l), []).append((i, st))
+            bad = bool(hs) and (st not in ACTIVE or len(hs) > 1)
+            streak[n] = streak.get(n, 0) + 1 if bad else 0
+            if streak[n] == 2:
+                stale[n] = stale.get(n, 0) + 1
+                evid.append((n, st, hs[:3], len(ls)))
         await H.sleep(2.0); t += 2.0
     GS.set_global_time_dilation(w, 1.0)
     allv = [(n, strip(l)) for n, s in seen.items() for l in s]
@@ -339,7 +353,11 @@ async def mixed_scan(w, U, real_s=180.0):
     ok("t12_mixed_scan_no_state_for_x_s_pair_line_anywhere", len(allv) > 30 and not pairs, [len(allv), pairs[:6]])
     # two lines for one action: "Idle for" / "Wandering for" stay (single line). Heading-to with Gathered adjacent is a pair.
     heads = [(n, l) for n, l in allv if l.startswith("Heading to") ]
-    ok("t12_mixed_scan_no_heading_to_lines_left_for_gather_or_stockpile", not heads, heads[:5])
+    H.R["numbers"]["mixed_scan_heading_lines_ever_seen"] = len(heads)
+    H.R["numbers"]["mixed_scan_heading_states_when_seen"] = sorted({st for v in hseen.values() for _, st in v})
+    H.R["numbers"]["mixed_scan_heading_samples_not_newest"] = sum(1 for v in hseen.values() for i, _ in v if i > 0)
+    H.R["numbers"]["mixed_scan_heading_samples_total"] = sum(len(v) for v in hseen.values())
+    ok("t12_mixed_scan_no_heading_to_line_left_after_nomad_left_the_action", not evid, evid[:6])
 
 
 def check_log_panel(hud):

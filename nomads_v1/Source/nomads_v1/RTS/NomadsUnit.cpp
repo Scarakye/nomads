@@ -2017,9 +2017,10 @@ bool ANomadsUnit::GetsBoredOfAction(float DeltaSeconds)
 		What = TEXT("working at the ") + ANomadsResource::GetResourceTypeName(GatherTarget->GetResourceType());
 	}
 	BoredUntil = GetWorld()->GetTimeSeconds() + BoredPauseSeconds;
-	// The dropped action's line must not end in "took ...". Gathering and delivering keep theirs open: the state change
-	// turns "Heading to ..." into what happened.
-	if (ActivityLog && UnitState != NomadsTags::Unit_State_Gathering && UnitState != NomadsTags::Unit_State_Delivering)
+	// The dropped action's line must not end in "took ...". Gathering, delivering and meeting keep theirs open: the state
+	// change turns "Heading to ..." into what happened.
+	if (ActivityLog && UnitState != NomadsTags::Unit_State_Gathering && UnitState != NomadsTags::Unit_State_Delivering
+		&& UnitState != NomadsTags::Unit_State_Meeting)
 	{
 		ActivityLog->CloseLine(UnitState);
 	}

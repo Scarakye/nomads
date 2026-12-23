@@ -30,8 +30,9 @@ void UNomadsActivityLogComponent::LogAction(const FGameplayTag& State, const FSt
 	{
 		const int32 Id = Open->Id;
 		const FEntry* Old = FindEntry(Id);
-		// Same action: rewritten as the newest line. A new one replaces it: an old "Heading to ..." has no result coming.
-		if (!bNewAction || (Old && Old->Text.StartsWith(TEXT("Heading to "))))
+		// Same action: rewritten as the newest line. A new one replaces it: an old "Heading to ..." (or a meal's
+		// "...: heading to ...") has no result coming.
+		if (!bNewAction || (Old && (Old->Text.StartsWith(TEXT("Heading to ")) || Old->Text.Contains(TEXT(": heading to ")))))
 		{
 			Entries.RemoveAll([Id](const FEntry& Entry) { return Entry.Id == Id; });
 		}
@@ -77,6 +78,11 @@ void UNomadsActivityLogComponent::OnStateChanged(const FGameplayTag& NewState, c
 		NoResult = TypeName.IsEmpty() ? FString::Printf(TEXT("Worked for %.1f s"), Seconds)
 			: FString::Printf(TEXT("No %s yet after %.1f s"), *TypeName, Seconds);
 	}
+	else if (Name == TEXT("Resting"))
+	{
+		// Only used when there is no "Rested to ..." line: the rest was interrupted (rescue, night, an order).
+		NoResult = FString::Printf(TEXT("Rest cut short after %.1f s"), Seconds);
+	}
 	else if (Name == TEXT("Delivering"))
 	{
 		NoResult = FString::Printf(TEXT("Stopped on the way to the stockpile after %.1f s"), Seconds);
@@ -119,7 +125,7 @@ void UNomadsActivityLogComponent::OnStateChanged(const FGameplayTag& NewState, c
 	}
 	else if (OldState.IsValid() && Seconds >= MinLoggedSeconds)
 	{
-		if (Gathered.IsEmpty() && Name == TEXT("Gathering"))
+		if (Gathered.IsEmpty() && (Name == TEXT("Gathering") || Name == TEXT("Resting")))
 		{
 			Gathered = NoResult;
 		}
