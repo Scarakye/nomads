@@ -70,7 +70,40 @@ def widget_named(hud, name):
     return None
 
 
-async def start_pie(settle=3.0, timeout=60.0):
+def reveal_all(w, on=True):
+    """Fog of war (on since 2026-12-23 05:42 UTC): hover, cursor clicks and screenshots need the whole map revealed. Returns True when it worked."""
+    try:
+        d = None
+        try:
+            d = ue.NomadsDiscovery.get(w)
+        except Exception:
+            pass
+        if d is None:
+            ds = ue.GameplayStatics.get_all_actors_of_class(w, ue.NomadsDiscovery)
+            d = ds[0] if ds else None
+        if d is None:
+            R["errors"].append("reveal_all: no NomadsDiscovery in the world")
+            return False
+        d.set_reveal_all(bool(on))
+        return True
+    except Exception as e:
+        R["errors"].append("reveal_all: " + repr(e)[:120])
+        return False
+
+
+def calm_boredom(w):
+    """Boredom chances to 0 on every nomad (MS1 T6: a bored nomad drops its job and breaks exact-order checks). Not for the boredom tests."""
+    for u in ue.GameplayStatics.get_all_actors_of_class(w, ue.NomadsUnit):
+        for k in ("wander_off_chance", "deliver_part_chance", "space_before_rest_chance", "other_bored_chance"):
+            try:
+                u.set_editor_property(k, 0.0)
+            except Exception as e:
+                R["errors"].append("calm_boredom " + k + ": " + repr(e)[:80])
+                return
+
+
+async def start_pie(settle=3.0, timeout=60.0, reveal=True, calm=False):
+    """calm=True also sets the 4 boredom chances to 0. Starts PIE and (default) reveals the whole map. reveal=False, or env QA_FOG=1, keeps the fog: only for the fog's own test."""
     LES.editor_request_begin_play()
     t = 0.0
     while UES.get_game_world() is None and t < timeout:
@@ -78,7 +111,12 @@ async def start_pie(settle=3.0, timeout=60.0):
         t += 0.5
     w = UES.get_game_world()
     if w:
-        await sleep(settle)  # spawn + BeginPlay
+        await sleep(1.0)
+        if reveal and os.environ.get("QA_FOG") != "1":
+            reveal_all(w)
+        await sleep(max(0.0, settle - 1.0))  # spawn + BeginPlay
+        if calm:
+            calm_boredom(w)
     return w
 
 

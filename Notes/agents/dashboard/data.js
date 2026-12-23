@@ -116,12 +116,13 @@ window.dashData({
      "end": "2026-12-22T21:44:00Z"
     }
    ],
-   "items": 78,
+   "items": 20,
    "current": {
     "title": "MS1: run the milestone",
     "start": "2026-12-22T23:58:11Z",
     "min": null
-   }
+   },
+   "waiting": "T18 + T19 test, T12 fix"
   },
   {
    "id": "build-manager",
@@ -146,20 +147,7 @@ window.dashData({
    "group": "standing",
    "model": "GPT-6.2 Sol",
    "reports": "Producer, you for art",
-   "queue": [
-    {
-     "title": "T15 water",
-     "min": null
-    },
-    {
-     "title": "T16 rocks",
-     "min": null
-    },
-    {
-     "title": "T17 terrain types",
-     "min": null
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "T8 collapse pose",
@@ -184,10 +172,22 @@ window.dashData({
      "start": "2026-12-23T00:50:31Z",
      "min": 10,
      "end": "2026-12-23T00:58:08Z"
+    },
+    {
+     "title": "T16 + T17 in the level",
+     "start": "2026-12-23T01:48:50Z",
+     "min": 20,
+     "end": "2026-12-23T01:56:49Z"
+    },
+    {
+     "title": "T8 collapse pose: check",
+     "start": "2026-12-23T04:46:07Z",
+     "min": null,
+     "end": "2026-12-23T04:47:45Z"
     }
    ],
    "items": 21,
-   "waiting": "QA on T14, then the Gym turn"
+   "waiting": "the review"
   },
   {
    "id": "behaviour-2",
@@ -289,6 +289,14 @@ window.dashData({
    "reports": "The session that asked",
    "queue": [
     {
+     "title": "T12: re-test on build 9",
+     "min": null
+    },
+    {
+     "title": "Full regression for the MS1 review",
+     "min": null
+    },
+    {
      "title": "Port 5 old test scripts to headless (after your batch 3 playtest)",
      "min": null
     }
@@ -335,14 +343,94 @@ window.dashData({
      "start": "2026-12-23T00:53:38Z",
      "min": null,
      "end": "2026-12-23T01:47:15Z"
+    },
+    {
+     "title": "MS1 T5+T6: test",
+     "start": "2026-12-23T01:47:52Z",
+     "min": null,
+     "end": "2026-12-23T03:28:47Z"
+    },
+    {
+     "title": "T13 names + T12 log: test",
+     "start": "2026-12-23T03:29:26Z",
+     "min": null,
+     "end": "2026-12-23T03:31:25Z"
+    },
+    {
+     "title": "hud-world: dead nomads leave HUD: test",
+     "start": "2026-12-23T03:31:50Z",
+     "min": null,
+     "end": "2026-12-23T03:32:00Z"
+    },
+    {
+     "title": "MS1 T6: test (already run on build 6)",
+     "start": "2026-12-23T03:32:31Z",
+     "min": null,
+     "end": "2026-12-23T03:32:41Z"
+    },
+    {
+     "title": "T4 re-test (round 1) + T13/T12 on build 6",
+     "start": "2026-12-23T03:32:51Z",
+     "min": null,
+     "end": "2026-12-23T03:35:44Z"
+    },
+    {
+     "title": "MS1 T4: re-test round 1",
+     "start": "2026-12-23T03:35:44Z",
+     "min": null,
+     "end": "2026-12-23T04:43:14Z"
+    },
+    {
+     "title": "T15-T17 art gym: test",
+     "start": "2026-12-23T04:43:40Z",
+     "min": null,
+     "end": "2026-12-23T04:46:20Z"
+    },
+    {
+     "title": "T13 + T12: test on build 6",
+     "start": "2026-12-23T04:46:20Z",
+     "min": null,
+     "end": "2026-12-23T04:57:57Z"
+    },
+    {
+     "title": "T5+T6 re-test build 7, then T14",
+     "start": "2026-12-23T04:57:57Z",
+     "min": null,
+     "end": "2026-12-23T04:58:07Z"
+    },
+    {
+     "title": "T5 + T6: re-test on build 7",
+     "start": "2026-12-23T04:58:07Z",
+     "min": null,
+     "end": "2026-12-23T05:34:06Z"
+    },
+    {
+     "title": "T12 re-test build 8",
+     "start": "2026-12-23T05:35:00Z",
+     "min": null,
+     "end": "2026-12-23T05:35:45Z"
+    },
+    {
+     "title": "T12: re-test on build 8",
+     "start": "2026-12-23T05:35:46Z",
+     "min": 10,
+     "end": "2026-12-23T05:47:25Z"
+    },
+    {
+     "title": "Prepare the full regression (scripts for fog and new names)",
+     "start": "2026-12-23T05:48:35Z",
+     "min": null,
+     "end": "2026-12-23T05:48:37Z"
+    },
+    {
+     "title": "regression prep (file work)",
+     "start": "2026-12-23T05:48:37Z",
+     "min": null,
+     "end": "2026-12-23T05:50:05Z"
     }
    ],
    "items": 13,
-   "current": {
-    "title": "MS1 T5+T6: test",
-    "start": "2026-12-23T01:47:52Z",
-    "min": null
-   }
+   "waiting": "build 9"
   },
   {
    "id": "designer",
@@ -403,16 +491,7 @@ window.dashData({
    "group": "feature",
    "model": "Sonnet 5.6",
    "reports": "Producer",
-   "queue": [
-    {
-     "title": "T5 night light",
-     "min": null
-    },
-    {
-     "title": "T6 boredom",
-     "min": null
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "T3 stockpile, clip settings",
@@ -461,11 +540,29 @@ window.dashData({
      "start": "2026-12-23T00:54:19Z",
      "min": null,
      "end": "2026-12-23T00:55:43Z"
+    },
+    {
+     "title": "T4: fix round 1",
+     "start": "2026-12-23T01:48:25Z",
+     "min": null,
+     "end": "2026-12-23T01:53:09Z"
+    },
+    {
+     "title": "T5 + T6: fix round 1",
+     "start": "2026-12-23T03:33:00Z",
+     "min": null,
+     "end": "2026-12-23T03:34:53Z"
+    },
+    {
+     "title": "T12: one log line for gather and deliver",
+     "start": "2026-12-23T04:58:08Z",
+     "min": null,
+     "end": "2026-12-23T04:59:19Z"
     }
    ],
    "current": {
-    "title": "T4: fix round 1",
-    "start": "2026-12-23T01:48:25Z",
+    "title": "T12: fix round 2",
+    "start": "2026-12-23T05:48:26Z",
     "min": null
    }
   },
@@ -512,8 +609,31 @@ window.dashData({
      "start": "2026-12-23T00:29:02Z",
      "min": null,
      "end": "2026-12-23T00:29:22Z"
+    },
+    {
+     "title": "Testing T15-T17",
+     "start": "2026-12-23T03:33:01Z",
+     "min": null,
+     "end": "2026-12-23T03:35:53Z"
+    },
+    {
+     "title": "Testing MS1 T15-T17 (water, rocks, terrain)",
+     "start": "2026-12-23T03:35:53Z",
+     "min": 25,
+     "end": "2026-12-23T05:13:48Z"
+    },
+    {
+     "title": "Write the T18 + T19 test (fog, memory)",
+     "start": "2026-12-23T05:15:03Z",
+     "min": null,
+     "end": "2026-12-23T05:17:20Z"
     }
-   ]
+   ],
+   "current": {
+    "title": "T18 + T19: test on build 8",
+    "start": "2026-12-23T05:42:41Z",
+    "min": 10
+   }
   },
   {
    "id": "discovery-1",
@@ -521,26 +641,44 @@ window.dashData({
    "group": "feature",
    "model": "Opus 5.6",
    "reports": "Producer",
-   "queue": [
-    {
-     "title": "T18, T19: fog material, then QA",
-     "min": null
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "T18 discovery: plan and code",
      "start": "2026-12-23T00:08:31Z",
      "min": null,
      "end": "2026-12-23T00:16:27Z"
+    },
+    {
+     "title": "Fix: Memories tab keeps the newest 30",
+     "start": "2026-12-23T05:17:21Z",
+     "min": null,
+     "end": "2026-12-23T05:17:57Z"
+    },
+    {
+     "title": "Fog material",
+     "start": "2026-12-23T05:35:47Z",
+     "min": null,
+     "end": "2026-12-23T05:40:11Z"
+    },
+    {
+     "title": "T18: fog material and play check",
+     "start": "2026-12-23T05:40:11Z",
+     "min": null,
+     "end": "2026-12-23T05:42:20Z"
     }
    ],
-   "waiting": "the Editor slot, after QA's Must tests"
+   "waiting": "hud-world-1's T18 + T19 test"
   }
  ],
- "updated": "2026-12-23T01:48:26Z",
- "itemsAt": "2026-12-22T21:22:25Z",
- "editor": null,
+ "updated": "2026-12-23T05:50:19Z",
+ "itemsAt": "2026-12-23T03:34:55Z",
+ "editor": {
+  "agent": "hud-world-1",
+  "name": "hud-world-1",
+  "purpose": "T18+T19 test build 8",
+  "since": "2026-12-23T05:47:16Z"
+ },
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -867,7 +1005,8 @@ window.dashData({
  ],
  "unsorted": [
   "Notes/art-ms1-animation.md",
-  "Notes/art-ms1-fire-water.md"
+  "Notes/art-ms1-fire-water.md",
+  "Notes/art-ms1-gym.md"
  ],
  "reserved": "",
  "reviewed": [],
@@ -909,6 +1048,11 @@ window.dashData({
    "why": "Nobody has decided if this is living or transient"
   },
   {
+   "path": "Notes/art-ms1-gym.md",
+   "kind": "unsorted",
+   "why": "Nobody has decided if this is living or transient"
+  },
+  {
    "path": "Notes/look-dev.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadBipedRig"
@@ -917,6 +1061,11 @@ window.dashData({
    "path": "Notes/art-global-time-weather-plan.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsTimeWeather"
+  },
+  {
+   "path": "Notes/nomad-survival.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsSurvivalComponent"
   },
   {
    "path": "Notes/nomad-status.md",
@@ -969,9 +1118,19 @@ window.dashData({
    "why": "Older than the code it describes: NomadsGameMode, NomadsHUD"
   },
   {
+   "path": "Notes/milestones/M1-first-milestone.md",
+   "kind": "links",
+   "why": "Points to missing files: M1-review.html"
+  },
+  {
+   "path": "Notes/hud-world.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsTimeWeather"
+  },
+  {
    "path": "Notes/discovery-memory.md",
    "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget, NomadsUnit"
+   "why": "Older than the code it describes: NomadsUnit"
   }
  ]
 });

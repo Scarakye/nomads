@@ -31,7 +31,7 @@ No new Status API: `UNomadsStatusComponent::AddAmount(Effect, -25)` already lowe
 
 ## Tuning (on `BP_NomadsUnit` -> Survival; defaults in code)
 `RestorePerUnit` 25, `ActThreshold` 50, `StopBelow` 10, `UseSeconds` 1, `MaxSupplyPerType` 2, `PickUpChance` 0.5,
-`StockpileSeekRadius` 1500 cm, `HelpRadius` 500 cm, `GiveSeconds` 1, `GiveCheckInterval` 1, `RequestTimeout` 4, `RetryCooldown` 5, `bLogEvents`.
+`StockpileSeekRadius` 10000 cm, `HelpRadius` 500 cm, `GiveSeconds` 1, `GiveCheckInterval` 1, `RequestTimeout` 4, `RetryCooldown` 5, `bLogEvents`.
 
 ## The one pick-up decision
 `UNomadsSurvivalComponent::ShouldPickUpSupplies(Patch, Type)` (BlueprintNativeEvent). Placeholder: random roll vs `PickUpChance`.
@@ -65,7 +65,7 @@ Replace the body (or override in a Blueprint) with real conditions. Called per t
 - Status: nothing changed in `Status/`.
 
 ## Assumptions / decisions to review
-- Needy-nomad source order as the user specified (own supply, stockpile in range, carrier). Range = `StockpileSeekRadius` 15 m (placeholder).
+- Needy-nomad source order as the user specified (own supply, stockpile in range, carrier). Range = `StockpileSeekRadius` 100 m (was 15 m; raised in MS1 T4 so nomads reach the lake).
 - Pick-up takes up to the free room (max 2 each) when the roll passes, per type.
 - Ordered use ignores the own supply (goes to the stockpile as ordered). Exception (MS1 T3): the meal after an ordered delivery uses the supply if the stockpile has none (`Notes/nomad-behaviour.md`).
 - A gift moves 1 unit; the giver keeps its own need rule (`CanSpare`).

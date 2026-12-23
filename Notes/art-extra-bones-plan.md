@@ -4,7 +4,7 @@
 
 Prove that the generator can randomise compatible combinations of existing parts. Treat ears and horns as one authored set per selection. Make Bare selectable on a compatible clean head and keep existing baked heads compatible. Use only available compatible parts for random draws. Design wing mounts and articulation for folded and extended poses so the rig can support future flight.
 
-Run repeatable random draws across the available parts. Check that each result fits, Bare removes the head accessories, and repeated swaps clear previous geometry. Check folded and extended wing clearance where a compatible rig exists. Record any missing asset dependency and report the tested combinations. Limb-length variants, flight behaviour and inheritance rules are out of scope. Treat earlier proposals below on those topics as research.
+Run repeatable random draws across the available parts. Check that each result fits, Bare removes the head accessories, and repeated swaps clear previous geometry. Check folded and extended wing clearance where a compatible rig exists. Record any missing asset dependency and report the tested combinations. The designer deferred longer limbs for future exploration because the current result "doesn't look good". Limb-length variants, flight behaviour and inheritance rules are out of scope. Treat earlier proposals below on those topics as research.
 
 **Art study · 21 December 2026 · proposed, pending designer review.** [Offline illustrated plan](<F:/3D Modelling/Projects/Nomads/ExtraBones/Gallery.html>) · [Editable Blender study](<F:/3D Modelling/Projects/Nomads/ExtraBones/ExtraBones.blend>) · [Measurements](<F:/3D Modelling/Projects/Nomads/ExtraBones/Audit.json>) · [Full PNGs](<F:/3D Modelling/Projects/Nomads/ExtraBones/Renders/>)
 
@@ -104,7 +104,7 @@ These are trial rotations about the study’s rest-space axes, converted into ea
 ## Open design calls
 
 1. **Head choice.** Are vetted combined sets sufficient, or must ears and horns breed independently? Should Bare be selectable or only a diagnostic?
-2. **Wings.** How much of the folded silhouette should remain visible when facing the camera? Is an expressive display worth the extra rig? No flight is assumed.
+2. **Wings.** How much of the folded silhouette should remain visible when facing the camera? Is an expressive display worth the extra rig? Winged nomads will fly in a future feature. The rig should support that movement.
 3. **Lengths.** How extreme should each family become? Is a second visible bend desirable even without more reach? Keep the current interaction distances unless gameplay is separately approved.
 4. **Inheritance.** Decide when traits may cross families, what can remain unexpressed and whether deliberate asymmetry is wanted before adding random weights.
 

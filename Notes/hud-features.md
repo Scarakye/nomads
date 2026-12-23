@@ -3,6 +3,9 @@
 Started 2026-12-20. Status (see Batch 3 results below for the latest). Working proof, no polish.
 Terms: "nomads" = player units, "resources" = gatherables.
 
+
+**Since MS1:** the Knowledge/Genetics panel is split into tabs and the time panel is compact (`Notes/hud-world.md`).
+
 ## User brief (summary)
 - All info panels on the RIGHT edge; Knowledge before Genetic Traits; only the LAST selected nomad is shown.
 - Top-left "Nomads" button toggles a Nomads list (left edge, scrolls, updates, highlights the shown nomad). Click a name = select

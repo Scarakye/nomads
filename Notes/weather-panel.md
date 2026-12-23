@@ -12,7 +12,7 @@ settings to instantly apply the selected option in runtime."
   - **Now:** line with the live hour + active weather.
   - **Time:** Hour slider (follows the running clock), Dawn / Noon / Dusk / Midnight buttons, Hold clock toggle, Day length, Clock rate, Night brightness (NightEV100).
   - **Weather:** Clear / Rain / Snow / Storm / Sand buttons (active one green), Intensity, Wind strength, Wind direction, Reduced effects toggle, Start sand funnel, Dry time, Melt time.
-  - **Campfire:** Light radius, Light intensity.
+  - **Campfire:** Medium radius, Medium intensity (other fire sizes scale from them: `Notes/hud-world.md`).
   - **Reset to level start**.
 - No time/weather actor in the level: panel shows "No time/weather in this level"; every handler is a safe no-op.
 - Left out on purpose (start-only): StartHour, StartWeather, StartWeatherIntensity, WeatherSeed, DefaultBlendSeconds, ClockKeys.
@@ -26,14 +26,14 @@ settings to instantly apply the selected option in runtime."
 ### Runtime check, setting by setting
 | Setting | Read at runtime already? | Hook added |
 |---|---|---|
-| Hour, hold, day length, clock rate | Yes (Tick) | none. Day length starts at 600 s (`DaySeconds`); the user decided on 20 minutes (1200 s), not built yet |
+| Hour, hold, day length, clock rate | Yes (Tick) | none. Day length starts at 1200 s (`DaySeconds`, 20 minutes; `Notes/hud-world.md`) |
 | Night brightness (NightEV100) | Yes (every UpdateEnvironment) | none |
 | Weather choice / intensity | Weights yes, but wetness + snow ease in slowly (4 s / 12 s) | `SetWeatherInstant`: blend 0 AND wetness / settled snow jump to their targets (same formulas as Tick). Normal `SetWeather` unchanged |
 | Wind | Yes (Tick: material collection + particles) | none |
 | Reduced effects | Yes (every FX update) | none |
 | Dry / Melt time | Yes (Tick) | none |
 | Sand funnel | Only draws in sand weather | button switches to full sand first if needed |
-| Campfire radius / intensity | **No**: only read when a light was created | `ApplyCampfireSettings` pushes them onto existing lights |
+| Campfire radius / intensity | **No**: only read when a light was created | `ApplyCampfireSettings` pushes them onto existing lights, scaled by each fire's size |
 
 ## Where to tune
 `WBP_NomadsHud` -> Class Defaults -> **HUD|Weather Panel** (applies at next PIE start).

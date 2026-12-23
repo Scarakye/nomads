@@ -1,12 +1,12 @@
 # HUD and world (session hud-world-1, MS1 lane B)
 
-Status (2026-12-23): **all built (build 4, 00:40 UTC). QA: 152/152 green, no bugs. Still testing: dead nomads leaving the HUD.**
+Status (2026-12-23): **all built; QA passed lane B (152/152) and dead nomads leaving the HUD. T15-T17 art tested by this session: passed (below).**
 Terms: "nomads" = player units, "resources" = gatherables.
 
 ## Progress
 - **Done:** T2, light question, T9, T10, T11, T14 light (flicker + size), "Show whole map" button. Tests: `Notes/ms1-lane-b-tests/verify_lane_b.py`.
-- **Next:** QA report on dead nomads → fix (max 2 rounds). Later: T18 HUD side if asked.
-- **Files open:** `UI/NomadsHudWidget.h/.cpp` (for QA fixes).
+- **Next:** T18 HUD side if asked.
+- **Files open:** none.
 
 ## What the user asked
 - T2: "Day length: A full day lasts 20 minutes at normal speed."
@@ -78,6 +78,32 @@ The time/weather actor is spawned at play start, so its values persist only thro
 - H5 The knowledge line shows the plain gathering rate: no shared-work bonus, watching or status-effect knowledge.
 - H6 Dead nomads also lose their overhead bars.
 - H7 The "== Knowledge ==" headings are gone: the tab is the heading.
+
+## Test of Codex's level work: MS1 T15, T16, T17 (tested 2026-12-23, headless, play mode)
+**All three passed. No bugs.** No asset changed by the test runs.
+Script: `Notes/ms1-art-tests/verify_ms1_art.py` (`QA_CASE=fix` or `walk` re-runs parts). Results and pictures: `nomads_v1/Saved/QA/ms1-art/`.
+
+| Task | Checked |
+|---|---|
+| T15 water | basin hidden · pond selects (click probe hits it) and is gathered · surface animates (44% of pond pixels change in 1.5 s, plain ground 0%) |
+| T16 rocks | 5 of 5 rocks: no sphere, select, gathered, shrink down to 1 left. `Res_Rock_2` looks like the other rocks (grey-beige faceted medium rock, about 2.2 m wide) |
+| T17 terrain | Hot 6, Wet 10, Poisoned 4, Cold 6 %/s, equal to the tuned values · all four pieces walkable · 14 Gym surfaces carry their materials · all 12 nomads walk to every area, ramp and level · no game errors in the logs |
+
+Red in earlier runs, all traced to the test itself: weather wraps ground materials in a runtime copy; the pond's origin is at its corner; the "Tier 1 plateau" centre lies under Tier 2; area centres were probed from above the area box.
+
+Pictures: `1_terrains_overview`, `2_pond` (+ `2b_pond_later`), `3_rocks`, `4_res_rock_2`, `5_snow_desert`, `6_night_campfires`.
+
+**For your eye (not bugs):**
+- The pond and the Wet area look alike (teal with pale dashes): easy enough to tell apart?
+- Plain cylinders remain: 4 cream ones in the pond (`GYM_Water_POI_0-3`) and dark posts on some areas (points of interest). Not rocks, so outside T16: should they get art?
+- Trees cover part of the snow piece from the default angle.
+
+## Test script for T18 (discovery, fog) and T19 (memory): written, never run
+`Notes/ms1-discovery-tests/verify_ms1_t18_t19.py` · parts via `QA_CASE=fog,memory,tab,other,fps` · results and pictures in `nomads_v1/Saved/QA/ms1-discovery/`.
+Waits for the fog material (`setup_fog.py`) and the Producer's go. A full run should take about 4-5 minutes (estimate).
+- **Covers:** unseen = black, no hover or select · seen · remembered = dimmed with a 5 m circle · 15 m / 4 m vision · cheat button · one memory per nomad, no doubles, gone when seen gone or on death · Memories tab (30 lines, "(none yet)") · gather order, night walk and rescue with fog on · frame time.
+- **Limits:** right-click can't be faked headless; hover uses the same pick function. If `control_cursor_can_be_placed_headless` is red, the hover checks prove nothing. Frame time "fog vs reveal-all" understates the fog's cost: reveal-all still runs the looks and the material. Pictures have no HUD.
+- **Seen reading the code (not tested):** the Memories tab cuts off the *newest* discoveries when more than 30 things are in view (in-view lines are sorted oldest first) · things in the soft 2 m rim of a circle are clickable while looking nearly dark.
 
 ## Eye-check (user; QA keeps the list in `Notes/qa.md`)
 - Resource portraits: framing of a tall tree, grass, water and rock.

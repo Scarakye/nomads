@@ -10,7 +10,7 @@ Weather covers clear, rain, snow, storm and blowing sand, plus an optional ancho
 
 ### Runtime entry points and validation
 
-The play world creates one environment owner if the map has no authored `NomadsTimeWeather` actor. Author a rig to set per-map clock keys, local-light values and lighting references. A single existing sun, sky light and fog can be bound automatically. Where several candidates exist, assign references or tag the intended actor of each type `NomadsGlobalLight`. The start hour is 12:00 and the default day lasts 600 game seconds. Weather begins clear until a Blueprint or preview command changes it. Hold freezes the clock while weather continues.
+The play world creates one environment owner if the map has no authored `NomadsTimeWeather` actor. Author a rig to set per-map clock keys, local-light values and lighting references. A single existing sun, sky light and fog can be bound automatically. Where several candidates exist, assign references or tag the intended actor of each type `NomadsGlobalLight`. The start hour is 12:00 and the default day is 1200 seconds (20 minutes) at normal speed. Weather begins clear until a Blueprint or preview command changes it. Hold freezes the clock while weather continues.
 
 | PIE command | Use |
 | --- | --- |

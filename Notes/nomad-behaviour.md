@@ -185,7 +185,7 @@ Open `BP_NomadsUnit` → Class Defaults (Unit) or select a component → Details
 | Gather time per unit | "Unit\|Gathering" `GatherSecondsPerUnit` | s | **60** (batch 2; was 1) |
 | Walk speed by how full the bag is | "Unit\|Movement" `HaulSpeedBands` | share of normal | see "Batch 3", Where to tune |
 | Normal walk speed (empty bag) | `BP_NomadsUnit` → Character Movement → `Max Walk Speed` | cm/s | 400 |
-| Eat / drink straight from a Water / Plants resource within | Survival → "Survival\|Help" `ResourceSeekRadius` (batch 2, new) | cm | 1500 |
+| Eat / drink straight from a Water / Plants resource within | Survival → "Survival\|Help" `ResourceSeekRadius` (batch 2, new) | cm | 10000 |
 | Thirsty/Hungry build-up (passive) | Status component → "Status" `EffectConfigs` → Hungry / Thirsty → `PassiveRisePerSecond` | %/s | Hungry 0.05, Thirsty 0.08 |
 | Hungry/Thirsty in a status area | same entry, `BuildPerSecond` (× area `TimeMultiplier`) | %/s | 3 |
 | Hungry/Thirsty act-on-own threshold | Survival component → "Survival" `ActThreshold` | % | 50 |
@@ -246,7 +246,7 @@ Status: **built (Producer's batch build, 2026-12-21); ST_Nomad edited, compiled 
   0 % rest from any state (orders too). *Should Rest* is false while already Resting, so it never re-fires. Idle / Wandering /
   Gathering keep their own copy (replacing *Is Tired*) so resting still comes before eating there. No new event tag.
 - **D5** Eat / drink source order: own supply → the **nearer** of a stockpile or a Water / Plants resource (each within
-  its range, both 15 m) → a nearby carrier. Work sites (POIs) never feed. No new player order (RMB a resource = gather, unchanged).
+  its range, both 100 m) → a nearby carrier. Work sites (POIs) never feed. No new player order (RMB a resource = gather, unchanged).
 - **D6** Eating / drinking at a resource runs in `Unit.State.Consuming` (not Gathering): no gather knowledge, not "working".
 - **D7** Labels: `(tired)`, `(exhausted)` while out of stamina, Resting `next: <queued order> (at <level>)`. Log lines:
   "Exhausted …", "Rested to …: resuming …", "Ate 1 Plants from a Plants resource".
@@ -293,7 +293,7 @@ Dropped: the Producer's extra item (footprint from the collision instead of the 
 
 ## Test results (PIE script on Lvl_Gym, 4x time dilation, 2026-12-21)
 1. Readback ✅ `BP_NomadsUnit` = new defaults (0.30 / 0.10 / 0.25 / 5 per s / 60 s / 0.25 / CarryCapacity 10 / walk 400;
-   Survival ResourceSeekRadius 1500). ST_Nomad: Root + Idle / Wandering / Gathering *On Tick → Resting* = **Unit: Should Rest**.
+   Survival ResourceSeekRadius 10000). ST_Nomad: Root + Idle / Wandering / Gathering *On Tick → Resting* = **Unit: Should Rest**.
 2. Haul ✅ bag 5 → 250, bag 10 → 100, delivered → 400 cm/s.
 3. Gather ✅ stamina frozen: 1 unit every 60.0 s (60.3 s, 120.3 s). Ordered gatherer: 5 s work / 5 s rest (exhausted),
    work kept through every rest (1.6 → 1.7 ... 21.8 → 21.9 s).
@@ -507,7 +507,9 @@ No ST_Nomad change (the existing Consume event and Surviving state are reused).
 # MS1 T4 (session behaviour-3, started 2026-12-23): collapse and rescue
 Plan: `Notes/ms1-behaviour-plan.md`. **Done:** T4 code, built (build 2, 2026-12-23 00:22 UTC); ST_Nomad edited, compiled and saved
 (`Notes/behaviour-tests/st_edit_ms1.py`); 20 s smoke run: 12 of 12 nomads, no errors (`ms1_smoke.py`). QA test of T3 + T4 requested.
-**Next:** fix what QA finds (max 2 rounds). QA runs it on build 3 (00:33 UTC). Also in: discovery-1's lines 1-3 (`Notes/discovery-memory.md`, memory component + fog pick).
+**QA:** round 1 passed on build 6: both bugs fixed, free helpers walk within 1.4 s, 2-day soak with no orders 12/12 alive (build 5: 11 dead).
+Open (minor): a tired helper (20 % stamina) can run out on the way, rest 20 s and then finish (target up after 26 s). Q7 for the user: should it
+help at all, or only above a stamina level? Left as it is until answered. Also in: discovery-1's lines 1-3 (`Notes/discovery-memory.md`).
 **Files open:** `AI/NomadsGameplayTags.*`, `AI/NomadsUnitStateTreeNodes.*`, `RTS/NomadsUnit.*`, `RTS/NomadsRTSController.*`,
 `Survival/NomadsSurvivalComponent.*`, `Appearance/NomadBipedAppearanceComponent.cpp`, `Content/Nomads/AI/ST_Nomad.uasset`.
 T3 as built: git ref `refs/ms1/build1`; T4: `refs/ms1/build2`.
@@ -515,8 +517,9 @@ T3 as built: git ref `refs/ms1/build1`; T4: `refs/ms1/build2`.
 ## What happens
 - Hungry or Thirsty at 100 % → **collapses** from any state (orders, "held" too). Job, orders and gift dropped; bag and supply stay.
   It can be selected but ignores orders. The tree is stopped; `GetUp` restarts it.
-- Once per second a nomad without an order, within 30 m, checks whether it is the **fastest** free helper. Not free: down, held, tired,
-  exhausted, resting, eating, already rescuing, nothing to bring. Only one goes by itself.
+- Once per second a nomad without an order, within 30 m, checks whether it is the **fastest** free helper, and drops what it does for it:
+  gathering, strolling, watching or resting by its own choice, tired or not. Not free: ordered, down, held, exhausted, eating, already
+  rescuing, nothing to bring. Only one goes by itself.
 - It takes 1 unit from its supply or bag, else fetches from a stockpile, hands it over in 1 s. Need −25 %. Both needs at 100 % → two trips.
 - No help in 180 s → **dies**. Body stays: no selection, orders, collision, brain or ticks (except the pose).
 - RMB on a collapsed nomad = rescue order for all selected, any distance; the gather job is kept and resumed.
@@ -547,7 +550,10 @@ T3 as built: git ref `refs/ms1/build1`; T4: `refs/ms1/build2`.
 - A3 The dropped order doesn't come back after a rescue · `Collapse`.
 - A4 Each unit restarts the 180 s · `GiveRescueUnit`.
 - A5 A helper gives its last unit, even when needy · `FindRescueSupply`.
-- A6 Resting and eating nomads finish first · `GetRescueSeconds`.
+- A6 An eating nomad finishes first; a tired helper rests after the rescue · `GetRescueSeconds`.
+- A27 A rescue from the stockpile takes 2 units, gives 1, the helper keeps 1 (QA Q2; Producer: fine) · `FNomadsRescueTask`.
+- A28 The "Set State" task in ST_Nomad "Rescuing" has an empty tag (the edit script's write did not take). The code sets the state instead, so
+  no asset edit is needed; fill the tag when the tree is next edited · `FNomadsRescueTask::EnterState`.
 - A7 Bag and supply of the dead are lost · `Die`.
 - "Fastest helper" is measured in straight lines, not along the walking path · `GetRescueSeconds`.
 - A tired nomad acting on its own that is ORDERED to rescue rests to 50 % first, like any order · `RescueNomad`.
@@ -562,11 +568,18 @@ T3 as built: git ref `refs/ms1/build1`; T4: `refs/ms1/build2`.
    collapse behaves the same; pose plays each time, no stuck pose after getting up.
 5. Dead: not selectable, `issue_meet_order` does nothing, controller gone, body moved < 5 cm, a nomad ordered across passes over it. Log clean.
 6. Ordered gatherer: RMB on a collapsed nomad → rescues → back to the same job, still counted as ordered.
-7. Soak: 12 nomads, 2 days at 16x, no orders: report collapses, rescues, deaths (balance numbers, not pass/fail).
+7. Soak: 12 nomads, 2 days at 16x, no orders: most of the tribe lives (round 1 goal); report collapses, rescues, deaths.
+8. Round 1 (build 6): a free helper that gathers, wanders, watches, or rests tired (not exhausted) → `get_unit_state` Rescuing and walking
+   within 2 s. After an ordered rescue the order ends (`get_active_order` NONE, or GATHER with its old job). At night the helper keeps going.
+
+## Why the tribe starved (round 1)
+Nomads only looked 15 m for water and food. Lvl_Gym has one lake, 8–15 m from the spawn and up to 60 m from the plants where they end up,
+and both stockpiles start empty, so they never drank. Both ranges are now 100 m. Needs rise at the same speed for everyone, and there is no
+setting for a random start or rate, so they still get thirsty in the same second.
 
 # MS1 T5 (session behaviour-3, started 2026-12-23): night light
 **Done:** code (`.cpp` only: `RTS/NomadsUnit.cpp`, `AI/NomadsUnitStateTreeNodes.cpp`, `Survival/NomadsSurvivalComponent.cpp`). Built (build 3, 2026-12-23 00:33 UTC).
-**Next:** QA test requested; fix what it finds. No further ST_Nomad change.
+**QA:** T5 41/41 plus one intermittent stall. **Fix round 1** passed QA on build 7 (2026-12-23). No ST_Nomad change.
 
 ## What happens
 - Dark, and the map has a light: a nomad without an order walks to the nearest one ("Getting dark: heading to the light (12 m)"),
@@ -574,6 +587,9 @@ T3 as built: git ref `refs/ms1/build1`; T4: `refs/ms1/build2`.
 - Inside it strolls, rests, watches and takes only lit work. Its own job in the dark is **paused, not dropped**, and goes on in the morning;
   same for a full bag with the stockpile in the dark. Lit = the resource's or stockpile's nearest point to the light.
 - Need 50–79 %: lit sources, own supply or a carrier close by. 80 %+ and none of those: goes into the dark, then comes back.
+- No walkable path to the light: the "heading to the light" line is written once that night; it keeps retrying quietly.
+- Fixed (round 1): a nomad just past the lit edge could freeze there. Wandering took a nearby resource the moment it started, which ended the
+  step before it could walk. Outside the light at night it no longer takes work until it is inside · `MayPickUpWork`.
 - Ordered nomads ignore the night. Rescues go into the dark. No light on the map: as by day.
 - Hooks: `must_stay_in_light`, `should_go_to_light` (and the sky's `set_hour`, `hold_clock`, `is_lit`).
 
@@ -588,6 +604,7 @@ T3 as built: git ref `refs/ms1/build1`; T4: `refs/ms1/build2`.
 ## Assumptions (for review; where to change)
 - A8 A nomad sent into the dark walks back once it has arrived · `ShouldGoToLight`.
 - A9 Own jobs in the dark are paused, not dropped · `CanDoGatherJob`.
+- Left as it is (user via Producer, 2026-12-23): at dawn a nomad may choose a new job instead of the paused one.
 - While a job is paused it takes no other job, not even a lit one · `MayPickUpWork`.
 - A job that goes dark is left at once, also from inside the light (the plan only moved nomads standing outside) · `ShouldGoToLight`.
 - A nomad doesn't walk into the dark to watch a worker · `TryChooseWatchTarget`.
@@ -599,10 +616,11 @@ T3 as built: git ref `refs/ms1/build1`; T4: `refs/ms1/build2`.
 3. Own job in the dark, hour 12 → 0: job kept, not worked on; hour 8 → working on it within 60 s. Same with a full bag and a dark stockpile.
 4. Thirsty 60, only dark water → stays. 85 → goes, drinks, lit again within 90 s. Tired 20 % in the dark → light first, then rest. 0 % → rests in place.
 5. `CampfireIntensity` 0 + `apply_campfire_settings` → `must_stay_in_light` false for all. No nomad changes state more than 10 times in 60 s.
+6. Round 1 (build 7): thirsty 85 with only dark water, several runs → always lit again (QA_CASE=needs). A nomad with no path to the light
+   writes "heading to the light" once per night.
 
 # MS1 T6 (session behaviour-3, started 2026-12-23): action tags, boredom and personal space
-**Done:** code for the user's rule of 2026-12-23 (`RTS/NomadsUnit.h/.cpp`, `AI/NomadsUnitStateTreeNodes.cpp`; header change).
-Tags built (build 5, 2026-12-23 00:51 UTC), QA test requested. "(bored)" label written, for build 6 (`.cpp` only). No asset change.
+**Done and passed QA** on build 7 (2026-12-23): tags, boredom, "(bored)" label, personal space. No asset change.
 
 ## Action tags (user's rule; words in `design-briefs.md`, "Action tags and boredom")
 Every action has two tags, worked out from the current state when asked (never stored):
@@ -611,6 +629,7 @@ One function decides both: `ANomadsUnit::GetActionTags`. A new action gets its t
 - **Ordered** only while doing the very thing asked (a meal, rest or delivery on the way is Autonomous).
 - **Survival:** resting, eating, drinking, rescuing, going to the light; gathering Water while Thirsty or Plants while Hungry (50 %+);
   an ordered delivery while needy (a meal follows); meeting someone who can spare what it needs.
+- An ordered gather reads Ordered / Forced while gathering (fixed in round 1, build 7).
 - **Forced:** otherwise, while an order is active or waiting. **Enrichment:** otherwise.
 
 ## Boredom (only Enrichment and Forced; checked at the moment it would strike)
@@ -678,7 +697,9 @@ Tests of other features: set `other_bored_chance` 0, or an order is sometimes dr
 
 # MS1 T12 (session behaviour-3, started 2026-12-23): one log line per action
 **Done:** code (`Log/NomadsActivityLogComponent.*`, `RTS/NomadsUnit.*`, `AI/NomadsUnitStateTreeNodes.cpp`,
-`Survival/NomadsSurvivalComponent.*`), built (build 4). **Next:** QA test requested; fix what it finds.
+`Survival/NomadsSurvivalComponent.*`). **QA on build 8:** 35/37, pair lines fixed. **Fix round 2 of 2** written for the next build (not compiled or tested).
+QA's "Heading to …" reds are actions still under way (lists are newest first), not leftovers: code check shows every way out rewrites or replaces the line.
+The line reads "Heading to Rock" until gathering **ends**, also after arrival. A test should count it as a bug only if the nomad has left that state.
 
 ## How it works
 A line appears when an action starts, is **rewritten** with the result, and gets the time added when the action ends. So there is no
@@ -694,6 +715,11 @@ separate "Resting for 12 s" line. `LogAction(State, Text, Tail)` on the nomad do
 | Meet | "Heading to Reed" + "Met Reed: …" + "Meeting for 5.0 s" | "Met Reed: …, took 5.0 s" |
 | Watch | "Watching Reed…" + "Finished watching" + "Watching for 12.0 s" | "Finished watching Reed (12 s)" |
 | Rescue | "Going to help Reed" + "Rescued…" + "Rescuing for 14.0 s" | "Rescued Reed with 1 Water after 14.0 s" |
+| Gather, nothing yet | "Heading to Rock… for 19.7 s", "Gathering for 15.0 s" | "No Rock yet after 19.7 s" (work site: "Worked for 19.7 s") |
+| Deliver, not finished | "Heading to stockpile… for 7.6 s" | "Stopped on the way to the stockpile after 7.6 s" |
+| Meet or meal, not finished | "Heading to Reed… , took 5.0 s" | "Stopped on the way to Reed… after 5.0 s" (same for a meal) |
+| Rest, interrupted | "Resting for 17.2 s" | "Rest cut short after 17.2 s" |
+| New eat/drink order during a meal walk | old "Thirsty 60%: heading to a Water resource" stays | replaced by the order's line |
 | Collapse end | "Saved by Ash" + "Back on its feet" + "Collapsed for 20.0 s" | "Saved by Ash (1 Water): back on its feet after 20.0 s" |
 
 ## Assumptions (for review; where to change)
@@ -701,9 +727,12 @@ separate "Resting for 12 s" line. `LogAction(State, Text, Tail)` on the nomad do
   the collapse warning, orders that wait for a rest.
 - A finished line replaces the order or "Heading to…" text, so "ordered / own choice" is not repeated after the result.
 - A nomad re-ordered while already gathering can get the order line and a separate "Gathered" line · `OnStateChanged`.
+- A29 A unit takes 60 s to gather and a spell of work is shorter, so "No Rock yet" is common. It is that action's one line · `OnStateChanged`.
+- A delivery that takes no time still says "in 0.0 s".
+- A new order of the same kind removes the old "Heading to …" line · `LogAction`.
 - Discovery's "Remembers …" lines are unchanged.
 - The Output Log (`LogNomads`) still prints every step.
 
 ## Test for QA
-Each row of the table: the "Now" line appears and no "<State> for X s" line with it. "Idle for X s" and "Wandering for X s" stay (one line).
+Each row of the table: the "Now" line appears and no "<State> for X s" line with it. "Heading to …" is expected while that action runs. "Idle for X s" and "Wandering for X s" stay (one line).
 Old test text still present while its action runs: "Watching X gather Rock", "Finished watching", "waits until stamina is".

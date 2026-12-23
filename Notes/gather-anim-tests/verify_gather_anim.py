@@ -131,7 +131,7 @@ def calm(U, active):
 
 async def body():
     R = H.R
-    w = await H.start_pie(3.0)
+    w = await H.start_pie(3.0, calm=True)
     if not w:
         R["errors"].append("PIE did not start"); return
     try:

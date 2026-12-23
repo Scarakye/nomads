@@ -29,6 +29,13 @@ def freeze(u, on): u.get_status().set_frozen(on)
 def set_stam(u, p): u.add_stamina(p / 100.0 * u.get_max_stamina() - u.get_stamina(), True)
 def wspeed(u): return round(u.get_editor_property("character_movement").get_editor_property("max_walk_speed"), 1)
 
+def no_boredom(U):
+    """MS1 T6 (build 3): bored nomads drop a job / deliver part / walk off before resting. These tests need nomads to do exactly what they
+    are told, so the three Unit|Boredom chances go to 0 (Producer's instruction, 2026-12-23)."""
+    for u in U:
+        for k in ("wander_off_chance", "deliver_part_chance", "space_before_rest_chance", "other_bored_chance"):
+            u.set_editor_property(k, 0.0)
+
 OBS = {}
 def poll():
     if "u" not in OBS: return
@@ -67,6 +74,7 @@ async def one(w):
     GS.set_global_time_dilation(w, DIL)
     U = sorted(GS.get_all_actors_of_class(w, ue.NomadsUnit), key=lambda u: u.get_name())
     S.U = U
+    no_boredom(U)
     R["numbers"]["nomads"] = len(U)
     u0 = U[0]
     # 1 readback
@@ -186,6 +194,7 @@ async def two(w):
 async def focus_run_w(w):
     GS.set_global_time_dilation(w, 2.0)  # 2x (not 4x): the 'resumes at 50' read is one frame late, and walking drains 10/s
     U = sorted(GS.get_all_actors_of_class(w, ue.NomadsUnit), key=lambda u: u.get_name())
+    no_boredom(U)
     lake = res_of(w, "WATER")[0]
     a, wt = U[1], U[8]
     for u in U:

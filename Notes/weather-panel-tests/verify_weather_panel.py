@@ -312,6 +312,10 @@ async def main():
         S.R["errors"].append("PIE did not start")
         return
     try:
+        try:
+            ue.GameplayStatics.get_all_actors_of_class(S.w, ue.NomadsDiscovery)[0].set_reveal_all(True)  # fog of war is on since 05:42 UTC 2026-12-23
+        except Exception as e:
+            S.R["errors"].append("reveal_all: " + repr(e)[:100])
         await run()
     except Exception as e:
         import traceback

@@ -77,20 +77,21 @@ Done when: RMB with a loaded bag → the bag is empty first, then it eats or dri
 Empty bag: as today. Don't: change eating from a plant.
 Result: done. Commit `6487b05`.
 
-### T4 · Collapse and rescue · Must | working (Q3, Q4, Q5)
+### T4 · Collapse and rescue · Must | closed (Q3, Q4, Q5)
 Brief (draft): need at 100 % is dangerous, and nomads look after each other. At 100 % Hungry or Thirsty the nomad drops whatever it does, orders
 too, and can't be ordered. A helper brings the missing thing (own supply → its bag → stockpile) and gives 1 unit: the nomad gets up. Nobody comes in
 time: it dies for good, and its body stays on the map. It must not become a chore: nomads help without being told.
 Done when: 100 % → collapsed at once; 1 unit → up again with the need below 100 %; no help → dead after the set time (180 s at 1x); a dead nomad is gone
 from the list, selection and orders but its body stays, with no errors in the log; rescue works by itself and by RMB.
 Don't: change what happens below 100 %.
+Result: done. Commit `594c6eb`. One question left for the review: may a tired nomad help (review page list)?
 
-### T5 · Night light · Must | testing (Q1, Q2)
+### T5 · Night light · Must | closed: needs your eye (Q1, Q2). Commits `9b5528a`, `b0bc92f`
 Done when: after dark, every nomad without an order goes to the nearest light and rests, wanders and chooses work only inside it; at dawn it is free
 again; a move or gather order into the dark is carried out. No light on the map: as today.
 Your eye: does the camp at night look natural?
 
-### T6 · Boredom and personal space · Must | testing (Q6; rule changed 2026-12-23)
+### T6 · Boredom and personal space · Must | closed: needs your eye (Q6; rule changed 2026-12-23). Commits `9b5528a`, `b0bc92f`
 Brief (draft): nomads should feel like someone, not like machines. Only three things for now: walk 5–10 m (set) away from others before resting ·
 stop gathering before the bag is full and wander off · deliver a partly filled bag. Every nomad gets its own hidden level of patience and need for
 space, so that they differ. The log says why ("Got bored of gathering Wood"). An order to
@@ -111,54 +112,55 @@ Don't: exact hand contact with each object; that is for later.
 Your eye: does it read as grabbing from the normal camera height?
 Result: needs your eye. Commit `040fc40`.
 
-### T8 · Collapse pose · Must | working (Q7)
+### T8 · Collapse pose · Must | closed (Q7)
 Done when: a collapsed nomad plays the pose, and stands or walks normally once saved, also after a second collapse; no pose gets stuck. T4 starts with the sit pose as a placeholder.
 Your eye: do you see at a glance that it needs help?
+Result: needs your eye. 9/9 on build 6, two collapses and rescues, tried on one body (Rabbit torso). Clip in commit `040fc40`, game code in `594c6eb`.
 
 ### T9 · Resource in the character panel · Must | closed
 Done when: selecting a resource or work site shows its live portrait, type, amount left (it counts down) and the knowledge it gives with its rate
 ("Gathering Wood: 1 % per minute"). Selecting a nomad brings the nomad back.
 Result: done. Commit `d31c430`.
 
-### T10 · Compact time panel · Stretch | testing
+### T10 · Compact time panel · Stretch | closed: needs your eye. Commit `d37d34b`
 Done when: only ◀, the current speed, ▶, the session time and the in-game clock show; both arrows work and grey out at the ends; the clock
 matches the weather panel's hour.
 
-### T11 · Tabs: Memories, Knowledge, Personality, Genetics · Stretch | testing
+### T11 · Tabs: Memories, Knowledge, Personality, Genetics · Stretch | closed: needs your eye. Commit `d513561`
 Done when: one tab shows at a time; Knowledge and Genetics have the same content as now; Personality says "Nothing here yet"; the open tab stays open
 when another nomad is selected.
 
-### T12 · Combined log entries · Stretch | testing
+### T12 · Combined log entries · Stretch | working (fix round 2). First part in commit `b0bc92f`
 Done when: one line "Rested to 100% by resting for X s"; the same for other pairs that describe one action. No pair of lines for one action is left.
 
-### T13 · Nomad names · Stretch | testing (Q8)
+### T13 · Nomad names · Stretch | closed: needs your eye (Q8). Commit `b0bc92f`
 Done when: 12 different nature words (Reed, Ember) as names at every start, the same name in the list, panel, label and log.
 
-### T14 · Campfire effects · Stretch | working
+### T14 · Campfire effects · Stretch | closed: needs your eye. Commit `9f852fd`
 User, 2026-12-23, after the preview: "Campfire light footprint should grow with asset dimensions".
 Done when: moving flames, sparks and glow on all three sizes; the light flickers; a bigger fire lights a bigger circle (Small < Medium < Large), and
 nomads count as lit in that same circle. The flicker doesn't change the radius.
 
-### T15 · Water · Stretch | working
+### T15 · Water · Stretch | closed: needs your eye. Commit `1503774`
 Done when: the pond has a moving water surface that fits the cartoony style, and can still be selected and gathered from.
 
-### T16 · Rocks · Stretch | open
+### T16 · Rocks · Stretch | closed: needs your eye. Commit `32434d0`
 Done when: no placeholder sphere is left; every rock is selectable, shrinks as before, and matches the approved medium rock.
 
-### T17 · Terrain types · Stretch | open (Q10, Q11)
+### T17 · Terrain types · Stretch | closed: needs your eye (Q10, Q11). Commit `1d3094d`
 Brief (draft): the ground tells the player what it does before any text does. First the explored palette on all ground, then desert, wetland, bog and
 snow, each with its own look and its status effect. Not a map generator, and the effects do nothing new.
 Done when: standing in each terrain builds up its effect; paths and stairs work as before; the agreed Gym surfaces have the approved materials, and
 there is a walkable piece of each new terrain.
 
-### T18 · Discovery · Stretch | working (Q9)
+### T18 · Discovery · Stretch | testing (Q9)
 Brief (draft): the player discovers the world as the nomads do. Everything starts covered. Each nomad uncovers a circle around it: 15 m by day, 4 m at
 night outside light, 15 m inside light (all set). A place goes fully dark again
 when no nomad is there, unless a living nomad remembers it (T19): then it stays visible but dimmed, as last seen. Hidden things can't be hovered, selected or ordered; you
 can send nomads into the unknown. A cheat button shows everything. Not included: hidden traits, clouds or rain changing vision.
 Done when: a resource outside every circle can't be seen or clicked until a nomad gets near, and is hidden again when it leaves; the night radius changes; the cheat works both ways.
 
-### T19 · Memory · Stretch | working
+### T19 · Memory · Stretch | testing
 Brief (draft): the start of nomads who decide from what they know. Each nomad remembers what it saw itself: what, where, when, and how much was left.
 Seeing it again updates the memory; seeing that it is gone removes it. Memories change nothing it does yet, and aren't shared. They do
 keep remembered places visible (dimmed) in the fog of T18; when the nomad dies, its memories go too. After T11 and T18.
@@ -225,6 +227,10 @@ the remembered place stays dimmed in the fog instead of dark.
 - T14: light radius = 950 cm x the fire's width / Medium's width: about 585 / 950 / 1390 cm. Brightness grows with it (factor squared), so the edge is
   visibly lit. The weather panel's campfire sliders set Medium and scale the others. In build 3.
 - T19: the panel shows at most 30 lines, so a very long memory list is cut off.
+- T4: hungry or thirsty nomads look for food, water and stockpiles up to 100 m away (was 15 m; the only lake is up to 60 m from the plants), also places they
+  have never seen · `BP_NomadsUnit`, Survival: `ResourceSeekRadius`, `StockpileSeekRadius`. Later, memories (T19) could decide this instead.
+- T4: a nomad resting or working by its own choice drops that to rescue someone; ordered or exhausted ones don't. A rescue takes 2 units from the stockpile and gives 1.
+- T5: at dawn a nomad may choose a new job instead of going back to the one the night interrupted.
 - T4: helpers bring units from their supply, their bag or the stockpile, not straight from a lake or plant (setting: none, `FindRescueSupply`) · a
   nomad's own supply doesn't save it · each unit restarts the 3 minutes · what the dead carried is lost.
 - T5: a nomad you send into the dark walks back once it has arrived (`ShouldGoToLight`) · its own jobs in the dark are paused until morning.
@@ -268,10 +274,71 @@ Codex finishes the interrupted targets (user's rule, 2026-12-22, quoted above). 
 - 00:57 UTC · Codex's slot done (5 min): T14 effects in the three campfire BPs, T15 water material in `BP_Water`. The Gym's basin covers the pond by 2 cm: hidden in the Gym turn.
 - 01:48 UTC · QA on build 5: T3 passed, T4 59/65 with 2 bugs (fix round 1, build 6). T3, T7, T9 committed. This test took QA about 50 min; every other
   target waited for it.
+- 01:53 UTC · T4 fix round 1 written. Codex works in Lvl_Gym since 01:50 (T16, T17, basin); build 6 starts by itself after it, then QA.
+- 01:56 UTC · Codex's Gym turn done in 5 min: 4 rocks swapped (Res_Rock_2 kept), 4 new terrain skins, new ground on 6 slabs, Tier 2 and 2 ramps. Left as they were:
+  the pit, the steep test slope, stairs and paths (`nomads_v1/Saved/MS1Terrain/receipt.md`).
+- 01:56 UTC · build 6 OK (first try, no waiting): T4 fix round 1, "(bored)". Source as built: `refs/ms1/build6`.
+- 03:29 UTC · QA on build 6: T5 41/41 but one bug that shows up in 4 of 6 runs (a nomad that drank outside stops at the light's edge), T6 42/43 with one small bug.
+  Fix round 1 → build 7. This test took QA 1 h 40 min while three lanes waited. Changed: hud-world-1 tests T15-T17, and QA waits for a lock instead of
+  sending requests back.
+- 04:43 UTC · QA on build 6: T4 passed, 12 of 12 nomads alive after 2 days without orders (build 5: 1 of 12). Took 1 h 10 min. Committed. QA also started
+  hud-world-1's T15-T17 script from an old request while hud-world-1 waited to run it: hud-world-1 takes over the results, QA goes on with T13 + T12.
+  Codex's T8 pose check passed at 04:47. T5/T6 fix round 1 has been code ready since 03:34, waiting for the Editor.
+- 04:56 UTC · QA on build 6: T13 passed; T12 has one minor bug (gather and deliver still leave two lines), fix round 1 goes into build 8.
+- 04:57 UTC · build 7 OK (first try, no waiting): T5 + T6 fix round 1. Source as built: `refs/ms1/build7`. QA re-tests T5 + T6, then T14.
+- 05:14 UTC · hud-world-1 on build 6: T15, T16, T17 passed, committed. It writes the test for T18 + T19 now, so that QA doesn't become the bottleneck again.
+- 05:34 UTC · QA on build 7: T5 + T6 passed (the night bug 6 of 6 runs green), T14 passed (25/25). **All Musts are closed.** This round took QA 36 min.
+- 05:34 UTC · build 8 OK (first try, no waiting): T12 fix round 1, order of the Memories list. Source as built: `refs/ms1/build8`. T10, T11, T14 committed.
+- 05:47 UTC · QA on build 8: T12 35 of 37, one minor bug left, fix round 2 (the last) goes into build 9. T5, T6, T12, T13 committed. hud-world-1 tests T18 + T19.
 
 ## Watch
-- T4 balance: without orders, 11 of 12 nomads died within 2 days (QA, build 5): ten reached 100 % Thirsty in the same second, and nobody was free to help.
-  Round 1 fixes the slow help and lets nomads look for water and food from further away. QA counts again on build 6; the number goes on the review page.
+- Nothing at the moment.
 
 ## Ideas
+- T4: all nomads get thirsty and hungry at exactly the same speed, so they collapse in the same second. A small personal difference would spread it out.
 - Boredom: visual and audio feedback when a nomad drops an order (user: "eventually").
+
+## Producer handover (updated 2026-12-23 05:51 UTC; delete a line once it is done)
+**How builds and commits work in this run**
+- Build: `bash Notes/producer/build.sh "<purpose>" "<Producer thread id>"`; log `nomads_v1/Saved/Logs/build-latest.txt`. Never look inside `Binaries/`.
+- After each build, a snapshot of source, content and notes goes into `refs/ms1/buildN` through a temporary git index (build1 to build8 exist).
+- One commit per target: check the index is empty, stage, `git commit -F -`. Whole files: `git restore --source=refs/ms1/buildN --staged -- <paths>`.
+- **Lane A's code files (`AI/`, `RTS/`, `Survival/`, `Appearance/`, `Log/`) are shared by several targets, and HEAD already holds T4 with its fix round.** A whole
+  file from build 2 to 5 would take that fix out again. Stage hunks with `Notes/producer/stage_hunks.py` (usage at its top), or commit the rest from build 7 at once.
+  The regex skips a whole hunk, also when a wanted line stands right next to a skipped one (it dropped `NameWords` once).
+  Never `git apply --unidiff-zero` with skipped hunks: it puts code in the wrong place without an error. Compare the index with the build afterwards.
+
+**Where the run stands (05:51 UTC, build 8):** all Musts and T10 to T17 passed, T12 except for one minor bug. Open: T12 fix round 2 (behaviour-3 writes it), T18 + T19
+(hud-world-1 tests them on build 8). Then build 9 → QA: T12 again and the full regression → review page. Codex, discovery-1 and QA are idle until a message.
+
+**Commits still to make, in this order**
+1. T12 fix round 2, once it has passed: `Log/`, `RTS/NomadsUnit.cpp` (without the memory lines, if T18 + T19 are still open).
+2. When T18 + T19 have passed: everything left in the code (fog and memory lines in `RTS/` and `UI/`), `Discovery/`, `Memory/`, `Content/Python/NomadsDiscovery/`,
+   the fog assets, `Notes/discovery-memory.md`, `Notes/ms1-discovery-tests/`.
+3. Tests and notes: `Notes/timescale-tests/verify_timescale_headless.py`, `Notes/art-ms1-*.md`, `verify_batch3_headless.py`, `Notes/ms1-art-tests/`, other changed notes.
+
+**Open test results**
+- T12 on build 8: 35 of 37. A "Heading to Rock" line stays when the nomad stops there without gathering. behaviour-3 fixes it for build 9.
+- T18, T19: script ready (`Notes/ms1-discovery-tests/`, 4-5 min), hud-world-1 runs it since the fog material exists (05:42 UTC, `M_FogOfWar`; discovery-1's own check 11/11).
+- Full regression: prepared for build 9, `bash Notes/qa-harness/run_regression.sh` (about 38 min, plan in `Notes/qa.md`). Not covered: knowledge rates, Gen Tool session,
+  looks, real mouse, F12.
+- Not tested: "Getting dark" is logged again the next night for a nomad without a path to the light (QA can't strand one; the code reads right).
+
+**For the review page**
+- T14's flames are sprites animated by a material, not Niagara: keep or rebuild? · T17: pit, steep slope, stairs and paths kept their old look.
+- Placeholder numbers to confirm: OtherBoredChance 5 %, search range 100 m (also into places nobody has seen), 2 units per rescue.
+- Without orders, 12 of 12 nomads are alive after 2 days (QA, build 6; before the fix 1 of 12) · idea: nomads get thirsty at different speeds.
+- T15 to T17: 7 pictures in `nomads_v1/Saved/QA/ms1-art/`, points for the user's eye in `Notes/hud-world.md`. Question: plain cylinders are left (4 in the pond, dark posts
+  on some areas): should they get art? · Outside the firelight the night is completely black (`6_night_campfires.png`): right, or a little moonlight?
+- T18 pictures: `nomads_v1/Saved/Discovery/fog.png`, `fog_remembered.png`, `fog_forgotten.png`. The Gym's floating area names ("Cold area"...) show through the black fog:
+  fine for test labels, or hide them?
+- T18: the soft 2 m rim of the fog can already be clicked while it looks nearly dark. Fine? · Right-click in the fog can't be tested by script: try it by hand.
+- T8 pictures: `nomads_v1/Saved/MS1Anim/T8_down1.png`, `T8_saved.png`, `T8_down2.png`. Codex's optional idea: a wider arm reach, so the pose reads from every side.
+- T12: a spell of gathering that ends before one unit is done now reads "No Rock yet after 19.7 s". That is about 1 line in 5 (QA: 20 to 23 %; 60 s per unit): keep, or leave out?
+- Question (QA's Q7): a tired helper (20 % stamina) can run out on the way, rests 20 s and saves late (26 s instead of 4 s; the limit is 180 s). May tired
+  nomads help at all, or only above about 40 %? For now they help.
+- Still to try by the user: batch 3 playtest, the weather panel, and "Left for the user" in `Notes/qa.md`.
+
+**To finish the run:** final build → full regression once → refresh `Notes/tuning-values.md` → `M1-review.html`, delivered with `dash.py deliver --kind playtest` →
+open the Editor on that build for the user → stall check off → `Status: review` → tell the Agent Manager the time worked and what caused waiting
+(QA was the bottleneck: T3/T4 about 55 min, T5/T6 about 100 min).
