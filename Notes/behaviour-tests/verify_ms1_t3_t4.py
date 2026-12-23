@@ -509,11 +509,11 @@ async def run_death(w):
     reached = await until(lambda: d2(A.get_actor_location(), goal) < 150.0, 25.0)
     ok("t4_ordered_nomad_passes_over_dead_body", reached, round(d2(A.get_actor_location(), goal)))
     ok("t4_dead_log_line", any("Died of" in l for l in logs(T_, 8)), logs(T_, 3))
-    # one count check: dead nomads are gone from the HUD list: 'dead' flag the list filters on (the widget itself is lane B's test)
+    # one count check: dead nomads stay in the HUD list (MS2 T5): 'dead' flag the list filters on (the widget itself is lane B's test)
     await H.sleep(1.0)
     rows_after = hud_rows()
     H.R["numbers"]["hud_list_rows_before_after_two_deaths"] = [rows_before, rows_after]
-    ok("t4_hud_list_drops_dead_nomads", rows_before == 12 and rows_after == 10, [rows_before, rows_after])
+    ok("t4_hud_list_keeps_dead_nomads_as_dead_rows", rows_before == 12 and rows_after == 12, [rows_before, rows_after])  # MS2 T5: dead nomads stay in the list (name + Dead); was 12 -> 10 in MS1
     ok("t4_dead_counted_by_is_dead_for_hud_filter", T_.is_dead() and T2.is_dead() and sum(1 for u in U if u.is_dead()) == 2, [sum(1 for u in U if u.is_dead())])
     # all selected, RMB everywhere with two dead + others held: no crash
     for u in alive(): u.set_held_still(False)

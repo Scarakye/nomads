@@ -2,7 +2,7 @@
 
 **Batch 2 (session behaviour-1, 2026-12-21): gathering 60 s, haul slowdown, new stamina/rest rules, eat/drink at resources. See "Batch 2" at the end.**
 
-Session nomad-behaviour, started 2026-12-20. Status: **built, committed and part of MS1 (closed 2026-12-23).** Later sections replace earlier ones; MS1 is at the bottom.
+Session nomad-behaviour, started 2026-12-20. Status: **built, committed and part of MS1 (closed 2026-12-23).** Later sections replace earlier ones; the present state is in "MS2 lane A" at the bottom.
 Builds on `Notes/nomad-survival.md` (round 1: eat, drink, supplies, give / request). Numbers are placeholders.
 
 ## What the user asked (question round, 2026-12-20)
@@ -78,8 +78,8 @@ New for anyone: `ANomadsUnit::AddLogEntry(Text)` = one log line + the same line 
 ~250 lines `BP_NomadsUnit_C_9 gave up on BP_Rock_Medium_C_0 after 4 tries: still 80 cm from the edge` (66–131 cm;
 reach is 60). The NavMesh stops ~32 cm (agent radius) + up to a 19 cm cell from the rock, so the nearest standable
 spot can be >60 cm from the edge. Nomad reached its spot, "not in reach", 4 instant retries, dropped the job, Idle.
-**Fix:** standing within `StandSpotTolerance` (30 cm, on `BP_NomadsUnit`) of its claimed spot counts as in reach
-(`ANomadsUnit::IsInGatherReach`).
+**Fix (since MS2 T2):** the gap is measured to the rock's widest outline instead of its top (`ANomadsResource::GetClosestPointTo`). The first
+fix, "standing on its claimed spot counts as in reach", is gone: it made nomads gather in empty space.
 
 ## Bug B: user's bug, "far grass/tree, occasionally stands still, never starts walking"
 Not pinned. Evidence: the log has **no** give-up line for any tree/grass, so the nomad never failed inside
@@ -106,7 +106,7 @@ So it went from the order into a state that stands still without logging. Suspec
 - **Travel log lines** (when a walk starts): "Ordered: move to target (12 m away)", "Heading to Water (ordered / own
   choice, 8 m)", "Heading to stockpile to deliver 10 (15 m)", "Heading to Nomad 2 (ordered, 6 m)", survival:
   "Thirsty 55%: heading to the stockpile".
-- **Exact amounts:** "Gathered 3 Water in 4.2 s", "Delivered 3 Wood, 2 Rock in 6.0 s". One line per action since MS1 T12 (bottom).
+- **Exact amounts:** "Gathered 1 Water (60 s of work)" per unit (MS2 T9), "Delivered 3 Wood, 2 Rock in 6.0 s". One line per action since MS1 T12 (bottom).
 - Urgent wording: "(urgent, stopped work)" only when a gather job was interrupted, else "(urgent)".
 
 ## Headers changed (one batch)
@@ -124,7 +124,7 @@ removed/renamed UPROPERTYs). New USTRUCT task → needs a full build + Editor re
 2. Select a nomad, RMB another: it walks over; both logs show "Met …". Make one Thirsty first (HUD cheat) with Water in
    the other's supply: a gift follows ("Gave 1 Water" / "Received 1 Water").
 3. Orders and walks show in the log: move, gather (ordered / own choice), stockpile delivery, meeting.
-4. Log shows "Gathered 3 Water", "Delivered …"; up to 40 lines.
+4. Log shows "Gathered 1 Water (60 s of work)", "Delivered …"; up to 40 lines.
 5. Repeat far tree/grass orders; if a nomad stands still, read its log: the line says why (send it to Claude).
 6. Old centre-right log panel is gone.
 
@@ -332,7 +332,7 @@ order (`ConsumeAtPatch`). interact-2 decides the controller side.
 
 ## Item 5 (bug): own-choice plant gatherer ignores a "gather water" order — ROOT CAUSE + FIX
 - Cause: the nomad's **stand spot** (the place it claimed next to the plant) was kept when the order switched its job to
-  the water. `IsInGatherReach(target)` also says "in reach" when the nomad stands on its claimed spot (Fixes 1, Bug A),
+  the water. `IsInGatherReach(target)` then also said "in reach" on the claimed spot (gone since MS2 T2),
   and it only checked that the target is the current job, not that the spot belongs to it. So right after the order:
   root `Unit.Order.Gather` → Gathering re-selects its children (engine: the active parent is kept, children re-picked) →
   *Approach* sees "in reach" at once → *Harvest* starts "gathering" the lake from beside the plant. On screen: stands
@@ -384,7 +384,7 @@ order (`ConsumeAtPatch`). interact-2 decides the controller side.
 The unit provides: `RestingAnimation` (TSoftObjectPtr<UAnimSequence>, Unit\|Animation,
 empty = stand), `GetRestingAnimation()` (null if unset/missing; soft ref so the build never depends on the asset),
 `IsSittingToRest()` (Resting + standing still). The rig side is built: `FNomadBipedRig::UpdateMotion` plays it once at 1x,
-holds the last frame and goes back to Stand on exit. No resting animation is assigned yet, so resting nomads stand.
+holds the last frame and goes back to Stand on exit. How poses change now: "MS2 lane A", T23 to T25.
 
 ## ST_Nomad edit (Editor slot, after the build)
 1. Root: transition **On Event `Unit.Order.Deliver` → Deliver** (the child state of Gathering), next to the other order events.
@@ -473,7 +473,7 @@ No ST_Nomad change (the existing Consume event and Surviving state are reused).
 ## Stockpile: deliver, then eat or drink
 - RMB with a loaded bag → delivery as in Batch 3 → *Unit: Drop Off* calls `StartMealAfterDelivery(Patch)` → a need at or
   above `ActThreshold` → event `Unit.Order.Consume` → Surviving → back to the gather job (kept), else Idle.
-- Meal source: the stockpile, else the personal supply. Only the needier of Water / Plants (same as the empty-bag order).
+- Meal source: the stockpile, else the personal supply, else (MS2 T3) the nearest other stockpile, plant or water within 100 m, or a carrier. Only the needier of Water / Plants (same as the empty-bag order).
 - Counts as part of the order: tired doesn't interrupt it; if exhausted it rests and resumes, job still kept.
 - Only an ORDERED delivery does this; a full-bag trip of the nomad's own and the empty-bag order are unchanged.
 - Fixed on the way: RMB on a stockpile while already in Deliver lost the order's flag (state re-entered).
@@ -483,8 +483,8 @@ No ST_Nomad change (the existing Consume event and Surviving state are reused).
   `GetCollapsedAnimation()`, `IsGatheringInPlace()`.
 - `IsCollapsed()`, `IsDead()`: live since T4.
 - `GatherAnimation` loops on the biped while standing in reach of a resource (not a work site, not walking there, not
-  delivering). `FNomadBipedRig::UpdateMotion` has an optional third argument for it. `CollapsedAnimation` plays while collapsed
-  (empty = the resting animation).
+  delivering). Which animation goes with what: `GetPoseAnimation`, see "MS2 lane A". `CollapsedAnimation` loops while collapsed
+  (empty = the resting animation, held).
 
 ## Where to tune (MS1 T3)
 | What | Where | Default |
@@ -518,10 +518,8 @@ review (2026-12-23): "Yes, late is better than never" = stays as it is. Also in:
 ## What happens
 - Hungry or Thirsty at 100 % → **collapses** from any state (orders, "held" too). Job, orders and gift dropped; bag and supply stay.
   It can be selected but ignores orders. The tree is stopped; `GetUp` restarts it.
-- Once per second a nomad without an order, within 30 m, checks whether it is the **fastest** free helper, and drops what it does for it:
-  gathering, strolling, watching or resting by its own choice, tired or not. Not free: ordered, down, held, exhausted, eating, already
-  rescuing, nothing to bring. Only one goes by itself.
-- It takes 1 unit from its supply or bag, else fetches from a stockpile, hands it over in 1 s. Need −25 %. Both needs at 100 % → two trips.
+- Who helps, the 10 s hand-over, waiting and calling: replaced by MS2 T4, see "MS2 lane A" at the end.
+- It takes 1 unit from its supply or bag, else fetches from a stockpile, and hands it over. Need −25 %. Both needs at 100 % → two trips.
 - No help in 180 s → **dies**. Body stays: no selection, orders, collision, brain or ticks (except the pose).
 - RMB on a collapsed nomad = rescue order for all selected, any distance; the gather job is kept and resumed.
 - A finished delivery / meal / rescue order now falls back to the ordered gather job (before, it counted as the nomad's own choice).
@@ -538,8 +536,7 @@ review (2026-12-23): "Yes, late is better than never" = stays as it is. Also in:
 |---|---|---|
 | Need level that collapses | Survival\|Collapse `CollapseThreshold` | 100 % |
 | Time to die | Survival\|Collapse `CollapseSecondsToDeath` | 180 s |
-| How far nomads help by themselves | Survival\|Collapse `RescueRange` | 3000 cm |
-| Time to hand over | Survival\|Help `GiveSeconds` | 1 s |
+| Who notices, time to hand over | see "MS2 lane A" | |
 | Wait after a failed rescue | Survival `RetryCooldown` | 5 s |
 | Relief from the one unit | Survival `RestorePerUnit` | 25 % |
 | Collapse pose | Unit\|Animation `CollapsedAnimation` (empty = resting animation) | `A_Biped_Collapse` |
@@ -551,20 +548,18 @@ review (2026-12-23): "Yes, late is better than never" = stays as it is. Also in:
 - A3 The dropped order doesn't come back after a rescue · `Collapse`.
 - A4 Each unit restarts the 180 s · `GiveRescueUnit`.
 - A5 A helper gives its last unit, even when needy · `FindRescueSupply`.
-- A6 An eating nomad finishes first; a tired helper rests after the rescue · `GetRescueSeconds`.
+- A6 A tired helper rests after the rescue · `WantsToRest`.
 - A27 A rescue from the stockpile takes 2 units, gives 1, the helper keeps 1 (QA Q2; Producer: fine) · `FNomadsRescueTask`.
 - A28 The "Set State" task in ST_Nomad "Rescuing" has an empty tag (the edit script's write did not take). The code sets the state instead, so
   no asset edit is needed; fill the tag when the tree is next edited · `FNomadsRescueTask::EnterState`.
 - A7 Bag and supply of the dead are lost · `Die`.
-- "Fastest helper" is measured in straight lines, not along the walking path · `GetRescueSeconds`.
-- A tired nomad acting on its own that is ORDERED to rescue rests to 50 % first, like any order · `RescueNomad`.
 
 ## Test for QA (build 2)
 1. 100 % in Idle, Moving, Gathering, Resting, Watching, Held → collapsed within 0.2 s, no order left, moves < 5 cm in 5 s, all orders
    ignored. 99 % → nothing.
-2. Rested helper 10 m away with 1 Water → target up within 15 s, Thirsty 75 ± 1, helper supply 0. Again with the Water only in its bag,
+2. Rested helper 10 m away with 1 Water → target up within 25 s, Thirsty 75 ± 1, helper supply 0. Again with the Water only in its bag,
    and only in a nearby stockpile.
-3. Three free helpers → never more than one Rescuing (sample every 0.1 s); order it away → another starts within 2 s.
+3. (Replaced by MS2 T4: every nomad that notices goes.)
 4. All others held → dead at 180 ± 1 s, again with the setting at 5. Both needs 100 % → up only after the second unit. A second
    collapse behaves the same; pose plays each time, no stuck pose after getting up.
 5. Dead: not selectable, `issue_meet_order` does nothing, controller gone, body moved < 5 cm, a nomad ordered across passes over it. Log clean.
@@ -709,14 +704,14 @@ separate "Resting for 12 s" line. `LogAction(State, Text, Tail)` on the nomad do
 | Action | Before | Now |
 |---|---|---|
 | Rest | "Rested to 100%" + "Resting for 12.0 s" | "Rested to 100% by resting for 12.0 s" |
-| Gather | "Heading to Rock…" + "Gathered 3 Rock in 20.0 s" | "Gathered 3 Rock in 20.0 s" |
+| Gather | "Heading to Rock…" + "Gathered 3 Rock in 20.0 s" | "Gathered 1 Rock (60 s of work)", one line per unit (MS2 T9) |
 | Deliver | "Heading to stockpile…" + "Delivered 3 Wood" + "Delivering for 8.0 s" | "Delivered 3 Wood in 8.0 s" |
 | Eat / drink | "Thirsty 60%: heading…" + "Drank 1 Water" ×3 + "Consuming for 6.0 s" | "Thirsty 60%: drank 3 Water from the stockpile in 6.0 s" |
 | Move order | "Ordered: move to target…" + "Moving for 3.0 s" | "Ordered: move to target (5 m away), took 3.0 s" |
 | Meet | "Heading to Reed" + "Met Reed: …" + "Meeting for 5.0 s" | "Met Reed: …, took 5.0 s" |
 | Watch | "Watching Reed…" + "Finished watching" + "Watching for 12.0 s" | "Finished watching Reed (12 s)" |
 | Rescue | "Going to help Reed" + "Rescued…" + "Rescuing for 14.0 s" | "Rescued Reed with 1 Water after 14.0 s" |
-| Gather, nothing yet | "Heading to Rock… for 19.7 s", "Gathering for 15.0 s" | "No Rock yet after 19.7 s" (work site: "Worked for 19.7 s") |
+| Gather, no unit finished | "Heading to Rock… for 19.7 s", "Gathering for 15.0 s" | "Heading to Rock…" stays, nothing is added (work site: "Worked for 19.7 s") |
 | Deliver, not finished | "Heading to stockpile… for 7.6 s" | "Stopped on the way to the stockpile after 7.6 s" |
 | Meet or meal, not finished | "Heading to Reed… , took 5.0 s" | "Stopped on the way to Reed… after 5.0 s" (same for a meal) |
 | Rest, interrupted | "Resting for 17.2 s" | "Rest cut short after 17.2 s" |
@@ -727,8 +722,7 @@ separate "Resting for 12 s" line. `LogAction(State, Text, Tail)` on the nomad do
 - A "pair" is two lines that record the same thing. Lines that say **why** stay: exhausted / too tired / waits until, got bored,
   the collapse warning, orders that wait for a rest.
 - A finished line replaces the order or "Heading to…" text, so "ordered / own choice" is not repeated after the result.
-- A nomad re-ordered while already gathering can get the order line and a separate "Gathered" line · `OnStateChanged`.
-- A29 A unit takes 60 s to gather and a spell of work is shorter, so "No Rock yet" is common. It is that action's one line · `OnStateChanged`.
+- A nomad re-ordered while already gathering gets the order line and separate "Gathered" lines · `FNomadsHarvestTask`.
 - A delivery that takes no time still says "in 0.0 s".
 - A new order of the same kind removes the old "Heading to …" line · `LogAction`.
 - Discovery's "Remembers …" lines are unchanged.
@@ -737,3 +731,154 @@ separate "Resting for 12 s" line. `LogAction(State, Text, Tail)` on the nomad do
 ## Test for QA
 Each row of the table: the "Now" line appears and no "<State> for X s" line with it. "Heading to …" is expected while that action runs. "Idle for X s" and "Wandering for X s" stay (one line).
 Old test text still present while its action runs: "Watching X gather Rock", "Finished watching", "waits until stamina is".
+
+# MS2 lane A (session behaviour-4, started 2026-12-23)
+
+**Done:** T2, T3, T4, T6, T9 (log lines, boredom roll), T11, T12, T23, T24, T25, and the code of T5 and T22. In build 3 (2026-12-23 19:46 UTC),
+committed (`0a77518`), not pushed. Open: the user's playtest ("By eye" at the end).
+**QA:** T2 on build 3, 3 runs, all green. T3 6/6 on build 1. On build 2: T4 22/22, T6 15/15, T5 + T22 123/123, T9 to T25 28/28 for a cat, a dog and
+a rabbit, bored clip and 100 % roll 6/6.
+**Not mine:** clips and their assignment on `BP_NomadsUnit` (Codex), the resource name in the panel (lane B).
+
+## For other features
+| Use | What it gives |
+|---|---|
+| `GetRescueStage()`, `IsCallingForHelp()` | Helping, waiting or calling: for HUD and icons |
+| `IsPlayingAction()`, `AreFeetHeld()` | a one-time movement plays; it can't walk until that ends |
+| `GetPoseAnimation`, `GetWalkAnimation` | the clip a nomad wants now, for the appearance code |
+| `PlayTake`, `PlayGive`, `FaceTowards` (C++) | show a pick-up or hand-over, turn at once |
+| `UNomadsStatusComponent::GetNeedSpeed(effect)` | this nomad's own hunger or thirst speed (1 = normal) |
+| `ANomadsResourcePatch::GetPileLocation(type)` | where a type's pile or barrel stands |
+| `ANomadsUnit::PickRestCompanion` | rolls the chance; who to sit next to, and the spot |
+| `ANomadsEnvProp` *Is Light Source* | nobody walks or rests inside it |
+
+StateTree: no new tags, states or transitions in MS2; `ST_Nomad` was not edited. The tasks *Unit: Rescue*, *Rest*, *Harvest*, *Drop Off* and *Survive* and the
+condition *Unit: Should Rescue* do more than in MS1. An order still enters through its `Unit.Order.*` event.
+
+## T4: rescue
+- Once per second every nomad checks: do I **see** a collapsed one (same sight as the fog: 15 m, 4 m in the dark), or **hear** someone call
+  for one (40 m)? Then it goes, whatever it does: gathering, eating, tired, resting, ordered. Everyone who notices goes.
+  Not: down, held, out of stamina, already helping, or urgently hungry / thirsty itself (80 %+) with nothing to give.
+- **Has something** (supply, bag; a stockpile only if nobody else is bringing something): helps for 10 s, the target gets 1 unit.
+- **Has nothing:** waits about 2 m away, faces the target and calls. It stops calling while help is on the way, and helps as soon as it can.
+- **Afterwards** a player order goes on where it was ("Order paused to help"), a gather job too. Its own strolling or watching starts afresh.
+- A new order during a rescue: starts after the hand-over ("Helping first, then: ..."); while it only waits, it obeys at once.
+- Code: `FindRescueTarget` (who notices), `SuspendOrder` / `ResumeSuspendedOrder`, task *Unit: Rescue*.
+
+## T3: needs with nothing at hand
+After an ordered delivery: stockpile → own supply → nearest other stockpile, plant or water (100 m) → carrier → back to the job. `ChooseMealAfterDelivery`.
+
+## T5: collapsed and dead (code part)
+`CollapsedAnimation` loops, `DeadAnimation` plays once and is held. For the HUD: `IsDead()`, `GetNomadName()`, `GetActorLocation()`,
+`GetTaskText()` = "Dead". The body stays in the level.
+
+## T6: fires
+`ANomadsEnvProp` with *Is Light Source* gets a blocker as wide as its mesh when the game starts: no walking through, and a hole in the NavMesh,
+so paths and resting spots stay outside. An order onto a fire ends beside it. The player's click is snapped to walkable ground first
+(`CursorNavSnapExtent`, 2 m); `MoveToLocation` called directly with a point inside a fire fails at once, so scripts must use `issue_move_order_to`.
+
+## Animation settings (`BP_NomadsUnit` → Unit\|Animation; empty = as before)
+`GetPoseAnimation(bOutLoop)` is the one place that picks the pose, `GetWalkAnimation()` the walk.
+All are assigned.
+| Setting | Plays |
+|---|---|
+| `DeadAnimation` | dead, held |
+| `CollapsedAnimation` | collapsed, loops |
+| `RescueAnimation` | during the 10 s, loops |
+| `CallForHelpAnimation` | while calling, loops |
+| `ConsumeAnimation` | eating or drinking, loops |
+| `BoredAnimation` | bored and idle, loops |
+| `LoadedWalkAnimation` | walking with a bag from half full |
+| `TiredWalkAnimation` | walking tired |
+| `DropOffAnimation`, `TakeAnimation`, `GiveAnimation`, `GetUpAnimation`, `StandUpAnimation` | once, see T23 to T25 |
+
+## T2: why nomads gathered in empty space (proven, build 9)
+Only rocks shrink sideways while they are gathered. A nomad on its claimed spot counted as "in reach" for ever, so the rock shrank away from it:
+338 of 470 samples too far, up to 92 cm (own choice: 2317 of 3167, up to 102 cm). Wood, plants and water: always within 60 cm.
+Test: `Notes/ms2-behaviour-tests/verify_t2_gather.py`.
+
+**Fix:** only the real gap to the edge counts (`IsInGatherReach`); nomads walk up to the edge instead of stopping at 60 cm; when a rock shrinks
+away they step closer and stop working meanwhile (`FNomadsHarvestTask`, up to 4 tries, then the job is dropped with a log line).
+
+**Facing:** a nomad turns to its resource all through its work, not only on arrival (`FNomadsHarvestTask::Tick`). Reason: once, in 1 of 2 QA runs on
+build 2, samples showed gathering with the back to a rock (40 of 889, about 2 s if it was one nomad). **Cause not found:** 3 probe runs with 776 arrivals
+never showed it again. Not seen in 3 runs on build 3, which doesn't prove it gone. If it returns, `verify_t2_gather.py` writes who, where and what (`away_log`).
+**Open:** "gave up on ..." after 4 tries, 1 to 11 times per T2 run, mostly at crowded small rocks and grass; ordered jobs are dropped too. The 4 tries
+can be used up within 0.2 s, so it never waits for a free place. Cause not proven; not changed (`FNomadsMoveToResourceTask`).
+
+## T12: personal hunger and thirst
+Each nomad rolls two fixed speeds at the start, one for hunger and one for thirst, within ±15 %. `UNomadsStatusComponent::GetNeedSpeed` is the
+one place to plug in traits, knowledge and personality later. Only the slow rise over time is scaled, not a Hungry or Thirsty area.
+
+## T11: resting near someone
+Resting by its own choice, a nomad first asks: is there someone in sight that I can still reach on my stamina? 30 %: it sits down 1.8 m from
+them, facing them ("Resting near Ash (5 m away)"). Otherwise the old question: own space or here. `PickRestCompanion`.
+
+## T9: log lines when gathering
+One line per unit: "Gathered 1 Rock (60 s of work)". The time is the work for that unit, rests and walks left out. No "No Rock yet" lines and no
+sum at the end. The "Heading to Rock" line is replaced by the first unit.
+
+## T23 to T25: movements shown once
+- `PlayAction(clip, hold feet)` on the nomad plays a clip once and `IsPlayingAction()` says how long to wait. The length is the clip's own.
+- **Drop-off, take:** goods change hands first, then the nomad faces the pile and plays the clip. Walking off or a change of state (order, rescue,
+  need, collapse) cuts it. Take also plays when it fills up after a meal at the stockpile, and when it fetches something for a rescue.
+- **Give:** the giver stops for it and faces the other one. Not while sitting, helping in a rescue, or busy with another movement.
+- **Getting up, standing up, giving hold the feet:** walk speed is 0 until the clip ends (`AreFeetHeld`). The brain runs on, so an order is taken
+  at once and the walk starts right after.
+- **No snaps:** `UNomadBipedAnimInstance` keeps the last pose shown and fades every new animation in from it (0.2 s), also halfway through a
+  movement. Never call `SetAnimationMode` or `PlayAnimation` on the Torso: that puts the engine's player back, which can't fade.
+
+## Where to tune (MS2)
+| What | Where | Default |
+|---|---|---|
+| Hand-over time | BP_NomadsUnit → Survival\|Collapse `RescueSeconds` | 10 s |
+| How far a call is heard | `CallRange` | 4000 cm |
+| Gap while waiting | `RescueWaitDistance` | 200 cm |
+| Sight | the fog's `VisionRadius`, `NightVisionRadius` (`Discovery/`) | 1500, 400 cm |
+| When a load counts as heavy | Unit\|Animation `LoadedWalkFullness` | 0.5 |
+| Size of a rock with 1 unit left | resource Blueprints `MinShrinkScale` | 0.4 (was 0.2) |
+| How close a nomad must be to gather | Unit\|Gathering `GatherReach` | 60 cm |
+| Extra room around a fire | campfire Blueprints `BlockerMargin` | 0 cm |
+| How much nomads differ in hunger and thirst | Status `NeedSpeedVariation` | 0.15 |
+| Chance to rest near someone | Unit\|Boredom `RestNearChance` | 0.3 |
+| How far from them it sits | Unit\|Boredom `RestNearDistance` | 180 cm |
+| Fade between animations | Appearance `PoseBlendSeconds` | 0.2 s |
+
+## MS2 assumptions (what · why · where to change it)
+- M1 Everyone who notices comes, also with nothing to give · "drops everything" · `FindRescueTarget`.
+- M2 Only one nomad fetches from a stockpile, but all who carry something help · else the whole tribe walks to the stockpile · `CanBringHelp`.
+- M3 Nothing to give and 80 %+ hungry or thirsty itself: it leaves to eat first · else one collapse pulls the tribe down · `FindRescueTarget`.
+- M4 Someone who waits doesn't fetch from a lake or plant · your rule says wait and call (MS1 A1 stays) · `FindRescueSupply`.
+- M5 The 180 s keep running during the hand-over, so help can come too late · fewest changes · `UpdateCollapse`.
+- M6 A new order never cuts a hand-over, but does end the waiting · a life first, yet you stay in control · `QueueIfMustRest`.
+- M7 An out-of-stamina helper rests to the end, then helps · as in MS1 · `WantsToRest`.
+- M8 Rocks end at 40 % of their size instead of 20 % · the last units vanished between the nomads · `MinShrinkScale`.
+- M9 A nomad that finds no room beside a small rock drops the job, ordered or not · it can't stand in reach · `StayBeside`.
+- M10 With no fog of war on a map, sight is `RescueRange` (now 1500 cm) · fallback only.
+- M11 Also fixed: a boredom chance of 100 % is now always (the random number can be exactly 1) · T9 · `RollBoredom`.
+- M12 Hunger and thirst have separate speeds per nomad · more variety · `GetNeedSpeed`.
+- M13 T11's 30 % counts only when someone is in sight and can be reached on the stamina left · else it would sit down halfway · `PickRestCompanion`.
+- M14 T11 picks the nearest nomad standing or sitting still, someone walking only if there is nobody else · they'd be gone · `PickRestCompanion`.
+- M15 "Work time" is 60 s for every unit today, as all nomads work equally fast · it will differ once that does · `FNomadsHarvestTask`.
+- M16 A gather spell without a finished unit writes no result line · you asked for lines only when something is gathered · `OnStateChanged`.
+- M17 Handing over stops the giver for 1 s, also during an order · else the clip can't be seen · `PlayGive`.
+- M18 Eating at a stockpile shows the eating clip; Take is only for supplies it carries away · `TryPickUpSupplies`.
+- M19 A rescuer that fetches something also plays Take (1.5 s) · "once per pick-up" · `FetchAndCarry`.
+- M20 Everything fades over 0.2 s now, walking and stopping too · one rule, no list of exceptions · `UpdateMotion`.
+- M21 Also fixed: a meal cut short on the way to a stockpile no longer takes supplies from a distance · found while adding Take · `FinishSurvive`.
+
+## Tests (`Notes/ms2-behaviour-tests/`, headless; results in `nomads_v1/Saved/QA/ms2-behaviour/`)
+| Target | Script | Checks |
+|---|---|---|
+| T4 | `verify_t4_rescue.py` | ordered gatherer, move order, tired, 20 m unseen, wait and call, heard, too far to hear, new orders, dark |
+| T2 | `verify_t2_gather.py` | gap and facing of every gathering nomad, ordered and free, resources run out |
+| T3 | `verify_t3_needs.py` | thirsty and hungry with empty stockpile and supply |
+| T6 | `verify_t6_fire.py` | walks across each size, order onto the fire, one free night |
+| T12, T11, T9, T23, T24, T25 | `verify_b2_stretch.py` (`QA_PICK=Cat`, `Dog` or `Rabbit`) | speeds, rate and facing, lines, clips once, cuts, walk rate, snaps (bone speed) |
+| T24 bored clip, T9 100 % roll | `verify_b2_gaps.py` | clip while bored and idle, 1000 rolls per nomad |
+| T5, T22 | `Notes/ms2-anim-tests/verify_t5_t22_anim.py` | distress, held dead pose, 10 s hand-over, call |
+Places in tests: `find_place()` + `place()` in `ms2_common.py`, never a fixed offset (off the floor a nomad falls and is removed). *Freeze status* also
+stops the death timer and stamina coming back.
+Old checks that no longer fit, on purpose: `Notes/behaviour-tests/verify_ms1_t3_t4.py` ("only one goes", ordered and eating nomads stay, refusal with
+nothing to bring, 1 s hand-over); `verify_ms1_t12_t13.py:204` ("Gathered N Rock in X s"); tests that count on where a nomad rests set `rest_near_chance` to 0.
+**By eye (user):** the poses, and the last units of a rock.
