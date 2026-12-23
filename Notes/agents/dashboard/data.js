@@ -1,5 +1,6 @@
 window.dashData({
  "itemLimit": 150,
+ "tokenLimit": 250000,
  "agents": [
   {
    "id": "agent-manager",
@@ -100,7 +101,8 @@ window.dashData({
      "end": "2026-12-23T15:21:32Z"
     }
    ],
-   "items": 69
+   "log": "908181cd-6b24-4a37-b592-61cd809cfef6",
+   "tokens": 252770
   },
   {
    "id": "producer",
@@ -746,9 +748,16 @@ window.dashData({
      "start": "2026-12-23T21:17:50Z",
      "min": 20,
      "end": "2026-12-23T21:52:57Z"
+    },
+    {
+     "title": "correct MS1 tests for MS2 (files only)",
+     "start": "2026-12-23T21:56:10Z",
+     "min": null,
+     "end": "2026-12-23T21:58:43Z"
     }
    ],
-   "items": 1994
+   "log": "7a56c44a-6fe8-4da8-9c0f-4ec2c23b9564",
+   "tokens": 95807
   },
   {
    "id": "designer",
@@ -816,12 +825,11 @@ window.dashData({
    "model": "GPT-6.2 Sol",
    "reports": "Producer",
    "queue": [],
-   "done": [],
-   "items": 736
+   "done": []
   }
  ],
- "updated": "2026-12-23T21:55:27Z",
- "itemsAt": "2026-12-23T21:54:14Z",
+ "updated": "2026-12-23T21:58:52Z",
+ "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
   {
@@ -1195,7 +1203,7 @@ window.dashData({
   "name": "MS2",
   "path": "Notes/milestones/M2-second-milestone.md",
   "status": "review",
-  "changed": "2026-12-23T21:55:26Z",
+  "changed": "2026-12-23T21:55:34Z",
   "targets": [
    {
     "id": "T1",
@@ -1348,6 +1356,6 @@ window.dashData({
     "state": "closed"
    }
   ],
-  "last": "21:53 · QA final regression done: no red check needs a code or asset change. Flicker checks: the fire light follows the held exposure (GetCampfireExposureScale), the test expects …"
+  "last": "21:53 UTC · QA final regression done: no red check needs a code or asset change. Flicker checks: the fire light follows the held exposure (GetCampfireExposureScale), the test …"
  }
 });

@@ -234,6 +234,22 @@ async def sample_light(c, n=40, step=0.1):
     return vals, rads
 
 
+async def sample_norm(c, tw, per_unit, n=40, step=0.1):
+    """MS2 T7: campfire light follows the held exposure and the daylight (GetCampfireExposureScale), which moves with the clock (fast at 16x).
+    So every sample is divided by what the light SHOULD be at that moment (per_unit x scale): a steady light reads 1.0 throughout."""
+    vals, rads = [], []
+    for _ in range(n):
+        vals.append(float(c.get_editor_property("intensity")) / max(per_unit * tw.get_campfire_exposure_scale(), 1e-9))
+        rads.append(float(c.get_editor_property("attenuation_radius")))
+        await H.sleep(step)
+    return vals, rads
+
+
+def _mem_line_ok(l):
+    """MS2 T10: grouped memory lines, "Grass - 8 seen - nearest 7 m - 3 left" (separator is a middle dot, the log shows it garbled), or an overflow line "+3 more"."""
+    return l.startswith("+") or (" seen" in l and "nearest" in l) or ": " in l
+
+
 def spread(vals):
     m = sum(vals) / len(vals)
     return m, (max(vals) - min(vals)) / max(m, 1e-9), max(vals) / max(m, 1e-9), min(vals) / max(m, 1e-9)
@@ -297,13 +313,14 @@ async def stage_flicker(w, fires):
     # strength 0 and Reduced effects: steady at the set value
     tw.set_editor_property("campfire_flicker", 0.0)
     await H.sleep(0.3)
-    v0, _ = await sample_light(c, 15, 0.08)
-    ok("flicker_strength_0_is_steady", max(v0) - min(v0) < 0.01 and near(v0[0], want_mean, 0.01), [round(min(v0), 2), round(max(v0), 2), round(want_mean, 1)])
+    per_unit = base_i * size * size  # the light at exposure scale 1
+    v0, _ = await sample_norm(c, tw, per_unit, 15, 0.08)
+    ok("flicker_strength_0_is_steady", max(v0) - min(v0) < 0.003 and near(v0[0], 1.0, 0.01), [round(min(v0), 4), round(max(v0), 4), "1.0 = intensity / (setting x size^2 x exposure scale)"])
     tw.set_editor_property("campfire_flicker", 1.0)
     tw.set_editor_property("reduced_effects", True)
     await H.sleep(0.3)
-    v1, _ = await sample_light(c, 15, 0.08)
-    ok("flicker_reduced_effects_is_steady", max(v1) - min(v1) < 0.01 and near(v1[0], want_mean, 0.01), [round(min(v1), 2), round(max(v1), 2)])
+    v1, _ = await sample_norm(c, tw, per_unit, 15, 0.08)
+    ok("flicker_reduced_effects_is_steady", max(v1) - min(v1) < 0.003 and near(v1[0], 1.0, 0.01), [round(min(v1), 4), round(max(v1), 4)])
     tw.set_editor_property("reduced_effects", False)
     tw.set_editor_property("campfire_flicker", 2.0)
     await H.sleep(0.3)
@@ -322,7 +339,7 @@ async def stage_flicker(w, fires):
     for sp, label in [(16.0, "16x"), (0.0001, "paused")]:
         GS.set_global_time_dilation(w, sp)
         await H.sleep(0.4)
-        vs, rs = await sample_light(c, 30, 0.1)
+        vs, rs = await sample_norm(c, tw, per_unit, 30, 0.1)  # normalised by the exposure scale of that moment (it moves with the clock, fast at 16x)
         ms, rg, hs, ls = spread(vs)
         ok("flicker_at_%s_still_moves_and_bounded" % label, rg > 0.02 and hs <= 1.09 and ls >= 0.91 and max(rs) - min(rs) < 0.01,
            "range %.1f %%, max %.3f min %.3f" % (100 * rg, hs, ls))
@@ -463,7 +480,9 @@ async def stage_t9(w):
             ctrl.select_environment_actor(r)
         await H.sleep(0.5)
         last = order[-1]
-        ok("t9_rapid_switch_last_wins", (K.txt("PortraitNameText") or "").lower() == tname_of(last).lower(), [K.txt("PortraitNameText"), tname_of(last)])
+        # MS2 T9: the blue text is the resource's name ("Tree", "Grass"), not its type: map like the t9_*_type_named checks do
+        shown_name = {"wood": "tree", "plants": "grass"}.get(tname_of(last).lower(), tname_of(last).lower())
+        ok("t9_rapid_switch_last_wins", (K.txt("PortraitNameText") or "").lower() == shown_name, [K.txt("PortraitNameText"), tname_of(last), shown_name])
     # night + storm
     tw = K.C.tw
     held = K.prop(tw, "hold_clock")
@@ -552,7 +571,7 @@ async def stage_t11(w):
     mem = content["Memories"]
     if has_mem:
         # the memory feature (discovery-1) is in the build: the tab lists what the nomad remembers ("Rock: 60 left, 11 m away, ...")
-        ok("t11_memories_tab_lists_the_memory_section", bool(mem) and mem != [PH] and (mem == ["(none yet)"] or all(": " in l or l.startswith("+") for l in mem)), mem[:3])
+        ok("t11_memories_tab_lists_the_memory_section", bool(mem) and mem != [PH] and (mem == ["(none yet)"] or all(_mem_line_ok(l) for l in mem)), mem[:3])
         # empty path: forget everything, read the tab straight away ("(none yet)" is the agreed empty text)
         K.click(tab_btn(0))
         mc = u0.get_components_by_class(ue.NomadsMemoryComponent)[0]

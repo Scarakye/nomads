@@ -154,7 +154,7 @@ async def run(w):
     u0 = U[0]
     ga = str(u0.get_editor_property("gather_animation")); ca = str(u0.get_editor_property("collapsed_animation"))
     ok("bp_gather_assigned", "A_Biped_Gather" in ga, ga)
-    ok("bp_collapse_assigned", "A_Biped_Collapse" in ca, ca)
+    ok("bp_collapse_assigned", "A_Biped_Distress" in ca, ca)  # MS2 T5: the collapsed state plays the Distress clip (was A_Biped_Collapse)
     ok("three_families_present", all(f in fam for f in FAMS), R["numbers"]["families"])
     if not all(f in fam for f in FAMS): return
     test = {f: fam[f][0] for f in FAMS}

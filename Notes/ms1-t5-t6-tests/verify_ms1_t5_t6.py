@@ -176,6 +176,12 @@ def reachable(a, b):
         return bool(pth.is_valid()) and not bool(pth.is_partial())
     except Exception as e:
         H.R["numbers"].setdefault("path_error", repr(e)[:120]); return True
+def reachable_to_fire(a, floc):
+    """MS2 T6: nomads never stand on a fire, so the fire centre has no complete path. Test a spot 3 m beside the fire instead."""
+    for dx, dy in ((300, 0), (-300, 0), (0, 300), (0, -300)):
+        g = ground(ue.Vector(floc.x + dx, floc.y + dy, floc.z))
+        if g is not None and reachable(a, g): return True
+    return False
 def ring_spots(floc, R, n):
     """n dark spots around a fire where that fire is the nearest light (a ring 12-22 m beyond its lit radius)."""
     sky = CTX["sky"]; out = []
@@ -184,7 +190,7 @@ def ring_spots(floc, R, n):
         for deg in range(0, 360, 10):
             p = near(floc, R + extra, deg)
             nl = nearest(p)
-            if nl and d2(nl[0], floc) < 5.0 and not sky.is_lit(p) and ground(p) is not None and reachable(ground(p), floc): out.append(p)
+            if nl and d2(nl[0], floc) < 5.0 and not sky.is_lit(p) and ground(p) is not None and reachable_to_fire(ground(p), floc): out.append(p)
         if len(out) >= n: break
     step = max(1, len(out) // n)
     return out[::step][:n]
@@ -743,9 +749,13 @@ async def t6_space_rest():
     for k in range(3):
         u, nb = U[4 + k], U[8 + k]
         await calm((u,)); chances(U); chances([u], sp=1.0)
+        for x in U:
+            try: x.set_editor_property("rest_near_chance", 0.0)      # T11 must not interfere
+            except Exception: pass
         await isolate(S, (u, nb))
-        nb.set_held_still(True)
+        u.set_held_still(True); nb.set_held_still(True)             # both held until the case starts
         put(u, S); put_at(nb, S, 300); await H.sleep(0.5)
+        u.set_held_still(False)
         u.get_status().set_frozen(False); u.clear_gather_target()     # the freeze cheat also stops stamina from coming back
         set_stam(u, 20.0)
         r = dict(unit=u.get_name(), seen=[], nb_cm=round(d2(pos(nb), pos(u))), start_stam=round(100.0 * u.get_stamina() / u.get_max_stamina()))
@@ -768,7 +778,12 @@ async def t6_space_rest():
         u.set_held_still(True)
     GS.set_global_time_dilation(CTX["w"], DIL)
     H.R["numbers"]["t6_real_rest_with_space"] = results
-    results = [r for r in results if r["nb_cm"] <= 400] or results      # a neighbour at exactly 5 m (the limit) needs no walk
+    good = [r for r in results if r["nb_cm"] <= 400]     # a neighbour at exactly 5 m (the limit) needs no walk
+    H.R["numbers"]["t6_real_rest_setup_wrong_cases"] = [[r["unit"], r["nb_cm"]] for r in results if r["nb_cm"] > 400]
+    if not good:
+        H.R["numbers"]["t6_real_rest_not_testable"] = "setup wrong: neighbour never within 4 m (nb_cm %s); not judged" % [r["nb_cm"] for r in results]
+        return
+    results = good
     ok("t6_real_rest_walks_5_to_10_m_first", all(r["walked"] and r["walk_end_cm_from_start"] is not None and 480 <= r["walk_end_cm_from_start"] <= 1050 for r in results), [[r["walked"], r["walk_end_cm_from_start"], r["nb_cm"]] for r in results])
     ok("t6_real_rest_then_rests_to_100", all(r["rested_to_full"] for r in results), [r["rested_to_full"] for r in results])
     ok("t6_real_rest_logs_why", all(len(r["log"]) > 0 for r in results), [r["log"] for r in results])

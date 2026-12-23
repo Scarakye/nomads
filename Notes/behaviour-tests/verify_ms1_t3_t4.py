@@ -286,6 +286,7 @@ async def rescue_case(name, helper, target, give, near_patch=False, dist=1000, d
     helper.get_status().set_frozen(True); full_stam(helper)
     await H.sleep(0.8)
     if hour is not None: CTX["sky"].set_hour(hour)
+    order_before = order(helper)  # MS2 T4: when the rescue is over the helper goes back to what it did, the player's order included
     await make_collapsed(target)
     GS.set_global_time_dilation(CTX["w"], dil)
     t0 = now(); seen = set(); s0 = stock(patch, W)
@@ -298,7 +299,7 @@ async def rescue_case(name, helper, target, give, near_patch=False, dist=1000, d
     t_up = now() - t0
     GS.set_global_time_dilation(CTX["w"], 1.0)
     CTX.setdefault("rescue_secs", {})[name] = round(t_up, 1) if up else None
-    return dict(up=up, seconds=round(t_up, 1), helper_arrives_after=lat.get("go"), helper_order_after=order(helper), thirsty=need(target, W), helper_states=sorted(seen), helper_supply=helper.get_survival().get_supply(W),
+    return dict(up=up, seconds=round(t_up, 1), helper_arrives_after=lat.get("go"), helper_order_before=order_before, helper_order_after=order(helper), thirsty=need(target, W), helper_states=sorted(seen), helper_supply=helper.get_survival().get_supply(W),
                 helper_bag=helper.get_carried_amount(W), stock_used=s0 - stock(patch, W), target_state=state(target), log=logs(target, 3), hlog=logs(helper, 3))
 
 
@@ -309,14 +310,15 @@ async def run_rescue(w):
     H.R["numbers"]["rescue_supply"] = r
     # "A helper brings the missing thing ... gives 1 unit: the nomad gets up." need below 100 (100 - 25 = 75)
     ok("t4_rescue_own_supply", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5 and r["helper_supply"] == 0 and r["helper_arrives_after"] is not None, r)
-    ok("t4_helper_is_free_again_after_autonomous_rescue", r["helper_order_after"] == "NONE", r["helper_order_after"])
+    # MS2 T4 replaced "free again = no order": the helper returns to what it did before, an order included (the leftover RMB order of an earlier case stays)
+    ok("t4_helper_is_free_again_after_autonomous_rescue", r["helper_order_after"] == r["helper_order_before"], [r["helper_order_before"], r["helper_order_after"]])
     r = await rescue_case("bag", H_, T_, "bag")
     ok("t4_rescue_from_helpers_bag", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5 and r["helper_bag"] == 0, r)
     r = await rescue_case("stockpile", H_, T_, "stockpile")
     ok("t4_rescue_from_stockpile", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5 and r["stock_used"] >= 1 and r["helper_arrives_after"] is not None, r)
     r = await rescue_case("supply16", H_, T_, "supply", dil=16.0, timeout=30.0)
     ok("t4_rescue_at_16x", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5, r)
-    r = await rescue_case("night", H_, T_, "supply", hour=0.0)
+    r = await rescue_case("night", H_, T_, "supply", hour=0.0, dist=300)  # MS2 T4: in the dark a nomad sees a collapsed one only 4 m away: helper 3 m off
     CTX["sky"].set_hour(12.0)
     ok("t4_rescue_at_night", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5, r)
     lat = {k: v for k, v in CTX.get("rescue_secs", {}).items()}
@@ -400,7 +402,8 @@ async def run_single_rescuer(w):
         await until(lambda: not T_.is_collapsed(), 20.0)
         H.R["numbers"]["single_rescuer_" + rounds] = dict(target_log=logs(T_, 3), helper_logs=[logs(h, 2) for h in hs], went=went, second=None if second is None else round(second, 1), saved=not T_.is_collapsed(), after_s=round(now() - t0, 1))
         if rounds == "none":
-            ok("t4_three_free_helpers_only_one_goes", len(went) == 1 and not T_.is_collapsed(), [went, round(now() - t0, 1)])
+            # MS2 T4 replaced "only the fastest one goes": every free nomad that sees it (15 m by day) goes: the 3 helpers stand 8, 10 and 12 m away
+            ok("t4_three_free_helpers_all_go_and_it_is_saved", sorted(went) == [0, 1, 2] and not T_.is_collapsed(), [went, round(now() - t0, 1)])
         else:
             ok("t4_ordered_away_another_starts_within_2s", first is not None and second is not None and second <= 2.5 and not T_.is_collapsed(), [went, None if second is None else round(second, 1)])
     # restore: the one we sent away walks back later on its own; hold it

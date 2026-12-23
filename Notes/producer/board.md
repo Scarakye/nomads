@@ -30,7 +30,7 @@ Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviou
 ## Next steps
 1. **The user:** plays the MS2 review and pastes the answers. The Editor is open for them.
 2. **Then:** feedback goes to fresh fix sessions on the same branch. On approval: merge into `main`, `Status: closed` (`milestones.md`, "Finishing", 4 and 5).
-3. **QA, no Editor needed to write them:** correct the MS1 tests that expect the old behaviour, add the MS2 tests to the regression. Run them when the user's Editor is closed.
+3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it when the user's Editor is closed.
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
    - **MS3 planning:** Codex's work took about a third of its lowest estimate. Plan by Editor and QA time, and estimate every Claude target before the start.
 4. MS1 leftovers: move the lasting parts of `M1-first-milestone.md` into the feature notes, then delete it; delete `refs/ms1/*`.
