@@ -40,6 +40,9 @@
 static const FLinearColor ToggleOnColor(0.10f, 0.55f, 0.15f, 1.0f);
 static const FLinearColor ToggleOffColor(0.65f, 0.12f, 0.12f, 1.0f);
 
+// Tabs of the info panel. A side panel section appears in the tab named like its title.
+static const TCHAR* const InfoTabNames[] = { TEXT("Memories"), TEXT("Knowledge"), TEXT("Personality"), TEXT("Genetics") };
+
 static void StyleToggleButton(UButton* Button, const TCHAR* Name, bool bOn)
 {
 	if (!Button)
@@ -197,7 +200,37 @@ void UNomadsHudWidget::BuildDefaultLayout()
 	USizeBox* InfoSize = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass(), TEXT("InfoSize"));
 	InfoSize->SetMinDesiredWidth(InfoPanelMinWidth);
 	InfoLinesBox = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("InfoLinesBox"));
-	InfoSize->AddChild(InfoLinesBox);
+	// Name, then the tabs, then the open tab's lines.
+	UVerticalBox* InfoColumn = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("InfoColumn"));
+	InfoNameText = MakeText(TEXT("InfoNameText"), TEXT(""), NomadNameColor);
+	InfoColumn->AddChildToVerticalBox(InfoNameText);
+	UHorizontalBox* TabBar = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("InfoTabBar"));
+	InfoTabButtons.Reset();
+	for (int32 i = 0; i < UE_ARRAY_COUNT(InfoTabNames); ++i)
+	{
+		UButton* Tab = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), *FString::Printf(TEXT("InfoTab%s"), InfoTabNames[i]));
+		UTextBlock* Caption = MakeText(TEXT(""), InfoTabNames[i], FColor::White);
+		FSlateFontInfo Font = Caption->GetFont();
+		Font.Size = FMath::Max(6, FontSize - 3);
+		Caption->SetFont(Font);
+		Tab->AddChild(Caption);
+		if (UHorizontalBoxSlot* TabSlot = TabBar->AddChildToHorizontalBox(Tab))
+		{
+			TabSlot->SetPadding(FMargin(i == 0 ? 0.0f : 2.0f, 0.0f, 0.0f, 0.0f));
+		}
+		InfoTabButtons.Add(Tab);
+	}
+	InfoTabButtons[0]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTabMemories);
+	InfoTabButtons[1]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTabKnowledge);
+	InfoTabButtons[2]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTabPersonality);
+	InfoTabButtons[3]->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTabGenetics);
+	SetInfoTab(InfoTab);
+	if (UVerticalBoxSlot* TabBarSlot = InfoColumn->AddChildToVerticalBox(TabBar))
+	{
+		TabBarSlot->SetPadding(FMargin(0.0f, 4.0f));
+	}
+	InfoColumn->AddChildToVerticalBox(InfoLinesBox);
+	InfoSize->AddChild(InfoColumn);
 	InfoBorder->SetContent(InfoSize);
 	InfoPanel = InfoBorder;
 	if (UCanvasPanelSlot* CanvasSlot = Canvas->AddChildToCanvas(InfoBorder))
@@ -1431,7 +1464,17 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 
 	struct FInfoLine { FString Text; FColor Color; };
 	TArray<FInfoLine> Lines;
-	Lines.Add({ Active->GetNomadName().ToString(), NomadNameColor });
+	// With tabs (code layout) only the open tab's section is listed; a restyled layout without them lists every section.
+	const bool bTabs = !InfoTabButtons.IsEmpty();
+	const FString OpenTab = InfoTabNames[InfoTab];
+	if (bTabs)
+	{
+		SetTextIfChanged(InfoNameText, Active->GetNomadName());
+	}
+	else
+	{
+		Lines.Add({ Active->GetNomadName().ToString(), NomadNameColor });
+	}
 
 	// Sections: every component of the nomad that implements INomadsSidePanelSource, lowest order first.
 	struct FSection { int32 Order; const INomadsSidePanelSource* Source; };
@@ -1446,9 +1489,19 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 	}
 	Sections.StableSort([](const FSection& A, const FSection& B) { return A.Order < B.Order; });
 
+	bool bTabHasSection = false;
 	for (const FSection& Section : Sections)
 	{
-		Lines.Add({ FString::Printf(TEXT("== %s =="), *Section.Source->GetSidePanelTitle().ToString()), SectionTitleColor });
+		const FString Title = Section.Source->GetSidePanelTitle().ToString();
+		if (bTabs && Title != OpenTab) // a section shows in the tab with the same name
+		{
+			continue;
+		}
+		bTabHasSection = true;
+		if (!bTabs)
+		{
+			Lines.Add({ FString::Printf(TEXT("== %s =="), *Title), SectionTitleColor });
+		}
 		TArray<FNomadsPanelLine> SectionLines;
 		Section.Source->GetSidePanelLines(SectionLines);
 		if (SectionLines.IsEmpty())
@@ -1459,6 +1512,11 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 		{
 			Lines.Add({ TEXT("  ") + Line.Text, Line.Color });
 		}
+	}
+
+	if (bTabs && !bTabHasSection) // Personality (placeholder) and Memories (until the memory feature exists)
+	{
+		Lines.Add({ TEXT("  Nothing here yet"), FColor(150, 150, 150) });
 	}
 
 	// Safety net: never taller than MaxInfoLines.
@@ -1506,6 +1564,21 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 		}
 	}
 }
+
+void UNomadsHudWidget::SetInfoTab(int32 NewTab)
+{
+	InfoTab = FMath::Clamp(NewTab, 0, static_cast<int32>(UE_ARRAY_COUNT(InfoTabNames)) - 1);
+	for (int32 i = 0; i < InfoTabButtons.Num(); ++i)
+	{
+		InfoTabButtons[i]->SetBackgroundColor(i == InfoTab ? ToggleOnColor : FLinearColor(0.12f, 0.12f, 0.12f, 0.9f));
+	}
+	RefreshInfo(GetActiveUnit());
+}
+
+void UNomadsHudWidget::HandleTabMemories() { SetInfoTab(0); }
+void UNomadsHudWidget::HandleTabKnowledge() { SetInfoTab(1); }
+void UNomadsHudWidget::HandleTabPersonality() { SetInfoTab(2); }
+void UNomadsHudWidget::HandleTabGenetics() { SetInfoTab(3); }
 
 void UNomadsHudWidget::RefreshStatus(ANomadsUnit* Active)
 {

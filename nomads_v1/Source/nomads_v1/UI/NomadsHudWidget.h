@@ -343,6 +343,18 @@ private:
 	/** Index of the step nearest to Speed (0 when there are no steps). */
 	int32 NearestSpeedIndex(float Speed) const;
 
+	// Tabs of the info panel (bottom-right). Code layout only.
+	void SetInfoTab(int32 NewTab);
+	UFUNCTION() void HandleTabMemories();
+	UFUNCTION() void HandleTabKnowledge();
+	UFUNCTION() void HandleTabPersonality();
+	UFUNCTION() void HandleTabGenetics();
+	UPROPERTY()
+	TArray<TObjectPtr<UButton>> InfoTabButtons;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> InfoNameText;
+	int32 InfoTab = 1; // Knowledge; stays when another nomad is selected
+
 	// Time & weather cheat panel (top, right of the cheats menu). Edits the level's ANomadsTimeWeather live.
 	void BuildWeatherPanel(class UCanvasPanel* Canvas);
 	void SetWeatherPanelOpen(bool bOpen);
