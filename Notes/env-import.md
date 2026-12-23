@@ -1,12 +1,13 @@
 # Environment import + Gym comparison (env-import-1, 2026-12-21)
 
 Owner: env-import-1 (batch mode). Step 2 of the environment, materials and morphs batch. Gym measurements: [environment-plan.md](environment-plan.md), end of note.
-**State:** imported, placed, script-checked; committed by the Producer in `4611529`. Basin collision fix saved after that (uncommitted: `SM_Water_Basin.uasset`, this note, `env_import.py`). Live Gym resources untouched. Nothing judged by eye.
+**State:** imported, placed, script-checked; committed by the Producer in `4611529`. Basin collision fix saved after that (uncommitted: `SM_Water_Basin.uasset`, this note, `env_import.py`). Live Gym resources untouched at that point. Nothing judged by eye.
+**Since then (current state):** the meshes are used live through `DisplayMesh` / `DiscDisplayMesh` (`NomadsEnv/env_live.py`, `Notes/interact-env.md`); the `ENVDISPLAY_Campfire_*` copies became `B3_Campfire_*` Blueprints (`Notes/art-gym-vegetation-batch3.md`); a live campfire (`ANomadsEnvProp`, Is Light Source) now blocks nomads and cuts the NavMesh (MS2 T6, `Blocker` capsule in `NomadsEnvProp.cpp`). Sections 2 to 8 describe the first import test.
 
 ## 1. Assets (`/Game/Nomads/Environment/`)
 | Folder | Meshes | Size W×D×H cm (= Roundtrip.csv) | Simple collision (read back) |
 |---|---|---|---|
-| `Campfire/` | `SM_Campfire_Small/Medium/Large` | 112×112×94 · 182×182×166 · 266×266×263 | none (as authored) |
+| `Campfire/` | `SM_Campfire_Small/Medium/Large` | 112×112×94 · 182×182×166 · 266×266×263 | none (as authored; a live campfire gets its blocker from `ANomadsEnvProp`, not from the mesh) |
 | `Resources/Tree/` | `SM_Tree_Small/Medium/Large` | 198×166×450 · 308×237×600 · 428×347×750 | 1 hull each, **trunk only**: radius 22.5 / 30 / 40 (= today's cylinders) |
 | `Resources/Grass/` | `SM_Grass_Small/Large` | 35×35×35 · 35×35×59 | 1 hull each, radius 17.5 (= today) |
 | `Resources/Water/` | `SM_Water_Basin`, `SM_Water_Bend` | 1600×1200×70 · 1600×1048×70 | Basin: 1 convex box ±800 / ±600 / 0–70 (fixed, see below) · Bend: 3 hulls, 800×524 half-size |
@@ -43,7 +44,7 @@ Script: `nomads_v1/Content/Python/NomadsLook/env_import.py`: `place(confirm=True
 
 ## 3. Script checks (editor world, no PIE)
 - Bounds/position of all 26 actors match the table (sizes = Roundtrip.csv; ground lines 0, dirt 2…4, bend −69…+1, basin −98…−28).
-- Collision: display copies `NoCollision`; live grass `Custom` profile, closest-point collision 17.5 cm on all 4 sides for old/small/large → **gather stance is unchanged** (stance comes from the closest collision point, `NomadsResource.cpp:136`).
+- Collision: display copies `NoCollision`; live grass `Custom` profile, closest-point collision 17.5 cm on all 4 sides for old/small/large → **gather stance is unchanged** (stance comes from the closest collision point, `ANomadsResource::GetClosestPointTo`; since MS2 T2 it measures at the height of the mesh's middle, `NomadsResource.cpp:195`).
 - Footprint radius (`GetFootprintRadius`, render bounds) = 17.5 for all 9 live grass (same as today).
 - Click: a Visibility trace from above hits each live grass actor itself (9/9).
 - Navigation: 279 sample points in areas A/B unchanged (0 diffs); 3 reference paths identical (A 5099 cm, B 2126, pond 3290). Grass does not carve the navmesh, old or new.
@@ -52,7 +53,7 @@ Script: `nomads_v1/Content/Python/NomadsLook/env_import.py`: `place(confirm=True
 - Dirty after save: nothing. Saved: `Lvl_Gym` (single-file level) + 11 meshes.
 
 ## 4. Decisions / assumptions (review)
-1. **No live tree, stockpile or water swap.** Trees: `GetFootprintRadius` uses the root mesh's *render* bounds (`NomadsResource.cpp:206`), so swapping the root mesh would give a 214 cm footprint (canopy) instead of 40 (trunk) and nomads would stand at the canopy edge. **Correction (after reading Import.md): no code change is needed** if the test follows the Advisor's method: keep the cylinder root (gameplay, footprint, label, click all read the root only: `NomadsResource.cpp:71, 208`), hide only the root's visual, and add the new tree as a non-colliding visual *component* child at world scale 1 (an attached actor would survive depletion). Not done this round. Stockpile: Advisor scaling rule (XY radius/310, Z 1, base Z 2) recorded but not wired (Import.md: dirt replaces the disc visual only, click surface stays). Water: Producer listed it under "do not replace".
+1. **No live tree, stockpile or water swap (this round; done later, see "Since then").** Trees: `GetFootprintRadius` uses the root mesh's *render* bounds (`NomadsResource.cpp:268`), so swapping the root mesh would give a 214 cm footprint (canopy) instead of 40 (trunk) and nomads would stand at the canopy edge. **Correction (after reading Import.md):** keep the cylinder root (gameplay, footprint, label, click all read the root only), hide only the root's visual and show the new art as a separate visual component. That is what `DisplayMesh` does now (`NomadsResource.h:176`). Stockpile: `DiscDisplayMesh` on `ANomadsResourcePatch` replaces the disc visual only (`NomadsResourcePatch.h:103`). Water: Producer listed it under "do not replace"; a live water resource has no display mesh (`env_live.py`).
 2. Live test = **new grass actors** (9), not edits to the existing 60, so the field stays the control and revert is just deletion.
 3. Basin display copy raised 2 cm (see table). It hides the live water's height shrink while it is present (gathering still works underneath).
 4. Old-look display copies added beside each new tree/grass/stockpile, so old and new share one frame.
@@ -84,6 +85,6 @@ Verified: `editor()` for all 11 (gameplay camera = 1434 behind, 2048 above focus
 
 ## 8. Open / next
 - Basin re-import: done (section 1). Stills for the Advisor's HTML: use `framing.py` names.
-- Live tree test: possible without code via the child-visual method (section 4.1); needs a component added to a BP instance.
+- Live tree test: done through `DisplayMesh` (see "Since then"); not re-run by eye here.
 - Grass Amount 6 for the large tier is the designer's later answer (Producer relay); Import.md predates it.
 - PIE gather/stance run on the ENVLIVE cluster and a `framing.pie()` test: next Editor slot.

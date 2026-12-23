@@ -1,12 +1,93 @@
-# HUD and world (session hud-world-1, MS1 lane B)
+# HUD and world (lane B: hud-world-1 in MS1, world-hud-2 in MS2)
 
-Status (2026-12-23): **all built; QA passed lane B (152/152) and dead nomads leaving the HUD. T15-T17 art and T18-T19 fog/memory tested by this session: passed (below).**
+Status (2026-12-23): MS1 built and passed by QA. **MS2 running, see "MS2 progress".** T numbers below that section are MS1's.
 Terms: "nomads" = player units, "resources" = gatherables.
 
-## Progress
-- **Done:** T2, light question, T9, T10, T11, T14 light (flicker + size), "Show whole map" button. Tests: `Notes/ms1-lane-b-tests/verify_lane_b.py`.
-- **Next:** T18 HUD side if asked.
+## MS2 progress
+- **T5 list:** QA passed 10/10 on build 1. Test: `Notes/ms2-world-hud-tests/verify_ms2_t5_list.py`.
+- **T1, T7, T9 (name), T10, T14, T18: built (build 3, 2026-12-23 19:46 UTC), own checks passed,** `verify_ms2_hud.py` 25/25. **T1 passed QA and is committed,** with the outline fix.
+  - **T7:** the fires' light makes at most 0.8 % of the picture very bright (closest camera, 04:00), 0.2 % at 25 m, 0.05 % at 60 m. Before: 5 to 6 % at 25 m, counted with everything
+    pale in view. Midnight looks as in build 2.
+  - **T14:** on = the ground in a nomad's circle shows at about 22 of 255; off = 0.
+  - **T7:** passed QA.
+  - Pictures: `nomads_v1/Saved/QA/ms2-world-hud/review/` (`t7_dawn_before_after.png`, `t14_moonlight_off_on.png`, `outline_midday.png`, `outline_0600.png`, `outline_night.png`).
+- **For the user's review:** hover over trees and pan across them: is the flash gone, and is the outline bright enough? · 06:00: the ground is about 15 % brighter on one side of the screen, does it bother you? · at 06:00 the nomads' dark outline looks white (was so before) · tearing and dark bands while panning · is panning sharp enough · 04:00 is pale by daylight alone: fine? · moonlight on or off, and how strong.
+- **MS1 tests adapted:** campfire brightness by day (`verify_lane_b.py`, `verify_weather_panel.py`), portrait name "Tree"/"Grass" (`verify_lane_b.py`).
+- **Open point, waiting for the user's review: the nomads' dark outline looks white at 06:00.** Suspected cause, not proven: `M_OutlineBand` has the same fault as
+  the outline under the cursor had (exposure applied twice). The same tick would fix it, but it would also change the brightness of the whole game, so exposure and light would need tuning again.
 - **Files open:** none.
+- **Measuring tools** (`Notes/ms2-world-hud-tests/`): `run.sh <script> <result> "<why>"` runs a script in the headless Editor and takes and frees
+  `editor.lock`. With `420 game` at the end it runs the game itself (`-game`, real 1920x1080, refuses to start next to another Unreal): only for GPU
+  times. `analyse.sh <folder>` reads the pictures.
+  - **Never end a game process from a script inside it** (`os._exit`, a timer thread): on 2026-12-23 that left two processes stuck until a restart, 3 GB each. All
+    four runs that only called `quit_game` closed cleanly. The watchdog sits in `run_game.ps1`.
+
+### Exposure (T1 + T7): decided 2026-12-23, for T8 too
+**The exposure is held at all times. It follows the clock and the weather, never the picture.** So how dark the fog is, or where it is drawn, can't change
+the brightness any more. A material drawn before the tonemapper gets these values. The engine already multiplies its
+result by `View.PreExposure`: do that yourself only with "Disable Pre Exposure Scale" ticked. `M_OutlineBand` does it twice (see the flash below).
+| Hour, clear | 0 | 5.5 | 8 | 12 | 16 | 18.5 | 20 |
+|---|---|---|---|---|---|---|---|
+| EV100 by day | -3 | -1.5 | 0 | 0.35 | 0 | -1.65 | -5 |
+
+Added per weather: Rain -0.4 · Snow +0.15 · Storm -0.8 · Sand -0.05. In the dark it blends to `NightEV100` (1), so the values at 0 and 20 only shape the
+blend. They are what the automatic exposure settled on, so the picture keeps its brightness. Live value: `GetHeldEV100()`.
+
+### Causes found (T1, T7)
+| Symptom | Cause | Fix |
+|---|---|---|
+| Screen gets darker and lighter while panning | automatic exposure by day (the user's test: `r.EyeAdaptationQuality 0` stops it) | exposure held |
+| **The whole picture flashes when an object under the cursor gets its outline** (hovering, or panning and gliding over trees) | `M_ResourceHighlight` multiplies the picture by the exposure twice: x0.8 at midday, x2.5 at 06:00, x0.5 at night. proven | "Disable Pre Exposure Scale" ticked on the material |
+| Tearing, dark bands | no VSync | `r.VSync=1`, `r.VSyncEditor=1` |
+| Blur while panning | not proven: frames too slow for 60 Hz in the Editor (17.8 ms), so some are shown twice | fewer ms (below). The user judges it |
+| Fires white at dawn | at 04:00 the exposure was open to EV -1.7 against 1 at night: 6.5 times too bright. And fire light adds to ground that daylight already makes bright | fires dim by as much as the exposure opens, and look a quarter as bright by day (`GetCampfireExposureScale`) |
+
+### Steady picture (T1; builds 2 and 3, 4 runs, 3 of them QA's)
+Brightness of the same sunlit ground after an instant 45 m camera jump out of the dark:
+| | Exposure held | Hold switched off (automatic) |
+|---|---|---|
+| 06:00 | 1.5 to 2.3 % | 5.8 to 11.4 % |
+| Midday | 3.7 to 6.0 % | 15 to 22 % |
+| Midnight, moonlight (whole picture) | 0.1 to 0.2 of 255 steps | - |
+
+- **Held: only the first picture differs** (2 to 8 of 255 steps). From the second one, about 0.25 s later, the ground is steady within 1 step. The exposure value itself doesn't move. What
+  causes the rest isn't proven; bounced light catching up is likely.
+- **The whole picture's average is the wrong measure:** the spring arm's camera lag lets the view glide out the last metres, so the first two pictures show another piece of
+  the map. That made 06:00 look worse (up to 3.9 %) and midday better (0.8 to 2.0 %) than they are. `analyse_exposure.py` now follows the ground's colour; its limits are unchanged.
+- **Can a player meet it?** Not this jump: a click on a name glides for 0.5 s (`FocusDuration`, `DeadFocusSeconds`) and panning is slower still. Measured below.
+- **Panning and a name click, frame by frame** (`measure_motion.py`, 2026-12-23 21:12 UTC, build 3 with the outline fix, about 3.5 min, no errors). Limit 2 % on the same sunlit
+  ground, (1) from frame to frame, (2) moving against a still picture from the same camera spot, (3) outline on against off with a still camera (Producer's decision).
+  | Exposure held | Frame to frame | Against still | | Before the fix |
+  |---|---|---|---|---|
+  | Pan, midday | 0.07 % | 0.62 % | pass | 0.07 / 0.86 % |
+  | Pan, 06:00 | 0.26 % | 1.04 % | under the limit, but **invalid** | 0.27 / 1.15 % |
+  | Name click, midday | 0.53 % | 1.08 % | pass | **13 / 7.7 %** |
+  | Name click, 06:00 | 0.57 % | 0.83 % | pass | **39 / 23 %** |
+  | Hovering, midday / 06:00 | - | 0.04 / 0.06 % | pass | **7.6 / 29 %** |
+  - **Why the 06:00 pan is invalid:** automatic exposure must break the limit in the same case, and here it doesn't (0.31 % and 1.74 %), also with 5 s instead of 1.5 s to settle.
+    The Producer counts this case as "no proof", so `measure_motion.py` ends in RED on that line alone. In the other three it does (4.6 %, 5.0 %, 8.5 %).
+  - **View angle, for the user's eye:** over a whole pan the same ground changes 2 % at midday and 15 % at 06:00, because it is brighter on one side of the screen even at rest
+    (06:00: 8 % per half screen). Switching off shine, reflections, bounced light, sky light, bloom, local exposure or the vignette one at a time doesn't remove it.
+- **The flash of the outline, proven and fixed** (`probe_hover.py`): with the engine's pre-exposure held at 1 it was gone (0.2 %), and with the fix too (0.1 %). The fix is the tick "Disable
+  Pre Exposure Scale" on `M_ResourceHighlight` (this session owns it and `NomadsEnv/setup_highlight.py`, function `patch_exposure`). A freshly started Editor still has the tick.
+  - The outline's own brightness, of 255: midday 184 to 194, 06:00 242 to 228, night 52 to 80. Close to before, so the ink setting is unchanged. Pictures: `review/outline_*.png`.
+  - Night isn't measured on the ground (too dark for the test).
+- **Leave the nomads' outline (`M_OutlineBand`) alone for now:** same fault, but it is always on, so its factor is part of the brightness everything was tuned with. It probably also
+  explains why the nomads' dark outline looks white at 06:00.
+
+### GPU time (the game without the Editor, 1920x1080, ms: middle / slowest 5 %)
+| Camera | | Day | Night | Rain | Night, rain |
+|---|---|---|---|---|---|
+| 25 m | build 1, before | 12.5 / 14.1 | 8.1 / 9.5 | 12.6 / 14.1 | 8.2 / 9.5 |
+| 25 m | **build 2, after** | 10.5 / 12.0 | 7.2 / 8.7 | 10.5 / 12.0 | 7.2 / 8.7 |
+| 60 m | build 1, before | 11.6 / 13.0 | 8.2 / 9.5 | 11.7 / 13.1 | 8.3 / 9.7 |
+| 60 m | **build 2, after** | 9.8 / 11.4 | 7.3 / 8.7 | 10.1 / 11.6 | 7.4 / 8.8 |
+
+Target: 14 ms. Measured in the game, not in the Editor.
+The user saw 17.8 ms in their Editor window. Why the Editor adds about 5 ms isn't known.
+**Quality lowered** (`Config/DefaultScalability.ini`, day, 25 m, each measured alone): kept picture 1x instead of 2x the screen size, 12.7 to 11.2 ms, slightly less
+fine detail · bounced light at the engine's High level instead of Epic, 12.7 to 11.1 ms, softer bounced light. Both together: about 2 ms less (table).
+Tried, no gain: shadows, reflections, post-processing and effects at High. Slower: Lumen in software, 85 % screen percentage.
 
 ## What the user asked
 - T2: "Day length: A full day lasts 20 minutes at normal speed."
@@ -30,12 +111,19 @@ Terms: "nomads" = player units, "resources" = gatherables.
   | `FindNearestLight(Origin, OutLocation, OutRadius)` | ground point of the nearest light and its lit radius; false = no light. Python: returns `(location, radius)`, or `None` |
   Lights = the campfires the class registers (level props with Is Light Source, `SM_Campfire_*`, `RegisterCampfire`). A light that is off or at
   intensity 0 doesn't count. A campfire spawned during play counts only after `RegisterCampfire`.
-- **Resource in the Character Panel:** with a resource or work site selected (and no nomad): live picture, type, "Resource: Wood",
+- **Resource in the Character Panel:** with a resource or work site selected (and no nomad): live picture, name ("Tree"), "Resource: Wood",
   "Amount: N", "Gathering Wood: 1 % per minute". Work site: "Point of interest", "Working here: ... % per minute". Selecting a nomad brings the
   nomad back. Stockpile and campfire show nothing.
   - `ANomadsPortraitStudio::ShowResource(Actor)` copies the visible static meshes, fits them to the picture when first shown (so
     shrinking stays visible).
-- **Dead nomads** (`ANomadsUnit::IsDead()`): left out of the list, the panels and the overhead bars.
+- **Dead nomads** (`ANomadsUnit::IsDead()`): stay in the list as "<name> · Dead", greyed, below the living; a click glides the camera to the body
+  and keeps the selection. Left out of the panels and the overhead bars.
+- **Above a nomad** (T18): name, task and bars show only when it is selected, the nearest one within 30 px of the cursor, or in urgent need
+  (thirst or hunger from 80 %). Cheat "All bars" (`AllBarsButton`) shows them on every living nomad.
+- **Names of things** (T9, T10): `UNomadsMemoryComponent::GetPointName(Actor)` = what the player calls it: "Tree", "Rock", "Grass", "Water", "Stockpile"...
+  Used by the portrait name, the Memories tab and the "Remembers Tree" log line. The line below the portrait keeps the type: "Resource: Wood".
+- **Memories tab** (T10): one line per name: "Tree · 6 seen · nearest 23 m · 8 left".
+- **Moonlight** (T14): cheat button "Moonlight" (`MoonlightButton`). It doesn't count as daylight: nomads still find it dark.
 
 - **Compact time panel (T10):** `Notes/timescale-cheat.md`.
 - **Info panel tabs (T11):** name, then Memories · Knowledge · Personality · Genetics (buttons `InfoTabMemories` ...). The open tab stays
@@ -43,7 +131,7 @@ Terms: "nomads" = player units, "resources" = gatherables.
   fills that tab; no HUD change needed. Personality says "Nothing here yet".
 
 - **Campfire flicker (part of T14; Codex makes the flames):** the lights this class made for campfires vary 92-108 % around Campfire
-  Intensity, on real time, each fire at its own offset. Off with Reduced effects. Radius, `IsLit` and `FindNearestLight` are unchanged.
+  Intensity x `GetCampfireExposureScale()` (1 at night, less by day), on real time, each fire at its own offset. Off with Reduced effects. Radius, `IsLit` and `FindNearestLight` are unchanged.
   A light authored on a campfire actor is not touched.
 
 - **Fog of war hooks (discovery-1, `Notes/discovery-memory.md`):** cheat button "Show whole map" (`RevealMapButton`). The memory
@@ -52,10 +140,10 @@ Terms: "nomads" = player units, "resources" = gatherables.
 
 - **Campfire light size (T14):** each fire's size = width of its `SM_Campfire_*` mesh / the Medium mesh's
   (particles don't count; no such mesh = 1). Radius = Campfire Radius x size (Small ~585, Medium 950, Large ~1390), brightness =
-  Campfire Intensity x size squared. `IsLit` / `FindNearestLight` use each fire's own radius. The panel sliders ("Medium radius",
+  Campfire Intensity x size squared x `GetCampfireExposureScale()`. `IsLit` / `FindNearestLight` use each fire's own radius. The panel sliders ("Medium radius",
   "Medium intensity") set Medium and scale the rest. The light's height also comes from the campfire mesh, so particles can't lift it.
   Authored lights are untouched.
-  - **Test numbers that now hold only for Medium fires:** radius 950, lit radius 665, intensity 1250 (and 1500/2500 after the
+  - **Test numbers that now hold only for Medium fires:** radius 950, lit radius 665, intensity 1250 at night (and 1500/2500 after the
     panel check in `Notes/weather-panel-tests/verify_weather_panel.py`). Small: 585 / 409 lit; Large: 1390 / 973 lit.
 
 ## Where to tune
@@ -65,10 +153,29 @@ Terms: "nomads" = player units, "resources" = gatherables.
 | How dim counts as dark (0..1, higher = longer night) | same actor > Light > Dark Daylight | 0.5 |
 | Lit share of a light's reach | same actor > Light > Lit Radius Scale | 0.7 (665 cm for a Medium campfire) |
 | Medium campfire light radius / brightness | same actor > Campfire > Campfire Radius / Campfire Intensity | 950 cm / 1250 lumens |
+| Exposure per hour / per weather / at night | same actor > Clock > Clock Keys (EV100) / Weather > Weather EV100 / Clock > Night EV100 | table in "Exposure" |
+| Moonlight on, strength, colour, angle | same actor > Clock > Moonlight, Moon Strength, Moon Tint, Moon Pitch | off, 0.4, blue, -50 |
+| Fires by day, share of the night (on screen) | same actor > Campfire > Campfire Day Share | 0.25 |
+| Bars above all nomads; hover distance | `WBP_NomadsHud` > HUD\|Overhead > All Overhead Bars, Overhead Hover Radius | off, 30 px |
 | Campfire flicker strength (0 = steady) | same actor > Campfire > Campfire Flicker | 1 |
+| Glide to a body clicked in the list (s) | `WBP_NomadsHud` > HUD > Dead Focus Seconds | 0.5 |
 | Size of a resource in its portrait | `WBP_NomadsHud` > HUD\|Portrait > Resource Fill | 0.85 |
 The time/weather actor is spawned at play start, so its values persist only through `Config/DefaultGame.ini`
 (`[/Script/nomads_v1.NomadsTimeWeather]`) or the C++ default.
+
+## MS2 assumptions
+| What | Why | Where to change it |
+|---|---|---|
+| T5: clicking a dead nomad keeps the current selection | a body can't be selected | `HandleRowClicked` in `UI/NomadsHudWidget.cpp` |
+| T1: every hour keeps about the brightness the automatic exposure gave it | "don't change the art style" | EV100 values above, in the constructor of `NomadsTimeWeather.cpp` |
+| T7: by day the fires look a quarter as bright as at night | at a quarter the ground looks nearly as without fires, and they still glow; the night is unchanged | `NomadsTimeWeather` > Campfire > Campfire Day Share (0.25) |
+| T1: two render settings lowered, VSync always on | 60 Hz needs every frame under 16.7 ms | `Config/DefaultScalability.ini`, `Config/DefaultEngine.ini` |
+| T14: moonlight is off at the start; it is a dim blue sun, 40 % of noon, falling at 50 degrees (chosen from pictures at 20, 30, 40 and 60 %) | the user compares both | `NomadsTimeWeather` > Clock > Moonlight, Moon Strength, Moon Tint |
+| T9, T10: Wood is called "Tree", Plants "Grass"; Rock and Water keep their name | each type has one kind of object so far | `GetPointName` in `Memory/NomadsMemoryComponent.cpp` |
+| T10: "left" is the nearest one's amount; lines sorted by name; white = the nearest is in view | lines sorted by distance would swap places while walking | `GetSidePanelLines`, same file |
+| T18: name and task above the nomad hide together with the bars | they are one widget, and the goal is a clean screen | `UpdateOverheadPositions` in `UI/NomadsHudWidget.cpp`; cheat "All bars" |
+| T18: urgent = thirst or hunger from 80 % | the level at which a nomad interrupts its work | `UrgentThreshold` on the survival component |
+| T5: the row says "<name> · Dead"; living rows still show only the name | the list has no task column | `RefreshName` in `UI/NomadsListRowWidget.cpp`; grey: Look > Dead Text Color |
 
 ## Assumptions / decisions (to review)
 - H1 Darkness level 0.5: matches the night colour grade on screen. The clock keys brighten from midnight on, so morning comes at about 03:30.

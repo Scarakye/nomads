@@ -79,6 +79,9 @@ h3 { font: 700 13px var(--body); color: var(--muted); margin: 0 0 2px; }
 .group { break-inside: avoid; margin-bottom: 14px; }
 .more { background: none; margin: 0; } .more summary { padding: 7px 10px; } .more .body { padding: 0 10px 8px; }
 .progress { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); margin-bottom: 8px; }
+.progress span:not(.closed) { opacity: .3; } /* only finished work is solid; the rest is faint */
+.stage h3::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--dot, var(--line)); }
+#ms-closed { --dot: var(--accent); } #ms-testing { --dot: var(--wait); } #ms-working { --dot: var(--muted); } #ms-parked { --dot: var(--over); }
 .progress .closed { background: var(--accent); } .progress .testing { background: var(--wait); } .progress .working { background: var(--muted); } .progress .parked { background: var(--over); }
 .stage { padding: 5px 0; } .stage summary { padding: 3px 0; }
 .stage h3 { display: inline; color: var(--ink); }
@@ -352,7 +355,8 @@ function drawMilestone(data) {
   if (!m || !m.targets.length) return;
   const of = s => m.targets.filter(t => t.state === s), done = of("closed"), musts = m.targets.filter(t => t.must);
   $("milestone-sum").textContent = m.name + ": " + done.length + " of " + m.targets.length + " done"
-    + (musts.length ? ", musts " + musts.filter(t => t.state === "closed").length + " of " + musts.length : "") + " · " + (RUN[m.status] || m.status);
+    + (musts.length ? ", musts " + musts.filter(t => t.state === "closed").length + " of " + musts.length : "")
+    + (of("testing").length ? " · " + of("testing").length + " being tested" : "") + " · " + (RUN[m.status] || m.status);
   const bar = el("div", "progress", null, ["closed", "testing", "working", "parked"].map(s => { const b = el("span", s); b.style.width = 100 * of(s).length / m.targets.length + "%"; return b; }));
   bar.setAttribute("aria-hidden", "true"); // the same numbers are in the heading
   const known = new Set(STATES.map(s => s[0])), extra = [...new Set(m.targets.map(t => t.state))].filter(s => !known.has(s)).map(s => [s, s]);

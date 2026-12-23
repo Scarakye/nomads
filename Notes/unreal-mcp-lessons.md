@@ -147,6 +147,7 @@ Poll for the script's result file, then confirm `$p.HasExited` (the script quits
 - **Use `-ExecCmds="py <file>"`, NOT `-ExecutePythonScript`**: the latter quits the Editor the moment the script returns, so nothing async survives.
 - No top-level `await` (that is MCP-only). Pattern: an `async def main()` driven by `unreal.register_slate_post_tick_callback`; a tiny awaitable hands the wake-up time to the callback. Template: `Notes/weather-panel-tests/verify_weather_panel.py`. Script ends with `QUIT_EDITOR`, writes its JSON receipt to a file.
 - `LevelEditorSubsystem.editor_request_begin_play()` works in `UnrealEditor-Cmd`. Open the map by putting it on the command line.
+- **Never end an Unreal process from a script inside it** (`os._exit`, a timer thread): the likely cause of two `-game` runs that hung at exit on 2026-12-23 and blocked builds until a PC restart. Quit normally (`QUIT_EDITOR`, `quit_game`), also when the script fails; the time limit belongs outside, in `run_headless.ps1`.
 - **`-nullrhi` does not tick widgets** (HUD `NativeTick` never runs): fine for logic, wrong for anything the HUD refreshes. Use `-RenderOffscreen` (cheap enough, no window).
 - `HighResShot` captures the scene only, no UMG. Offscreen viewport was 1093x624 despite `-ResX/-ResY`, and widget cached geometry was all zeros: UI overlap checks stay an eye-check.
 - UE 5.9 Python names drop "Blueprint": `unreal.WidgetLibrary`, `unreal.SlateLibrary`. Bool property `bFoo` reads as `foo`.

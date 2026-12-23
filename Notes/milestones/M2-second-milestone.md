@@ -1,12 +1,13 @@
 # Milestone 2 (MS2)
 
-Status: draft (2026-12-23). **The target list is final (user, 2026-12-23). Waits for their "go"; no work has started, and there is no branch yet.**
+Status: review · branch `milestone/M2-second-milestone` · started 2026-12-23 15:31 UTC. The target list is final (user, 2026-12-23).
+The user's go, 2026-12-23: "I can't pause updates so just ignore it. The editor is closed." Then: "Ok go!"
 Rules: `Notes/producer/milestones.md`. The user's words, unchanged, are under "Briefs"; "Done when" is the Producer's draft for them to correct.
 Numbers marked * are proposals.
 
 ## Targets
 
-### T1 · Screen flicker, blur and tearing · Must | open
+### T1 · Screen flicker, blur and tearing · Must | closed
 Player sees: a steady picture at any time of day, and a sharp one while the camera pans.
 Done when: the cause of each is found and written down; no flicker in a still camera at midday, clear, and at night in rain; panning doesn't tear (VSync on, in the Editor and in the game);
 the graphics card needs 14 ms* or less per frame at 1920x1080 on the user's PC, by day, by night and in rain; the user finds panning clear enough.
@@ -24,7 +25,7 @@ Known, from the test with the user in their Editor window (2026-12-23, midday, c
   weather. T7 may share this cause (the blend from fixed to automatic at dawn): fix them together.
 - The fog's shaking edge is T8.
 
-### T2 · Gathering next to the resource · Must | open
+### T2 · Gathering next to the resource · Must | closed
 Player sees: a gathering nomad stands at the resource and faces it.
 Done when: in a long run with all four types, every nomad in the gather animation is within reach of its resource and faces it, also when others
 crowd it, it runs out, or it shrinks.
@@ -32,12 +33,12 @@ Lead, not proven: in the user's screenshot (2026-12-23, 15:0x UTC) Cloud, Sorrel
 Rock 3 to 4 m from where they started, for minutes, but no rock is visible. Rocks shrink to 20 % (`Min Shrink Scale`) while nomads mine them, so it may be a tiny
 rock hidden between them, with everyone still standing at the full rock's distance.
 
-### T3 · Needs when there is no food or water at hand · Must | open
+### T3 · Needs when there is no food or water at hand · Must | closed
 Player sees: a hungry or thirsty nomad ordered to the stockpile looks after itself, also when the stockpile and its own supply are empty.
 Done when: delivers → nothing to eat or drink in stockpile or supply → goes to the nearest plant or water → goes back to its job.
 Known: today it goes on working until the need is urgent (80 %), and only then looks for a source.
 
-### T4 · Rescue · Must | open
+### T4 · Rescue · Must | closed
 Player sees: a nomad that sees a collapsed one (15 m by day, 4 m in the dark) or hears a call (40 m) drops everything and helps, for 10 s. If it can't, it waits next to it and calls others.
 Done when: the hand-over takes 10 s; gathering, ordered and tired nomads that notice it go; one without anything to give waits close by and calls; a
 nomad that hears the call comes; when it's over, everyone
@@ -46,100 +47,100 @@ Your eye: does the call read at a glance?
 A rescue comes before an order: in the design bible since 2026-12-23 (the user's answer 4).
 Note: replaces MS1's rules "ordered nomads don't go by themselves" and "only the fastest one goes".
 
-### T5 · "In trouble" animation and Dead pose · Must | open
+### T5 · "In trouble" animation and Dead pose · Must | closed
 Player sees: a collapsed nomad moves in a way that says "help", not "asleep". A dead one lies in its own pose, and its name stays in the list as "Dead".
 Done when: both play on every body family; the pose changes at death; the list shows the name with the task "Dead", greyed, at the bottom*, and clicking it
 pans to the body*.
 Your eye: tell sleeping, in trouble and dead apart from the normal camera height.
 
-### T6 · Nobody in the fire · Must | open
+### T6 · Nobody in the fire · Must | closed
 Player sees: nomads walk around fires and sit beside them.
 Done when: in a full night with all three fire sizes, no nomad's position is inside a fire.
 
-### T7 · Campfire light at dawn · Must | open
+### T7 · Campfire light at dawn · Must | closed
 Player sees: as night turns to day, the ground around a fire doesn't go white, from any camera distance.
 Done when: no blown-out area around the three fires from 04:00 to 08:00*, at the closest, middle and farthest camera.
 Don't: make the fires dimmer at night.
 
-### T8 · Softer fog · Must | open
+### T8 · Softer fog · Must | closed
 Player sees: sight fades out gradually instead of ending at a line. Edges are smooth and still, not pixelated or shaking, and beyond the map it is not a blue that looks black.
 Done when: no hard step or visible pixels at any camera distance; what can be clicked stays as it is.
 Your eye: does it feel like the end of sight?
 Known: the fog is drawn after the tonemapper. The nomad outline shook for that reason and was fixed by drawing it earlier (`Notes/look-dev.md`, "Jitter
 fix"). Likely the same here, not proven. Drawing it earlier can change the exposure, so check that too.
 
-### T9 · Panel and log fixes · Stretch | open
+### T9 · Panel and log fixes · Stretch | closed
 - The blue text under a resource's portrait is its name ("Tree", "Rock", "Grass"), not its type.
 - No "No Rock yet after X s" lines. One line per unit gathered, with the total work time it took.
 - Bug left from MS1: at a boredom chance of 100 %, about 1 roll in 1000 isn't bored.
 
-### T10 · Memories, grouped · Stretch | open
+### T10 · Memories, grouped · Stretch | closed
 Player sees: one line per kind of object, such as "Tree · 6 seen · nearest 23 m · 8 left".
 Done when: one line per kind; the numbers match what the nomad remembers; the distance follows the nomad.
 
-### T11 · Resting near someone · Stretch | open
+### T11 · Resting near someone · Stretch | closed
 Player sees: some nomads that want to rest sit down near one they can see, facing them.
 Done when: it happens as often as its setting says (30 %*); otherwise they look for their own space, as now.
 
-### T12 · Personal hunger and thirst · Stretch | open
+### T12 · Personal hunger and thirst · Stretch | closed
 Player sees: nomads get hungry and thirsty at slightly different speeds.
 Done when: each has its own fixed speed within ±15 %* of the normal one. Later this comes from traits, knowledge and personality: leave one place to plug that in.
 
-### T13 · Stockpile piles · Stretch | open
+### T13 · Stockpile piles · Stretch | closed
 Player sees: piles of small pieces of plants, wood and rock instead of half spheres, and one open-top barrel for water.
 Done when: the piles grow with the amount; the barrel keeps its size and its water level rises and falls in bands; all can be hovered and selected as now.
 
-### T14 · Moonlight switch · Stretch | open
+### T14 · Moonlight switch · Stretch | closed
 Player sees: a cheat button that switches between a black night (now) and a little moonlight in which a nomad's own 4 m circle shows.
 Your eye: which one stays.
 
-### T15 · Particle campfire, as a test · Stretch | open
+### T15 · Particle campfire, as a test · Stretch | closed
 Player sees: a campfire of real particles that lean with the wind, next to the present one.
 Done when: both stand in the Gym; the present fires are unchanged.
 Your eye: which one stays.
 
-### T16 · Art for the plain cylinders · Stretch | open
+### T16 · Art for the plain cylinders · Stretch | closed
 Done when: the 4 in the pond and the dark posts on some areas have real art.
 
-### T17 · Still water for the pond · Stretch | open
+### T17 · Still water for the pond · Stretch | closed
 Player sees: a pond that ripples in place, without a current.
 Don't: throw the flowing look away; it is for rivers.
 
-### T18 · Bars above nomads only when needed · Stretch | open
+### T18 · Bars above nomads only when needed · Stretch | closed
 Player sees: bars above a nomad only while it is selected, hovered or in urgent need.
 Done when: all three cases show them, and nothing else does; a cheat brings them all back.
 Known: replaces "always on", which was "implemented for testing purposes". The user's further goal is no bars, with posture and animation instead.
 
-### T19 · Ears and horns as their own body part · Stretch | open
+### T19 · Ears and horns as their own body part · Stretch | closed
 Player sees: nomads with different ears and horns, or none ("Bare").
 Done when: one slot in the genes, ears and horns are combined sets, Bare can be chosen; repeatable random draws fit; a swap leaves nothing behind.
 Don't: break the heads with built-in ears. Brief: top of `Notes/art-extra-bones-plan.md`.
 
-### T20 · Wings · Stretch | open
+### T20 · Wings · Stretch | closed
 Player sees: a nomad with wings that fold and spread.
 Done when: one pair on a rig that suits flying later; folded and spread wings don't cut through arms, tail or load.
 Don't: flying, inheritance, longer limbs. Same brief as T19.
 
-### T21 · Four-legged nomad, as a test · Stretch | open
+### T21 · Four-legged nomad, as a test · Stretch | closed
 Player sees: one four-legged Cat, "A · Compact", standing and walking in the Gym next to a normal nomad.
 Done when: one rig, one standing pose, one walk; paws hold on flat ground; then stop for the user's look.
 Don't: a library of parts, or inheritance. Brief: top of `Notes/art-quadruped-anatomy-plan.md`.
 
-### T22 · Rescue animations: helping and calling · Must | open
+### T22 · Rescue animations: helping and calling · Must | closed
 Player sees: a helper bends over the collapsed nomad and helps it for the whole 10 s. A nomad that can't help visibly calls others.
 Done when: both loop cleanly on every body family, start and stop with T4's states, and no pose gets stuck.
 Your eye: can you tell helping, calling and gathering apart from the normal camera height?
 
-### T23 · Stockpile animations: dropping off and taking · Stretch | open
+### T23 · Stockpile animations: dropping off and taking · Stretch | closed
 Player sees: a nomad puts its load down at the stockpile, and picks up what it takes from there.
 Done when: each plays once per drop-off or pick-up, facing the pile or barrel, on every body family; the nomad then carries on.
 Don't: exact hand contact with each object.
 
-### T24 · Animations for everyday life · Stretch | open
+### T24 · Animations for everyday life · Stretch | closed
 Player sees: from a nomad's body alone that it is eating or drinking, carrying a heavy load, bored, handing something over to another nomad, or tired while walking.
 Done when: each plays in its own situation on every body family, starts and stops cleanly, and feet don't slide in the two walks.
 
-### T25 · Getting up · Stretch | open
+### T25 · Getting up · Stretch | closed
 Player sees: a nomad stands up smoothly after a rescue and after a rest. "There is currently snapping."
 Done when: no snap from lying to standing or from sitting to standing, on every body family; an order given meanwhile starts right after.
 
@@ -201,8 +202,90 @@ MS2, rough: Musts 4 to 6 h · everything 10 to 20 h, set by lane C, whose own wo
 that, and come last. Weak spots: T1 (cause unknown), T19 to T21 (new rigs; MS1 had nothing like it).
 
 ## Assumptions
-- T13: the barrel has 5 water bands (empty, a quarter, half, three quarters, full), full at 50 units, which is where a pile stops growing today. Both are settings.
+- T13: one barrel per water slot. A stockpile with more than 50 water uses a second slot today, so it shows a second barrel; at 0 the barrel goes away and frees the slot. 5 water
+  bands for 1 to 50 units, both settings. **For the review:** "single barrel" could also mean one for the whole stockpile; that needs a change to how slots fill up.
 - T19 to T21 are Stretch: they are the largest art jobs, and nothing else waits for them.
+- Lane A (M1 to M11, full text and where to change each: `Notes/nomad-behaviour.md`, "MS2 assumptions"). For the review: everyone who notices a collapse comes, also with nothing to give ·
+  a helper that is itself 80 % hungry or thirsty eats first · the 3 minutes keep running during the 10 s help, so help can come too late · a new order never cuts the 10 s, but does end the
+  waiting · rocks end at 40 % of their size instead of 20 % · a nomad that finds no room at a small rock drops the job.
+- Lane A, second part (M12 to M21, same note). For the review: hunger and thirst have separate speeds per nomad · handing over stops the giver for 1 s, also during an order · eating at a
+  stockpile shows eating, not taking · the log's work time is 60 s for every unit today, as all nomads work equally fast · all poses fade over 0.2 s.
+- T1, lane B: exposure is held and follows only clock and weather; VSync on. Quality lowered for speed in `DefaultScalability.ini`: kept picture 1x instead of 2x the screen (12.7 → 11.2 ms,
+  slightly less fine detail) and bounced light at High instead of Epic (12.7 → 11.1 ms, softer). T7: fires dim by day as much as the exposure opens.
+- T19: first sets for Cat, Dog and Rabbit; two horn shapes (Crescent, LeafCrescent) shared by all three. The Dog's side ears are subtle.
+- T23, contract for lanes A and C: drop-off and take clips play once (about 1.5 s, length read from the clip), in place, from standing to standing. The goods change hands at the
+  start, as today, so an interruption loses nothing. The nomad faces the pile and stays until the clip ends; an order, rescue, urgent need or collapse cuts it with a 0.2 s blend.
+- T25, for lane A: a rescue can end midway through a reach, so blend from the actual current pose into `GetUpAnimation`; its first frame matches the low end of the collapsed loop.
+  Clip lengths: rescue 2 s (5 loops = 10 s), call 1.6 s, collapsed loop 2.8 s, dead 0.1 s held, get up 2.5 s, stand up 1.3 s (starts in the last pose of `A_Biped_SitDown`).
+- T24, for lane A: give 1 s (match it to `GiveSeconds`), eat/drink 1.6 s, bored 4 s, loaded and tired walk 0.8 s with the present 140 cm stride. Keep the walk phase when
+  switching walks, play rate = speed / 175 cm/s.
+- T8: sight fades over 5 m inside the present radius (`EdgeSoftness`), so the outer 1 to 1.5 m is nearly black but can still be clicked.
+- T8: the colour beyond the map is a clear dark blue, RGB 37/55/74, by day and night. Change it in the material `M_FogOfWar`, `VoidColour`.
+- T15: the particle fire is a look test, without light or collision of its own. Its lean stops growing above a wind of 550. **For the review.**
+- T7: by day, fires give a quarter of their light (`CampfireDayShare` 0.25); night unchanged. For the review: 04:00 looks pale from daylight alone. T14: moon angle `MoonPitch` -50, `MoonStrength` 0.4, an estimate. Both on the time and weather actor.
+- T2, for the review: nomads give up on a crowded resource within 0.2 s (4 tries, 1 to 11 times per test run) instead of waiting for a free place; ordered jobs too. Not changed: nobody asked for waiting.
+- T20, **for the review:** wings show only on one display figure in the Gym (asked of Codex 20:22 UTC), not on game nomads: the brief is one pair as a test. They have no dark outline yet.
+- T19, **for the review:** with shared ears, or none, Cat, Dog and Rabbit look much alike.
+- T19 and T20, **for the review:** wings show only on a head without a T19 set, so wings with new ears or horns don't combine yet. New random nomads always get a head set (their own family's ears are one of them).
+- T1: flicker is judged as real light change: a moving picture against a still one from the same camera spot, and frame to frame, both at most 2 %. That the same ground looks up to 8 % brighter in one part of the screen than in another is not counted. **For the review**, as an eye-check.
+- T1: the pan at 06:00 stays without proof: it passes (0.26 % per frame, 1.04 % against still), but so does the old automatic exposure there, so the test can't show a difference. The name click at 06:00 covers that hour.
+- T1, **for the review:** the outline under the cursor is a little brighter at midday and at night, dimmer at 06:00. The nomads' own dark outline looks white at 06:00, before and after MS2; likely the same fault in `M_OutlineBand`, not touched.
+- T21, **known and left for the review:** the cat's left hind paw slides 4 to 5 cm at the first step of each round.
+
+## Timeline
+- 15:31 UTC · go. Go check all green, start build = build 9's code. Lanes A, B and C start.
+- 15:41 UTC · T2 cause proven: only rocks shrink sideways while mined, so they shrink away from the nomads (up to 1 m). T8 code reviewed. T5, T22, T23 clips made, not yet in the game. Codex waits for build 1 with its Musts since 15:37; it makes T25 and T24 clips meanwhile.
+- 15:46 UTC · lane A code ready: T4, T2, T3, T6, T5 state, all animation settings. Build 1 waits for lane B's measuring run (the "before" numbers need build 9). T1 and T7 go into build 2.
+- 15:51 UTC · build 1 starts, 6 min late: a crashed measuring script of lane B kept the Editor open. It now gets a time limit. No "before" GPU numbers from build 9; lane B compares on build 1.
+- 15:56 UTC · build 1 done (T4, T2, T3, T6, T5 state and list, T8 fade), smoke check 19/19 at 16:00. Two of my own failed smoke scripts cost about 2 min. Flagged to the Agent Manager: Codex's Musts waited 20 min for this build. Editor order: Codex import, lane B measuring, QA.
+- 16:02 UTC · Codex: all 13 clips imported and assigned on `BP_NomadsUnit`. T5 and T22 are at QA.
+- 16:15 UTC · QA lost about 6 min (from 16:09): two finished measuring runs of lane B hung at exit. Closed, but Windows keeps a dead rest of each (3 GB) until the PC restarts. Lane A code ready for build 2: T12, T11, T9 log, T23 to T25. T5 list test: 10/10.
+- 16:17 UTC · new Producer thread. Lane B code ready for build 2: T1, T7, wind fallback, T14, T9 name, T10, T18. All lanes are ready; build 2 waits for QA on build 1 (T4, T2, T3, T6). The two hung game runs came from lane B's own exit timer, now removed; not proven until its next `-game` run.
+- 16:17 UTC · Codex: T20 wings proven offline (own five-bone rig on the chest, 1,122 clearance samples pass); real load and motion wait for the Editor. Steps: `nomads_v1/Saved/MS2Anatomy/T20/README.md`. T21 started offline.
+- 16:19 UTC · lanes A and B idle: all their code is written, they wait for QA on build 1, then build 2. T13 test script ready (not run).
+- 16:22 UTC · bottleneck, flagged to the Agent Manager: QA of T5 and T22 waited 20 min (since 16:02) for the one Editor: lane B's measuring until 16:09, its hung runs until 16:16, then lane A's four tests. T4's run took 5 min; T2 runs since 16:21.
+- 16:25 UTC · T4 on build 1: 9 of 14 checks, lane A looks for the cause; T5 and T22 are tested on build 2. Codex: T21 proven offline (`nomads_v1/Saved/MS2Anatomy/T21/README.md`), now prepares its Editor scripts and a T19 code draft. Risk: the two dead processes have the game DLL loaded, so build 2 may need the user's PC restart.
+- 16:36 UTC · QA on build 1: T2 16/16, T3 6/6, T6 15/15, T4 21/22 (seeing a collapse in the dark: script fault by the log, re-test on build 2). Build 2 starts.
+- 16:41 UTC · build 2, first try: failed after 5 min on two small compile errors in lane B's `NomadsHudWidget.cpp`; the Producer fixed both. Second try runs. The locked DLL hasn't been tested yet (it never got to linking).
+- 16:43 UTC · build 2 is blocked: all code compiles, but linking fails (LNK1104), as the two dead processes lock the game DLL. Needs the user: "rename is OK" or a PC restart. Phone alert not delivered (Remote Control off). Build 1 still works: QA tests T5, T22 and T4 in the dark on it, then Codex does T17, T16, T15. Lanes A and B idle: they wait for build 2.
+- 17:00 UTC · build 1: T4 22/22. T5 + T22 67/106: the Dead pose never shows and a caller may get stuck in the call pose; lane A checks both, re-test on build 2. Codex's Editor turn (T17, T16) starts. Build 2 still waits for the user.
+- 17:05 UTC · T17: the still ripple works in an unsaved test (39/39, no drift) and its material is saved, but `BP_Water` can't be saved: file in use, likely by the dead processes. `Lvl_Gym` is locked too, so T16 is only tried out unsaved. A PC restart is needed for these.
+- 17:09 UTC · T16: reeds and two posts saved as new meshes, tried in an unsaved Gym (collision, labels and selection kept). T16 and T17 only need to be placed once the files are writable. QA re-runs T5 + T22 on build 1.
+- 17:22 UTC · flagged to the Agent Manager (build 2 blocked since 16:41): all three lanes idle: everything left needs build 2 or writable files, so the user's PC restart. T19 and T20 code drafts reviewed OK, planned for build 3. QA still tests T5 + T22 on build 1.
+- 17:31 UTC · T5 + T22 pass on build 1 (149/150, the red was a script fault; then 69/69). So T2, T3, T4, T5, T6 and T22 pass on build 1; of the Musts, T1, T7 and T8 are left. Lanes A, B and C idle until the user's PC restart; QA ports two old test scripts.
+- 17:40 UTC · last two old test scripts ported (18/18, 23/23). Everything stands still: waits for the user's PC restart.
+- 18:18 UTC · the user restarted the PC (18:14) and said "Resume". Dead processes gone. Everything stood still from 17:40 to 18:18. Build 2 starts.
+- 18:20 UTC · build 2 done at 18:18, smoke check 19/19. Editor order: Codex (T8, T13, T17, T16, T15), lane B's checks, QA. Codex also copies T19 and T20 into the source for build 3.
+- 18:28 UTC · T8 on build 2: sight edge soft and smooth; beyond the map is still black (drawing the fog later made it blue but the border ragged and moving). One more 10 min attempt with a border computed from the map's rectangle. T19 and T20 code is in the source for build 3.
+- 18:30 UTC · T13: stockpile meshes and `BP_ResourcePile` saved, Codex's own check 54/54; QA tests it later. T8's void colour is tried now.
+- 18:34 UTC · T8 works: blue beyond the map with a straight, still border (computed from the map's rectangle), cost about 0.2 ms, saved. QA next. All nine Musts are now built.
+- 18:35 UTC · T17: the pond uses the still water, saved, Codex's check 30/30; the flowing `M_Water_Pond` is kept for rivers. T16 runs.
+- 18:38 UTC · T16: reeds and posts placed in `Lvl_Gym`, saved; Codex's check 60/64, the 4 reds are the same before and after (overlapping areas). T17's material gets its flag for packaged builds, then T15.
+- 18:46 UTC · T15: particle campfire next to the present ones, leans with the wind, Codex's check 12/12. It is only the flames: no light, no collision. Codex's Editor turn is over (T8, T13, T15, T16, T17 all saved); lane B has the Editor, then QA. Lane C idle until build 3 (T19 to T21).
+- 18:59 UTC · lane B's check of build 2: two real bugs. T7: fires still wash out the ground from 04:00 to 06:00. T14: the moonlight is far too faint. Both fixes go into build 3 with T19 and T20. QA tests lane A's targets on build 2 meanwhile.
+- 18:59 UTC · lane B code ready for build 3 (T7, T14). T1 measured on build 2 at 1920x1080, target 14 ms: day and rain 10.5 ms (slowest 5 %: 12.0), night 7.2 (8.7). Brightness changes 1.2 % while panning at midday, was 15.6 %. The `-game` run closed cleanly, so the hang is solved.
+- 19:30 UTC · QA on build 2: T4 22/22, T6 15/15, T5 + T22 123/123, T12, T11, T9 log, T23 to T25 28/28 on all three body families, bored clip and 100 % boredom 6/6. T2 once 17/18, once 18/18: at a rock's last unit a nomad sometimes faces away; lane A looks for the cause in the Editor (6 min). Build 3 waited for these tests since 18:59; lanes B and C idle since then (over 20 min, one Editor).
+- 19:41 UTC · build 3 starts: T7, T14, T19, T20, T2. T2's cause wasn't found (0 cases in 3 probe runs); a nomad now turns to its resource all through its work, QA runs T2 three times.
+- 19:47 UTC · build 3 done at 19:46 (5 min), smoke check 19/19. Editor order: lane B (T7, T14, 10 min), QA (all open tests), Codex (T19 to T21).
+- 19:53 UTC · new Producer thread. Lane B's check of build 3: T7 and T14 work, 25/25. QA has the Editor: T2 three times, T1, T7, T8, then the Stretch targets. Codex next, 45 to 60 min (its estimate). Lanes A and B idle: all their code is written, they wait for QA.
+- 19:58 UTC · Codex: T19 to T21 fully prepared offline, all scripts syntax-checked. Lane C idle: waits for the Editor, after QA.
+- 20:12 UTC · QA on build 3, all open tests done in 19 min with two Editors: T2 three times green, T7 9/9, T8 55/55, T9, T10, T14, T18 25/25, T13 54/54, T15 37/37, T16 128/128, T17 22/22. T1: settings, still camera and speed pass (slowest 5 % at most 11.2 ms); one minor red (brightness 2.3 to 3.9 % off in the first sample after a 45 m camera jump), lane B looks at it offline. Codex has the Editor for T19 to T21.
+- 20:13 UTC · 21 targets closed and committed (not pushed), in 7 commits; T19 and T20 code in its own. Targets that share code share a commit; the commits in between weren't built one by one, the last one equals build 3.
+- 20:14 UTC · T1: the red check was mostly the test's own fault (camera still gliding). What is left after an instant 45 m jump: 1.5 to 2.3 % at 06:00, 3.7 to 6.0 % at midday, gone after 0.25 s (automatic exposure: up to 22 %). The "1.2 % at midday" of 18:59 was too low. A player can't jump like that; panning and a name click get their own measurement after Codex's Editor turn.
+- 20:16 UTC · T19: ears and horns saved (8 meshes, lookup, morph profiles), Codex's checks 132/132 with a fresh reload; the old looks are unchanged by its check. Not tested yet: old saves, Gen Tool clicks, portraits. T20 runs.
+- 20:21 UTC · T20: wings saved in their own folder, Codex's check 15/15 after a fresh reload, no hits with arms or tail in 87 poses. They show only on a test nomad: off for all others. T21 runs.
+- 20:28 UTC · T21: four-legged cat, a normal control and one winged figure stand in the Gym, saved; Codex's checks 30/30 after a fresh reload. All 25 targets are built. QA: T1 in motion, T19 to T21, then the full regression. Codex needed about 15 min of Editor time instead of 45 to 60.
+- 20:29 UTC · the cat walks only once, for 2.4 s, 4 s after the start: easy to miss, so Codex makes it repeat after QA's first T19 to T21 round. Then T21 again and the full regression.
+- 20:43 UTC · QA: T19 91/91, T20 57/57, both committed. T21 53/61, two minor bugs (paws jump at the start and end of the walk, soles 0.76 cm in the floor): Codex fixes them with the repeat. T1 in motion RED: panning is smooth per frame (0.1 to 0.25 %), but the ground drifts 2 % at midday and 15 % at 06:00 over 40 m, and a name click at midday has one 3.3 % step. Lane B looks for the cause (fix round 1).
+- 20:47 UTC · T1: the 3.3 % step was a picture of the Editor's own window, not the game; without it the largest step is 0.67 %. Most of the drift comes from where the ground is on the screen (view angle), not from light changing over time; one run after Codex has to prove it (`probe_motion`, 4 to 6 min).
+- 20:52 UTC · T21 fixed and saved: the cat's walk repeats every 8.4 s, soft start and stop, soles on the floor (Codex's check 28/28). Lane B has the Editor for T1's cause, then QA.
+- 21:07 UTC · T1: a second cause of the flicker found: when an object under the cursor gets its outline, the whole picture changes brightness (13 % at midday, 39 % at 06:00). Likely its material `M_ResourceHighlight` counts the exposure twice. Panning itself passes at midday (0.07 % per frame, 0.86 % against a still picture). Lane B proves it and fixes the material, no build needed.
+- 21:17 UTC · T1: the flash is fixed (outline on against off: 7.6 % to 0.02 % at midday, 29 % to 0.09 % at 06:00), saved and committed. QA runs T1, T21 and the full regression, the last round. QA waited for it since 20:48 UTC, Codex has nothing left to build.
+- 21:25 UTC · T1 and T21 pass and are committed: all 25 targets are closed. The full regression runs.
+- 21:53 UTC · QA final regression done: no red check needs a code or asset change. Flicker checks: the fire light follows the held exposure (`GetCampfireExposureScale`), the test expects a fixed value. Rest-walk checks: the test's neighbour stood 27 m away, not 3 m. Outdated MS1 tests go to QA. Review page delivered.
+
+## Ideas
+- none
 
 ## Settled in the MS1 review: stays as it is
 T13 names · T10 time panel · T2 day length · T6 bored · T18 right-click · T19 remembered places · tired nomads may rescue · test area names show in the fog ·

@@ -1,32 +1,35 @@
-# Morphs in the Nomad Gen Tool
+# Morphs in the Nomad Gen Tool — built
 
-**Status: built** (`Tools/NomadGenSession.*`, `NomadGenToolWidget.cpp`; summary in `Notes/nomad-gen-tool.md`). The text below is the plan it was built from. Random morphs for gameplay nomads are built in the game mode (`morph-pilot.md`); saving them across a reload is not, as there is no save system.
+[Tool guide](nomad-gen-tool.md) · [Coat art and swatches](art-morph-implementation.md) · [Runtime and fallback rules](morph-pilot.md)
 
-Next implementation step after the [coat morph pilot](art-morph-implementation.md). Reuse its appearance resolver and its original-material and Plain fallbacks in the tool, gameplay and portrait.
+## Designer controls
 
-## What the designer sees
+The palette and marking selectors show the requested coat. The status line reports what the preview rig can display. Selecting Original clears the marking. A part swap keeps the coat request, so a marking that fell back to Plain can return when the compatible part comes back.
 
-Add a Morph section beside the body-part controls. Show the current palette and marking by name with two selectors, including Original and Plain. Apply edits immediately to all visible parts without changing the name, genes, camera or animation phase. If a marking cannot display on the current assembly, show the requested marking and the effective Plain fallback separately. Keep the requested choice so swapping back to compatible parts restores it.
-
-| Action | Expected behaviour |
+| Control | Effect |
 | --- | --- |
-| Randomise All | Roll the name and body genes as today, then roll one morph for the assembled nomad. Select from configured palette weights and eligible marking weights. Refresh once after both the genes and morph are set. |
-| Seeded generation | Same seed, config revision and generator version produce the same genes and morph IDs. Keep the existing body random stream unchanged. Derive a separate deterministic morph stream from the same seed using a stable domain identifier. The seeded genes action leaves the name unchanged, as today. |
-| Reset to saved | Restore saved config rules, trait definitions and morph pool/default settings. Keep the current preview name and any still-valid selected morph IDs. Apply existing slot cleanup, revalidate the morph, and fall back to the saved default if its IDs were removed. Do not reroll. |
-| Save to asset | Save the morph settings alongside the existing config. Refresh the snapshot only after successful save. The current preview character stays session-only. |
-| Change body part | Keep the selected morph. Resolve compatibility again without a reroll or camera reset. |
+| Ears / horns | Legacy uses the baked head. Bare shows the clean head alone. Family Native, Crescent and LeafCrescent add one fitted set. A head swap keeps the request and displays Legacy if the fit fails. |
+| Use as morph default | Copies the requested palette and marking to the configuration defaults. |
+| Morph roll weights | Sets relative chances by ID. Zero removes an entry. Negative and non-finite values are rejected. |
+| Randomise All | Rolls the name and body, then a single coat and one compatible head set. Refreshes the preview once. |
+| Reset to saved | Restores the saved rules, traits, weights and defaults. Keeps the name and valid preview morph IDs, cleans up invalid slots and uses the default if the selected IDs no longer exist. No reroll. |
+| Save to asset | Saves the configuration and updates the clean snapshot after success. The preview character stays in the session. |
 
-## Implementation
+The selectors read the shared palette and marking library. The tool edits generation settings on the genetics config. Palette colours, masks and the 29 mesh profiles live in `DA_NomadMorphs`. Reset Camera only changes the view.
 
-1. Add a versioned morph configuration with stable palette and marking IDs, weights, and an explicit default. Missing configuration uses Original. Exclude zero-weight and missing entries from random generation. Sort eligible IDs deterministically before the weighted draw. Use Plain when there is no compatible weighted marking. Save requested IDs for generated gameplay nomads so reload does not reroll them. Leave breeding and mutation out of this step.
-2. Extend `UNomadGenSession` with the preview appearance and make generation set it before broadcasting the existing refresh event. Include tool-editable morph configuration in `TakeSnapshot`, dirty checking, and `ResetToSaved`. Keep shared palette and marking source assets read-only from this UI so reset has a clear scope. If designers later need to save a specific preview character, add a separate preset action.
-3. Wire `NomadGenToolWidget` to refresh the controls and preview together. Reuse the pilot appearance resolver and rig path. Preserve Reset Camera behaviour, preview lighting, pose and existing outline handling. Ensure selecting a colour or marking refreshes the portrait when the same appearance is used in-game.
+## Generation rules
 
-## Acceptance checks
+`UNomadGenSession::RandomiseGenesSeeded` keeps the name and body random stream intact. It uses separate streams for the coat (`Seed ^ 0x4D4F5250`) and head set (`Seed ^ 0x54313901`). The same seed and unchanged inputs reproduce the choices. Body, coat and head set are ready before `OnGenesChanged`.
 
-- Compare existing seeded body results before and after enabling morphs. Repeat seeds across separate sessions and after reordering the morph pool. IDs should match for the same logical config.
-- Randomise All updates name, genes and morph together, and never rolls per body part. Verify zero-weight exclusion and no-eligible-marking fallback.
-- Edit weights and defaults, check dirty state, reset and verify saved settings and valid preview choices. Repeat with a removed selection and with a save failure. Check that Reset Camera only moves the camera.
-- Swap a part with incompatible marking support and swap back. Check Plain fallback and recovery, mid-walk phase, and parity between the tool, Gym and portrait. Load an older config or saved nomad without morphs and confirm Original.
+1. Start with valid configured defaults or Original. Draw the palette first using sorted eligible IDs and positive finite weights. With no weighted candidate, keep the default. Original ends the coat draw.
+2. Plain is always a candidate. Other markings need a mask on the library atlas and support from every visible part among the seven base choices. With no weighted candidate, keep an eligible default marking, otherwise use Plain.
+3. Draw uniformly among compatible Bare, family Native, Crescent and LeafCrescent in that order. Legacy is a manual choice and the fallback when nothing fits. The primary Head gene holds `HeadAccessoryId`.
+4. `NomadGenToolWidget.cpp` passes the genes and versioned coat request to `FNomadBipedRig::Apply`. The rig checks paint support again on the actual shape, including any visible HeadAccessory. The whole coat can fall back to Plain or Original without overwriting the request.
 
-The weighted selection rules, reset treatment of a valid preview choice and use of a separate seeded stream are proposed defaults for this implementation step.
+**Empty pools differ in gameplay.** With empty weights and no defaults the tool shows Original. Map start and the cheat draw evenly from library palettes and eligible markings. Gameplay needs a positive weight for Original to enter a populated palette pool. Saving specific preview characters, save-game persistence, breeding and mutation remain outside the tool.
+
+## Verification
+
+- [Session checks](morph-gen-tests/check_session_headless.py) passed [23/23](../nomads_v1/Saved/QA/gen-session/result.json) using a transient configuration. They cover seeded body parity, pool order, weighted rolls, invalid IDs, dirty state and reset. [Interactive script](morph-gen-tests/check_session.py) uses scratch data too.
+- [Build 3 head-set checks](ms2-anatomy-tests/verify_t19.py) passed [91/91](../nomads_v1/Saved/QA/ms2-anatomy/t19.json) across assets, session and PIE. The 256 seeded comparisons preserved earlier body and coat hashes and reached all 12 family/set choices. Coverage alone does not establish equal frequency.
+- The scripts do not click the Ears / horns menu or exercise real asset save failures. Visual preview changes, camera reset, tall-set portrait framing and removed-selection reset remain manual checks. [QA details](qa.md)

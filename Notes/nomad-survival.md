@@ -1,6 +1,6 @@
 # Nomad survival (eat, drink, supplies, give / request)
 
-Session nomad-survival, started 2026-12-20. Status: **C++ written, NOT compiled, ST_Nomad NOT yet edited, NOT tested.**
+Session nomad-survival, started 2026-12-20. Status: **built, wired into ST_Nomad and tested in PIE (2026-12-20, log below); MS1 and MS2 added to it (`Notes/nomad-behaviour.md`).**
 Terms: "nomads" = player units, "resources" = gatherables, "stockpile" = `ANomadsResourcePatch` with its piles.
 Normal mode (user present): ask before compile / Editor / PIE. Working proof, no polish. All numbers are placeholders.
 
@@ -12,6 +12,7 @@ Answers: 25 % per unit; act at 50 %; right-click the stockpile = order (higher n
 separate from the hauling bag; pick-up chance per visit in ONE function; "nearby" 5 m; carrier gives 1 unit if it holds 2+ or isn't
 needy for it itself. Display: inventory in the HUD status widget (hud-features owns it).
 **Source order (user, 2026-12-20):** own supply first; else if a stockpile with that type is within range, go there; else ask a nearby carrier.
+Since batch 2 the second step is the nearer of a stockpile or a Water / Plants resource (drink / eat straight from it): `ChooseSourceFor`.
 At night (MS1 T5, from build 3) a nomad without an order uses only lit stockpiles / resources; at 80 %+ with none it goes into the dark.
 
 ## What exists (`Source/nomads_v1/Survival/`)
@@ -19,32 +20,34 @@ At night (MS1 T5, from build 3) a nomad without an order uses only lit stockpile
 |---|---|
 | `UNomadsSurvivalComponent` | Default component `Survival` on every nomad (`Unit->GetSurvival()`). Personal supply, tuning, source choice, give / request. |
 | `ANomadsResourcePatch::Withdraw(Type, Count)` | Takes units out of piles (last pile first; empty pile destroyed, slot freed). |
-| Task `Unit: Survive` | Orders: walk to the ordered stockpile, use the needier type. Own choice: own supply / walk to stockpile / wait for a gift. |
-| Condition `Unit: Has Survival Need` | `ChooseAction()` succeeds (need >= threshold, a source exists, not on cooldown). |
+| Task `Unit: Survive` | Orders: walk to the ordered stockpile, use the needier type. Own choice: own supply / walk to a stockpile or resource / wait for a gift. |
+| Condition `Unit: Has Survival Need` | `ChooseAction()` succeeds (need >= threshold, a source exists, not on cooldown). Option *Urgent Only* uses `UrgentThreshold`. |
 | Tags | `Unit.Order.Consume` (event), `Unit.State.Consuming` (state). |
 | Controller | RMB on a stockpile (patch or pile) -> `IssueConsumeOrder` -> `Unit->ConsumeAtPatch`. |
 | Unit | `Survival` component, `ConsumeAtPatch`, `GetHauledText / GetSupplyText / GetInventoryText`, label lines. |
-| `DropOff` task | After dropping off, calls `TryPickUpSupplies(Patch)` (one pick-up roll per stockpile visit). |
+| `DropOff` task | After dropping off, calls `TryPickUpSupplies(Patch)` (once per stockpile visit; plays the unit's Take animation when it took something, MS2). |
 
 No Build.cs change: `Survival/...` includes work through the module's `nomads_v1` include path (like `Status/`).
 No new Status API: `UNomadsStatusComponent::AddAmount(Effect, -25)` already lowers an effect.
 
 ## Tuning (on `BP_NomadsUnit` -> Survival; defaults in code)
 `RestorePerUnit` 25, `ActThreshold` 50, `StopBelow` 10, `UseSeconds` 1, `MaxSupplyPerType` 2, `PickUpChance` 0.5,
-`StockpileSeekRadius` 10000 cm, `HelpRadius` 500 cm, `GiveSeconds` 1, `GiveCheckInterval` 1, `RequestTimeout` 4, `RetryCooldown` 5, `bLogEvents`.
+`UrgentThreshold` 80, `StockpileSeekRadius` 10000 cm, `ResourceSeekRadius` 10000 cm, `HelpRadius` 500 cm, `GiveSeconds` 1, `GiveCheckInterval` 1, `RequestTimeout` 4,
+`RetryCooldown` 5, `bLogEvents`. Collapse / rescue (MS1 T4, MS2): `CollapseThreshold` 100, `CollapseSecondsToDeath` 180, `RescueRange` 1500 cm (only without fog),
+`CallRange` 4000 cm, `RescueSeconds` 10, `RescueWaitDistance` 200 cm. All "code default". `PickUpChance` is no longer used (see below).
 
 ## The one pick-up decision
-`UNomadsSurvivalComponent::ShouldPickUpSupplies(Patch, Type)` (BlueprintNativeEvent). Placeholder: random roll vs `PickUpChance`.
+`UNomadsSurvivalComponent::ShouldPickUpSupplies(Patch, Type)` (BlueprintNativeEvent). Now always true (user, round 2); `PickUpChance` is kept but unused.
 Replace the body (or override in a Blueprint) with real conditions. Called per type at the end of a stockpile visit
 (after a drop-off, or after eating / drinking there); takes as much as fits in the free room.
 
-## ST_Nomad changes needed (Editor, Python; NOT done yet)
+## ST_Nomad wiring (done 2026-12-20; MS2 did not edit ST_Nomad)
 1. Root: transition **On Event `Unit.Order.Consume` -> Surviving**.
 2. New top-level state **Surviving**: task *Unit: Set State* (`Unit.State.Consuming`) + task *Unit: Survive*.
    Transitions: On Completed -> Idle (failed and succeeded both go to Idle; a failure sets the cooldown).
 3. **Idle** and **Wandering**: add On Tick transition **-> Surviving** with condition *Unit: Has Survival Need*.
    Put it AFTER the existing Is Tired -> Resting transition (tired first; its tick order decides) and before / instead of Wandering from Idle.
-   (Player orders always win: the root event interrupts everything. Gathering is not interrupted by needs in this first pass.)
+   (Player orders always win: the root event interrupts everything. Since behaviour round 2 (2026-12-20), Gathering and Delivering also go to Surviving at `UrgentThreshold`, via *Has Survival Need* with *Urgent Only*.)
 
 ## Behaviour rules (as built)
 - MS1 T4: at 100 % Thirsty / Hungry a nomad collapses; it can neither give, ask nor be offered gifts. Others rescue it
@@ -62,14 +65,14 @@ Replace the body (or override in a Blueprint) with real conditions. Called per t
   `GetSupply(Type)` / `GetMaxSupply()`. Component event: C++ `OnDisplayChanged` (the widget polls anyway).
 - Knowledge: eating / drinking needs no new tag; Hungry / Thirsty knowledge already follows the status effects (see `Notes/nomad-knowledge.md`).
   A future "Consume" knowledge tag could be fed from the task (`AddExperienceTime`).
-- Status: nothing changed in `Status/`.
+- Status: MS2 added `GetNeedSpeed(effect)` to the status component (`Notes/nomad-status.md`).
 
 ## Assumptions / decisions to review
 - Needy-nomad source order as the user specified (own supply, stockpile in range, carrier). Range = `StockpileSeekRadius` 100 m (was 15 m; raised in MS1 T4 so nomads reach the lake).
 - Pick-up takes up to the free room (max 2 each) when the roll passes, per type.
-- Ordered use ignores the own supply (goes to the stockpile as ordered). Exception (MS1 T3): the meal after an ordered delivery uses the supply if the stockpile has none (`Notes/nomad-behaviour.md`).
+- Ordered use ignores the own supply (goes to the stockpile as ordered). Exception (MS1 T3, extended in MS2 T3): the meal after an ordered delivery tries the stockpile, then like any other need: own supply, nearest other stockpile or resource, a carrier (`ChooseMealAfterDelivery`; `Notes/nomad-behaviour.md`).
 - A gift moves 1 unit; the giver keeps its own need rule (`CanSpare`).
-- Needs do not interrupt Gathering / Delivering / Moving / Resting (only Idle and Wandering start Surviving).
+- Ordinary needs (>= `ActThreshold`) start Surviving only from Idle and Wandering. Urgent ones (>= `UrgentThreshold`) also interrupt Gathering and Delivering.
 
 ## Test list (manual, after rebuild + ST_Nomad edit)
 1. Thirsty nomad near the patch (patch must hold Water; deliver some first): within ~10 s of passing 50 % it walks, label `drinking`, Thirsty drops 25 % per second.

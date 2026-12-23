@@ -1,12 +1,6 @@
-# Discovery and Memory (T18, T19 · session discovery-1, MS1 lane B)
+# Discovery and memory (MS1 T18–19, MS2 T8 and T10)
 
-Status (2026-12-23): **in the game and switched on; tested by hud-world-1 (build 8, passed, no bugs: `Notes/hud-world.md`); committed (`0378ebc`), closed with MS1.**
-Terms: "nomads" = player units, "resources" = gatherables.
-
-## Progress
-- **Done:** plan; code; lines in `RTS/` and `UI/`; fog material `/Game/Nomads/Discovery/M_FogOfWar` (the only asset); T18 + T19 test.
-- **Files open:** none. This feature owns `Source/nomads_v1/Discovery/`, `Source/nomads_v1/Memory/`, `Content/Python/NomadsDiscovery/`,
-  `Content/Nomads/Discovery/`.
+The map shows what living nomads see now and dims places they remember. Everywhere else goes black. Each nomad keeps its own memories. The map combines them for the player. MS2 adds a softer fog edge, a blue map border and a grouped Memories tab. Independent T8 QA passed 55/55.
 
 ## What the user asked
 - T18: "Places and resources stay hidden until a nomad has seen them. Fog of war is applied across the whole map, but a small radius around
@@ -17,112 +11,30 @@ Terms: "nomads" = player units, "resources" = gatherables.
 - Fog after leaving: fully dark again, "unless the fog is in memory".
 
 ## How it works
-1. **Circles.** `ANomadsDiscovery` (spawned at play start on maps that use the Nomads game mode, like the time/weather actor) makes a list 10 times a
-   second: one *seen* circle per living nomad (15 m; 4 m when `IsDark()` and not `IsLit()`), one *remembered* circle per remembered place.
-2. **States.** Inside a seen circle = seen now. Only inside a remembered circle = remembered. Neither = unseen. Nothing else is stored:
-   the circle list is the truth for clicks, and the memories live on each nomad.
-3. **Drawing.** The circles are painted into a small brightness picture of the map (one pixel = 50 cm, 260 x 196 for the Gym): 1 seen, 0.35
-   remembered, 0 unseen, with soft edges and a 0.4 s fade. A post-process material on the player's camera looks up each pixel's ground position in it.
-   It runs after the tonemapper: exposure is already measured by then, so dark areas don't make the lit ones too bright.
-4. **Hiding resources** = the black picture plus one check in the cursor pick. Nothing is switched off, so nomads keep behaving as before.
-5. **Memory.** `UNomadsMemoryComponent` on each nomad. In the same pass, every point of interest touching a nomad's seen circle is added or updated.
-   A remembered thing that no longer exists is removed once the nomad sees its place. A dead nomad's memories are wiped.
-6. **Points of interest:** resources, work sites, stockpiles, campfires, and status areas (the "terrain features" that exist now).
 
-**Cost:** measured on 12 nomads: too small to see in the frame time (fog on 11.79 ms, off 11.74 ms at 1920x1080). On the graphics card:
-one texture lookup per pixel. A 48 KB picture is uploaded while something fades.
-**Replaceable:** the map size comes from the NavMesh bounds, so generated maps need no change. Another fog look = another material.
+1. The Nomads game mode spawns `ANomadsDiscovery`. Ten times a second it checks living nomads after movement. Each sees 15 m, reduced to 4 m in darkness outside a light. Vision uses horizontal distance and ignores walls and height. Nomads start with only their immediate surroundings known.
+2. Each nomad's `UNomadsMemoryComponent` records resources, work sites, stockpiles, campfires and status areas touching its sight circle. Another visit updates the same entry. A vanished actor stays in memory until its place is seen again. Death clears that nomad's memories.
+3. A remembered place keeps a 5 m circle or its own size if larger. A pond can stay visible in full. The dimmed view shows the world as it is now. A resource another nomad depleted may be gone even while the original observer still remembers its last amount.
+4. The cursor uses the full circles. `PickEnvActorUnderCursor` checks `CanSeePoint` at the hit for hover, click and orders. `UpdateHover` uses `CanSeeActor` against the actor's bounds to clear a selection that leaves visibility. Remembered resources remain interactive. The last 1–1.5 m of a sight circle can look nearly black and still accept clicks. The nomads' own decisions ignore fog.
 
-## Usable by others
-| What | Where |
-|---|---|
-| `CanSeePoint(World, Point)`, `CanSeeActor(World, Actor)` | static on `ANomadsDiscovery`: seen now or remembered. No discovery on the map = always true |
-| `IsSeenNow(Point)`, `GetVisionRadius(Nomad)`, `SetRevealAll(bool)`, `IsRevealAll()` | `ANomadsDiscovery::Get(World)` |
-| `GetMemories()` (newest first), `Remembers(Actor)`, `ForgetEverything()` | `UNomadsMemoryComponent` on the nomad |
+## Drawing
 
-## Lines for other files
-All in since build 2. Kept here as the list of what this feature touches outside its own folders.
+`PaintCircle` takes the brightest contribution where circles overlap. Seen cores have brightness 1, remembered cores 0.35 and unseen ground 0. The smooth falloff lies inside each circle and spans at most 60% of its radius. The mask fades towards the new values every frame over 0.4 s of real time. That lag only affects the picture.
 
-**1. `RTS/NomadsUnit.h`**
-- With the forward declarations: `class UNomadsMemoryComponent;`
-- Below `GetActivityLog()`:
-```cpp
-	/** The places and resources this nomad has seen itself (see Notes/discovery-memory.md). */
-	UFUNCTION(BlueprintPure, Category = "Unit|Memory")
-	UNomadsMemoryComponent* GetMemory() const { return Memory; }
-```
-- Below the `ActivityLog` property:
-```cpp
-	/** What this nomad remembers seeing (Notes/discovery-memory.md). Filled by ANomadsDiscovery. */
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Memory")
-	TObjectPtr<UNomadsMemoryComponent> Memory;
-```
+The grid covers the navigation bounds. At 32 cm per cell the Gym measured 407 × 307, or 124,949 bytes per changed `PF_G8` mask. Larger maps increase cell size to keep each side within 1024 cells. The saved `/Game/Nomads/Discovery/M_FogOfWar` runs after tone mapping. It projects the view ray onto Z = 0 to compare with `MapMin` and `MapSize`. The border blends over 50 cm either side. Visible ground inside the map takes priority over the blue fill. The flat projection matters if the ground height changes.
 
-**2. `RTS/NomadsUnit.cpp`**
-- Include: `#include "Memory/NomadsMemoryComponent.h"`
-- Constructor, below the `ActivityLog = CreateDefaultSubobject...` line:
-```cpp
-	Memory = CreateDefaultSubobject<UNomadsMemoryComponent>(TEXT("Memory"));
-```
+The original `Content/Python/NomadsDiscovery/setup_fog.py` refuses to overwrite the asset and lacks the blue border. Preserve the saved material when making changes. If loading fails, discovery logs the problem and reveals the map.
 
-**3. `RTS/NomadsRTSController.cpp`** (hover, left-click and right-click all go through this one pick)
-- Include: `#include "Discovery/NomadsDiscovery.h"`
-- `PickEnvActorUnderCursor()`, directly after the declaration `FHitResult Hit;`:
-```cpp
-	// Fog of war: what the player can't see can't be hovered, selected or ordered (Notes/discovery-memory.md).
-	auto Visible = [this, &Hit](AActor* Found) { return Found && ANomadsDiscovery::CanSeePoint(this, Hit.ImpactPoint) ? Found : nullptr; };
-```
-- Same function: `if (AActor* Found = ResolveEnvTarget(Hit.GetActor()))` → `if (AActor* Found = Visible(ResolveEnvTarget(Hit.GetActor())))`
-  and `return ResolveEnvTarget(Hit.GetActor());` → `return Visible(ResolveEnvTarget(Hit.GetActor()));`
-- `UpdateHover()`, as its first lines:
-```cpp
-	// A selected object that went dark lets go (its last witness died).
-	if (SelectedEnvActor.IsValid() && !ANomadsDiscovery::CanSeeActor(this, SelectedEnvActor.Get()))
-	{
-		InspectResource(nullptr);
-		SelectEnvironmentActor(nullptr);
-	}
-```
+## Memory and UI
 
-**4. `UI/NomadsHudWidget.h`** below `UFUNCTION() void HandleLabelsToggle();`: `UFUNCTION() void HandleRevealToggle();`
+Use `ANomadsUnit::GetMemory()` for the component. `GetMemories()` returns individual entries, newest last sighting first, breaking ties by most recent first sighting. `Remembers(Actor)` and `ForgetEverything()` also operate per nomad.
 
-**5. `UI/NomadsHudWidget.cpp`**
-- Include: `#include "Discovery/NomadsDiscovery.h"`
-- `BuildCheatPanel()`, above `TimePanelToggleButton = MakeCheatButton(...)`:
-```cpp
-	UButton* RevealButton = MakeCheatButton(Buttons, TEXT("Show whole map: OFF"));
-	RevealButton->Rename(TEXT("RevealMapButton"), WidgetTree); // named so RefreshToggleButtons and scripts can find it
-	RevealButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleRevealToggle);
-```
-- `RefreshToggleButtons()`, at the end (it runs with every HUD refresh, so the caption always tells the truth):
-```cpp
-	const ANomadsDiscovery* Discovery = ANomadsDiscovery::Get(Tree);
-	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("RevealMapButton")), TEXT("Show whole map"), !Discovery || Discovery->IsRevealAll());
-```
-- Below `HandleLabelsToggle()`:
-```cpp
-void UNomadsHudWidget::HandleRevealToggle()
-{
-	if (ANomadsDiscovery* Discovery = ANomadsDiscovery::Get(this))
-	{
-		Discovery->SetRevealAll(!Discovery->IsRevealAll());
-	}
-}
-```
+`GetSidePanelLines` groups by `GetPointName` and sorts the kinds alphabetically. Each row shows the count and the current horizontal distance to the nearest remembered bounds, rounded to metres. Where an amount is known, it belongs to that nearest entry alone. White means that entry is in sight, grey means it is remembered. First sightings are batched in the activity log, at most once every five seconds by default.
 
-## Fog material
-Made 2026-12-23 by `Content/Python/NomadsDiscovery/setup_fog.py` (run it with `Notes/qa-harness/run_headless.ps1`). It never overwrites: to
-rebuild the material, delete it in the Editor first. Without the material the whole map is visible and one warning is logged.
-
-**Own check, headless on build 8** (screenshots in `nomads_v1/Saved/Discovery/`, not in git): 11/11.
-- Start, 12 nomads: 20 of 141 resources visible, 23 or 24 memories each. `fog.png`: clear circles, black outside.
-- All nomads moved away: the 19 resources left behind were no longer seen but still visible. `fog_remembered.png`: dimmed and greyer.
-- Cheat on: everything visible; off: hidden again. Memories wiped: all 19 hidden. `fog_forgotten.png`: black.
-- Night radius, cursor hover, log and tab texts, death and frame cost: checked later by hud-world-1 (passed). Right-click can't be faked
-  headless; it uses the same pick as hover.
+`ANomadsDiscovery::Get(World)` exposes `IsSeenNow`, `GetVisionRadius`, `SetRevealAll` and `IsRevealAll`. The HUD's `RevealMapButton` bypasses fog without teaching every nomad the map. The static `CanSeePoint` and `CanSeeActor` helpers allow access if the map has no discovery actor.
 
 ## Where to tune
-The actor `NomadsDiscovery` is spawned at play start: change it live in the Outliner. To keep a value: `Config/DefaultGame.ini`,
+The actor `NomadsDiscovery` is spawned at play start. Change it live in the Outliner. Persist settings in `Config/DefaultGame.ini`,
 `[/Script/nomads_v1.NomadsDiscovery]`, or the C++ default.
 | What | Where | Default |
 |---|---|---|
@@ -131,39 +43,16 @@ The actor `NomadsDiscovery` is spawned at play start: change it live in the Outl
 | Circle kept visible around a remembered place | Vision > Memory Radius (bigger things: their own size) | 500 cm |
 | How bright remembered places are | Fog > Remembered Brightness | 0.35 |
 | How grey remembered places are | Fog > Remembered Grey | 0.6 |
-| Soft edge of the circles | Fog > Edge Softness | 200 cm |
+| Fade inside a circle | Fog > Edge Softness | 500 cm, capped at 60% of the radius |
+| Ground covered by one pixel at play start | Fog > Cell Size | 32 cm, increased for maps over 1024 cells wide or tall |
 | Fade time | Fog > Fade Seconds | 0.4 s |
 | Start with everything visible | Cheat > Reveal All | off |
 | Shortest time between two "Remembers ..." log lines | `BP_NomadsUnit` > Memory > Log Pause Seconds | 5 s |
+| Outside map colour | `M_FogOfWar` → `VoidColour` | 0.145, 0.215, 0.29 |
 
-## What QA can check headless (`-RenderOffscreen`)
-Existing test scripts that hover or click by cursor need `SetRevealAll(true)` first. Direct calls (`issue_gather_order`...) aren't limited by the fog.
-- Resource 30 m from every nomad: `CanSeeActor` false, cursor hover gives nothing. A nomad comes near: true, hover works.
-- Nomad moves away: still true (remembered), `IsSeenNow` false. Then `ForgetEverything()` on it: false.
-- Hour 0: `GetVisionRadius` 400 away from the campfire, 1500 beside it; noon: 1500.
-- `SetRevealAll(true)` / `(false)` and the button `RevealMapButton`: everything visible, then hidden again.
-- Memory: one entry per resource, none doubled after a second visit; another nomad far away has none; amount goes down after gathering;
-  resource removed while the nomad is there: entry gone; removed while it is away: entry stays until it comes back.
-- Memories tab lists them; the activity log got a "Remembers ..." line. Dead nomad (after T4): no memories, no vision.
-- Screenshot: dark map, lit circles, dimmed remembered spots.
+## Evidence and limits
 
-## Assumptions / decisions (to review)
-- D1 Remembered things can be hovered, selected and ordered: they are visible, so not hidden.
-- D2 Height and walls don't block vision: a circle counts at every level.
-- D3 A remembered place shows the world as it is now, not a stored picture. If another nomad took the resource, the spot stays dimmed but empty.
-- D4 Things seen for the first time at the same moment share one log line ("Remembers Wood x3, Stockpile"), at most one line per 5 s. Otherwise
-  the start of play would fill the log. The Memories tab has one line per thing: in view first, newest discovery on top; past 30 lines the oldest are cut.
-- D5 "Terrain features" = the status areas for now.
-- D6 Large things (pond, status areas) are remembered whole: their dimmed circle is as large as they are.
-- D7 The start isn't special: nomads know only what is around them at the start.
-- D8 The nomads' own choices ignore fog and memory, as briefed.
-- D9 The Memories tab shows distance from the nomad, not a compass direction: the game has no compass.
-
-## Known limits
-- Order markers (debug spheres) are drawn in the world, so the fog hides them in the dark.
-- Right-clicking hidden water does nothing, as with visible unreachable water.
-
-## Eye-check (user)
-- Are the circle edges, the fade and the brightness of remembered places right, by day and at night?
-- Rain and snow at the edge of a circle: do floating drops look odd?
-- Is 15 m the right size at the normal camera height?
+- Build 3 QA recorded 14/14 logic checks and 41/41 image checks in `nomads_v1/Saved/QA/ms2-art/t8.json` and `t8_images.json`. Day and night border pixels measured RGB 37/55/74. The visible transition spanned about 300–350 cm. The largest step was 6–9% of the contrast. A faint ring remains.
+- Build 2 fresh PIE captures at 800, 2500 and 6000 cm are in `nomads_v1/Saved/MS2Fog/plane_reload/`. With 12 moving nomads, mean frame time was 10.02 ms with fog and 9.86 ms with fog disabled. These samples describe that run only.
+- The QA harness normally reveals the map. Use `QA_FOG=1` or `start_pie(reveal=False)` to check discovery. Direct gather orders bypass the cursor test. World-space order markers disappear in fog.
+- Check actual mouse input near the dark edge, moving rain and snow, night readability and panning by eye. See [HUD and world](hud-world.md) for the panel and weather controls.

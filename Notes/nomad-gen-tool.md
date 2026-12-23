@@ -1,140 +1,64 @@
-# Nomad generation tool (session nomad-gen-tool)
+# Nomad generation tool
 
-Started 2026-12-20. Status: **C++ written, NOT yet compiled or tested. Widget asset not yet created.** Working proof, no polish.
-Goal: an Editor window to see, hand-build and randomise nomads, and edit the bonus-slot chances, so the user can make design decisions
-(slot counts, pool sizes, compatibility). Claude uses the same logic from Python for tests.
+In the Unreal Content Browser, right-click `/Game/Nomads/Tools/EUW_NomadGenTool` and choose **Run Editor Utility Widget**. The window previews one modular biped. Its rule edits affect the shared genetics config. There is no command to save the individual preview as a unit.
 
-## What exists under `Source/`
+**Check the asset before saving.** The widget loads `/Game/Nomads/Data/DA_NomadGeneticsProof`, the current [biped](biped.md) config. The save message always says `DA_NomadGenetics`, even when the session writes the proof asset. A null config passed to `Initialize` (including a failed proof load) opens the separate `DA_NomadGenetics` dummy asset.
 
-Paths for runtime files are relative to `Source/nomads_v1/`.
-| File | What |
+## Nomad
+
+- Type a name or use **Random name** for a placeholder. **Randomise All** rolls a name, body, morph and head set. **Clear All** clears genes, including the head request, while keeping the name and preview morph.
+- Select a slot to see its pool, weights and blocked choices. Click a trait to replace the occupant or use **Clear this slot**. Slot numbers start at 1. `[D]` marks a default slot. Extra slots show their fill chance. The proof starts with one default slot each on Head, Torso, four limbs and Tail.
+- Drag to orbit, middle-drag to pan, use the wheel or W/S to zoom and A/D or Q/E to turn. F or **Reset camera** resets the view. The preview uses the shared rig and lookup. A missing mesh is reported in the message line.
+- A manual pick needs a known trait in the part's pool. The other slots on that part cannot repeat it or hold a second exclusive. Weight zero is allowed by hand. Default slots block additives whenever the pool has a positive-weight exclusive. With multiple defaults this is stricter than generation, which can use an additive once the exclusive has been taken.
+- The warning shows the first problem and total count. `ValidateNomad` checks slots, default flags, duplicates, exclusivity, pool membership and missing traits. Its empty-default check uses pool size. A clean result alone cannot prove that a build can roll or that its meshes fit.
+
+### Ears / horns
+
+Pick a head first. The menu always offers **Legacy** on an existing head. With a compatible torso and lookup, it also offers **Bare**, that family's **Native** set, **Crescent** and **LeafCrescent**. These are mutually exclusive choices. The shared sets fit Cat, Dog and Rabbit. See [stored IDs and fit rules](nomad-genetics.md#ears-and-horns).
+
+Choosing a set updates the primary head gene and refreshes the preview. Replacing the head in the same slot preserves its request. A Cat with `Cat_Native` switched to Dog reads `Cat_Native (showing Legacy)`. Returning to Cat restores the original request. Clearing the slot removes the request. Selecting Legacy stores an unset ID. The separate `HeadAccessory` render key has no row in Slot Chances or All Traits.
+
+### Morph
+
+Choose a palette and marking, then read the effective appearance in the preview. Original uses the original materials. Plain means no marking. **Use as morph default** copies the selection into the config. **Morph roll weights** sets relative chances. An ordinary preview selection alone leaves the config unchanged.
+
+The tool picks a palette, then filters markings against the base body meshes and atlas. Plain is eligible. Original clears the marking. With no eligible positive weights the tool falls back to the configured default where valid, otherwise Original or Plain. In game, empty weight maps give equal chances and an empty palette map excludes Original. This explains why a new game can show colours while the tool keeps rolling Original. See [morph behaviour](morph-pilot.md).
+
+## Editing the rules
+
+| Tab | Controls and limits |
 |---|---|
-| `Genetics/NomadGeneticsGenerator.*` | THE generation rules as pure functions: `GenerateGenes`, `PickTrait`, `CanPlaceTrait` (validation for manual picks), `GenerateName` (placeholder syllables: the ONE name function). |
-| `Genetics/NomadGeneticsComponent.*` | Edited minimally: `GenerateGenes()` now calls the generator (passes its own `GetSlotCount` etc. as hooks, so modifiers still work). `PickTrait` moved out. Behaviour unchanged. |
-| `Tools/NomadGenSession.*` | `UNomadGenSession`: the nomad being designed (name + genes), randomise, manual pick + validation, slot/pool views, chance editing, unsaved marker, reset, save. Python-callable. Not Editor-only except `SaveConfig`. |
-| `nomads_v1Editor/Private/NomadGenToolWidget.*` | `UNomadGenToolWidget` (Editor Utility Widget base in the Editor module): whole layout built in code with Slate. Includes `SNomadPreviewViewport` (3D preview: cylinder + nose sized from `BP_NomadsUnit`'s capsule). |
-| `nomads_v1Editor/nomads_v1Editor.Build.cs` | Builds the window with the Editor modules `Blutility` and `UnrealEd`, using the runtime generation code. |
+| Slot Chances | The Default parts and Extra parts columns show parts with rules. Set total slots (0 to 20) and default slots (clamped to total). Committing counts drops genes beyond the end and updates the remaining flags. It leaves new slots empty. |
+| Slot Chances | Edit one percentage per extra slot (0 to 100). The session merges equal neighbours into tiers. The final tier continues into higher slots. Default slots always attempt a pick. An exhausted pool can still leave one empty. |
+| All Traits | Filter by body part and exclusive or additive. There is one row per pool entry, so Cat appears in several rows. Display name and kind affect every use of the same ID. The ID stays fixed. |
+| All Traits | Weight applies only to that pool entry (0 to 1000 in the box). Slot type moves the entry with its weight to another existing pool. An existing copy there blocks the move. Add new trait definitions, part rules or pool entries in the data asset. |
 
-## Rules the tool enforces (manual picks; `CanPlaceTrait`)
-Trait must be in the slot's pool; no duplicate on a body part; max one exclusive per body part; a mandatory slot must hold an exclusive trait
-if its pool has one (same as the real roll, so a hand-built nomad could occur in game). Replacing the slot's own trait is allowed.
-Weight-0 pool entries can be picked by hand (the real roll never picks them): shown with their weight.
+Rule edits modify the loaded config immediately. Other users of that object in the Editor can see unsaved changes. **Save to asset** writes the session's config package and updates the snapshot on success. The unsaved marker compares part rules, traits, morph defaults and weights against that snapshot.
 
-## Window
-Left: 3D preview, name + "Random name", "Randomise All", "Clear All", message line. Middle: every slot (`[M]` = mandatory, fill chance shown for
-bonus slots). Right: pool of the clicked slot (blocked picks show the reason inline and in the message line) and the chance editor
-(tiers: from-bonus-slot + chance %, "* UNSAVED", Save to asset, Reset to saved). Orange = exclusive, cyan = additive.
-Chance edits change `DA_NomadGenetics` in memory at once; the game only sees them after **Save to asset**.
+**Reset to saved** restores the snapshot from initialization or the last successful session save. It does not reread disk or recover discarded genes. It drops slots outside the restored range and keeps a valid preview morph. Check warnings and reroll after changing rules. Neither save nor reset stores a preview name, genes or chosen head set in the config.
 
-## How to open it (after the one-time asset creation)
-Content Browser > `/Game/Nomads/Tools/EUW_NomadGenTool` > right-click > Run Editor Utility Widget. (Asset is created via the Editor tools; see Status.)
+## Seeded replay
 
-## Python (Claude)
+Use the Editor Python console with the proof asset supplied explicitly. This example only inspects session data.
+
 ```python
 import unreal
+cfg = unreal.load_asset("/Game/Nomads/Data/DA_NomadGeneticsProof")
 s = unreal.new_object(unreal.NomadGenSession)
-s.initialize(None)                 # loads DA_NomadGenetics
-s.randomise_all()                  # name + genes, same code as the game
-s.genes, s.nomad_name, s.describe_nomad(), s.validate_nomad()   # validate = [] means every rule holds
-s.randomise_genes_seeded(42)       # repeatable
-ok, reason = s.try_pick_trait(unreal.NomadBodyPart.HEAD, 0, 'Cat')   # manual pick (C++ out-param comes back in the return)
-s.get_pool_views(part, slot); s.get_slot_views()
-s.get_tier(part, i); s.set_tier(part, i, from_slot, chance); s.has_unsaved_changes(); s.reset_to_saved(); s.save_config()
+assert cfg and s.initialize(cfg)
+print(s.get_config().get_path_name())
+s.randomise_genes_seeded(42)
+print(s.describe_nomad(), s.validate_nomad())
+print(s.get_editor_property("genes"), s.get_editor_property("morph"))
 ```
-Fill-rate check: roll N times, for each bonus slot count how often it is filled, compare with `s.get_bonus_chance_percent(part, bonus_slot)`.
 
-## Decisions / assumptions
-- Whole UI in Slate inside `RebuildWidget` (not UMG designer): the viewport needs Slate anyway and a code layout is easy to read/diff. The EUW asset is an empty child.
-- Slots/pools are view-only; `UNomadGenSession` reads them through `Config->FindRules`, so add/remove editing can be added there later.
-- Only chance tiers are editable now (tiers can't be added/removed yet). Spin boxes edit live; slot list redraws on commit.
-- Name field: random or typed; the typed name lives only in the session (not on any unit yet).
-- `NomadGenSession` stays in the runtime module, with its save implementation guarded for the Editor. The widget lives at `/Script/nomads_v1Editor.NomadGenToolWidget`. A class redirect resolves the former parent path stored by the existing widget asset.
+For the same config and lookup, the body uses the given seed, the coat uses `Seed ^ 0x4D4F5250`, and the head set uses `Seed ^ 0x54313901`. Adding head sets leaves the body and coat sequences intact. The name is untouched. Normal game generation uses an independent fresh head-set seed.
 
-## Status (2026-12-20)
-- [x] Generator extracted, component uses it
-- [x] Session, widget, viewport, Build.cs written
-- [x] Compiled (hud-features' full rebuild; fixes: UPROPERTY inside WITH_EDITOR -> `TStrongObjectPtr`, `Slot` name clash, `SavePackage` returns bool)
-- [x] Asset `/Game/Nomads/Tools/EUW_NomadGenTool` created via Python (EditorUtilityWidgetBlueprintFactory, parent `UNomadGenToolWidget`), saved, tab spawned without errors in the log
-- [x] Python proof (below)
-- [ ] NOT verified by a human eye: window look/layout, 3D preview picture, clicking slots/picks, Save to asset button, spin-box editing (nobody has looked at the window yet)
+Python uses zero-based slots. Inspect `get_slot_views()`, `get_pool_views(part, slot)` and `get_trait_rows(-1, -1)` before editing. `try_pick_trait` replaces a body trait. `set_slot_counts` and `set_extra_slot_chance` edit the config. `get_extra_chance_percent` takes the index after the default slots. The head-set chooser methods are plain C++ and unavailable through session Python.
 
-## How to open
-Content Browser > `Content/Nomads/Tools/EUW_NomadGenTool` > right-click > **Run Editor Utility Widget**. Or from Python:
-`unreal.get_editor_subsystem(unreal.EditorUtilitySubsystem).spawn_and_register_tab(unreal.EditorAssetLibrary.load_asset('/Game/Nomads/Tools/EUW_NomadGenTool'))`.
+## Implementation and coverage
 
-## Test log
-2026-12-20, Python in the Editor, `DA_NomadGenetics` as saved, 1000 x `randomise_all()`:
-- `validate_nomad()` returned no problems for all 1000 nomads (no duplicate trait, never 2 exclusive on a part, mandatory slots filled, traits in pool).
-- Bonus-slot fill rates vs configured chance, max deviation 2.6 points (1000 rolls: ~1.6 pt is one standard deviation). Examples: Head slot 2 expected 70 % got 71.2; Head slot 3 35 / 34.9; Passives 60 / 61.2, 30 / 29.3, 15 / 14.6; Extra Limbs 25 / 25.5, 25 / 23.6, 10 / 10.6, 10 / 11.5; Wings 20 / 21.4; Tail 50 / 52.6; arms and legs 50 / 49-51.
-- `randomise_genes_seeded(42)` twice gave identical nomads.
-- Python gotchas: `execute_python` takes `script` as `{"language": "Python", "content": "..."}`; bodypart enum values are upper-case (`unreal.NomadBodyPart.HEAD`); the factory's parent class is set through `parent_class` on `EditorUtilityWidgetBlueprintFactory` (reading `parent_class` back from the blueprint fails: use `load_blueprint_class`).
-
-## Round 2 (2026-12-20): three tabs. STATUS: built (full build OK, first try) + Python test 18/18 PASS; window opens with no log errors. NOT yet checked by a human eye
-Approved by the user via the Producer ("Approve the plan"). Asked and answered: Slot Chances edits counts + per-slot %; trait type filter = Exclusive/Additive; All Traits = one row per pool entry.
-
-**Plan**
-1. Session logic (`Tools/NomadGenSession.*`, Python-testable): `SetSlotCounts`, `SetBonusSlotChance`, `GetTraitRows(partFilter, kindFilter)`, `SetTraitDisplayName`, `SetTraitKind`, `SetPoolWeight`, `MovePoolEntry`. Unsaved marker + Reset now cover the whole config (traits, slots, chances, pools).
-2. Window (`nomads_v1Editor/Private/NomadGenToolWidget.*`): tab bar. **Nomad** (preview, slots, pool; warning line if the nomad breaks rules after a config edit) · **Slot Chances** (per body part: total + mandatory spin boxes, every slot listed, mandatory = locked 100 %, bonus = editable %) · **All Traits** (filter by slot type and Exclusive/Additive; per row: name, slot-type dropdown that moves the entry, kind toggle, weight). Save/Reset/unsaved marker on tabs 2 and 3.
-3. Test with `Content/Nomads/Tools/test_gen_round2.py` (run in the Editor; never saves, undoes with `reset_to_saved`), then the user looks at the window.
-
-**Calls made (tie-break: simpler option)**
-- Per-slot % is stored as tiers: setting one slot expands the tiers to one value per slot, changes one, merges equal neighbours. Game roll code and asset format unchanged. The last tier still applies to every higher slot.
-- Rename = display name only (Id stays: pools/genes use it). Name and kind edits apply to the trait everywhere; weight and slot type are per pool entry.
-- A config edit can break the current nomad (e.g. kind change): Nomad tab shows a warning, nomad is not changed. Lowering slot counts DOES drop genes in removed slots and refreshes their mandatory flag.
-- Moving an entry into a pool that already has the trait is refused with a message. No add/delete trait or slot-pool editing yet.
-- Mandatory slots stay 100 % (not editable).
-- Slot-type dropdown = SComboButton + FMenuBuilder.
-
-**Header changes (need full build + Editor restart):** `NomadGenSession.h` (new struct `FNomadGenTraitRow`, 7 new UFUNCTIONs, `SavedTraits`, `SameRules`/`SameTraits`/`FindRulesMutable`; `SameTiers` removed), `NomadGenToolWidget.h` (tab state, filters, `TraitsBox`, 3 builders). No change to Generator, Component, Build.cs or any shared header.
-
-**Test log round 2 (2026-12-20):** `test_gen_round2.py` 18/18 PASS (per-slot % changes only that slot; counts clamp + drop genes; filters; rename/kind/weight; move; reset restores everything incl. unsaved marker; 300 nomads valid after edits). Nothing saved to the asset.
-Python gotcha: a UFUNCTION with a bool return AND an `FString&` out-param returns ONLY the out string to Python (`""` = success), not a tuple; enums need `.value`, not `int()`.
-**User window checklist (tab by tab):** see report. Open: Content/Nomads/Tools/EUW_NomadGenTool > Run Editor Utility Widget (a tab is already open from the test).
-
-## Fixes 1 (2026-12-20): Default vs Bonus slots. STATUS: BUILT in code, NOT compiled/tested (full rebuild needed: `NomadGeneticsTypes.h` changed)
-User: Default = Head, Left/Right Arm, Left/Right Leg (left column in Slot Chances); Bonus = Tail, Wings, Passives, Extra Limbs (right column). Must be in game code too.
-Mapping: "Default/Bonus" = a group of each **body part**. Today's mandatory/bonus split is *inside* a part (Head: 1 mandatory + 2 chance slots) and stays.
-**Plan** (recommended answers assumed)
-1. `Genetics/NomadGeneticsTypes.h`: new enum `ENomadSlotGroup { Default, Bonus }` + `GetSlotGroup(Part)` (fixed in code: the 5 parts above = Default). No asset/save change; genes untouched.
-2. `Genetics/NomadGeneticsComponent.cpp`: Genetics panel lists "Default" parts, then "Bonus" parts (two sub-headings). Lines are built here, so **no HUD file changes**.
-3. `nomads_v1Editor/Private/NomadGenToolWidget.*`: Slot Chances tab = two columns by group. Nomad tab slot list and All Traits filter grouped the same way.
-4. On-screen words only: inner "mandatory"/"bonus slot" → "Guaranteed"/"Chance" (avoids two meanings of "Bonus"). Asset fields `MandatorySlots`/`BonusChanceTiers` keep their names (UPROPERTY data kept).
-5. Test: extend `test_gen_round2.py` (group per part, 300 valid nomads); full build (header change = Editor restart). Files outside my claims: none.
-
-**Final calls (user said "Call them Default and Extra"; Producer relayed):**
-- Groups are **Default** / **Extra** (not "Bonus"). Fixed in code: `ENomadSlotGroup` + inline `GetSlotGroup(Part)` in `Genetics/NomadGeneticsTypes.h`. No asset or gene change.
-- Grouping only, no new rule. Inner words "mandatory"/"bonus slot" kept (assumption: no clash now; user can still ask for the rename).
-- Done: Slot Chances tab = 2 columns (Default left, Extra right); Nomad tab slot list has DEFAULT/EXTRA SLOTS headings; Genetics side panel lists Default parts then Extra under "-- Default --" / "-- Extra --" lines (built in the component, no HUD edit; headings only appear if the group has genes).
-- Not done: All Traits filter buttons not grouped; Python test not extended (`GetSlotGroup` is not Python-exposed).
-**User check:** open Slot Chances (left = Head/arms/legs, right = Tail/Wings/Passives/Extra Limbs); Nomad tab headings; in PIE select a nomad and read the right-edge Genetics panel.
-
-## Fixes 2 (2026-12-20): rename slots "mandatory"→"default", "bonus"→"extra". STATUS: BUILT in code (approved), NOT compiled. Full rebuild needed; then re-save `DA_NomadGenetics`
-User: "mandatory" slots = **default** slots, "bonus" slots = **extra** slots, internally and going forward.
-**Plan**
-1. **Saved data (needs a file outside my claims):** add Core Redirects to `Config/DefaultEngine.ini` `[CoreRedirects]`: properties `MandatorySlots→DefaultSlots`, `BonusChanceTiers→ExtraChanceTiers`, `FromBonusSlot→FromExtraSlot`, `bMandatory→bDefault`; struct `NomadBonusChanceTier→NomadExtraChanceTier`. Old values load into the new names. Genes are runtime-only (rolled at BeginPlay), so only `DA_NomadGenetics` matters.
-2. **Name clash:** rename my new enum `ENomadSlotGroup`→`ENomadPartGroup` (code-only, never saved): body parts are "Default parts / Extra parts", slots inside a part are "default slots / extra slots". On screen: "DEFAULT PARTS"/"EXTRA PARTS" headings; "default"/"extra" for slots. (Recommended; alternative = rename the slots only and keep the enum.)
-3. **Scope (all inside my claims):** `Genetics/` (Types, Config, Component, Generator), `Tools/` (Session, Widget), `Content/Nomads/Tools/test_gen_round2.py`, `Notes/nomad-genetics.md` + `nomad-gen-tool.md`. Function names follow (`GetMandatorySlotCount`→`GetDefaultSlotCount`, `SetBonusSlotChance`→`SetExtraSlotChance` …, Python names change too). Checked: no use outside `Genetics/`/`Tools/` (Status/Resources "bonus" is an unrelated status-effect word; HUD untouched).
-4. **Build cost:** full rebuild + Editor restart (headers). After the first launch, open `DA_NomadGenetics` once and **re-save it in the Editor** so the redirect is baked in (then the ini lines are optional). Side check: `EUW_NomadGenTool` has no saved fields to migrate.
-
-**Built (Fixes 2):** blind rename over `Genetics/`, `Tools/`, `test_gen_round2.py` (identifiers, UI text, Python names: `get_default_count`, `set_extra_slot_chance`, `get_extra_chance_percent`). Group enum is now `ENomadPartGroup` / `GetPartGroup`; headings "DEFAULT PARTS"/"EXTRA PARTS"; slot tag `[D]`. Core Redirects added to `Config/DefaultEngine.ini` `[CoreRedirects]` (struct `NomadBonusChanceTier`→`NomadExtraChanceTier`; `MandatorySlots`→`DefaultSlots`, `BonusChanceTiers`→`ExtraChanceTiers`, `FromBonusSlot`→`FromExtraSlot`, `bMandatory`→`bDefault`). Earlier sections of this note still use the old words (history).
-**Risk:** the redirect for the renamed struct's inner field is listed under both old and new struct names; if `DA_NomadGenetics` loads with empty chance tiers, the redirect did not bite: restore via `PopulateDummyData` or re-enter the % in the tool.
-**User check:** after the rebuild, open `DA_NomadGenetics` > chance tiers still filled? Then **re-save it** (Content Browser > right-click > Save, or Ctrl+S in the asset). Open the tool: Slot Chances columns "DEFAULT PARTS"/"EXTRA PARTS", `default` spin box per part, `[D]` tags.
-
-## Where to tune
-| What | Where in the Editor | Current value |
-|---|---|---|
-| Slots per body part (total) | `Content/Nomads/Data/DA_NomadGenetics` > Body Parts > [part] > Body Part > Slot Count; or tool: Slot Chances > "slots" | Head 3, arms/legs 2, Tail 1, Wings 1, Passives 3, Extra Limbs 4 |
-| Default slots per part (always filled) | `DA_NomadGenetics` > Body Parts > [part] > Default Slots; or tool: Slot Chances > "default" | Head/arms/legs 1, others 0 |
-| Extra slot fill chance (%) | `DA_NomadGenetics` > Body Parts > [part] > Extra Chance Tiers (From Extra Slot + Chance Percent); or tool: Slot Chances, one % per extra slot | Head 70, 35; arms/legs 50; Tail 50; Wings 20; Passives 60/30/15; Extra Limbs 25/25/10/10 |
-| Trait pool + weights per part | `DA_NomadGenetics` > Body Parts > [part] > Pool (Trait Id, Weight); or tool: All Traits > Weight / slot-type dropdown | all weights 1 (dummy animal pools) |
-| Trait name / Exclusive vs Additive | `DA_NomadGenetics` > Traits (Id, Display Name, Kind); or tool: All Traits | dummy list |
-| Which parts are Default / Extra parts | Code only: `GetPartGroup` in `Genetics/NomadGeneticsTypes.h` | Default = Head, arms, legs |
-| Chance edits take effect in game | Tool: **Save to asset** (the game reads the saved asset) | - |
-Values marked as the dummy set are from `PopulateDummyData`; the asset may differ if edited since (the tool shows the live numbers).
-
-## Saved from older docs (sorted 2026-12-22)
-Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.
-
-- Gen Tool morph work: NomadGeneticsConfig has palette + marking weights and default IDs (old configs: empty pools, Original defaults); NomadGenSession holds one preview appearance, deterministic morph rolls on a SEPARATE random stream (body seed unchanged), compatibility filtering, snapshot/dirty tracking; the preview choice is not saved with the config; NomadGenToolWidget has palette/marking selectors, effective-status line, roll weights, default controls.
-- Test script Notes/morph-gen-tests/check_session.py (transient config): body-seed parity morphs on/off, pool-order independence, randomise, resets, invalid picks. Run in Editor console: exec(open(r"F:/UnrealProjects/Nomads/Notes/morph-gen-tests/check_session.py", encoding="utf-8").read()) or import and call run(). Avoids save tests on shared assets.
-- Eye-check: pick Lagoon + Star on a mixed build, colour reaches all parts, Reset Camera keeps morph; Randomise All needs non-zero weights in a scratch config; then Save to asset / Reset to saved keeps the preview choice if IDs stay valid. Not wired: runtime random morph generation (since done in game mode), breeding, save-game.
+- `Source/nomads_v1/Tools/NomadGenSession.*` holds the preview and config snapshot. It shares `Genetics/NomadGeneticsGenerator.*` with gameplay. Saving requires the Editor. The Slate window lives in `Source/nomads_v1Editor/Private/NomadGenToolWidget.*`. A class redirect in `Config/DefaultEngine.ini` resolves the widget asset's old parent.
+- [Pool and slot checks](../nomads_v1/Content/Nomads/Tools/test_gen_round2.py) cover the dummy setup. [Morph session checks](morph-gen-tests/check_session.py) use transient data for seeded parity, pool order, reset and invalid selections.
+- [Build 3 QA](qa.md) passed 91/91 [T19 checks](ms2-anatomy-tests/verify_t19.py). All 256 weighted preview seeds reproduced the pre-head-set body and coat hashes, and all 12 family/set combinations appeared. Coverage alone cannot establish equal frequency.
+- Manual checks remain for clicking the combo and reading its label, inspecting crown joins, outlines and colours at game and close distances, and checking tall LeafCrescent framing in the portrait. Headless session tests do not exercise these interactions.

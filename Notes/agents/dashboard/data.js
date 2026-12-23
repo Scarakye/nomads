@@ -100,7 +100,7 @@ window.dashData({
      "end": "2026-12-23T15:21:32Z"
     }
    ],
-   "items": 22
+   "items": 69
   },
   {
    "id": "producer",
@@ -138,10 +138,46 @@ window.dashData({
      "start": "2026-12-23T14:43:07Z",
      "min": 10,
      "end": "2026-12-23T15:04:15Z"
+    },
+    {
+     "title": "MS2: run the milestone",
+     "start": "2026-12-23T15:31:38Z",
+     "min": null,
+     "end": "2026-12-23T15:46:06Z"
+    },
+    {
+     "title": "MS2 build 1",
+     "start": "2026-12-23T15:46:06Z",
+     "min": null,
+     "end": "2026-12-23T16:00:49Z"
+    },
+    {
+     "title": "MS2: run the milestone",
+     "start": "2026-12-23T16:00:49Z",
+     "min": null,
+     "end": "2026-12-23T16:34:58Z"
+    },
+    {
+     "title": "MS2 build 2 (waits for QA's last run)",
+     "start": "2026-12-23T16:34:58Z",
+     "min": null,
+     "end": "2026-12-23T16:43:21Z"
+    },
+    {
+     "title": "MS2 build 2 and smoke check",
+     "start": "2026-12-23T18:18:20Z",
+     "min": null,
+     "end": "2026-12-23T18:20:25Z"
+    },
+    {
+     "title": "MS2 build 3 and smoke check",
+     "start": "2026-12-23T19:41:38Z",
+     "min": null,
+     "end": "2026-12-23T19:48:01Z"
     }
    ],
-   "items": 16,
-   "waiting": "the user: \"go\" for MS2"
+   "items": 267,
+   "waiting": "your MS2 review"
   },
   {
    "id": "build-manager",
@@ -209,9 +245,201 @@ window.dashData({
      "start": "2026-12-23T15:16:32Z",
      "min": null,
      "end": "2026-12-23T15:18:15Z"
+    },
+    {
+     "title": "T5 Trouble and Dead poses",
+     "start": "2026-12-23T15:32:12Z",
+     "min": 35,
+     "end": "2026-12-23T15:32:38Z"
+    },
+    {
+     "title": "T5 Trouble and Dead poses",
+     "start": "2026-12-23T15:32:38Z",
+     "min": null,
+     "end": "2026-12-23T15:38:03Z"
+    },
+    {
+     "title": "T23 Stockpile clips (offline)",
+     "start": "2026-12-23T15:38:03Z",
+     "min": 35,
+     "end": "2026-12-23T15:38:32Z"
+    },
+    {
+     "title": "T23 Stockpile clips (offline)",
+     "start": "2026-12-23T15:38:32Z",
+     "min": null,
+     "end": "2026-12-23T15:40:01Z"
+    },
+    {
+     "title": "T25 Getting up clips (offline)",
+     "start": "2026-12-23T15:40:01Z",
+     "min": 55,
+     "end": "2026-12-23T15:40:50Z"
+    },
+    {
+     "title": "T24 Everyday clips (offline)",
+     "start": "2026-12-23T15:40:50Z",
+     "min": 100,
+     "end": "2026-12-23T15:41:06Z"
+    },
+    {
+     "title": "T25 Getting up clips (offline)",
+     "start": "2026-12-23T15:41:06Z",
+     "min": null,
+     "end": "2026-12-23T15:43:49Z"
+    },
+    {
+     "title": "T13 Stockpile art (offline)",
+     "start": "2026-12-23T15:43:49Z",
+     "min": 50,
+     "end": "2026-12-23T15:45:05Z"
+    },
+    {
+     "title": "T13 Stockpile art (offline)",
+     "start": "2026-12-23T15:45:05Z",
+     "min": null,
+     "end": "2026-12-23T15:48:56Z"
+    },
+    {
+     "title": "T17 Still pond water (offline)",
+     "start": "2026-12-23T15:48:56Z",
+     "min": 20,
+     "end": "2026-12-23T15:51:52Z"
+    },
+    {
+     "title": "T16 Art for the cylinders (offline)",
+     "start": "2026-12-23T15:51:52Z",
+     "min": 40,
+     "end": "2026-12-23T15:59:48Z"
+    },
+    {
+     "title": "T15 Particle campfire (offline)",
+     "start": "2026-12-23T15:59:48Z",
+     "min": 45,
+     "end": "2026-12-23T15:59:48Z"
+    },
+    {
+     "title": "After the build: T5, T22, T8 in the game",
+     "start": "2026-12-23T16:00:51Z",
+     "min": 8,
+     "end": "2026-12-23T16:02:43Z"
+    },
+    {
+     "title": "T13 Stockpile code",
+     "start": "2026-12-23T16:02:43Z",
+     "min": null,
+     "end": "2026-12-23T16:04:48Z"
+    },
+    {
+     "title": "Advisor handoff after build 1",
+     "start": "2026-12-23T16:04:48Z",
+     "min": 2,
+     "end": "2026-12-23T16:05:38Z"
+    },
+    {
+     "title": "T19 Ears and horns (offline)",
+     "start": "2026-12-23T16:05:38Z",
+     "min": null,
+     "end": "2026-12-23T16:12:14Z"
+    },
+    {
+     "title": "T20 Wings (offline)",
+     "start": "2026-12-23T16:12:14Z",
+     "min": null,
+     "end": "2026-12-23T16:25:40Z"
+    },
+    {
+     "title": "Editor scripts for its turn, then T19 code draft",
+     "start": "2026-12-23T16:25:40Z",
+     "min": null,
+     "end": "2026-12-23T17:22:02Z"
+    },
+    {
+     "title": "Editor: T8, T13, T17, T16, T15",
+     "start": "2026-12-23T18:20:28Z",
+     "min": 30,
+     "end": "2026-12-23T18:47:33Z"
+    },
+    {
+     "title": "Prepare and syntax-check build 3 anatomy imports and tests (T19–T21)",
+     "start": "2026-12-23T19:48:19Z",
+     "min": 25,
+     "end": "2026-12-23T19:58:19Z"
+    },
+    {
+     "title": "Build 3 Editor – T19 ears and horns",
+     "start": "2026-12-23T20:12:30Z",
+     "min": 25,
+     "end": "2026-12-23T20:13:32Z"
+    },
+    {
+     "title": "T19 to T21 in the Editor",
+     "start": "2026-12-23T20:13:32Z",
+     "min": 60,
+     "end": "2026-12-23T20:16:44Z"
+    },
+    {
+     "title": "Build 3 Editor – T20 wings",
+     "start": "2026-12-23T20:16:44Z",
+     "min": 15,
+     "end": "2026-12-23T20:17:05Z"
+    },
+    {
+     "title": "T20 wings in the Editor, then T21",
+     "start": "2026-12-23T20:17:05Z",
+     "min": 35,
+     "end": "2026-12-23T20:21:44Z"
+    },
+    {
+     "title": "Build 3 Editor – T21 Compact Cat",
+     "start": "2026-12-23T20:21:44Z",
+     "min": 20,
+     "end": "2026-12-23T20:21:51Z"
+    },
+    {
+     "title": "T21 four-legged cat in the Editor",
+     "start": "2026-12-23T20:21:51Z",
+     "min": 20,
+     "end": "2026-12-23T20:28:30Z"
+    },
+    {
+     "title": "Prepare: the cat's walk repeats",
+     "start": "2026-12-23T20:29:03Z",
+     "min": 10,
+     "end": "2026-12-23T20:29:26Z"
+    },
+    {
+     "title": "Prepare repeating Compact Cat walk and two-pass checks offline",
+     "start": "2026-12-23T20:29:26Z",
+     "min": 8,
+     "end": "2026-12-23T20:29:30Z"
+    },
+    {
+     "title": "T21: walk repeats, no paw jump",
+     "start": "2026-12-23T20:43:35Z",
+     "min": 15,
+     "end": "2026-12-23T20:43:40Z"
+    },
+    {
+     "title": "T21 repeat, blend and floor height in Unreal",
+     "start": "2026-12-23T20:43:40Z",
+     "min": 15,
+     "end": "2026-12-23T20:52:40Z"
+    },
+    {
+     "title": "Bring its notes up to date",
+     "start": "2026-12-23T21:27:45Z",
+     "min": 15,
+     "end": "2026-12-23T21:27:59Z"
+    },
+    {
+     "title": "Refresh MS2 art and technical notes",
+     "start": "2026-12-23T21:27:59Z",
+     "min": 12,
+     "end": "2026-12-23T21:33:32Z"
     }
    ],
-   "items": 16
+   "items": 20
   },
   {
    "id": "dashboard-keeper",
@@ -237,10 +465,6 @@ window.dashData({
    "model": "Sonnet 5.5",
    "reports": "The session that asked",
    "queue": [
-    {
-     "title": "Port 5 old test scripts to headless (after your batch 3 playtest)",
-     "min": null
-    },
     {
      "title": "Fix the setup of the 20 m space check (often red, both ways of running)",
      "min": null
@@ -384,9 +608,147 @@ window.dashData({
      "start": "2026-12-23T06:00:48Z",
      "min": null,
      "end": "2026-12-23T06:28:57Z"
+    },
+    {
+     "title": "MS2 T5 list: test",
+     "start": "2026-12-23T16:01:01Z",
+     "min": null,
+     "end": "2026-12-23T16:02:32Z"
+    },
+    {
+     "title": "MS2 lane A (T4,T2,T3,T6): test",
+     "start": "2026-12-23T16:02:59Z",
+     "min": null,
+     "end": "2026-12-23T16:07:06Z"
+    },
+    {
+     "title": "MS2 T5+T22: test",
+     "start": "2026-12-23T16:07:29Z",
+     "min": null,
+     "end": "2026-12-23T16:16:21Z"
+    },
+    {
+     "title": "T4, T2, T3, T6 on build 1",
+     "start": "2026-12-23T16:16:21Z",
+     "min": null,
+     "end": "2026-12-23T16:35:51Z"
+    },
+    {
+     "title": "MS2 lane A: re-ask, build 2 building",
+     "start": "2026-12-23T16:36:52Z",
+     "min": null,
+     "end": "2026-12-23T16:37:00Z"
+    },
+    {
+     "title": "waiting: build 2 re-test (T5, T22)",
+     "start": "2026-12-23T16:37:18Z",
+     "min": null,
+     "end": "2026-12-23T16:43:26Z"
+    },
+    {
+     "title": "MS2 T5+T22 anim + T4 on build 1",
+     "start": "2026-12-23T16:43:26Z",
+     "min": null,
+     "end": "2026-12-23T17:00:05Z"
+    },
+    {
+     "title": "MS2 T5+T22 anim re-run build 1",
+     "start": "2026-12-23T17:09:55Z",
+     "min": null,
+     "end": "2026-12-23T17:35:33Z"
+    },
+    {
+     "title": "port knowledge rates, then Gen Tool session",
+     "start": "2026-12-23T17:35:51Z",
+     "min": null,
+     "end": "2026-12-23T17:35:54Z"
+    },
+    {
+     "title": "Port 2 old test scripts (knowledge rates, Gen Tool)",
+     "start": "2026-12-23T17:35:54Z",
+     "min": null,
+     "end": "2026-12-23T17:40:25Z"
+    },
+    {
+     "title": "MS2 lane A build 2: test + re-test (waiting for the Editor)",
+     "start": "2026-12-23T18:21:06Z",
+     "min": null,
+     "end": "2026-12-23T18:21:10Z"
+    },
+    {
+     "title": "MS2 T8 T13 T15 T16 T17: test (waiting for Editor grant)",
+     "start": "2026-12-23T18:47:50Z",
+     "min": null,
+     "end": "2026-12-23T18:48:13Z"
+    },
+    {
+     "title": "MS2 build 2: lane A test (T4 T6 T5 T22 T12 T11 T9 T23-25)",
+     "start": "2026-12-23T18:59:17Z",
+     "min": null,
+     "end": "2026-12-23T18:59:23Z"
+    },
+    {
+     "title": "Build 2: lane A's nine targets",
+     "start": "2026-12-23T18:59:23Z",
+     "min": null,
+     "end": "2026-12-23T19:30:05Z"
+    },
+    {
+     "title": "MS2 build 3: T2, T1, T7, T8, then the Stretch targets",
+     "start": "2026-12-23T19:53:22Z",
+     "min": null,
+     "end": "2026-12-23T19:53:43Z"
+    },
+    {
+     "title": "MS2 build 3: T2 x3, lane B, T13, T8/T15/T16/T17 (writing the last four)",
+     "start": "2026-12-23T19:53:43Z",
+     "min": null,
+     "end": "2026-12-23T20:11:41Z"
+    },
+    {
+     "title": "Write tests for T19 to T21 (no Editor)",
+     "start": "2026-12-23T20:17:05Z",
+     "min": 15,
+     "end": "2026-12-23T20:17:12Z"
+    },
+    {
+     "title": "MS2 T19-T21: write test scripts (prepare only)",
+     "start": "2026-12-23T20:17:12Z",
+     "min": null,
+     "end": "2026-12-23T20:24:21Z"
+    },
+    {
+     "title": "MS2 T1 motion, T19-T21, final regression",
+     "start": "2026-12-23T20:28:40Z",
+     "min": null,
+     "end": "2026-12-23T20:28:41Z"
+    },
+    {
+     "title": "T1 in motion, T19 to T21, then the full regression",
+     "start": "2026-12-23T20:28:41Z",
+     "min": 30,
+     "end": "2026-12-23T20:42:51Z"
+    },
+    {
+     "title": "Prepare the cat's re-test (T21)",
+     "start": "2026-12-23T20:52:56Z",
+     "min": 5,
+     "end": "2026-12-23T20:53:43Z"
+    },
+    {
+     "title": "MS2 final: T1 motion, T21 re-test, regression",
+     "start": "2026-12-23T21:17:47Z",
+     "min": null,
+     "end": "2026-12-23T21:17:50Z"
+    },
+    {
+     "title": "Final round: T1, the cat, full regression",
+     "start": "2026-12-23T21:17:50Z",
+     "min": 20,
+     "end": "2026-12-23T21:52:57Z"
     }
    ],
-   "items": 1164
+   "items": 1994
   },
   {
    "id": "designer",
@@ -445,7 +807,7 @@ window.dashData({
      "end": "2026-12-23T14:33:50Z"
     }
    ],
-   "items": 167
+   "items": 13
   },
   {
    "id": "milestone-watch",
@@ -455,12 +817,11 @@ window.dashData({
    "reports": "Producer",
    "queue": [],
    "done": [],
-   "items": 430,
-   "waiting": "a milestone run (paused)"
+   "items": 736
   }
  ],
- "updated": "2026-12-23T15:23:31Z",
- "itemsAt": "2026-12-23T15:22:32Z",
+ "updated": "2026-12-23T21:55:27Z",
+ "itemsAt": "2026-12-23T21:54:14Z",
  "editor": null,
  "notes": [
   {
@@ -753,7 +1114,9 @@ window.dashData({
   {
    "path": "Notes/discovery-memory.md",
    "title": "Discovery and memory",
-   "group": "Game features"
+   "group": "Game features",
+   "checked": "2026-12-23T15:54:55Z",
+   "checkedBy": "codex-advisor"
   },
   {
    "path": "Notes/milestones/M2-second-milestone.md",
@@ -761,9 +1124,17 @@ window.dashData({
    "group": "Agents and planning"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "path": "Notes/milestones/M2-review.html",
+   "title": "MS2 review",
+   "kind": "playtest",
+   "by": "producer",
+   "at": "2026-12-23T21:55:26Z"
+  }
+ ],
  "unsorted": [],
- "reserved": "",
+ "reserved": "MS2 review",
  "reviewed": [],
  "held": [
   {
@@ -823,160 +1194,160 @@ window.dashData({
  "milestone": {
   "name": "MS2",
   "path": "Notes/milestones/M2-second-milestone.md",
-  "status": "draft",
-  "changed": "2026-12-23T15:16:09Z",
+  "status": "review",
+  "changed": "2026-12-23T21:55:26Z",
   "targets": [
    {
     "id": "T1",
     "title": "Screen flicker, blur and tearing",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T2",
     "title": "Gathering next to the resource",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T3",
     "title": "Needs when there is no food or water at hand",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T4",
     "title": "Rescue",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T5",
     "title": "\"In trouble\" animation and Dead pose",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T6",
     "title": "Nobody in the fire",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T7",
     "title": "Campfire light at dawn",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T8",
     "title": "Softer fog",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T9",
     "title": "Panel and log fixes",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T10",
     "title": "Memories, grouped",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T11",
     "title": "Resting near someone",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T12",
     "title": "Personal hunger and thirst",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T13",
     "title": "Stockpile piles",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T14",
     "title": "Moonlight switch",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T15",
     "title": "Particle campfire, as a test",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T16",
     "title": "Art for the plain cylinders",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T17",
     "title": "Still water for the pond",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T18",
     "title": "Bars above nomads only when needed",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T19",
     "title": "Ears and horns as their own body part",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T20",
     "title": "Wings",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T21",
     "title": "Four-legged nomad, as a test",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T22",
     "title": "Rescue animations: helping and calling",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T23",
     "title": "Stockpile animations: dropping off and taking",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T24",
     "title": "Animations for everyday life",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T25",
     "title": "Getting up",
     "must": false,
-    "state": "open"
+    "state": "closed"
    }
   ],
-  "last": ""
+  "last": "21:53 · QA final regression done: no red check needs a code or asset change. Flicker checks: the fire light follows the held exposure (GetCampfireExposureScale), the test expects …"
  }
 });

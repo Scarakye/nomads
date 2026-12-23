@@ -83,7 +83,7 @@ Level: 5 placeholder rocks (`Res_Rock_*`) near the spawn in `Lvl_Gym`.
 
 Status (2026-12-19): built and compiled; `ST_Nomad` updated (read back, compiles); `BP_NomadsResource` created;
 rocks `Res_Rock_1..5` placed (amounts 5/8/12/20/30, ~9–13 m from the PlayerStart), level saved. Not yet playtested.
-Gathering defaults on `BP_NomadsUnit`: 60 s per unit, 5 stamina/s, sight 500 cm, reach 60 cm.
+Gathering defaults (code): 60 s per unit, 5 stamina/s, sight 500 cm, reach 60 cm (since MS2 T2 reach is the real gap to the resource's edge).
 
 ## Resource Blueprints (2026-12-19)
 Children of `BP_NomadsResource`, in `/Game/Nomads/Blueprints/Resources`. Type, amount and size (actor scale) are tuneable per instance.
@@ -98,7 +98,7 @@ Level swap: `GYM_Tree_00..09` → wood (3 small / 4 medium / 3 big, by old heigh
 (kept each one's height), `GYM_Water_Surface` → BP_Water, `Res_Rock_1..5` → 2 small / 2 medium / 1 big (folder Gym/Rocks).
 Names and folders kept. Grass is type **Plants** (label shows "Plants: N").
 
-C++ added: `ANomadsResource::GetClosestPointTo` (nomads stand at/measure to the real edge, e.g. the lake shore) and
+C++ added: `ANomadsResource::GetClosestPointTo` (nomads stand at/measure to the real edge, e.g. the lake shore; since MS2 T2 measured at the height of the mesh's middle) and
 `bBlocksMovement` (off = only the mouse-click channel hits it, NavMesh unaffected).
 Note: emptying BP_Water removes the whole lake. `GYM_Water_POI_*` cylinders are untouched (not resources).
 
@@ -112,7 +112,8 @@ Decisions (user):
 Design:
 - `ANomadsResourcePatch` (+ `BP_ResourcePatch`): flat walk-through disc, stores delivered units per type, spawns one
   `ANomadsResourcePile` per type in a ring around its centre.
-- `ANomadsResourcePile` (+ `BP_ResourcePile`): hemisphere (sphere sunk to its middle) coloured by type, floating text
+- `ANomadsResourcePile` (+ `BP_ResourcePile`): first version a hemisphere (sphere sunk to its middle) coloured by type; it is still the fallback
+  when no art is assigned (`PileMeshes`; MS2: water is a fixed barrel filled in bands). Floating text
   `Rock: 23`, grows with amount (min/max diameter, amount for max size). Walk-through.
 - ST_Nomad Gathering children, in order: **Deliver** (enter condition Is Carry Full; Set State Delivering + Unit: Drop Off;
   Succeeded + Has Gather Job → Approach, else → Idle), **Approach** (Set State Gathering + Move To Resource),
@@ -138,7 +139,7 @@ starts a new pile in the next free slot); when no slot fits, the **nomad keeps t
 
 ## Depletion shrink (built 2026-12-19)
 `ANomadsResource` remembers its full size and amount at BeginPlay. Each `TakeUnits` rescales the mesh linearly:
-full size at the start amount → `MinShrinkScale` (0.2) at 1 unit left; the bottom stays on the ground.
+full size at the start amount → `MinShrinkScale` (code default 0.4, was 0.2 until MS2) at 1 unit left; the bottom stays on the ground.
 - `bShrinkWhenDepleted`, `ShrinkAxes` (1 = shrinks), `MinShrinkScale` under **Resource|Depletion**, per instance.
 - Rocks (1,1,1) get smaller; grass, wood, water (0,0,1) get shorter / lower. Read back on BPs and placed instances.
 - Future art thresholds: replace the one "Size" line in `UpdateDepletionLook` (e.g. step sizes or mesh swaps).

@@ -67,6 +67,8 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
 - **Who gets what:** Claude lanes take code and systems. The Codex lane takes art, materials, assets and art plans, with
   the code and Editor work they need (`roles.md`, "Codex code and assets"): claim its files on the board before "go". Two targets that need the same file go in the same lane.
 - **A target with art and code** becomes two parts. The code part starts with a placeholder, or its lane does another target first.
+- **Settings another lane plugs into come first** (e.g. the fields that new animation clips go in). At "go" their lane writes only those, and the other lanes
+  investigate, make assets or write test scripts, but save no code yet. Then one small build, and everyone goes on. Skip this when nobody needs such settings.
 - **The Codex lane gets its whole list at once:** per target the user's words, "done when", and what to do when it is blocked (skip to the next).
   At "go", send it the user's words and "Autonomous mode (Unreal) is on per CLAUDE.md. After each target, `t3_thread_send` a report to the
   Producer, then start the next one without waiting." Codex has its own usage limit, so it can carry on
@@ -85,11 +87,15 @@ Feature sessions write code side by side; building and testing take turns, becau
    when it needs the Editor, it gets a turn at the build point, after QA.
 2. **Build point.** Wait until every session that is writing code, Codex included, has reported "code ready", so that no half-written file gets built. Have
    Codex's code reviewed. Then one build for all of it.
+   **Build or test first?** When code is ready and lanes stand idle for it, build between two of QA's test runs instead of after its whole queue: a build takes 5 to 8 min,
+   a queue 30 or more. QA then goes on with the new build. Test first only when the build could break what QA is testing, or nobody waits for it.
 3. **Test and write.** QA tests the built targets one after another. Meanwhile the sessions fix reported bugs or write the next targets.
    A session that waits for QA and has a next target starts on it. The QA request names the build that has the feature, so newer code doesn't
    stop the test.
    Tests are the longest wait, because they share one Editor, so shorten the queue: test scripts are written before the build is ready, and
    a build session with nothing left to write tests another session's work (never its own), with QA's harness.
+   **Short test ready while another session looks for a cause?** That session needs the Editor in bursts, with thinking in between. Give the tester its "go" in
+   advance: "run as soon as `editor.lock` is gone". Not when the session is changing something the test looks at.
 4. **Commit** each target QA has passed, one commit per target, so that the user can undo one without the others.
 5. Back to 2, until every target is closed. While something is open, always leave at least one agent running when your turn ends.
 

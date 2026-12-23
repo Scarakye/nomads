@@ -1,6 +1,6 @@
 # Time scale cheat (cheats menu "Time scale panel")
 
-Status: **compact panel (MS1 T10) built, QA 47/47, committed; the user's MS1 review (2026-12-23): "Good"** (session hud-world-1, `Notes/hud-world.md`).
+Status: **built and committed as one compact row (MS1 T10), QA 47/47; the user's MS1 review (2026-12-23): "Good"**.
 Terms: "nomads" = player units.
 
 ## User request (verbatim)
@@ -12,9 +12,10 @@ MS1: "Make this panel way more compact by only showing the buttons for left arro
 
 ## What exists
 One row, bottom of the screen right of the activity log: `[<] [1x] [>]   Session 3:05   12:00`.
-- Arrows step through the speeds and grey out at the ends. The speed button pauses and resumes (green; red "1x  II" while paused).
+- Arrows step through the speeds and grey out at the ends; while paused, a new speed waits until you resume. The speed button pauses and resumes (green; red "1x  II" while paused).
 - Session = game time since play started. The clock is the weather panel's hour (empty if the level has no time/weather actor).
-- Panel off = normal speed. Code: `UI/NomadsHudWidget.*` (`BuildTimePanel`, `ApplyTimeScale`, `StyleSpeedBar`, `RefreshTimePanel`).
+- Session time runs with the game speed: faster at 4x, still while paused.
+- Panel off = normal speed, and pause goes off. Each opening starts at the default speed. Code: `UI/NomadsHudWidget.*` (`BuildTimePanel`, `ApplyTimeScale`, `KeepPlayerRealTime`, `StyleSpeedBar`, `RefreshTimePanel`).
 - Named widgets for scripts: `TimeScalePanel`, `SpeedBar`, `SpeedDownButton`, `PauseButton` (the speed), `SpeedUpButton`,
   `SessionTimeText`, `ClockText`, cheats button `TimePanelToggleButton`.
 - Test: `Notes/timescale-tests/verify_timescale_headless.py` (QA).
@@ -34,7 +35,7 @@ Code-only: pause value 0.0001 (`PausedTimeScale`). Engine cap 20x (World Setting
 **How speed works (engine facts, checked in UE 5.9 source):**
 - Speed = the world's global time dilation (`AWorldSettings::SetTimeDilation`), the same thing as the console command
   `slomo` and what the look-dev / material-test scripts use. The engine clamps it to 0.0001 .. 20 (World Settings → Min/Max
-  Global Time Dilation, `BaseGame.ini`). The bar's range is capped to those limits when the panel is built.
+  Global Time Dilation, `BaseGame.ini`). Steps outside those limits are dropped when the panel is built.
 - **Pause = time dilation 0.0001 (the engine minimum), not a real game pause.** A real pause stops the camera manager
   (`LevelTick.cpp`: no `UpdateCameraManager` while paused → camera grading freezes, `Notes/look-dev.md`), most player input
   and every component tick (the live portrait capture would freeze). At 0.0001 the world still ticks but ~0.36 s of game time

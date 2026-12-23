@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MS2 review</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#222;--card:#fff;--line:#ddd;--acc:#2f6f4f;--mut:#666;--warn:#a04a00}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1d1f;--fg:#eee;--card:#26282b;--line:#3a3d41;--acc:#7cc79d;--mut:#aaa;--warn:#f0a35e}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px 16px 90px;max-width:820px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.2rem;margin:1.6em 0 .2em;color:var(--acc)}h3{font-size:1rem;margin:0 0 .3em}
+p{margin:.3em 0}.mut{color:var(--mut)}.warn{color:var(--warn)}a{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+ol,ul{margin:.3em 0;padding-left:1.3em}
+.row{border-top:1px solid var(--line);padding:9px 0}.row:first-of-type{border-top:0}
+.opts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
+.opts label{display:flex;gap:7px;align-items:center;min-height:32px}
+input[type=radio]{width:18px;height:18px;flex:none}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;margin-top:4px}
+img{width:100%;border-radius:8px;margin:8px 0 2px;display:block}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:14px;align-items:center;justify-content:center}
+button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:0;background:var(--acc);color:var(--bg);cursor:pointer}
+summary{cursor:pointer;font-weight:600}
+</style></head><body>
+<h1>MS2 review</h1>
+<p>One play session, 7 stops, then the questions. Tick <b>Good</b> or <b>Change</b> as you go. The page remembers your answers.</p>
+<p>When you are done, press <b>Copy answers</b> and paste them to the Producer.</p>
+
+<div class="card" id="result"><h3>Where it stands</h3>
+<!--RESULT--><ul>
+<li><b>All 25 targets are built</b> and passed their tests.</li>
+<li><b>Final test of the whole game:</b> no new bug found. Some older tests still expect how the game worked before MS2; they get corrected. Five checks fail in some runs and pass in others, cause not known.</li>
+<li><b>Small flaws left:</b> the cat's left hind paw slides 4 to 5 cm on the first step. A tired helper can run out of stamina on the way and rest first (since MS1).</li>
+<li><b>Not proven by a test:</b> no brightness flicker while panning at 06:00. Midday passed. Please look at it in stop 1.</li>
+<li><b>Time:</b> 6 h 22 min from your go to the last test. 97 of those minutes, build 2 was blocked by dead processes.</li>
+</ul><!--/RESULT-->
+</div>
+
+<div class="card"><h3>Start</h3>
+<ol>
+<li>The Editor is open on <b>Lvl_Gym</b>. Press <b>Play</b>.</li>
+<li><b>F12</b> shows and hides the cheats. Open <b>Time scale panel</b> and <b>Time &amp; weather panel</b> there.</li>
+<li>Something goes wrong? The cheat <b>Reset to level start</b> begins again.</li>
+</ol></div>
+
+<main id="stops"></main>
+
+<h2>Questions for you</h2>
+<p class="mut">"Now" is how the game works today. Leave one empty and I take my recommendation (★).</p>
+<div class="card" id="questions"></div>
+
+<details class="card"><summary>Choices I made, and where to change them</summary>
+<p class="mut">On <b>BP_NomadsUnit</b> in the Details panel, unless noted. Every number: <a href="../tuning-values.md">tuning-values.md</a>.</p>
+<ul>
+<li><b>Graphics quality:</b> slightly lower, to keep the picture smooth: a little less fine detail, and softer bounced light. In <i>Config/DefaultScalability.ini</i>.</li>
+<li><b>Fires by day</b> give a quarter of their light. At night nothing changed. On the time and weather actor: <i>CampfireDayShare</i>.</li>
+<li><b>Moonlight:</b> <i>MoonStrength</i> and <i>MoonPitch</i>, on the same actor.</li>
+<li><b>Sight</b> fades out over 5 m, so the outermost 1 to 1.5 m looks nearly black but can still be clicked: <i>EdgeSoftness</i>.</li>
+<li><b>Rocks</b> shrink to 40 % of their size while they are mined, not 20 %: <i>Min Shrink Scale</i>, on the rock.</li>
+<li><b>Handing something over</b> stops the giver for 1 second, also during an order.</li>
+<li><b>A new order</b> never cuts the 10 seconds of a rescue short. It does end waiting and calling.</li>
+<li><b>Eating at a stockpile</b> shows eating, not taking.</li>
+<li><b>Hunger and thirst</b> each have their own speed per nomad, up to 15 % faster or slower.</li>
+<li><b>New random nomads</b> always get an ears and horns set. Their family's own ears are one of the sets.</li>
+</ul></details>
+
+<div class="bar"><span id="count" class="mut"></span><button id="copy">Copy answers</button></div>
+
+<script>
+const S = "../../nomads_v1/Saved/";
+const stops = [
+ ["1 · The picture (midday, clear, cheat: Show whole map)", [
+  ["T1 flicker", "Pan across the map, and move the cursor over trees and rocks. Does the whole screen still get darker or lighter? Try 06:00 too."],
+  ["T1 tearing and blur", "Pan fast. Are the dark bands and tears gone, and is the picture sharp enough?"],
+  ["T1 name click", "Click a nomad far away in the list. The camera glides there. Does the ground flash?"]]],
+ ["2 · Rescue", [
+  ["T5 in trouble", "Select a nomad and press Max Thirsty. It collapses. From your normal camera height: does it say \"help\", not \"asleep\"?", "MS2Anim/T5/camera.png"],
+  ["T4 rescue", "Nomads that see it drop everything and come. The help takes 10 seconds, then everyone goes back to what they did, your order included."],
+  ["T22 helping and calling", "A nomad with nothing to give waits beside it, one arm up, and calls. Can you tell helping, calling and gathering apart?"],
+  ["T25 getting up", "After the rescue, and after a rest: does it stand up without a snap?"],
+  ["T5 dead", "Without help it dies after 3 minutes at 1x. It lies in its own pose. Its name stays at the bottom of the list, grey, as \"Dead\". Click it: the camera goes to the body."]]],
+ ["3 · Everyday work", [
+  ["T2 gathering", "Order several nomads to one rock. Each stands at the rock and faces it, down to its last unit."],
+  ["T3 nothing at hand", "Send a nomad that is over 50 % hungry to a stockpile without food. It delivers, eats at the nearest plant, then goes back to its job."],
+  ["T13 stockpile", "Piles of small pieces for plants, wood and rock. The barrel keeps its size; its water rises and falls.", "MS2Stockpile/PIE_900.png"],
+  ["T23 dropping off and taking", "At the stockpile a nomad puts its load down, and picks up what it takes."],
+  ["T24 everyday moves", "Can you see from the body alone: eating or drinking, a heavy load, bored, handing over, walking while tired?"],
+  ["T9 panel and log", "The blue text under a portrait says Tree, Rock or Grass. The log has one line per unit gathered, with the time it took."],
+  ["T10 memories", "Memories tab: one line per kind, such as \"Tree · 6 seen · nearest 23 m · 8 left\"."],
+  ["T18 bars", "Bars show only above a nomad that is selected, under the cursor or in urgent need. The cheat All bars brings them back."]]],
+ ["4 · Night and dawn (Time & weather panel)", [
+  ["T6 fires", "At midnight nomads walk around the fires and sit beside them, never in them."],
+  ["T14 moonlight", "Cheat: Moonlight. On, you faintly see each nomad's own circle. Off, it is black. Question 1 asks which one stays.", "QA/ms2-world-hud/review/t14_moonlight_off_on.png"],
+  ["T15 particle fire", "It stands behind the three fires you know. Change the wind: its flames lean. It is a look test without light of its own. See question 2.", "MS2Fire/height_reload/night.png"],
+  ["T7 fires at dawn", "From 04:00 to 08:00, camera near and far: the ground around the fires doesn't go white.", "QA/ms2-world-hud/review/t7_dawn_before_after.png"],
+  ["T7 the light at 04:00", "It looks pale at 04:00. That comes from the daylight, not from the fires. Fine?"]]],
+ ["5 · Fog (Show whole map: off)", [
+  ["T8 edge of sight", "Sight fades out softly. Does it feel like the end of sight? Is the edge still while you pan?", "MS2Fog/plane_reload/reloaded_near.png"],
+  ["T8 beyond the map", "Past the end of the map you see a clear dark blue, not black."]]],
+ ["6 · New art in the Gym (Show whole map: on)", [
+  ["T16 and T17 pond", "Reeds instead of cylinders, and water that ripples in place without a current. The markers on the areas are weathered posts now.", "MS2Markers/reload_combined_PIE.png"],
+  ["T19 ears and horns", "Press Random morph a few times. Do ears and horns sit well on the heads, from close and far? Is the tallest set complete in the portrait?", "MS2Anatomy/T19/Editor/verify_1798056955788983000/LeafCrescent_close.png"],
+  ["T19 Gen Tool", "In the Gen Tool, choose from Ears / horns: the preview changes at once. A script can't click this one."],
+  ["T20 wings", "The winged figure between the pond and the clearing. Right size? Do the wings stay clear of arms and tail?", "MS2Anatomy/T21/Editor/verify_trio.png"],
+  ["T21 four-legged cat", "It stands next to the winged figure, walks three steps and starts again. Do the proportions and the walk feel right? Do the paws hold?", "MS2Anatomy/T21/Editor/verify_walk_oblique.png"]]],
+ ["7 · Let it run for a few minutes at 4x", [
+  ["T11 resting near someone", "Some nomads sit down next to another one and face them. The others look for their own space. Natural?"],
+  ["T12 personal hunger", "Click a few nomads: they no longer get hungry and thirsty at the same moment."]]]
+];
+const questions = [
+ ["Night outside the firelight:", ["★ A little moonlight", "Completely black (now)"]],
+ ["Campfires:", ["★ The particle fire: build all three sizes, with light", "Keep the present fires (now)"]],
+ ["The water barrel holds 50. With more water a second barrel appears, just as the piles do.", ["★ One barrel per 50 (now)", "Only ever one barrel for the whole stockpile"]],
+ ["No free place at a crowded rock or tree: a nomad gives up at once, also when you ordered it to work there.", ["★ When I ordered it, it waits for a free place", "It gives up (now)"]],
+ ["The 3 minutes to live keep running during the 10 seconds of help, so help can come just too late.", ["★ They stop while someone helps", "They keep running (now)"]],
+ ["Everyone who notices a collapsed nomad comes, also those with nothing to give.", ["★ Everyone (now)", "Only the nearest few"]],
+ ["A helper that is itself 80 % hungry or thirsty eats or drinks first.", ["★ Yes (now)", "No, it helps first"]],
+ ["Cat, Dog and Rabbit look much alike when they share the same ears, or have none.", ["★ Give each family its own version of the shared ears", "Fine (now)"]],
+ ["Wings have no dark outline yet, and don't combine with the new ears and horns.", ["★ Fix both when wings become a real trait", "Fix both next", "Fine (now)"]],
+ ["At 06:00 the nomads' dark outline looks white. It did before MS2 too. The likely fix changes the brightness of the whole game, so all light would need tuning again.", ["\u2605 Fix it with the next light work", "Fix it next", "Fine (now)"]],
+ ["The four-legged cat was a test. Next:", ["★ Keep it as a test, and decide when you plan body types", "Plan four-legged nomads as their own milestone", "Drop it"]]
+];
+const KEY = "ms2-review"; let data = {};
+try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
+function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} count(); }
+function count() {
+  const c = stops.flatMap(s => s[1]), d = c.filter((_, i) => data["c" + i]).length, q = questions.filter((_, i) => data["q" + i] !== undefined).length;
+  document.getElementById("count").textContent = `${d} of ${c.length} checks · ${q} of ${questions.length} questions`;
+}
+function row(id, title, text, opts, img) {
+  const r = el("div", { className: "row" }, ...(title ? [el("b", {}, title), " · "] : []), text);
+  if (img) r.append(el("img", { src: S + img, alt: title, loading: "lazy" }));
+  const o = el("div", { className: "opts" });
+  opts.forEach(v => {
+    const i = el("input", { type: "radio", name: id, checked: data[id] === v });
+    i.onchange = () => { data[id] = v; save(); };
+    o.append(el("label", {}, i, v));
+  });
+  const n = el("input", { type: "text", placeholder: "Note (optional)", value: data[id + "n"] || "" });
+  n.setAttribute("aria-label", "Note: " + (title || text));
+  n.oninput = () => { data[id + "n"] = n.value; save(); };
+  r.append(o, n); return r;
+}
+let k = 0;
+stops.forEach(([name, checks]) => {
+  const card = el("div", { className: "card" });
+  checks.forEach(([t, x, img]) => card.append(row("c" + k++, t, x, ["Good", "Change"], img)));
+  document.getElementById("stops").append(el("h2", {}, name), card);
+});
+questions.forEach(([t, o], i) => document.getElementById("questions").append(row("q" + i, `${i + 1}`, t, o)));
+count();
+document.getElementById("copy").onclick = async e => {
+  const out = ["MS2 review"]; let i = 0;
+  stops.forEach(s => s[1].forEach(c => { const id = "c" + i++, n = data[id + "n"]; out.push(`${c[0]}: ${data[id] || "not checked"}${n ? " - " + n : ""}`); }));
+  questions.forEach((q, j) => { const id = "q" + j, n = data[id + "n"]; out.push(`Q${j + 1}: ${data[id] || "your recommendation: " + q[1].find(o => o.startsWith("★"))}${n ? " - " + n : ""}`); });
+  const text = out.join("\n"), b = e.target;
+  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy answers", 1500); }
+  catch (err) { const t = el("textarea", { value: text, rows: 12 }); document.querySelector("#questions").after(t); t.select(); t.scrollIntoView(); }
+};
+</script>
+</body></html>

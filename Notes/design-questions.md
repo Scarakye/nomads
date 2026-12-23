@@ -4,6 +4,8 @@ What isn't settled. Owner: the Designer. A line leaves this page once the user h
 Decided on 2026-12-22: see "Bible review and design answers" and "MS1 answers" in `Notes/design-briefs.md`.
 
 ## For you to confirm
+For the Designer: ask in short, plain sentences, one point each. The user found a table with many quick questions "too difficult for me to read".
+
 Nothing now.
 
 ## Built without your decision
@@ -29,6 +31,7 @@ The user knows these: "Future development, planned." Ask about one when its feat
 - **Moving on:** which time-based challenges push the tribe to a new map? What happens to its stockpile and crafted objects? Can it go back?
 - **Campsite:** what makes one place better than another, and what does keeping stockpile and campfire together give the player?
 - **Genes and knowledge do nothing yet.** Traits should give strengths and weaknesses (GDD): in what way? What should knowledge change? A nomad's traits get hidden from the player only once they do something (user, 2026-12-23): what reveals one?
+  The small personal difference in hunger and thirst (MS2) will later "tie into each nomad's traits, knowledge and personality" (MS1 review).
 - **Wood and rock have no use.** Which objects can nomads craft from them?
 - **Weather doesn't touch nomads.** Should rain make them Wet, or snow Cold? In MS1 only terrain does (desert, wetland, bog, snow). The weather types (rain, snow, storm, sand) come from the art plan.
 - **Memory:** which decisions will nomads base on it, and how does a memory become tribal knowledge? (MS1 only stores and shows memories)

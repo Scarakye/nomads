@@ -73,7 +73,7 @@ shared: 2+ nomads working the same resource actor gain x1.1 each (flat).
   search: `BP_NomadsUnit` and `Lvl_Gym` don't override any knowledge value, so the new default applies everywhere.
 - **K2** Status-effect exp (incl. Tired) uses that same default → also 1 % per 60 s (the spec's "unless the note says otherwise": it doesn't).
 - **K3** "Working" = unchanged definition: state `Unit.State.Gathering` + has a gather target + within gather reach
-  (walking to it doesn't count). Work sites (yellow POIs) are resource actors too: they get the boost and can be watched.
+  (walking to it doesn't count). Since MS2 T2 "in reach" is only the real gap to the resource's edge (`IsInGatherReach`), no longer "standing on its claimed spot". Work sites (yellow POIs) are resource actors too: they get the boost and can be watched.
 - **K4** Shared boost = x`SharedWorkExpMultiplier` when **at least one other** nomad is working the same actor. Task exp only, not status effects.
 - **K5** (replaced by Batch 3: state `Unit.State.Watching`, the chosen worker only) Watching: watcher state `Unit.State.Idle` or `Unit.State.Wandering`; worker is working (K3); distance ≤ `WatchRange`
   (3D, actor to actor). Gain = `WatchExpFraction` x **the worker's current rate** (incl. its x1.1), on the worker's tag. Creates the entry if new.

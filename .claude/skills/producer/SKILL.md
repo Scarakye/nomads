@@ -11,7 +11,7 @@ The user is a game designer with ADHD: next action first, short lines, plain wor
 ## Start (every new thread)
 1. Read `Notes/producer/board.md`, `roles.md` and `locks.md` in the same folder, and `Notes/agents/roster.md`. Read `CLAUDE.md` if
    it isn't loaded.
-2. Write your own thread id (`t3_thread_list`, `currentThreadId`) on the Producer's roster row.
+2. Write your own thread id (`t3_thread_list`, `currentThreadId`) on the Producer's roster row, and pin yourself (`t3_thread_organize`, action `pin`).
 3. Read the last message (`t3_thread_read`, `limit: 1`) of each live feature session on the roster. Done when the board matches them.
 4. Tell the user where each feature stands, what waits on them, and **Up next**.
 

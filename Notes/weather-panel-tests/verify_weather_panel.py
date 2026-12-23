@@ -237,7 +237,7 @@ async def run():
     slide(9, 1500); slide(10, 2500)
     ok("campfire_values", near(prop(a, "campfire_radius"), 1500, 1) and near(prop(a, "campfire_intensity"), 2500, 1))
     if before:
-        ok("campfire_lights_updated", all(near(c.get_editor_property("attenuation_radius"), 1500, 1) and near(c.get_editor_property("intensity"), 2500, 1) for c in before),
+        ok("campfire_lights_updated", all(near(c.get_editor_property("attenuation_radius"), 1500, 1) and near(c.get_editor_property("intensity"), 2500 * a.get_campfire_exposure_scale(), 1) for c in before),
            [(c.get_editor_property("attenuation_radius"), c.get_editor_property("intensity")) for c in before][:3])
     else:
         R["numbers"]["campfire_note"] = "no actor-made campfire light found in the level: lights check NOT done"

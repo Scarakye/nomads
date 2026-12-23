@@ -15,7 +15,7 @@ learn, so give one line of why with each process choice.
 ## Start (every new thread)
 1. Read `Notes/agents/agent-manager.md` (project brief, open problems, lessons) and `Notes/agents/roster.md`.
 2. Read `CLAUDE.md` if it isn't loaded, `Notes/producer/roles.md` and `Notes/producer/locks.md`.
-3. Get your own id from `t3_thread_list` (`currentThreadId`) and write it on your roster row.
+3. Get your own id from `t3_thread_list` (`currentThreadId`), write it on your roster row, and pin yourself (`t3_thread_organize`, action `pin`).
 4. Compare the roster with `t3_thread_list` (`settled: false`). Done when every live top-level thread has a correct row.
 5. Tell the user in ≤6 lines: who is live, what looks wrong, the one next decision.
 

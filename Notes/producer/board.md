@@ -1,16 +1,16 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-23 15:25 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-23 22:00 UTC.
 
 **Who does what:** the Agent Manager oversees all agents and, with the user, writes and runs the processes. The Producer
 manages the project's task work: scheduling, this board, Editor slot, builds, commits, playtest feedback. The Codex
 Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/roster.md`.
 
 ## State
-- **MS1 is closed** and merged into `main` (2026-12-23, not pushed). Autonomous and batch mode OFF, stall check OFF.
-- **MS2 is a draft**, `Notes/milestones/M2-second-milestone.md`: the list is final (user, 2026-12-23). No work and no branch yet.
-- **Build 9** is the current build (2026-12-23 06:00 UTC, snapshot `refs/ms1/build9`): build 8 plus T12 fix round 2. All Musts passed.
+- **MS1 is closed** and merged into `main` (2026-12-23, not pushed).
+- **MS2 waits for the user's review** (page: `Notes/milestones/M2-review.html`). Built 2026-12-23, branch `milestone/M2-second-milestone`, file `Notes/milestones/M2-second-milestone.md`. Stall check OFF.
+- **MS2 build 3** is the current build (2026-12-23 19:46 UTC, smoke check 19/19), plus the assets of T19 to T21 and T1's outline fix. All 25 targets are closed and committed (not pushed). Last approved: build 9.
 - **Open playtests** (batch 3, weather panel) are `Notes/playtest-batch.html` and `Notes/weather-panel-check.html`. They cleared Your Actions (2026-12-22); that approved neither batch 3
   nor the weather panel.
 - Batch 3 is built, script-checked and committed (`dc1645b`, tag `batch-3`). Playtest page: `Notes/playtest-batch.html`;
@@ -22,21 +22,18 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| Codex Advisor (MS2 lane C) | Files and assets per target: the claims table in the MS2 file. `Appearance/` only after lane A hands it over | Read its brief, waits for "go" |
+| Codex Advisor (lane C) | The claims table in the MS2 file: clips, `BP_NomadsUnit`, `Discovery/` (fog drawing only), `Resources/NomadsResourcePile.*`, `Lvl_Gym`, campfire, water and stockpile assets. `Appearance/`, `Genetics/`, Gen Tool, T19: `Data/DA_NomadBipedLookup`, `Biped/Morph/DA_NomadMorphs`, new `Biped/HeadSets/` (`DA_NomadGenetics` stays unchanged); T20: `MS2/Wings/` with its own copy of the lookup; T21: `MS2/Quadruped/`, and one hunk (portrait fingerprint) in `UI/NomadsPortraitStudio.cpp` (T19 to T21, writing only after build 2; T19 draft in `nomads_v1/Saved/MS2Anatomy/T19/Draft/`: reviewed and fixed; review the source again once copied in) | All its targets are closed. Fixes after the review only |
 | QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Wakes on messages only. How to ask for a test: top of `Notes/qa.md` |
 
-No feature sessions are open. MS2 lanes A and B start fresh ones at "go"; their files are in the MS2 file, "Lanes".
+Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviour.md` (A), `Notes/hud-world.md` (B). A fix gets a fresh session.
 
 ## Next steps
-0. **The user:** says "go" for MS2. Nothing starts before it.
-1. **Go check done 2026-12-23 15:23 UTC, all ✅:** team fresh, usage OK, build OK, one headless test OK (random morphs, 13 passed + the 1 known skip). Windows updates aren't paused; restarts are possible 18:00 to 24:00 (told the user).
-   At "go": commit the list below, create the branch, start the lanes, turn on the stall check, send Codex lane C. QA requests use `freshContext`.
-   - Planning numbers from MS1: an Editor ran for 288 of 393 minutes.
-   - A full regression with two Editors (`run_regression.sh all 2`) takes 9 min.
-   - Next commit, at "go", before any MS2 work: everything changed in `CLAUDE.md`, `.claude/`, `.agents/` and `Notes/`, without lock files.
-2. Between features: QA ports the 2 "Needs porting" scripts left (knowledge rates, Gen Tool session).
-   - After the fixes: each session updates its notes that are older than the code (`dash.py check`); send the Agent Manager the list of notes without a live session.
-3. MS1 leftovers: move the lasting parts of `M1-first-milestone.md` into the feature notes, then delete it; delete `refs/ms1/*`.
+1. **The user:** plays the MS2 review and pastes the answers. The Editor is open for them.
+2. **Then:** feedback goes to fresh fix sessions on the same branch. On approval: merge into `main`, `Status: closed` (`milestones.md`, "Finishing", 4 and 5).
+3. **QA, no Editor needed to write them:** correct the MS1 tests that expect the old behaviour, add the MS2 tests to the regression. Run them when the user's Editor is closed.
+   - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
+   - **MS3 planning:** Codex's work took about a third of its lowest estimate. Plan by Editor and QA time, and estimate every Claude target before the start.
+4. MS1 leftovers: move the lasting parts of `M1-first-milestone.md` into the feature notes, then delete it; delete `refs/ms1/*`.
 
 ## Areas (hand out as claims)
 - **HUD:** `UI/`, `Content/Nomads/UI/`, `RTS/NomadsHUD.*`, `RTS/NomadsCameraPawn.*`, `SidePanel/`, `BP_NomadsGameMode`
@@ -59,7 +56,10 @@ No feature sessions are open. MS2 lanes A and B start fresh ones at "go"; their 
 
 ## Shared changes (not yet passed on)
 Format: date · what changed · who it affects. Batch 3's are built, passed on and in the feature notes.
-- none
+- 2026-12-23 · `NomadBipedAnimInstance` does all pose fading; no `SetAnimationMode` or `PlayAnimation` on the Torso · passed on to Codex · lane B (`Notes/hud-features.md` corrected)
+- 2026-12-23 · build 2: exposure held day and night (`Notes/hud-world.md`, "Exposure") · passed on to Codex
+- 2026-12-23 · build 2: campfire lights are dimmer by day, `GetCampfireExposureScale()` (1 at night) · passed on · tests that read their intensity; `IsLit` unchanged
+- 2026-12-23 · build 2: remembered things are called "Tree" and "Grass", not "Wood" and "Plants" (`UNomadsMemoryComponent::GetPointName`), also in the "Remembers ..." log line · passed on · lane A T9, QA
 
 ## The user's rules for every brief
 - Order: answers → tweaks → the user approves in a playtest → then commit.

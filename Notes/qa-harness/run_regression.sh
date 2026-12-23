@@ -21,16 +21,18 @@ morph()       { run morph       Notes/hud-morph-tests/verify_random_morph_headle
 gather_anim() { run gather_anim Notes/gather-anim-tests/verify_gather_anim.py           nomads_v1/Saved/QA/gather-anim/result.json; }           # 177
 batch3()      { run batch3      Notes/behaviour-tests/verify_batch3_headless.py         nomads_v1/Saved/QA/behaviour/result.json; }             # 60
 t3_t4()       { run t3_t4       Notes/behaviour-tests/verify_ms1_t3_t4.py               nomads_v1/Saved/QA/ms1-t3-t4/result.json QA_ONLY=a QA_RESULT=F:/UnrealProjects/Nomads/nomads_v1/Saved/QA/ms1-t3-t4/result.json; }   # 243, no soak
+knowledge()   { run knowledge   Notes/knowledge-tests/verify_batch2_headless.py         nomads_v1/Saved/QA/knowledge/result.json; }             # 18, ~1 min (added 2026-12-23, MS2 build 3)
+gen_session() { run gen_session Notes/morph-gen-tests/check_session_headless.py         nomads_v1/Saved/QA/gen-session/result.json; }           # 23, ~0.5 min, no PIE (added 2026-12-23, MS2 build 3)
 t5t6()        { for c in night_large roll space spacerest other; do   # 273 together. One result file for all five: never split them over two Editors
                 run t5t6_$c Notes/ms1-t5-t6-tests/verify_ms1_t5_t6.py                   nomads_v1/Saved/QA/ms1-t5-t6/result.json QA_CASE=$c; done; }
 case "$G:$N" in
-  fast:1)      A="lane_b weather morph gather_anim"; B="" ;;
+  fast:1)      A="lane_b weather morph gather_anim knowledge gen_session"; B="" ;;
   behaviour:1) A="batch3 t3_t4"; B="" ;;
   t5t6:1)      A="t5t6"; B="" ;;
-  all:1)       A="lane_b weather morph gather_anim batch3 t3_t4 t5t6"; B="" ;;
-  fast:2)      A="gather_anim"; B="lane_b weather morph" ;;
+  all:1)       A="lane_b weather morph gather_anim knowledge gen_session batch3 t3_t4 t5t6"; B="" ;;
+  fast:2)      A="gather_anim knowledge"; B="lane_b weather morph gen_session" ;;
   behaviour:2) A="t3_t4"; B="batch3" ;;
-  all:2)       A="t3_t4 gather_anim batch3"; B="t5t6 lane_b weather morph" ;;   # 480 s and 465 s
+  all:2)       A="t3_t4 gather_anim batch3 knowledge"; B="t5t6 lane_b weather morph gen_session" ;;   # about 540 s and 495 s
   *) echo "Unknown: group '$G' with $N Editor(s). See the usage at the top."; exit 1 ;;
 esac
 if [ -e $LOCKS/build.lock ]; then echo "waiting for the build: $(cat $LOCKS/build.lock)"; exit 1; fi

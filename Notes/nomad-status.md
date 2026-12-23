@@ -37,7 +37,8 @@ Hooks in shared files (all small): `RTS/NomadsUnit.*` (creates the component, ap
 3. **Active, exposed:** amount += `BuildPerSecond` * multiplier * dt (max 100).
 4. **Not exposed:** exposure timer drains (`ExposureCooldownPerSecond`). If active and `bDecays`: amount -= `DecayPerSecond` * dt;
    at 0 the effect ends. If not `bDecays` it stays until cured (`AddAmount`).
-5. **Passive** (`PassiveRisePerSecond` > 0, Hungry/Thirsty): amount rises all the time, no roll.
+5. **Passive** (`PassiveRisePerSecond` > 0, Hungry/Thirsty): amount rises all the time, no roll. The rate is times the nomad's own `GetNeedSpeed(effect)`:
+   each nomad rolls its hunger and thirst speed once at BeginPlay, 1 plus or minus `NeedSpeedVariation` (code default 0.15) (MS2 T12). Other effects: always 1.
 
 ## Tuning (everything is data)
 - Per effect: `UNomadsStatusComponent::EffectConfigs` (edit on `BP_NomadsUnit` -> Status). Defaults are dummy values set in code.
@@ -52,7 +53,7 @@ On `UNomadsStatusComponent` (get it with `Unit->GetStatus()`), all Blueprint-ass
 - `OnStatusChanged(Effect, NewAmount, OldAmount)`: whole-percent steps (at most once per percent).
 - `OnStatusEnded(Effect)`: back to 0.
 - C++ only: `FSimpleMulticastDelegate OnDisplayChanged` (the unit's label refresh).
-Reading: `GetAmount(Effect)`, `HasEffect(Effect)`, `GetStatusText()`, `GetEffectName(Effect)`.
+Reading: `GetAmount(Effect)`, `HasEffect(Effect)`, `GetStatusText()`, `GetEffectName(Effect)`, `GetNeedSpeed(Effect)` (the one place where traits or knowledge can later change how fast a nomad gets hungry / thirsty).
 Writing (cures, items): `AddAmount`, `SetAmount`. Other systems that expose nomads: `ReportExposure(Effect, TimeMult, BonusChance)` every frame.
 Suggested knowledge hook: bind `OnStatusStarted` in the knowledge component's BeginPlay (`Unit->GetStatus()->OnStatusStarted.AddDynamic(...)`).
 
@@ -75,5 +76,5 @@ Not tested: `TaskExposures` (code only, empty by default), `ReportExposure`, tie
 - Effect data = a struct map on the component (not data assets): simpler; can become assets later.
 - POI = `ANomadsResource` with `bWorkSite` (reuses select/order/Gathering). Wanderers do not pick work sites unless `bWanderersWork`. Nomads ordered to work stay until tired, rest, and return (existing loop).
 - "Working at" = Gathering state AND within reach. A boost applies only to an effect already active from an area/task, unless `bExposesOnItsOwn`.
-- All numbers are dummy placeholders (short times so effects are easy to see). Hungry/Thirsty rise 0.05 / 0.08 %/s; a Hungry/Thirsty area speeds them 3 %/s.
+- All numbers are dummy placeholders (short times so effects are easy to see). Hungry/Thirsty rise 0.05 / 0.08 %/s (code default, times each nomad's own speed, +-15 %); a Hungry/Thirsty area speeds them 3 %/s.
 - Labels only in this first version (Hungry / Thirsty now drive behaviour, see the top). Tired is not one of these effects (it is stamina).

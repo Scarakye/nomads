@@ -26,17 +26,29 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 
 ## State (2026-12-23, afternoon)
 - **MS1 is closed** and merged into `main` after the user's review (not pushed). 19 targets, 9 builds, about 6 h 35 min, no Codex handover, so that
-  handover has still not been proven in a real run. Autonomous mode, batch mode and the stall check are off.
-- **MS2** (`Notes/milestones/M2-second-milestone.md`): the list is final, 25 targets. The Producer does the go check, then the user says "go". Watch during the run:
+  handover has still not been proven in a real run.
+- **MS2** (`Notes/milestones/M2-second-milestone.md`): running since 2026-12-23 15:31 UTC, 25 targets, the user is away. Watch during the run:
   is the board kept true (new rule in `milestones.md`, "Lanes")? What makes agents wait?
 - **Fresh team before MS2** (`milestones.md`, step 6): done on 2026-12-23. 12 threads settled, 15 notes corrected against the code (spot-checked), the
   Producer, the Codex Advisor and the Agent Manager replaced. QA (1150+ items) and the Milestone watch (430) keep their threads and get `freshContext`.
-  The Designer is at 167 items: refresh it when the user has no design talk open.
+  The Designer was refreshed at 15:33 UTC, once MS2 was running.
+  During MS2: new Producer 16:17, new Codex Advisor 16:05 and again 19:22 UTC (now on GPT-6.3 Astra). New Agent Manager 19:32 UTC.
+- **To do when MS2 is finished** (the Producer delivers the review first):
+  1. **Refresh limit by real size** (user's yes, 2026-12-23): a small script reads an agent's context size from Claude's logs (`C:/Users/corde/.claude/projects/F--UnrealProjects-Nomads/<session>.jsonl`:
+     last `usage`, input + cache read + cache creation). Limit 250k tokens, refresh at the next quiet moment. Codex: 160k proposed 2026-12-23, waits for the user's yes (Lessons); its logs: `C:/Users/corde/.codex/sessions/`, last `token_count`, `last_token_usage.input_tokens`. No item count for QA on the board. Change the line
+     in the skills of the Agent Manager, Producer, Designer and Build Manager, in `milestones.md` (step 6) and the board's `itemLimit`. Measurements: Lessons.
+  2. **Sleep test** (user, 2026-12-23: "sleep test can wait until MS2 is finished"): they test waking the PC from their phone, with their Tailscale thread. Tell them when it is clear: no test,
+     build or agent running. They must be at home on Wi-Fi, near the power button.
+  3. **Bring the user proposals for:** what agents may do when only a PC restart helps · a test of T3's phone alert before they leave · a separate test copy of the project · testing the lane
+     that waited longest first · a PC restart as part of the go check · a board group "Passed, waiting to be saved" (offered 2026-12-23, no answer yet).
 - **After MS2, notes that could go:** `art-morph-gen-tool-plan.md` (built; summary in `nomad-gen-tool.md`) · `unit-state-system-plan.md` and
   `unit-control-plan.md` (carried out; first move the resource Blueprint table, the rock collision lesson, unit and NavMesh sizes). Two outdated code
   comments for whoever works there next: `NomadsHUD.h` (status widget is top-right), `NomadsHudWidget.h` (cheat panel is top-left).
+     Small tidy-up in the code: `nomad-knowledge.md` K11 (Knowledge should use `GetWorkingResource()`; both rules give the same result today).
 - **Bible:** confirmed 2026-12-22. The user re-exports the GDD (`.md`, rough) as it grows, and wants the bible accurate and not too specific.
 - **Phone:** file links in a chat are plain text there, so point the user to the board on their phone (address below, "Dashboard"), or show content in the chat.
+  Phone alerts come from T3 Code (T3 Connect), not from Claude's Remote Control: never ask the user to turn that on (the Claude sign-in is Brightrock's).
+  Whether T3's alerts reach the phone is not tested yet.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
 
@@ -59,6 +71,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Your Actions:** transient docs for the user. A ticked item leaves at the next command by the agent that delivered it (or by
   the Agent Manager), which is told the file can go.
 - **Milestone** (user's yes, 2026-12-23): top of the board. `dash.py` reads the newest milestone file at each refresh; nobody reports progress twice.
+  In the bar only "closed" is solid; other states are faint (the user read the full bar as "done", 2026-12-23).
 - **Design:** the living notes in the group "Design" (the Designer's pages), between Your Actions and Agent Notes (user's wish).
 - **Agent Notes:** the other living notes, a "Needs attention" list from `dash.py check` (code: `notecheck.py`) and "Kept for now"
   (`dash.py hold`). The check flags: docs nobody sorted, reviewed docs not deleted, links to missing files, notes older than the code
@@ -104,6 +117,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   apart from one known rare miss and one flaw in a test, now fixed. The two together take up to 13 GB of memory, so not while another Editor is open.
   **Next, after MS2:** a slot each for two testing agents, and a separate test copy of the project so that builds needn't wait. Not right before a run.
 
+- 2026-12-23 · "Codex Advisor can work in Astra 6.3 from now on": in `roles.md` and the Codex skill. The Milestone watch stays on GPT-6.2 Sol.
+
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.
 2. One line in `CLAUDE.md` pointing every agent at the roster. Until then only agents that read the board see it.
@@ -117,6 +132,30 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Lessons
+- 2026-12-23 · Codex context, from its logs: GPT-6.3 Astra compacts by itself at about 240k (the Advisor and three of its helpers, all four at 238k to 244k); a new Advisor is at 53k after its start.
+  In T3 items: 44 = 56k, 89 = 79k, 154 = 119k, 206 = 140k, 268 = 244k. Its helpers start with a full copy of the Advisor's conversation: six started at 148k to 224k, three of those compacted at once.
+  So refresh before handing out work. GPT-6.2 Sol has a window of 475k; its Advisor reached 301k without compacting.
+- 2026-12-23 · Drift, found by comparing the boards: Codex's queue still had T19 to T21 (closed), the Milestone watch said "paused" (it was on), item counts were 2.5 h old, `board.md` has 76 lines (limit 60)
+  and an old "Last updated". `nomad-survival.md` said "NOT compiled" for three days, through two saves: any save clears the check, also when the wrong line stays. Fixes proposed to the user 2026-12-23, no answer yet:
+  (1) `dash.py` takes state from its source (queue from closed targets, watch from the roster), nobody types it; (2) a note is cleared only by `checked`, not by a save, and the check flags lines
+  such as "NOT compiled"; (3) `board.md` keeps claims and next steps, progress only in the milestone file.
+- 2026-12-23 · Memory: not recorded during MS2; Windows logged no low-memory warning. One test Editor: up to 8 GB reserved, 4 GB in RAM, about 4.2 GB of the graphics card's 8. Two: 12.7 GB of RAM (trial), processor
+  at 100 % at peaks. A third: no (graphics memory and processor). By the Editor logs, during MS2 (374 min) one Editor ran for about 204 min and two for about 25, so the second slot is
+  hardly used: a separate test copy of the project gains more. Proposed: `run_headless.ps1` writes peak memory per run.
+- 2026-12-23 · MS2: the Producer flagged QA and Codex waiting for the Editor since 20:48 UTC (T1's cause). The logs: Codex had it until about 20:52, lane B's test Editor ran
+  20:53 to 20:59:38, then no Editor ran for 8 min while lane B studied the pictures (next lock 21:07:52). QA's T21 re-test (1.5 min) was ready at 20:53:49, but had to wait for the
+  Producer's "go". Now in `milestones.md`, "The loop", step 3 (go in advance; untested).
+- 2026-12-23 · MS2: build 3's code was ready at 18:59 UTC but waited 30+ min for QA's queue on build 2, with two lanes idle; building first would have cost QA about 8 min
+  (the Producer's estimate). Now in `milestones.md`, "The loop", step 2.
+- 2026-12-23 · Refresh limit, measured in the logs of 28 Claude threads: new = 60k tokens, 150 items = mostly 180k to 300k, Claude compacts by itself at about 370k (after 56 to 299 items). So 150
+  stays, but items are a weak measure. The change: "To do when MS2 is finished".
+- 2026-12-23 · MS2: from 16:02 UTC everything waited for the one Editor for 20+ min (measuring, two `-game` runs that hung at exit, then QA's four tests in a row; lanes A and B
+  idle from 16:19). The dead processes keep memory (no two test Editors), the game's DLL (build 2 failed to link from 16:41 UTC) and
+  probably some assets (`BP_Water`, `Lvl_Gym`) until the user restarted the PC at 18:14 UTC. Likely cause: a self-made timer that force-closed the game (3 runs without it closed
+  cleanly, both with it hung); it was a quick fix for the crashed script below. Rule now in `unreal-mcp-lessons.md`. Agents can't rename the DLL (permission check refused it).
+  What to change: "To do when MS2 is finished".
+- 2026-12-23 · MS2: Codex had its clips ready 6 min after "go", then waited 20 min for build 1: the settings they plug into waited for all of lane A's code, and a
+  crashed measuring script without a time limit held the Editor 6 min. Now in `milestones.md`, "Lanes" (settings first; untested, for the next run) and `locks.md` (time limit; now).
 - 2026-12-23 · I told the user the full regression took 38 min; that was QA's estimate, the logs say 16. Measure from the logs before quoting a time.
 - 2026-12-23 · MS1: most waiting was for tests, because everyone shares one Editor (QA rounds of 36 min to 1 h 40 min). An Editor ran for 288 of 393 min (from the logs). What helped: an idle build session
   testing another session's work, and writing the test script before the build was ready. Both are now in `milestones.md`, step 3.

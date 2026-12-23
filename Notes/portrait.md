@@ -1,12 +1,11 @@
 # Character panel portrait (session portrait-1)
 
-Started 2026-12-21 (batch 2, batch mode).
 Status: **built, verified in PIE** (2026-12-21, see Test log) **and committed.** Waiting for the user's eye-check.
 Portrait follows the panel's nomad = LAST living nomad selected (user's decision, 2026-12-22).
 
 ## Brief
 When a nomad is selected, the Character Panel's portrait square shows a **live 3D head-and-shoulders shot of that nomad's own
-7-part biped body** (from its genes), posed **3/4, facing left**, plain backdrop, soft light. Empty when nothing is selected.
+biped body** (from its genes: seven base parts, plus its ears or horns, and wings if it has them), posed **3/4, facing left**, plain backdrop, soft light. Empty when nothing is selected.
 
 **Resources (MS1 T9):** the same studio also shows a selected resource's meshes (`ShowResource`): `Notes/hud-world.md`.
 
@@ -25,17 +24,16 @@ When a nomad is selected, the Character Panel's portrait square shows a **live 3
   draws nothing there. The grade still applies, so colours match the game. Plain backdrop = silhouette already clear.
 - **Fixed exposure** in the capture (manual + `Exposure` tunable). Auto-exposure would pull any backdrop colour to mid-grey
   (same cause as the gen-tool preview blow-out, `Notes/biped.md`). Lumen is off in captures by engine default.
-- Re-assembles only when the shown nomad, its genes or its coat morph change ("fingerprint" text; morphs: `Notes/morph-pilot.md`).
+- Re-assembles only when the shown nomad, its genes (ears and horns included) or its coat morph change ("fingerprint" text; morphs: `Notes/morph-pilot.md`).
   Captures every frame while a nomad or resource is shown, paused when the panel is hidden.
 - Fallback: a nomad without a biped body keeps the old colour square / `PortraitTexture`.
 
-## Files (as written)
+## Files
 | File | What |
 |---|---|
-| NEW `UI/NomadsPortraitSettings.h` | `FNomadsPortraitSettings` + `FNomadsPortraitLight`: every tunable (structs only) |
-| NEW `UI/NomadsPortraitStudio.h/.cpp` | `ANomadsPortraitStudio`: the hidden studio (copy, backdrop, 2 lights, capture, render target) |
-| `UI/NomadsHudWidget.h/.cpp` | New `Portrait` settings (HUD\|Portrait); `RefreshPortrait` (spawns the studio on first use, shows its picture, falls back to the old square); `NativeDestruct` destroys the studio. Removed unused `bPortraitHasTexture`. **Header change** |
-No new assets. No change to `NomadsUnit.*`, `Appearance/`, `Build.cs`. No hooks needed.
+| `UI/NomadsPortraitSettings.h` | `FNomadsPortraitSettings` + `FNomadsPortraitLight`: every tunable (structs only) |
+| `UI/NomadsPortraitStudio.h/.cpp` | `ANomadsPortraitStudio`: the hidden studio (copy, backdrop, 2 lights, capture, render target) |
+| `UI/NomadsHudWidget.h/.cpp` | `Portrait` settings (HUD\|Portrait); `RefreshPortrait` (spawns the studio on first use, shows its picture, falls back to the old square); `NativeDestruct` destroys the studio. |
 
 ## Engine facts this relies on (checked in UE 5.9 source)
 - Read in source: the tonemapper writes **alpha 0** (desktop, `PostProcessTonemap.usf`), which would draw a HUD image
@@ -88,14 +86,14 @@ No new assets. No change to `NomadsUnit.*`, `Appearance/`, `Build.cs`. No hooks 
 | Where the hidden studio sits (advanced) | Studio Location | (0, 0, 100000) |
 Portrait square size on screen: HUD|Layout → Portrait Size (96 px, existing).
 
-## Verification plan (after the batch build; Editor slot via the Producer)
+## How to check it
 1. Readback: `LevelColorationUnlitMaterial` has a vector parameter `Color`.
-2. PIE Lvl_Gym, script selects a nomad: studio exists once; copy shows 7 meshes = the unit's; capture on; Leader in the Stand
+2. PIE Lvl_Gym, script selects a nomad: studio exists once; copy shows the unit's meshes; capture on; Leader in the Stand
    pose.
 3. Select none: capture off. Select 3: portrait = the panel's nomad. Re-roll that nomad's genes: portrait updates.
 4. Gameplay view: no studio visible, lighting unchanged; log clean; rough frame time with/without a selection.
 5. Picture check: 256 px PNG via a temporary RGBA8 target (see "Testing tip" above), plus one small game-viewport
-   screenshot (scale ≤ 0.5) to confirm the HUD draws it with the right colours. Done 2026-12-21: see Test log.
+   screenshot (scale ≤ 0.5) to confirm the HUD draws it with the right colours.
 
 ## Test log
 **2026-12-21, PIE Lvl_Gym (12 nomads), Python readbacks + 1 viewport screenshot. Nothing saved.**
@@ -121,5 +119,3 @@ clear → frame time), and a stdlib PNG alpha-strip helper.
 Open for the user (eye-check, no change made): framing (tall ears cropped → `Camera Distance` up or `Focus Height` up),
 backdrop colour, light warmth, brightness (`Exposure`). If the ~0.8 ms ever matters, a lower capture rate is the lever
 (not built: no unrequested features).
-
-- 2026-12-22 · Decision (user): portrait follows the LAST selected nomad (spec said first; user chose last). No code change needed.

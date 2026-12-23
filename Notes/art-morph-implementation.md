@@ -1,18 +1,16 @@
-# Nomad coat morphs
+# Nomad coat morphs — visual pilot built in Unreal
 
-**Visual proof · 21 December 2026** — One palette per nomad. Keep the shape of each inherited part and choose the colours together.
-
-**Status:** carried out in Unreal since: the pilot, random morphs at map start ([morph-pilot](morph-pilot.md)) and the Gen Tool controls ([plan](art-morph-gen-tool-plan.md)). Current behaviour is in `morph-pilot.md`; the text below is the original proposal. Inheritance (see "Genetics boundary") is not built.
+One palette ties a mixed biped together while each part keeps its shape. [Runtime and test results](morph-pilot.md) · [Gen Tool](art-morph-gen-tool-plan.md)
 
 [Open the offline gallery](<F:/3D Modelling/Projects/Nomads/MorphStudies/Gallery.html>) · [Mixed trio](<F:/3D Modelling/Projects/Nomads/MorphStudies/Renders/01_Trio.png>) · [Editable Blender proof](<F:/3D Modelling/Projects/Nomads/MorphStudies/Nomad_Morphs.blend>) · [Measured checks](<F:/3D Modelling/Projects/Nomads/MorphStudies/Audit.json>)
 
-## What to judge
+## What to judge in the offline gallery
 
 - **At 2,500 cm**, use coat colour and the ear silhouette to find a nomad. The six projected bodies span 74–94 pixels vertically at 2560 × 1440 before ink. Cheek spots are too small to carry identity. At 1,100 cm the range is 180–227 pixels.
 - **Up close**, compare the same Cat-headed mix in four colours, then four marking treatments. Star puts a broad signal on the crown where the overhead camera can see it. Bloom needs more space around chest tufts. Tide reads particularly well on long tails.
 - **Shared look** puts Dusk and Star on all three mixes. Check the dark eyes against Dusk before approving it. The lighter Lagoon, Orchid and Ember coats leave more contrast.
 
-The middle nomad has a Rabbit head, Cat torso, Dog arms, Rabbit legs and Cat tail. The trio together uses all 21 existing meshes once. Left and right refer to the nomad’s own sides.
+The middle nomad has a Rabbit head, Cat torso, Dog arms, Rabbit legs and Cat tail. The trio together uses all 21 original meshes once. Left and right refer to the nomad’s own sides.
 
 | Build | Head | Torso | Left arm | Right arm | Legs | Tail |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -33,18 +31,20 @@ A **mask** says where colour belongs. A **palette** supplies the colours. A long
 
 Eyes and noses use fixed ink #282038. Eye glints use #FFFCF3. Give the eyes a clear margin. Keep eyebrows readable and check dark palettes in shadow. Palette values above are sRGB swatches. Convert them once to linear colour for shading.
 
-### What the proof actually does
+### Blender proof
 
 - Copies the centimetre-scale Biped export, keeps the 21-bone rig, stand and walk, original vertex colours, UV0 tangent layout and UV1 `OutlineOct`. A UV is a coordinate that tells the material where to sample an image.
 - Adds UV2 `CoatUV` on the copies. Four packed 3328² RGB masks cover all 21 parts. Red selects Light, green Deep, blue Accent, black Coat. A separate corner attribute `FaceLock` protects ink and glints. A single material covers all seven meshes of each rig.
 - The helper builds padded triangle cells from the resting mesh, with nine samples per pixel. It uses this export’s face colours, vertex order and shape measurements to seed masks. Those shortcuts are specific to this mesh revision. The bake refuses a different input hash. The generated triangle grid can show small steps at high magnification and wastes space at lower texture resolutions.
 
-### Production authoring proposal
+### Unreal paint contract
 
-1. **Keep a clean fallback.** Duplicate the mesh for the pilot. Preserve its original vertex colour layer and material, skin weights, UV0 and UV1. UV0 already holds a triangle grid and UV1 serves outlines. Never repurpose either.
-2. **Paint a separate UV2.** Give the artist continuous islands for face, crown, chest, back, paws and tail. Use equal paint density, pad island edges and inspect the smaller texture levels used at distance. Keep one atlas layout per compatible kit revision. Start with one shared mask per marking, including Plain. Use non-colour sampling, sRGB off. Author one dominant role at a time. For filtered edges, normalise RGB if their sum exceeds one and give the remainder to Coat. Blend the four swatches by those weights before lighting.
-3. **Transfer the locks explicitly.** A second Blender colour attribute is not an agreed FBX contract. On pilot copies, try a constant UV3 U value on all corners of each face — 0.125 for paintable, 0.5 for ink, 0.875 for eye glints. Decode with thresholds halfway between codes. Verify the imported coordinates and every level of detail. Apply the locks last. Avoid guessing roles from shaded RGB.
-4. **Check a diagnostic render.** Show each role in a distinct debug colour. Reject unassigned eyes, mixed lock codes on one face, out-of-atlas islands, missing masks, stale revisions or a missing UV channel. Check the source-colour material separately. Recheck normals, tangents, outline direction and toe weights after import.
+- Keep original vertex colours, materials, skin weights, UV0 and UV1. The 21 base parts have painted copies. The three clean heads and five fitted accessories carry paint data directly on their own meshes.
+- UV2 uses the padded triangle grid. Each marking, including Plain, has one shared mask with sRGB off. The material normalises RGB if the sum exceeds one and gives the remainder to Coat. It blends the four linear swatches before lighting.
+- The exporter converts Blender's `FaceLock` to UV3 U. Every corner of a face has one value — 0.125 for paintable, 0.5 for ink or 0.875 for glint. Decode thresholds are 0.3125 and 0.6875. Apply locks last. This uses all four skeletal UV channels.
+- Inspect the roles with `nomads.Morph.Debug 1`, then compare Original. Check for exposed eyes, mixed lock codes on a face, stale atlas revisions, missing channels and mask bleed at distance. Check normals, tangents, outlines and toe weights after import.
+
+Continuous UV2 islands for the face, crown, chest, back, paws and tail remain an authoring option. That change would require repacking and rebaking the masks together, matching paint density and checking padded edges at smaller mip levels.
 
 ### Seams and mark placement
 
@@ -52,23 +52,22 @@ Eyes and noses use fixed ink #282038. Eye glints use #FFFCF3. Give the eyes a cl
 - Finish every mark within its part. Repeat a star, spot cluster or chevron in the same visual direction on the next part. Anchor cuffs to the wrist or ankle and rings to distance along the tail. Mirror the motif for opposite limbs, accounting for different lengths. A Rabbit tail gets a small local motif.
 - For a future continuous stripe, define matching seam IDs, orientation, width and endpoint on both meshes. Approve each pairing in motion first. Without a match, use the local version. Bake in the rest pose so markings follow the skin when it moves.
 
-## Data and runtime proposal
+## What Unreal stores
 
-| Record | Minimum data |
+| Record | Current fields |
 | --- | --- |
-| Palette | Stable ID, four role colours, revision and artist label |
-| Marking | Stable ID, compatible atlas revision, mask reference, required anchors and Plain fallback |
-| Mesh paint profile | Mesh reference keyed to the existing body part and trait row, UV indices, lock encoding version, atlas ID, supported marks, seam IDs and validated detail levels |
-| Nomad appearance | One saved palette ID and marking ID, version, optional seed for later variations |
+| Palette | Stable ID, label, revision and four sRGB role colours |
+| Marking | Stable ID, label, atlas ID and mask. Plain is the library fallback |
+| Paint profile | Part and trait ID, painted mesh, UV indices, lock encoding, atlas ID, supported markings and validated detail count |
+| Nomad appearance | Requested palette ID, marking ID and version. The primary Head gene separately stores the ears/horns request |
 
-- Keep `DA_NomadBipedLookup` and `NomadBiped::Resolve` responsible for selecting meshes. Resolve a single appearance against all visible profiles **after** the seven choices are known. An absent tail is fine. Do not invent a part to carry a mark.
-- For the pilot, explicitly select an appearance in the preview. Pass the same record through `FNomadBipedRig::Apply` for the map, generation tool and portrait. Use one shared material instance on base slot 0 per compatible palette, mask and atlas revision. Cache immutable combinations, or use one private instance per nomad while tuning. Never mutate an instance shared by other nomads.
-- Refresh on initial assembly, `OnGenesGenerated`, part swaps or a palette change. Include appearance IDs and revisions in the portrait’s current gene fingerprint so a colour-only change redraws it. Clear stale overrides when a mesh changes or empties. Leave leader pose, walk phase, overlay ink and stencil handling alone. No per-frame palette roll.
-- **Fallback in order.** If any visible part lacks the requested motif, use Plain across the whole nomad with its chosen palette. If any visible part lacks a valid base profile, lock data, compatible atlas, palette or material, restore original materials on the entire assembly. Old saves with no appearance stay original. Keep missing meshes hidden under existing rules. Log the failed combination once and retry after a valid swap. An off switch restores all original base slots.
+`DA_NomadBipedLookup` points to `DA_NomadMorphs`. Its **29 profiles** cover the 21 base parts, three clean heads and five HeadAccessory meshes. The rig resolves the chosen head shape before checking paint compatibility, including any visible fitted ears or horns. A missing tail is fine. An unsupported motif falls back to Plain across the body. Invalid paint data or unusable Plain restores the selected meshes' original materials. The requested IDs survive fallback.
+
+The Gym, Gen Tool and portrait use the same rig and shared immutable material on slot 0. Portraits track both coat and head-set changes. Random coats are built for map start, the selected-nomad cheat and the Gen Tool. [Generation and fallback rules](morph-pilot.md) explain how their defaults differ.
 
 ### Genetics boundary
 
-For a future inheritance test, choose a parent’s entire palette ID once and optionally inherit a marking ID separately. Keep the intended IDs when a compatibility fallback changes only the display. Save the result so reloads and part swaps preserve identity. Parent weighting, rarity, mutation and whether a shared mark denotes a group remain design decisions. No new gene slots, stat effects, breeding rules or randomiser changes in this proof.
+Inheritance, required marking anchors, matching seam IDs, a saved variation seed and save-game persistence remain outside the pilot. A future inheritance test could choose one parent's whole palette and inherit the marking separately. Parent weighting, rarity, mutation and whether a shared mark denotes a group remain design decisions.
 
 ## Verification and next test
 
@@ -76,9 +75,6 @@ For a future inheritance test, choose a parent’s entire palette ID once and op
 
 **Approximation.** The 55° camera uses an assumed 90° horizontal field of view. The clearing uses copies of project trees, grass and rock with a procedural floor, Blender lighting and a screen-space exterior ink pass. These stills do not measure the Unreal grade, outline jitter, occlusion, performance or player recognition.
 
-**Next pilot** (run; results in `morph-pilot.md`)
+**Checked in Unreal.** The [pilot measurements](morph-pilot.md) cover import parity, all 54 torso-to-part pairings, a missing tail, mid-walk swaps, shared materials, fallback and recovery, outlines, portraits and a 12-unit cost sample. Build 3 [head-set QA](ms2-anatomy-tests/verify_t19.py) also verified the original look with unset genes, fitted swaps and portrait refresh. The original copies have one detail level. Transitions between levels remain untested.
 
-1. Import copies of one complete mixed build plus a replacement arm. Validate the UV and lock transfer, colour conversion, original fallback and outline on/off. Confirm no new visible seams while swapping that arm mid-walk.
-2. Expand to all three kits and all 54 torso-to-part pairings. Check both arms, Rabbit toe flex, no tail, mixed tails, stand, the full walk and detail-level transitions. Deliberately remove a mask, profile and palette in turn. Verify the fallback order and recovery.
-3. Match the map, generator and portrait after a reroll, a colour-only change, a swap and a reload. Ensure another nomad sharing the same material remains unchanged.
-4. Repeat the unlabelled six-nomad search in sun and shade at 1,100 and 2,500 cm. Compare original, plain and marked coats on grass, dirt and wetland, including greyscale. Record search mistakes, readability of eyes, moving edges, GPU time, draw calls and texture memory against the current look before deciding on rollout.
+**Open design check.** Repeat the unlabelled six-nomad search in sun and shade at 1,100 and 2,500 cm. Compare original, plain and marked coats on grass, dirt and wetland, including greyscale. Record search mistakes, eye readability and moving edges. Check dark palettes and tall head sets at the RTS camera and in portraits. Compare GPU time, draw calls and texture memory on the same views.

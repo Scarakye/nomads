@@ -265,7 +265,7 @@ async def stage_flicker(w, fires):
         return
     a, c, n, r = movers[0]
     size = float(c.get_editor_property("attenuation_radius")) / max(base_r, 1e-6)
-    want_mean = base_i * size * size
+    want_mean = base_i * size * size * tw.get_campfire_exposure_scale()  # MS2 T7: dimmed by day
     vals, rads = await sample_light(c, 40, 0.1)
     m, rng, hi, lo = spread(vals)
     H.R["numbers"]["flicker_1x"] = {"mean": round(m, 1), "range_pct": round(100 * rng, 2), "max_over_mean": round(hi, 4),
@@ -409,7 +409,7 @@ async def stage_t9(w):
         name, task, inv = K.txt("PortraitNameText"), K.txt("TaskText"), K.txt("InventoryText")
         key = typ.lower()
         ok("t9_%s_panel_shows" % key, status_shown(), "StatusPanel visible")
-        ok("t9_%s_type_named" % key, (name or "").lower() == key and key in (task or "").lower(), [name, task])
+        ok("t9_%s_type_named" % key, (name or "").lower() == {"wood": "tree", "plants": "grass"}.get(key, key) and key in (task or "").lower(), [name, task])
         ok("t9_%s_amount_shown" % key, ("Amount: %d" % r.get_amount()) in (inv or ""), [inv, r.get_amount()])
         ok("t9_%s_knowledge_line" % key, "Knowledge" in (inv or "") and "per minute" in (inv or "") and ("Gathering " + typ) in (inv or ""), inv)
         pm = numbers_in((inv or "").split("Knowledge")[-1])

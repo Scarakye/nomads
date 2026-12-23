@@ -4,7 +4,7 @@ What you can tune, where to set it in the Editor, and its current value. All num
 **Code defaults:** a value set on a Blueprint (e.g. `BP_NomadsUnit`) overrides the default listed here.
 
 Updated by the Producer at each commit, from the "Where to tune" section of each feature note.
-Last updated: 2026-12-23 (MS1, build 9)
+Last updated: 2026-12-23 (MS2, build 3)
 
 ## Nomad behaviour: stamina
 | What | Where in the Editor | Now |
@@ -19,6 +19,7 @@ Last updated: 2026-12-23 (MS1, build 9)
 | A waiting gather order starts at | Unit\|Stamina → `Rest Until After Order: Gather` | 100 % |
 | Carry capacity | Unit → `CarryCapacity` | 10 |
 | Gather time per unit | Unit\|Gathering → `GatherSecondsPerUnit` | 60 s |
+| How close a nomad must be to a resource's edge to gather | Unit\|Gathering → `GatherReach` | 60 cm |
 
 ## Nomad behaviour: movement and watching
 | What | Where in the Editor | Now |
@@ -28,9 +29,18 @@ Last updated: 2026-12-23 (MS1, build 9)
 | Watch chance per decision | Unit\|Watching → `WatchChance` | 0.3 |
 | Time between watch decisions | Unit\|Watching → `WatchDecisionInterval` | 5 s |
 | Watch length (random) | Unit\|Watching → `WatchMinSeconds` / `WatchMaxSeconds` | 60 / 180 s |
+| Walk with a heavy load from this bag fullness | Unit\|Animation → `LoadedWalkFullness` | 0.5 (half full) |
+| Fade between any two animations | `BP_NomadsUnit` → Appearance → `PoseBlendSeconds` | 0.2 s (0 = cut) |
 | Sit animation while resting | Unit\|Animation → `RestingAnimation` | empty (stand) |
 | Gather animation (looped) | `BP_NomadsUnit` → Unit\|Animation → `GatherAnimation` | `A_Biped_Gather` (0.8 s loop) |
-| Collapse pose (empty = resting animation) | `BP_NomadsUnit` → Unit\|Animation → `CollapsedAnimation` | `A_Biped_Collapse` |
+| Collapse pose, looped (empty = resting animation) | Unit\|Animation → `CollapsedAnimation` | `A_Biped_Collapse` (2.8 s loop) |
+| Dead pose, held (empty = collapsed pose) | Unit\|Animation → `DeadAnimation` | clip set on the Blueprint (0.1 s, held) |
+| Helping a collapsed nomad (loops for the hand-over) / calling for help (loops) | Unit\|Animation → `RescueAnimation` / `CallForHelpAnimation` | clips set on the Blueprint (2 s / 1.6 s) |
+| Putting a load down / taking supplies at a stockpile (once) | Unit\|Animation → `DropOffAnimation` / `TakeAnimation` | clips set on the Blueprint (about 1.5 s each) |
+| Eating or drinking (one shared clip) / bored | Unit\|Animation → `ConsumeAnimation` / `BoredAnimation` | clips set on the Blueprint (1.6 s / 4 s) |
+| Handing an item over (match it to `GiveSeconds`) | Unit\|Animation → `GiveAnimation` | clip set on the Blueprint (1 s) |
+| Walk with a heavy load / walk while tired | Unit\|Animation → `LoadedWalkAnimation` / `TiredWalkAnimation` | clips set on the Blueprint (0.8 s loops, 140 cm stride) |
+| Getting up after a rescue / after a rest (it can't walk until done) | Unit\|Animation → `GetUpAnimation` / `StandUpAnimation` | clips set on the Blueprint (2.5 s / 1.3 s) |
 | Normal walk speed (empty bag) | `BP_NomadsUnit` → Character Movement → `Max Walk Speed` | 400 cm/s |
 
 ## Nomad behaviour: hunger and thirst
@@ -48,6 +58,7 @@ Last updated: 2026-12-23 (MS1, build 9)
 | Eat / drink straight from a Water / Plants resource within | Survival\|Help → `ResourceSeekRadius` | 10000 cm (100 m) |
 | Goes to a stockpile for food / water within | Survival\|Help → `StockpileSeekRadius` | 10000 cm (100 m) |
 | Gap to a resource's edge when walking to eat / drink | `ST_Nomad` → Surviving → Unit: Survive → `Stand Gap` | 15 cm |
+| How much nomads differ in hunger and thirst speed (each one's own speeds = 1 ± this) | Status component → `NeedSpeedVariation` | 0.15 (15 %) |
 Hungry and Thirsty never decay; they only fall by eating or drinking.
 
 ## Collapse and rescue (MS1)
@@ -55,7 +66,10 @@ Hungry and Thirsty never decay; they only fall by eating or drinking.
 |---|---|---|
 | Hunger or thirst level that collapses | `BP_NomadsUnit` → Survival\|Collapse → `CollapseThreshold` | 100 % |
 | Time to die without help | Survival\|Collapse → `CollapseSecondsToDeath` | 180 s |
-| How far nomads help by themselves | Survival\|Collapse → `RescueRange` | 3000 cm |
+| How far a nomad sees a collapse on a map without fog (with fog it is its own sight) | Survival\|Collapse → `RescueRange` | 1500 cm |
+| How far a call for help is heard | Survival\|Collapse → `CallRange` | 4000 cm |
+| Hand-over time to a collapsed nomad | Survival\|Collapse → `RescueSeconds` | 10 s |
+| Gap a nomad with nothing to give keeps while waiting and calling | Survival\|Collapse → `RescueWaitDistance` | 200 cm |
 | Time to hand an item over | Survival\|Help → `GiveSeconds` | 1 s |
 | Close enough to hand over | `ST_Nomad` → Rescuing → Unit: Rescue → `Give Reach` | 120 cm |
 
@@ -67,6 +81,8 @@ Hungry and Thirsty never decay; they only fall by eating or drinking.
 | Chance per gather job to deliver only part | Unit\|Boredom → `DeliverPartChance` | 0.125 |
 | Chance to get bored: move, meet, deliver order, watching, work site | Unit\|Boredom → `OtherBoredChance` | 0.05 |
 | Work sites: gets bored within this much work | Unit\|Boredom → `OtherBoredSeconds` | 30 s |
+| Chance to rest near a nomad it can see (asked first, before the one below) | Unit\|Boredom → `RestNearChance` | 0.3 |
+| How far from that nomad it sits | Unit\|Boredom → `RestNearDistance` | 180 cm |
 | Chance to move away from others before resting | Unit\|Boredom → `SpaceBeforeRestChance` | 0.25 |
 | No own job after getting bored | Unit\|Boredom → `BoredPauseSeconds` | 60 s |
 | "Too close" distance | Unit\|Boredom → `SpaceMinDistance` | 500 cm |
@@ -85,6 +101,13 @@ Actor `NomadsTimeWeather`, created at play start: change it live in the Outliner
 | Medium campfire light radius (other sizes scale with width) | Campfire → Campfire Radius | 950 cm |
 | Medium campfire brightness | Campfire → Campfire Intensity | 1250 lumens |
 | Campfire flicker (0 = steady) | Campfire → Campfire Flicker | 1 |
+| How bright fires look by day, as a share of the night | Campfire → Campfire Day Share | 0.25 |
+| Extra room nomads keep around a fire | campfire Blueprints → Prop → `BlockerMargin` | 0 cm |
+| Brightness of the picture per hour (held, not automatic; EV100, lower = darker) | Clock → Clock Keys (last number of each key) | hour 0: -3 · 5.5: -1.5 · 8: 0 · 12: 0.35 · 16: 0 · 18.5: -1.65 · 20: -5 |
+| Brightness added per weather | Weather → Weather EV100 | Clear 0 · Rain -0.4 · Snow +0.15 · Storm -0.8 · Sand -0.05 |
+| Brightness in the dark (the hours 0 and 20 only shape the blend to it) | Clock → Night EV100 | 1 |
+| Moonlight on / off (cheat button "Moonlight") | Clock → Moonlight | off |
+| Moonlight brightness (share of the noon sun) / steepness / colour | Clock → Moon Strength / Moon Pitch / Moon Tint | 0.4 / -50 deg / blue (0.45, 0.60, 1.0) |
 | Flame and hearth look | Materials `M_FireSprites` / `M_Hearth` | see asset |
 | Pond look | Material `M_Water_Pond` | see asset |
 
@@ -97,8 +120,10 @@ Actor `NomadsDiscovery`, created at play start: change it live in the Outliner. 
 | Circle kept visible around a remembered place | Vision → Memory Radius (bigger things use their own size) | 500 cm |
 | Brightness of remembered places | Fog → Remembered Brightness | 0.35 |
 | Greyness of remembered places | Fog → Remembered Grey | 0.6 |
-| Soft edge of the circles | Fog → Edge Softness | 200 cm |
+| Soft edge of the circles (never more than 60 % of a circle's radius) | Fog → Edge Softness | 500 cm |
+| Ground covered by one pixel of the fog picture (read at play start; larger on big maps) | Fog → Cell Size | 32 cm |
 | Fade time | Fog → Fade Seconds | 0.4 s |
+| Colour beyond the map edge | Material `M_FogOfWar` → `VoidColour` | dark blue, RGB 37/55/74 |
 | Start with everything visible | Cheat → Reveal All | off |
 | Shortest time between two "Remembers ..." log lines | `BP_NomadsUnit` → Memory → Log Pause Seconds | 5 s |
 
@@ -129,6 +154,10 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Info panel min width / max lines | HUD\|Layout → Info Panel Min Width / Max Info Lines | 240 px / 30 |
 | Portrait square size | HUD\|Layout → Portrait Size | 96 px |
 | Size of a resource in its portrait | HUD\|Portrait → Resource Fill | 0.85 |
+| Camera glide to a body clicked in the Nomads list | HUD → Dead Focus Seconds | 0.5 s |
+| Text colour of a dead nomad's row in the list | `UNomadsListRowWidget` (list row widget) → Look → Dead Text Color | grey (0.35, 0.35, 0.35) |
+| Overhead bars above every nomad (cheat "All bars"; also hides name and task) | HUD\|Overhead → All Overhead Bars | off |
+| Cursor distance at which a nomad's bars show | HUD\|Overhead → Overhead Hover Radius | 30 px |
 | Overhead bars: height above nomad | HUD\|Overhead → Overhead Height | 25 cm |
 | Overhead bars: width / height / font | HUD\|Overhead → Overhead Bar Width / Overhead Bar Height / Overhead Font Size | 70 / 7 px / 11 |
 | Activity log width / height | HUD\|Log → Log Width / Log Height | 600 / 260 px |
@@ -217,7 +246,7 @@ Set `UseSmoothed` OFF for any new mesh without UV1, or it decodes to garbage.
 | Material on the actor | `Res_Rock_2` → Mesh slot 0 override; `Color By Type` | slot 0 cleared; Color By Type off |
 | Size | `Res_Rock_2` → Transform scale | 1.6 |
 | Resources per rock | `Res_Rock_2` → Amount | 25 |
-| Shrink as resources leave | `Res_Rock_2` → Resource\|Depletion → `Min Shrink Scale` / `Shrink Axes` | 0.2 / 1,1,1 |
+| Shrink as resources leave | `Res_Rock_2` → Resource\|Depletion → `Min Shrink Scale` (size with 1 unit left) / `Shrink Axes` | 0.4 / 1,1,1 |
 
 ## Terrain palette B (saved in `Lvl_Gym` since 2026-12-21)
 Permanent in the Gym. How it was applied and how to go back: `Notes/terrain-proof.md`.
@@ -298,6 +327,21 @@ All on `BP_NomadsUnit` → Components → **Knowledge** → Details.
 | Display art, size, offset per resource | resource BP > Resource\|Look > `DisplayMesh`, `DisplayScale` (grass 2), `DisplayOffset`, `bHideBaseMesh`, `bDisplayClickable` | see BP |
 | Stockpile art | `BP_ResourcePatch` > Patch\|Look > `DiscDisplayMesh`, `DiscDisplayHeight` | see BP |
 | Outline on / off | console `nomads.Highlight 1\|0` | on |
+
+## Stockpile piles (MS2)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Units one pile or barrel holds (a new one starts in the next free slot after this) | `BP_ResourcePile` → Pile → `Max Amount` | 50 |
+| Pile width: first unit / full | `BP_ResourcePile` → Pile → `MinDiameter` / `MaxDiameter` | 50 / 180 cm |
+| Water levels visible in a barrel (1 to Max Amount) | `BP_ResourcePile` → Pile\|Look → `WaterBandCount` | 5 |
+| Art per resource type / water surface | `BP_ResourcePile` → Pile\|Look → `PileMeshes` / `WaterSurfaceMesh` | see BP |
+
+## Ears, horns, wings and the compact cat (MS2)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Ear / horn sets per body family (no pick = old baked head; Bare = clean head) | `DA_NomadBipedLookup` → Head Sets; `DA_NomadMorphs` → Profiles | Cat, Dog, Rabbit sets; horns Crescent, LeafCrescent |
+| Wings (shown on one Gym test figure only, off for normal nomads) | `MS2/Wings/DA_DogFanStudy` → Dog Fan, `Cycle` on the duplicate | see asset |
+| Compact cat walk timing | `MS2/Quadruped/LS_Q_CompactPass` | 8.4 s |
 
 ## Saved from older docs (sorted 2026-12-22)
 Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.

@@ -12,7 +12,7 @@ Status: **built (batch-3 build), Editor assets created + saved, PIE-script verif
 
 ## How it works (3 pieces)
 1. **Outline = the existing band trick** (`Notes/look-dev.md`): `FNomadsHighlight` (`Resources/NomadsHighlight.*`) writes **custom stencil 250 (hover) / 251 (selected)** on the object's visible meshes. Nomads use 1..200, so they never mix.
-2. **Material** `M_ResourceHighlight` (post-process, before DOF, like the nomad band) inks pixels just outside those stencils: solid `WidthPx`, then fades over `Softness`. The controller adds it to the camera's post-process **only while something is highlighted** (weight 0 otherwise = no cost) and pushes colour/width/softness/opacity from its UPROPERTIES.
+2. **Material** `M_ResourceHighlight` (post-process, before DOF, like the nomad band) (with "Disable Pre Exposure Scale" ticked, else the whole picture flashes on hover) inks pixels just outside those stencils: solid `WidthPx`, then fades over `Softness`. The controller adds it to the camera's post-process **only while something is highlighted** (weight 0 otherwise = no cost) and pushes colour/width/softness/opacity from its UPROPERTIES.
 3. **Pick** = `PickEnvActorUnderCursor()`: complex trace first (finds a tree's leaves and campfires, which have no simple collision), then the old simple trace. A stockpile pile resolves to its stockpile.
 
 ## Code (UNBUILT; header batch, needs full build + Editor restart)

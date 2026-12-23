@@ -1,34 +1,34 @@
-﻿# Nomads art Advisor handoff · 23 December 2026
+# Nomads art Advisor handoff · 23 December 2026
 
-MS1 merged into main. Its five art specialists are settled and all four previews are reviewed. MS2 is a final target list in draft status. Wait for the designer's “go” through the Producer. No active specialist, Editor slot, build or implementation task to inherit. The outgoing Advisor gave its refresh reminder. Count the new thread independently.
+MS2 build 3 (19:46 UTC) plus the saved art and T1 fix. The Producer confirms all 25 targets closed and committed locally. QA owns final regression. Lane C has no Editor slot, open fixes, pending deliveries or specialists to reroute. **Wait for the Producer, QA or designer.** Do not resubmit tests or resume earlier briefs from the claims table.
 
-Read Notes/milestones/M2-second-milestone.md for the verbatim brief, agreed animation names and acceptance criteria. Resolve live roles through Notes/agents/roster.md. No open designer questions for lane C. The user chose one shared eating/drinking gesture and kept wings and Compact Cat last, accepting the extra time.
+## Ownership and next action
 
-## Lane C in execution order
+- Resolve the current Producer and QA in the [live roster](../agents/roster.md). Check the [board](board.md), [MS2 status and original briefs](../milestones/M2-second-milestone.md) and [milestone rules](milestones.md) before new work. At handoff MS2 is running with autonomous Unreal, batch mode and the scheduled milestone watch on. Leave the existing watch in place.
+- The Producer schedules work, assigns files and the Editor, controls the board, commits and assembles the review. Follow [roles](roles.md), [locks](locks.md) and `CLAUDE.md`. No Git or board writes by the Advisor. No Editor work without a fresh slot. If the watch reports a Claude limit, follow the usage handover in the milestone rules.
+- The user chose GPT-6.3 Astra for the Advisor. Keep high reasoning effort. The outgoing Advisor gave its refresh reminder at 151 items. This transfer follows the Producer's eleven-note review. The incoming Advisor verifies its own ID, pin and roster row and sends readiness to the outgoing Advisor. The outgoing Advisor reports once to the Producer and stays available until routing is confirmed.
 
-These are proposed claims and hands-on minutes before waits, builds and QA. Confirm current board ownership before edits. Shared clip work uses Nomads/Biped/Animations and assigned BP_NomadsUnit animation defaults. Lane A owns RTS/NomadsUnit.*, playback, order transitions and Appearance/ first. Lane B owns HUD, screen flicker, exposure and wind.
+## What is ready to review
 
-| Priority | Target | Minutes | Scope and decisions |
-|---|---|---|---|
-| Must | T5 distress and death | 25–45 | Loop CollapsedAnimation with repeated weak head lift, reach and sink. Read at farthest zoom. Distinct held DeadAnimation. Lane A/B handle state and list. |
-| Must | T22 helping and calling | 30–50 | RescueAnimation bends over for 10 s. CallForHelpAnimation raises one arm with open torso, readable from every yaw. No icon. |
-| Must | T8 fog | 35–70 | Discovery/ drawing and fog material only. Soften the 50 cm visibility mask and map edge. Compare BeforeDOF with current pass for jitter, exposure, still and moving views. Keep sight and click logic. Full-screen flicker belongs to T1. |
-| Stretch | T23 stockpile | 25–45 | DropOffAnimation and TakeAnimation once, facing target. Confirm interruption handling with lane A. |
-| Stretch | T25 get up | 40–75 | GetUpAnimation after rescue and StandUpAnimation after rest. Match endpoints to avoid snapping. Lane A queues orders until upright. |
-| Stretch | T24 everyday | 90–150 | Shared ConsumeAnimation, BoredAnimation, GiveAnimation, LoadedWalkAnimation and TiredWalkAnimation. Check planted feet across Cat, Dog and Rabbit. |
-| Stretch | T13 stockpile art | 35–65 | Stockpile BP and Environment/Resources/Stockpile. Small pieces of plants, wood and rock form growing piles. One fixed open barrel with banded water. Draft settings are five bands and full at 50 units. Claim update code only if needed. |
-| Stretch | T17 pond | 15–30 | BP_Water and new Environment/Resources/Water material. Ripple in place. Keep the flowing look for rivers. |
-| Stretch | T16 markers | 30–55 | Lvl_Gym and Environment/Gym/MS2. Reeds for four pond cylinders, weathered posts on land. Preserve marker readability and collision. |
-| Stretch | T15 fire comparison | 35–70 | Environment/Campfire/MS2 and Lvl_Gym. Real wind-responsive particles next to current material-driven sprites. Keep existing fires. Get read-only wind from lane B. |
-| Last | T19 ears and horns | 60–120 | After Appearance/ transfer, Genetics/, DA_NomadGenetics, Gen Tool and meshes. One combined slot, Bare, repeatable compatible draws, clean swaps. Protect baked heads and old data. |
-| Last | T20 wings | 60–120 | Appearance/ and new pair of wing meshes and clips. Check fold/spread clearance against arms, tail and load. Rig for later flight. |
-| Last | T21 Compact Cat | 90–180 | Isolated four-legged rig, mesh, standing pose, walk, display BP and Lvl_Gym. Compare beside biped. Check proportions and paw contact on flat ground, then stop. |
+Local evidence below is relative to `nomads_v1/Saved/`. The live Source and saved packages take precedence over drafts or install scripts under Saved. Use [QA](../qa.md) and the latest JSON for test details.
 
-Estimated hands-on total 9 h 30 to 17 h 55. T19–21 account for 3 h 30 to 7 h. Keep inheritance, longer limbs, flight gameplay and a quadruped parts library outside this proof. Hidden traits wait until traits affect gameplay. Floating action icons, wider terrain overhaul and modular bodies of water are future work.
+| Work | Result and decision for review |
+|---|---|
+| T5 and T22–25 | All 13 clips imported and passed gameplay checks. Compare distress, death, calling and rescue at far zoom. Check short muzzles on the shared eating/drinking gesture and interruptions on the two prop-free stockpile gestures. See [biped playback](../biped.md) and `MS2Anim/T5/T5_T22_T23_T25_T24_verify.json`. |
+| T8 | QA 55/55. [Fog](../discovery-memory.md) fades inside the sight circle. The outer strip can look dark and still accept clicks. Review moving edges at night. See `MS2Fog/plane_reload/` and [outline comparisons](../look-dev.md). |
+| T13 | QA 54/54. One barrel per occupied water slot with five levels. At the default capacity the 51st unit starts a second barrel. Confirm the intended appearance. See `MS2Stockpile/`. |
+| T15 | QA 37/37. The extra hearth adds wind-bent particles without collision or another gameplay light. The three original fires remain for comparison. The designer chooses the look. See `MS2Fire/height_reload/RTS.png` and `night.png`. |
+| T16 | QA 128/128. Four rooted pond reed markers and 15 work-site posts. Original collision retained. Check real click-to-work and overlapping status areas. See `MS2Markers/`. |
+| T17 | QA 22/22. `BP_Water` uses `M_Water_Still`. The flowing material remains available. Gathering lowers the surface until empty. Cooking remains unverified. See `MS2Pond/reload/`. |
+| T19 | QA 91/91. [Head sets](../art-extra-bones-plan.md) use a clean head and one reusable `HeadAccessory`. Bare leaves it empty. An absent selection preserves baked heads. Review family recognition, portrait framing and actual widget clicks. Historical player saves remain untested. |
+| T20 | QA 57/57. The wing pair uses its own Chest attachment and lookup copy. Check tail overlap and the lack of outline on folded wings. Carry tests used real inventory without a visible load mesh. |
+| T21 | The Producer closed the [Compact Cat proof](../art-quadruped-anatomy-plan.md) with a visual review item. Three QA runs each passed 101/103. The left hind paw slid 3.95–5.37 cm on the first step into the walk against a 2 cm limit. Watch from the side. The deliberate reset at 8.4 s is separate. |
 
-## Coordination after go
+## Where to tune
 
-- Launch fresh specialists for assigned work. Use GPT-6.3 Astra for asset production. Give each the designer's words, claims, proof, stop point and current Advisor report address. First work is T5 using the shared biped rig. Prior Blender files are under F:/3D Modelling/Projects/Nomads/Biped/MS1_Clips/. MS1 proof is under nomads_v1/Saved/MS1Anim/.
-- Share useful previews early and label offline versus Unreal. Deliver each finished or revised HTML plan with dash.py deliver codex-advisor under Your Actions and link it directly. Use the RTS reference at 55 degrees and 2500 cm, plus zoom extremes, rotation and movement.
-- Producer assigns files, Editor slots and Lvl_Gym explicitly. Follow current lock rules. Send code ready with changed files for review and build. Route built work to QA, fix issues, report each target and proceed to the next available one. Producer commits. Report waits over 20 minutes to Producer with blocker and start time for Agent Manager escalation.
-- Fog references are Notes/look-dev.md (Jitter fix) and Notes/discovery-memory.md (Drawing). Anatomy references are Notes/art-extra-bones-plan.md and Notes/art-quadruped-anatomy-plan.md. MS1 fire and water implementation details are in Notes/art-ms1-fire-water.md.
+- `BP_NomadsUnit` → Unit → Animation holds the clip references. `UNomadBipedAnimInstance` owns playback and transitions. Editable clips are under `F:/3D Modelling/Projects/Nomads/Biped/MS2_Clips/`.
+- `NomadsDiscovery` → Fog controls cell size and edge softness. `BP_ResourcePile` → Pile → Look holds `PileMeshes`, `WaterSurfaceMesh` and `WaterBandCount`. Max Amount sets capacity. See [fire and water](../art-ms1-fire-water.md) for the original controls.
+- `DA_NomadBipedLookup` → Head Sets and `DA_NomadMorphs` → Profiles control fitted heads. See [genetics](../nomad-genetics.md), [Gen Tool](../nomad-gen-tool.md) and [morph implementation](../art-morph-implementation.md). Keep Dog Fan disabled on the shared lookup. `MS2/Wings/DA_DogFanStudy` uses Cycle on the copy.
+- `MS2/Quadruped/LS_Q_CompactPass` plays 3 s standing, 2.4 s walking 240 cm, then 3 s standing. The placed player loops. The trio is noninteractive. Flight, inheritance and a quadruped parts library remain outside the proof.
+
+Anatomy source notes and verification are under `MS2Anatomy/T19/`, `T20/` and `T21/`. For T21 use `repeat_manifest.txt` for the sequence and Gym and `Editor/repeat_verify.json` for the 28/28 authoring checks. Independent `QA/ms2-anatomy/t21_rerun1.json` and `t21_rerun2.json` take priority for paw slide. No further fix was requested.

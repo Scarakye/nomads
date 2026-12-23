@@ -6,8 +6,9 @@ Applies to ALL sessions, Claude and Codex. Lock files live in `Notes/producer/lo
 - Acquire: write `editor.lock` (JSON: holder thread id, name, since UTC, purpose) ONLY if neither `editor.lock` nor `build.lock` exists: an open Editor, headless too, makes a running build fail. Between two test runs, check again. Then confirm the Editor is really up (process UnrealEditor.exe and MCP port 8000). If it is down, relaunch under the batch permission and say so.
 - Release: save your own assets, delete `editor.lock`, then report.
 - Stale: if the holder's thread is not running or the file is >60 min old with no report, the Producer reclaims it.
-- **Two test Editors at once (since 2026-12-23, user's yes; trial passed):** use it for every full regression, 9 min instead of 16. Only through `run_regression.sh <group> 2`, under its one `editor.lock`. Both only test and
-  save nothing. Not while the user's own Editor is open: the two take up to 13 GB of the PC's 32 (the script checks). Everything else still uses one Editor per lock: an Editor that saves assets never runs next to another.
+- **Two test Editors at once (since 2026-12-23, user's yes; trial passed):** use it for every full regression, 9 min instead of 16. Either through `run_regression.sh <group> 2`, or QA runs two of its feature test scripts side by side with
+  `run_headless.ps1`, when each writes its own result and log file. Always one `editor.lock` for both, released when both Editors have closed. Both only test and save nothing; a speed (GPU) measurement always runs alone. Not while the user's own Editor is open: the two take up to 13 GB of the PC's 32 (`run_regression.sh` checks; otherwise check that 15 GB are free). Start them 10 s apart. Everything else still uses one Editor per lock: an Editor that saves assets never runs next to another.
+- **Every headless Editor gets a time limit**, measuring scripts too: start it with `Notes/qa-harness/run_headless.ps1` and set `-TimeoutSec` to about twice the time you expect (default 900 s). It closes a hanging Editor at that limit; you then delete `editor.lock` at once, also when the script failed.
 - The board line "Editor slot" must match the file. The lock file wins.
 
 ## Build: `build.lock`
