@@ -5,13 +5,14 @@
 #include "NomadsResource.h"
 #include "NomadsResourcePile.generated.h"
 
+class UStaticMesh;
 class UStaticMeshComponent;
 class UTextRenderComponent;
 
 /**
  * A pile of delivered resources of one type, sitting on a resource patch.
  * Spawned and filled by ANomadsResourcePatch; shows "Type: Amount" above it and grows with the amount.
- * Placeholder look: a sphere sunk to its middle (a hemisphere). Walk-through; mouse clicks still hit it.
+ * Water fills a fixed barrel in bands. Walk-through, with a visibility trace for mouse clicks.
  * Use the Blueprint child BP_ResourcePile for values and look.
  */
 UCLASS(Blueprintable)
@@ -60,9 +61,13 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Pile")
 	TObjectPtr<USceneComponent> Root;
 
-	/** Placeholder hemisphere: a sphere whose centre sits on the ground. */
+	/** Main clickable mesh. Falls back to the original hemisphere without assigned art. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Pile")
 	TObjectPtr<UStaticMeshComponent> Mesh;
+
+	/** The water surface moves separately so the barrel and its click target never resize. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Pile")
+	TObjectPtr<UStaticMeshComponent> WaterSurface;
 
 	/** "Rock: 23" above the pile. Turns to face the camera. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Pile")
@@ -76,6 +81,18 @@ protected:
 
 	// --- Look ---
 
+	/** Solid piles fit a 100 cm circle and are 50 cm high. Water uses the 120 x 100 cm barrel. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pile|Look")
+	TMap<ENomadsResourceType, TObjectPtr<UStaticMesh>> PileMeshes;
+
+	/** Surface fitting the open barrel. Both water meshes must be set to enable the barrel. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pile|Look")
+	TObjectPtr<UStaticMesh> WaterSurfaceMesh;
+
+	/** Number of visible levels, from the first unit to Max Amount. Empty slots have no barrel. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pile|Look", meta = (ClampMin = 1))
+	int32 WaterBandCount = 5;
+
 	/** Pile width (cm) when it holds 1 unit. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pile|Look", meta = (ClampMin = 1, Units = "cm"))
 	float MinDiameter = 50.0f;
@@ -88,11 +105,11 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pile", meta = (ClampMin = 1, DisplayName = "Max Amount"))
 	int32 AmountForMaxSize = 50;
 
-	/** Height of the hemisphere compared to its width (0.5 = a true half-sphere). */
+	/** Solid pile height relative to its width (also used for the placeholder hemisphere). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pile|Look", meta = (ClampMin = 0.05, ClampMax = 1))
 	float HeightRatio = 0.5f;
 
-	/** Tint by type (needs a material with a "Color" parameter, e.g. BasicShapeMaterial). */
+	/** Tint the placeholder by type (needs a material with a "Color" parameter, e.g. BasicShapeMaterial). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Pile|Look")
 	bool bColorByType = true;
 

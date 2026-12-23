@@ -28,6 +28,12 @@ ANomadsResourcePile::ANomadsResourcePile()
 	Mesh->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	Mesh->SetCanEverAffectNavigation(false);
 
+	WaterSurface = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WaterSurface"));
+	WaterSurface->SetupAttachment(Mesh);
+	WaterSurface->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+	WaterSurface->SetCanEverAffectNavigation(false);
+	WaterSurface->SetVisibility(false);
+
 	Label = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Label"));
 	Label->SetupAttachment(Root);
 	Label->SetHorizontalAlignment(EHTA_Center);
@@ -62,19 +68,59 @@ FVector ANomadsResourcePile::GetMeshScaleFor(int32 Count) const
 	// Grow from MinDiameter (1 unit) to MaxDiameter (Max Amount units).
 	const float Alpha = FMath::Clamp((Count - 1.0f) / FMath::Max(1, AmountForMaxSize - 1), 0.0f, 1.0f);
 	const float Diameter = FMath::Lerp(MinDiameter, MaxDiameter, Alpha);
-	// Engine sphere is 100 cm across. Z scale is doubled because only the top half is above ground.
+	// Solid art matches the 100 cm diameter and 50 cm visible height of the original sphere.
 	return FVector(Diameter / 100.0f, Diameter / 100.0f, Diameter * HeightRatio * 2.0f / 100.0f);
 }
 
 void ANomadsResourcePile::UpdateLook()
 {
-	const FVector Scale = GetMeshScaleFor(Amount);
-	const float VisibleHeight = Scale.Z * 50.0f;
+	UStaticMesh* Art = PileMeshes.FindRef(ResourceType).Get();
+	const bool bWater = ResourceType == ENomadsResourceType::Water;
+	if (bWater && !WaterSurfaceMesh)
+	{
+		Art = nullptr;
+	}
+
+	if (Art)
+	{
+		Mesh->SetStaticMesh(Art);
+		Mesh->SetMaterial(0, nullptr); // Reveal the mesh's own vertex colours.
+	}
+	else
+	{
+		// SetContents can switch from an authored type back to one using the original look.
+		const UStaticMeshComponent* Original = CastChecked<UStaticMeshComponent>(Mesh->GetArchetype());
+		if (Mesh->GetStaticMesh() != Original->GetStaticMesh())
+		{
+			Mesh->SetStaticMesh(Original->GetStaticMesh());
+			Mesh->SetMaterial(0, Original->GetMaterial(0));
+		}
+	}
+
+	FVector Scale = GetMeshScaleFor(Amount);
+	float VisibleHeight = Scale.Z * 50.0f;
+	const bool bBarrel = bWater && Art;
+	WaterSurface->SetVisibility(bBarrel && Amount > 0);
+	if (bBarrel)
+	{
+		// Keep the barrel fixed within its slot. Only the child surface moves.
+		Scale = FVector(FMath::Min(1.0f, MaxDiameter / 120.0f));
+		VisibleHeight = Scale.Z * 100.0f;
+		const int32 Capacity = FMath::Max(1, AmountForMaxSize);
+		const int32 Bands = FMath::Clamp(WaterBandCount, 1, Capacity);
+		// Round up in whole units, so a partial first band is always visible.
+		const int64 Units = FMath::Min(Amount, Capacity);
+		const int32 Band = static_cast<int32>((Units * Bands + Capacity - 1) / Capacity);
+		// Between the barrel floor and lip, in its own centimetres.
+		const float Height = 9.0f + 85.0f * Band / Bands;
+		WaterSurface->SetStaticMesh(WaterSurfaceMesh);
+		WaterSurface->SetRelativeLocation(FVector(0.0f, 0.0f, Height));
+	}
 	Mesh->SetRelativeScale3D(Scale);
 	Label->SetRelativeLocation(FVector(0.0f, 0.0f, VisibleHeight + LabelOffset));
 	Label->SetText(FText::FromString(FString::Printf(TEXT("%s: %d"), *ANomadsResource::GetResourceTypeName(ResourceType), Amount)));
 
-	if (bColorByType)
+	if (!Art && bColorByType)
 	{
 		UMaterialInstanceDynamic* MID = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(0));
 		if (!MID)
