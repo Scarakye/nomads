@@ -95,6 +95,9 @@ public:
 	float GetCollapseThreshold() const { return CollapseThreshold; }
 	float GetCollapseSecondsToDeath() const { return CollapseSecondsToDeath; }
 	float GetRescueRange() const { return RescueRange; }
+	float GetCallRange() const { return CallRange; }
+	float GetRescueSeconds() const { return RescueSeconds; }
+	float GetWaitDistance() const { return RescueWaitDistance; }
 	float GetGiveSeconds() const { return GiveSeconds; }
 	float GetRetryCooldown() const { return RetryCooldown; }
 
@@ -129,9 +132,11 @@ public:
 
 	/**
 	 * The meal after an ordered delivery: the needier of Water / Plants at or above ActThreshold, from the stockpile if it
-	 * has some, else from the personal supply. False = no need is that high, or nothing to satisfy it with.
+	 * has some, else like any other need (own supply, nearest other stockpile or Water / Plants resource, a carrier; MS2 T3).
+	 * False = no need is that high, or nothing to satisfy it with.
 	 */
-	bool ChooseMealAfterDelivery(const ANomadsResourcePatch* Patch, ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource) const;
+	bool ChooseMealAfterDelivery(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource,
+		ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier, ANomadsResource*& OutResource) const;
 
 	/** After a failed attempt: no new autonomous attempts for RetryCooldown seconds (stops the tree flapping). */
 	void StartCooldown();
@@ -146,7 +151,8 @@ public:
 	UFUNCTION(BlueprintNativeEvent, Category = "Survival")
 	bool ShouldPickUpSupplies(ANomadsResourcePatch* Patch, ENomadsResourceType Type) const;
 
-	/** Called after a stockpile visit: for Water and Plants, if ShouldPickUpSupplies says yes, take up to the free room. */
+	/** Called after a stockpile visit: for Water and Plants, if ShouldPickUpSupplies says yes, take up to the free room.
+	 *  Shown with the unit's Take animation: a task that wants to see it out waits while the unit IsPlayingAction. */
 	void TryPickUpSupplies(ANomadsResourcePatch* Patch);
 
 	// --- Giving and requesting (carrier <-> needy nomad) ---
@@ -246,9 +252,21 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 1, Units = "s"))
 	float CollapseSecondsToDeath = 180.0f;
 
-	/** Nomads acting on their own help a collapsed nomad within this distance. */
+	/** Only for a map without fog of war: how far a nomad sees a collapsed one. With fog it is the nomad's own sight (15 m, 4 m in the dark). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 0, Units = "cm"))
-	float RescueRange = 3000.0f;
+	float RescueRange = 1500.0f;
+
+	/** A nomad calling for help is heard this far. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 0, Units = "cm"))
+	float CallRange = 4000.0f;
+
+	/** Seconds the hand-over to a collapsed nomad takes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 0.05, Units = "s"))
+	float RescueSeconds = 10.0f;
+
+	/** A nomad with nothing to give waits with this gap to the collapsed one (leaves room for the helper). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 0, Units = "cm"))
+	float RescueWaitDistance = 200.0f;
 
 	/** Log pick-ups, gifts and requests to LogNomads (for testing). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival")

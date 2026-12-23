@@ -73,6 +73,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appearance")
 	TObjectPtr<UNomadBipedLookup> Lookup;
 
+	/** Every change of animation (walk, sit, pick up, get up...) fades in from the current pose over this long. 0 = cut. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Appearance", meta = (ClampMin = 0, ClampMax = 1, Units = "s"))
+	float PoseBlendSeconds = 0.2f;
+
 	/** This nomad's morph record. Empty palette = Original, so nomads without one look exactly as before. Blueprint: GetMorph / SetMorph. */
 	UPROPERTY(EditAnywhere, Category = "Appearance|Morph")
 	FNomadMorphAppearance Morph;

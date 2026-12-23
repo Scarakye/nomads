@@ -6,6 +6,7 @@
 #include "NomadMorphLibrary.h"
 
 class USkeletalMeshComponent;
+class UNomadBipedAnimInstance;
 
 /**
  * The seven skeletal mesh components of one biped (Torso, Head, arms, legs, Tail) and the one assembly routine.
@@ -45,11 +46,14 @@ public:
 
 	/**
 	 * Walk driver: playback rate = ground speed / authored speed; below the threshold shows the standing frame.
-	 * RestAnim (the unit's resting animation, passed only while it is sitting to rest; null = none): while the unit is
-	 * standing still it plays ONCE at 1x and holds its last frame; null or moving returns to Stand / Walk.
-	 * GatherAnim (passed only while the unit really gathers): loops at 1x while standing still.
+	 * PoseAnim (what the unit does in place: resting, gathering, collapsed...; null = none): plays at 1x while the unit is
+	 * standing still, looping, or once with its last frame held; null or moving returns to Stand / Walk.
+	 * WalkAnim: a walk to use instead of the lookup's (heavy load, tired; null = the lookup's).
 	 */
-	void UpdateMotion(float GroundSpeed, UAnimSequence* RestAnim = nullptr, UAnimSequence* GatherAnim = nullptr);
+	void UpdateMotion(float GroundSpeed, UAnimSequence* PoseAnim = nullptr, bool bLoopPose = false, UAnimSequence* WalkAnim = nullptr);
+
+	/** Every change of animation fades in from the pose shown at that moment, over this long (s). 0 = cut. */
+	float BlendSeconds = 0.2f;
 
 	bool IsBuilt() const { return Parts.Num() > 0; }
 
@@ -61,17 +65,18 @@ public:
 	virtual FString GetReferencerName() const override { return TEXT("FNomadBipedRig"); }
 
 private:
+	/** The Torso's animation player, made on first use. Null while the Torso has no mesh. */
+	UNomadBipedAnimInstance* GetLeaderAnim() const;
+
 	TArray<TObjectPtr<USkeletalMeshComponent>> Parts; // same order as NomadBiped::GetParts(); [0] = Torso (leader)
 	TObjectPtr<UNomadBipedLookup> Lookup;
 
-	/** -1 = pose not set yet, 0 = standing, 1 = walking, 2 = sitting to rest, 3 = gathering. Reset by Apply so a new torso gets its animation. */
+	/** -1 = pose not set yet, 0 = standing, 1 = walking, 2 = in a pose. Reset by Apply so a new torso gets its animation. */
 	int32 MotionState = -1;
 
-	/** The rest animation playing while MotionState is 2 (a different one restarts it). */
-	TObjectPtr<UAnimSequence> SittingAnim;
-
-	/** The gather animation playing while MotionState is 3 (a different one restarts it). */
-	TObjectPtr<UAnimSequence> GatheringAnim;
+	/** The pose playing while MotionState is 2, or the walk while it is 1 (a different one restarts it). */
+	TObjectPtr<UAnimSequence> CurrentAnim;
+	bool bCurrentLoops = false;
 
 	/** What the last Apply used, so flipping nomads.Morph / nomads.Morph.Debug can redraw without a new roll. */
 	TArray<FNomadGene> LastGenes;

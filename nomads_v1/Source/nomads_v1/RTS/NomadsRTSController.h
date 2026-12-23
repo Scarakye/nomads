@@ -165,9 +165,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Orders", meta = (ClampMin = 60, Units = "cm"))
 	float FormationSpacing = 100.0f;
 
-	/** How far (cm) from the clicked point to search for walkable NavMesh. Keep Z small so clicks near a cliff edge don't snap to the tier below. */
+	/** How far (cm) from the clicked point to search for walkable NavMesh (a click in the middle of the largest fire needs 190). Keep Z small so clicks near a cliff edge don't snap to the tier below. */
 	UPROPERTY(EditAnywhere, Category = "Orders")
-	FVector CursorNavSnapExtent = FVector(150.0f, 150.0f, 150.0f);
+	FVector CursorNavSnapExtent = FVector(200.0f, 200.0f, 150.0f);
 
 	/** How far (cm) from each formation slot to search for walkable NavMesh. Slots with none fall back to the clicked point. */
 	UPROPERTY(EditAnywhere, Category = "Orders")

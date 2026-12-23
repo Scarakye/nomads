@@ -27,6 +27,7 @@
 #include "Animation/AnimSequence.h"
 #include "NomadsRTSController.h"
 #include "Environment/NomadsTimeWeather.h"
+#include "Discovery/NomadsDiscovery.h"
 
 ANomadsUnit::ANomadsUnit()
 {
@@ -262,6 +263,12 @@ void ANomadsUnit::Tick(float DeltaSeconds)
 	{
 		AddStamina(-StaminaDrainPerSecond * DeltaSeconds);
 	}
+
+	if (ActionAnim && (ActionTimeLeft -= DeltaSeconds) <= 0.0f)
+	{
+		EndAction();
+	}
+	ResumeSuspendedOrder();
 
 	// BoredUntil: positive = "(bored)" shows. Negative = no word any more, the pause may still run (IsBoredPause).
 	// The word goes when the pause is over (a bored delivery: not before it arrives), or with a new order (ReleaseHold).
@@ -527,7 +534,7 @@ void ANomadsUnit::MeetNomad(ANomadsUnit* Target)
 	if (!bResumingOrder)
 	{
 		RollActionBoredom(NomadsTags::Unit_State_Meeting, ENomadsOrderKind::Meet,
-			static_cast<float>(FVector::Dist2D(GetActorLocation(), Target->GetActorLocation())) / FMath::Max(1.0f, GetCharacterMovement()->MaxWalkSpeed));
+			static_cast<float>(FVector::Dist2D(GetActorLocation(), Target->GetActorLocation())) / WalkSpeed);
 	}
 	if (QueueIfMustRest(ENomadsOrderKind::Meet, bWasAutonomous))
 	{
@@ -574,7 +581,7 @@ void ANomadsUnit::OrderDeliverToStockpile(AActor* Stockpile)
 	{
 		const ANomadsResourcePatch* Goal = Patch ? Patch : ChooseDropOffPatch();
 		RollActionBoredom(NomadsTags::Unit_State_Delivering, ENomadsOrderKind::Deliver,
-			Goal ? static_cast<float>(FVector::Dist2D(GetActorLocation(), Goal->GetActorLocation())) / FMath::Max(1.0f, GetCharacterMovement()->MaxWalkSpeed) : 0.0f);
+			Goal ? static_cast<float>(FVector::Dist2D(GetActorLocation(), Goal->GetActorLocation())) / WalkSpeed : 0.0f);
 	}
 	if (QueueIfMustRest(ENomadsOrderKind::Deliver, bWasAutonomous))
 	{
@@ -597,7 +604,10 @@ bool ANomadsUnit::StartMealAfterDelivery(ANomadsResourcePatch* Patch)
 	UStateTreeAIComponent* Brain = GetRunningBrain();
 	ENomadsResourceType Type;
 	ENomadsSurvivalSource Source;
-	if (!Brain || !Survival || !Survival->ChooseMealAfterDelivery(Patch, Type, Source))
+	ANomadsResourcePatch* SourcePatch = nullptr;
+	ANomadsUnit* Carrier = nullptr;
+	ANomadsResource* Resource = nullptr;
+	if (!Brain || !Survival || !Survival->ChooseMealAfterDelivery(Patch, Type, Source, SourcePatch, Carrier, Resource))
 	{
 		return false;
 	}
@@ -722,21 +732,22 @@ ANomadsResource* ANomadsUnit::FindNearestResource(float Radius) const
 	return Best;
 }
 
-bool ANomadsUnit::IsInGatherReach(const ANomadsResource* Resource) const
+float ANomadsUnit::GetGapTo(const ANomadsResource* Resource) const
 {
 	if (!IsValid(Resource))
 	{
-		return false;
+		return TNumericLimits<float>::Max();
 	}
-	// Gap between the unit's capsule and the resource's real edge, measured flat (ignores height, e.g. water below the shore).
+	// Measured flat (ignores height, e.g. water below the shore).
 	const FVector Here = GetActorLocation();
-	const float Gap = FVector::Dist2D(Here, Resource->GetClosestPointTo(Here)) - GetCapsuleComponent()->GetScaledCapsuleRadius();
-	if (Gap <= GatherReach)
-	{
-		return true;
-	}
-	// On its claimed spot: that spot is the nearest place a nomad can stand (the NavMesh can stop short of the edge).
-	return Resource == GatherTarget.Get() && bHasStandPoint && FVector::Dist2D(Here, StandPoint) <= StandSpotTolerance;
+	return FVector::Dist2D(Here, Resource->GetClosestPointTo(Here)) - GetCapsuleComponent()->GetScaledCapsuleRadius();
+}
+
+bool ANomadsUnit::IsInGatherReach(const ANomadsResource* Resource) const
+{
+	// Only the real gap counts. "Standing on its claimed spot" used to count too, and a shrinking rock then left the nomad
+	// gathering in empty space (MS2 T2).
+	return IsValid(Resource) && GetGapTo(Resource) <= GatherReach;
 }
 
 int32 ANomadsUnit::AddCarried(ENomadsResourceType Type, int32 Count)
@@ -795,7 +806,9 @@ void ANomadsUnit::UpdateHaulSpeed()
 		}
 	}
 	// The crowd (Detour) reads the movement component's max speed every tick, so this is all it takes.
-	GetCharacterMovement()->MaxWalkSpeed = BaseWalkSpeed * FMath::Clamp(Multiplier, 0.05f, 1.0f);
+	// Feet held (standing up, handing over): speed 0, so a walk that has already begun waits by itself.
+	WalkSpeed = FMath::Max(1.0f, BaseWalkSpeed * FMath::Clamp(Multiplier, 0.05f, 1.0f));
+	GetCharacterMovement()->MaxWalkSpeed = bFeetHeld ? 0.0f : WalkSpeed;
 }
 
 ANomadsResourcePatch* ANomadsUnit::FindNearestPatch() const
@@ -837,6 +850,8 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 		return 0;
 	}
 	int32 Dropped = 0;
+	int32 MostDropped = 0;
+	ENomadsResourceType MainType = ENomadsResourceType::Rock;
 	FString Delivered; // "3 Wood, 2 Rock"
 	for (TPair<ENomadsResourceType, int32>& Entry : Carried)
 	{
@@ -846,6 +861,11 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 			if (Accepted > 0)
 			{
 				Dropped += Accepted;
+				if (Accepted > MostDropped)
+				{
+					MostDropped = Accepted;
+					MainType = Entry.Key;
+				}
 				Entry.Value -= Accepted;
 				OnCarriedChanged(Entry.Key, Entry.Value);
 				Delivered += FString::Printf(TEXT("%s%d %s"), Delivered.IsEmpty() ? TEXT("") : TEXT(", "), Accepted, *ANomadsResource::GetResourceTypeName(Entry.Key));
@@ -863,6 +883,12 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 	if (!Line.IsEmpty())
 	{
 		LogAction(NomadsTags::Unit_State_Delivering, Line, TEXT(" in"));
+	}
+	if (Dropped > 0)
+	{
+		// The goods are down already, so whatever cuts the movement loses nothing.
+		FaceTowards(Patch->GetPileLocation(MainType));
+		PlayAction(DropOffAnimation, false);
 	}
 	if (Dropped > 0 && HasGatherTarget())
 	{
@@ -996,8 +1022,8 @@ FText ANomadsUnit::GetTaskText() const
 	{
 		UnitState.GetTagName().ToString().Split(TEXT("."), nullptr, &Text, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
 	}
-	// Eating / drinking: say which ("drinking", "asking Nomad 3 for Water") instead of the generic "Consuming".
-	if (Survival && UnitState == NomadsTags::Unit_State_Consuming && !Survival->GetActivityText().IsEmpty())
+	// Eating / drinking and helping: say which ("drinking", "helping Reed", "calling for help") instead of the state's name.
+	if (Survival && (UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing) && !Survival->GetActivityText().IsEmpty())
 	{
 		Text = Survival->GetActivityText();
 	}
@@ -1009,7 +1035,7 @@ FText ANomadsUnit::GetTaskText() const
 	{
 		Text += MoodSuffix(bExhausted, IsTired(), BoredUntil > 0.0f);
 	}
-	if (bHeldStill || (Status && Status->IsFrozen()))
+	if (!bDead && (bHeldStill || (Status && Status->IsFrozen())))
 	{
 		Text += TEXT(" [cheat]"); // any cheat toggle (hold still / freeze status) is ON
 	}
@@ -1023,7 +1049,13 @@ void ANomadsUnit::SetUnitState(FGameplayTag NewState)
 		return;
 	}
 	const FGameplayTag OldState = UnitState;
+	const bool bWasSitting = IsSittingToRest() && !RestingAnimation.IsNull();
 	UnitState = NewState;
+	CutAction(); // an order, a rescue, a need...: the movement at the stockpile stops here
+	if (bWasSitting && !IsDown())
+	{
+		PlayAction(StandUpAnimation, true); // whatever comes next waits until it stands
+	}
 	// A move / meet / eat-at-stockpile order lasts while its state does: leaving it (done, failed or replaced) ends the order.
 	// (Running out of stamina queues the order first, see BecomeExhausted.)
 	const FGameplayTag OrderState = StateForOrder(ActiveOrderKind);
@@ -1035,8 +1067,7 @@ void ANomadsUnit::SetUnitState(FGameplayTag NewState)
 	if (ActivityLog)
 	{
 		const ANomadsResource* Job = GatherTarget.Get();
-		ActivityLog->OnStateChanged(NewState, OldState, GetCarriedTotal() + (Survival ? Survival->GetSupplyTotal() : 0),
-			Job && !Job->IsWorkSite() ? ANomadsResource::GetResourceTypeName(Job->GetResourceType()) : FString());
+		ActivityLog->OnStateChanged(NewState, OldState, Job && !Job->IsWorkSite());
 	}
 	// Explains a nomad that stops on its way to work (it walks on once rested). Exhaustion writes its own line.
 	if (NewState == NomadsTags::Unit_State_Resting && HasGatherTarget() && !bExhausted)
@@ -1090,14 +1121,77 @@ float ANomadsUnit::GetRestUntilStamina() const
 	return MaxStamina * GetRestTargetFraction(QueuedOrderKind);
 }
 
+namespace
+{
+	/** Soft references: no hard dependency on the asset. Null when nothing is set or the asset is missing. */
+	UAnimSequence* LoadAnim(const TSoftObjectPtr<UAnimSequence>& Anim)
+	{
+		return Anim.IsNull() ? nullptr : Anim.LoadSynchronous();
+	}
+}
+
 UAnimSequence* ANomadsUnit::GetGatherAnimation() const
 {
-	return GatherAnimation.IsNull() ? nullptr : GatherAnimation.LoadSynchronous();
+	return LoadAnim(GatherAnimation);
 }
 
 UAnimSequence* ANomadsUnit::GetCollapsedAnimation() const
 {
-	return CollapsedAnimation.IsNull() ? GetRestingAnimation() : CollapsedAnimation.LoadSynchronous();
+	return CollapsedAnimation.IsNull() ? GetRestingAnimation() : LoadAnim(CollapsedAnimation);
+}
+
+UAnimSequence* ANomadsUnit::GetPoseAnimation(bool& bOutLoop) const
+{
+	// First match wins. An empty setting falls through to standing (or to the pose named here).
+	bOutLoop = false;
+	if (bDead)
+	{
+		return DeadAnimation.IsNull() ? GetCollapsedAnimation() : LoadAnim(DeadAnimation);
+	}
+	if (bCollapsed)
+	{
+		bOutLoop = !CollapsedAnimation.IsNull(); // the fallback is the sit-down animation: that one is held
+		return GetCollapsedAnimation();
+	}
+	if (ActionAnim) // before sitting: it finishes getting up, then sits down again if it must
+	{
+		return ActionAnim;
+	}
+	if (IsSittingToRest())
+	{
+		return GetRestingAnimation();
+	}
+	bOutLoop = true;
+	if (RescueStage == ENomadsRescueStage::Helping)
+	{
+		return LoadAnim(RescueAnimation);
+	}
+	if (RescueStage == ENomadsRescueStage::Calling)
+	{
+		return LoadAnim(CallForHelpAnimation);
+	}
+	if (IsGatheringInPlace())
+	{
+		return GetGatherAnimation();
+	}
+	if (bConsuming)
+	{
+		return LoadAnim(ConsumeAnimation);
+	}
+	if (BoredUntil > 0.0f && !bHeldStill && UnitState == NomadsTags::Unit_State_Idle)
+	{
+		return LoadAnim(BoredAnimation);
+	}
+	return nullptr;
+}
+
+UAnimSequence* ANomadsUnit::GetWalkAnimation() const
+{
+	if (!LoadedWalkAnimation.IsNull() && CarryCapacity > 0 && GetCarriedTotal() >= CarryCapacity * LoadedWalkFullness && GetCarriedTotal() > 0)
+	{
+		return LoadAnim(LoadedWalkAnimation);
+	}
+	return IsTired() ? LoadAnim(TiredWalkAnimation) : nullptr;
 }
 
 bool ANomadsUnit::IsGatheringInPlace() const
@@ -1109,13 +1203,79 @@ bool ANomadsUnit::IsGatheringInPlace() const
 
 UAnimSequence* ANomadsUnit::GetRestingAnimation() const
 {
-	// Soft reference: no hard dependency on the asset (a missing asset just means "keep standing").
-	return RestingAnimation.IsNull() ? nullptr : RestingAnimation.LoadSynchronous();
+	return LoadAnim(RestingAnimation);
 }
 
 bool ANomadsUnit::IsSittingToRest() const
 {
-	return UnitState == NomadsTags::Unit_State_Resting && GetVelocity().Size2D() <= 10.0f;
+	return UnitState == NomadsTags::Unit_State_Resting && !bWalkingToRest && GetVelocity().Size2D() <= 10.0f;
+}
+
+void ANomadsUnit::FaceTowards(const FVector& Location)
+{
+	const FVector Direction = (Location - GetActorLocation()).GetSafeNormal2D();
+	if (!Direction.IsNearlyZero())
+	{
+		SetActorRotation(Direction.Rotation());
+	}
+}
+
+void ANomadsUnit::PlayAction(const TSoftObjectPtr<UAnimSequence>& Anim, bool bHoldFeet)
+{
+	UAnimSequence* Clip = LoadAnim(Anim);
+	if (!Clip || IsDown())
+	{
+		return; // no clip: as before, nothing to wait for
+	}
+	EndAction();
+	ActionAnim = Clip;
+	ActionTimeLeft = Clip->GetPlayLength();
+	bFeetHeld = bHoldFeet;
+	GetCharacterMovement()->StopMovementImmediately();
+	UpdateHaulSpeed();
+}
+
+void ANomadsUnit::EndAction()
+{
+	ActionAnim = nullptr;
+	if (bFeetHeld)
+	{
+		bFeetHeld = false;
+		UpdateHaulSpeed(); // walks on, also an order given meanwhile
+	}
+	if (bTurnBackAfterAction)
+	{
+		bTurnBackAfterAction = false;
+		SetActorRotation(RotationBeforeAction);
+	}
+}
+
+void ANomadsUnit::CutAction()
+{
+	if (ActionAnim && !bFeetHeld)
+	{
+		EndAction();
+	}
+}
+
+void ANomadsUnit::PlayTake(const FVector& PileLocation)
+{
+	FaceTowards(PileLocation);
+	PlayAction(TakeAnimation, false);
+}
+
+void ANomadsUnit::PlayGive(const ANomadsUnit* To)
+{
+	if (!To || GiveAnimation.IsNull() || IsPlayingAction() || IsSittingToRest() || RescueStage != ENomadsRescueStage::None)
+	{
+		return;
+	}
+	const bool bWorking = GetWorkingResource() != nullptr;
+	const FRotator Before = GetActorRotation();
+	FaceTowards(To->GetActorLocation());
+	PlayAction(GiveAnimation, true);
+	bTurnBackAfterAction = bWorking && IsPlayingAction();
+	RotationBeforeAction = Before;
 }
 
 ENomadsOrderKind ANomadsUnit::GetActiveOrder() const
@@ -1163,13 +1323,40 @@ void ANomadsUnit::EndExhaustion()
 
 bool ANomadsUnit::QueueIfMustRest(ENomadsOrderKind Kind, bool bWasAutonomous)
 {
+	if (!bResumingOrder)
+	{
+		SuspendedOrderKind = ENomadsOrderKind::None; // a new order replaces the one a rescue had paused
+		if (UnitState == NomadsTags::Unit_State_Rescuing && Kind != ENomadsOrderKind::Rescue && GetRunningBrain())
+		{
+			if (bBringingHelp)
+			{
+				// A life comes first (MS2 T4): the new order starts when the rescue is over.
+				if (Kind != ENomadsOrderKind::Gather) // a gather job is simply kept, the tree goes to it afterwards
+				{
+					SuspendedOrderKind = Kind;
+				}
+				else if (ActiveOrderKind != ENomadsOrderKind::Rescue)
+				{
+					ActiveOrderKind = ENomadsOrderKind::Gather;
+				}
+				if (ActivityLog)
+				{
+					ActivityLog->CloseLine(StateForOrder(Kind));
+				}
+				AddLogEntry(FString::Printf(TEXT("Helping first, then: %s"), *DescribeOrder(Kind)));
+				return true;
+			}
+			LeftBehind = RescueTarget; // only waiting there: it obeys, and isn't drawn back while the order runs
+		}
+	}
 	// A queued order that starts again has had its rest. Without a running tree nothing would rest the unit, so it just runs.
 	if (bResumingOrder || !GetRunningBrain())
 	{
 		return false;
 	}
 	const float Target = GetRestTargetFraction(Kind);
-	const bool bTiredOnOwn = bWasAutonomous && IsTired(); // tired while acting on its own: rest first (feedback item 4)
+	// Tired while acting on its own: rest first (feedback item 4). Not before a rescue (MS2 T4): only exhaustion delays that.
+	const bool bTiredOnOwn = bWasAutonomous && IsTired() && Kind != ENomadsOrderKind::Rescue;
 	if (!(bExhausted || bTiredOnOwn) || Stamina >= MaxStamina * Target)
 	{
 		// No rest needed (or already rested enough for THIS order, e.g. a move replacing a queued gather): go now.
@@ -1238,7 +1425,10 @@ void ANomadsUnit::ResumeOrder(ENomadsOrderKind Kind)
 		}
 		break;
 	case ENomadsOrderKind::Deliver:
-		OrderDeliverToStockpile(DeliverPatch.Get()); // null = nearest stockpile with room
+		if (GetCarriedTotal() > 0) // a rescue may have used up what was in the bag
+		{
+			OrderDeliverToStockpile(DeliverPatch.Get()); // null = nearest stockpile with room
+		}
 		break;
 	case ENomadsOrderKind::Rescue:
 		if (IsValid(RescueTarget.Get()) && RescueTarget->IsCollapsed())
@@ -1288,6 +1478,7 @@ void ANomadsUnit::SetHeldStill(bool bHeld)
 		return;
 	}
 	bHeldStill = true;
+	SuspendedOrderKind = ENomadsOrderKind::None;
 	// Stop the brain (no more wandering / eating / auto-gather) and the walk in progress.
 	if (UStateTreeAIComponent* Brain = GetRunningBrain())
 	{
@@ -1379,7 +1570,7 @@ void ANomadsUnit::MoveToLocation(const FVector& Goal)
 	if (!bResumingOrder)
 	{
 		RollActionBoredom(NomadsTags::Unit_State_Moving, ENomadsOrderKind::Move,
-			static_cast<float>(FVector::Dist2D(GetActorLocation(), Goal)) / FMath::Max(1.0f, GetCharacterMovement()->MaxWalkSpeed));
+			static_cast<float>(FVector::Dist2D(GetActorLocation(), Goal)) / WalkSpeed);
 	}
 	if (QueueIfMustRest(ENomadsOrderKind::Move, bWasAutonomous))
 	{
@@ -1418,6 +1609,7 @@ FAIRequestID ANomadsUnit::StartMove(const FVector& Goal)
 	Request.SetAllowPartialPath(true);
 	Request.SetCanStrafe(false);
 	Request.SetReachTestIncludesAgentRadius(false);
+	CutAction();
 
 	const FPathFollowingRequestResult Result = AI->MoveTo(Request);
 	if (Result.Code == EPathFollowingRequestResult::AlreadyAtGoal)
@@ -1496,6 +1688,8 @@ void ANomadsUnit::Collapse()
 {
 	bCollapsed = true;
 	CollapsedSeconds = 0.0f;
+	bTurnBackAfterAction = false;
+	EndAction();
 	// Stop the brain first: its tasks clean up after themselves while the data they read is still there.
 	if (UStateTreeAIComponent* Brain = GetRunningBrain())
 	{
@@ -1509,6 +1703,9 @@ void ANomadsUnit::Collapse()
 	ClearDeliveryOrder();
 	ClearWatchTarget();
 	RescueTarget = nullptr;
+	SetRescueStage(ENomadsRescueStage::None, false);
+	SuspendedOrderKind = ENomadsOrderKind::None;
+	LeftBehind = nullptr;
 	ActiveOrderKind = ENomadsOrderKind::None;
 	QueuedOrderKind = ENomadsOrderKind::None;
 	bMealAfterDelivery = false;
@@ -1530,7 +1727,8 @@ void ANomadsUnit::GetUp()
 		LogAction(NomadsTags::Unit_State_Collapsed, TEXT("Back on its feet"), TEXT(" after"));
 	}
 	SetUnitState(NomadsTags::Unit_State_Idle);
-	StartBrain();
+	PlayAction(GetUpAnimation, true);
+	StartBrain(); // it can be given orders right away; the walk waits until it stands
 }
 
 void ANomadsUnit::Die()
@@ -1592,7 +1790,8 @@ bool ANomadsUnit::RefuseOrderIfDown() const
 }
 
 // ---------------------------------------------------------------------------
-// Rescue (MS1 T4)
+// Rescue (MS1 T4, noticing and calling: MS2 T4)
+// Every nomad that notices a collapsed one goes. With something to give it helps, else it waits close by and calls.
 // ---------------------------------------------------------------------------
 
 void ANomadsUnit::RescueNomad(ANomadsUnit* Target)
@@ -1601,11 +1800,9 @@ void ANomadsUnit::RescueNomad(ANomadsUnit* Target)
 	{
 		return;
 	}
-	ENomadsResourceType Type;
-	ANomadsResourcePatch* Patch = nullptr;
-	if (!Survival->FindRescueSupply(Target, Type, Patch))
+	if (IsRescuing(Target))
 	{
-		AddLogEntry(FString::Printf(TEXT("Can't rescue %s: no Water or Plants to bring"), *Target->GetNomadName().ToString()));
+		ActiveOrderKind = ENomadsOrderKind::Rescue; // already at it: carry on, now as an order
 		return;
 	}
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
@@ -1635,34 +1832,86 @@ bool ANomadsUnit::IsRescuing(const ANomadsUnit* Target) const
 	return Target && RescueTarget.Get() == Target && UnitState == NomadsTags::Unit_State_Rescuing;
 }
 
-float ANomadsUnit::GetRescueSeconds(const ANomadsUnit* Target) const
+bool ANomadsUnit::IsHelpComing(const ANomadsUnit* Except) const
+{
+	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
+	{
+		if (*It != Except && It->bBringingHelp && It->IsRescuing(this))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+ANomadsUnit* ANomadsUnit::FindRescueTarget(FString& OutHow) const
 {
 	const UWorld* World = GetWorld();
-	if (!World || !IsValid(Target) || Target == this || IsDown() || bHeldStill || !Survival || !GetRunningBrain())
+	// Whatever it is doing, orders too. Not: down, held, out of stamina, already helping, or just gave up on a rescue.
+	if (!World || !Survival || IsDown() || bHeldStill || bExhausted || UnitState == NomadsTags::Unit_State_Rescuing
+		|| World->GetTimeSeconds() < RescueRetryTime)
 	{
-		return -1.0f;
-	}
-	// "Without an order" (QA round 1): gathering, strolling, watching and resting by its own choice all drop at once, tired or
-	// not. Not: ordered, exhausted, eating or already rescuing (a held or brainless nomad is out above).
-	if (GetActiveOrder() != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None || bExhausted
-		|| UnitState == NomadsTags::Unit_State_Consuming
-		|| UnitState == NomadsTags::Unit_State_Rescuing || World->GetTimeSeconds() < RescueRetryTime)
-	{
-		return -1.0f;
+		return nullptr;
 	}
 	const FVector Here = GetActorLocation();
-	const FVector There = Target->GetActorLocation();
-	ENomadsResourceType Type;
-	ANomadsResourcePatch* Patch = nullptr;
-	if (FVector::Dist2D(Here, There) > Survival->GetRescueRange() || !Survival->FindRescueSupply(Target, Type, Patch))
+	ANomadsUnit* Best = nullptr;
+	double BestScore = TNumericLimits<double>::Max();
+	float Sight = -1.0f;
+	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
 	{
-		return -1.0f;
+		ANomadsUnit* Target = *It;
+		if (Target == this || !Target->IsCollapsed())
+		{
+			continue;
+		}
+		if (Sight < 0.0f) // the same sight as the fog of war: 15 m, in the dark 4 m
+		{
+			const ANomadsDiscovery* Fog = ANomadsDiscovery::Get(this);
+			Sight = Fog ? Fog->GetVisionRadius(this) : Survival->GetRescueRange();
+		}
+		const double Distance = FVector::Dist2D(Here, Target->GetActorLocation());
+		FString How;
+		if (Distance <= Sight)
+		{
+			How = TEXT("saw it");
+		}
+		else
+		{
+			for (TActorIterator<ANomadsUnit> Caller(World); Caller; ++Caller)
+			{
+				if (Caller->IsCallingForHelp() && Caller->IsRescuing(Target)
+					&& FVector::Dist2D(Here, Caller->GetActorLocation()) <= Survival->GetCallRange())
+				{
+					How = FString::Printf(TEXT("heard %s call"), *Caller->GetNomadName().ToString());
+					break;
+				}
+			}
+		}
+		if (How.IsEmpty())
+		{
+			continue;
+		}
+		ENomadsResourceType Type;
+		ANomadsResourcePatch* Patch = nullptr;
+		const bool bCanBring = Survival->FindRescueSupply(Target, Type, Patch) && (!Patch || !Target->IsHelpComing(this));
+		if (!bCanBring)
+		{
+			// Nothing to give: not when it must see to its own life first, and not when the player just called it away from there.
+			const bool bBusyForPlayer = GetActiveOrder() != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None;
+			if (Survival->IsUrgent() || (LeftBehind.Get() == Target && bBusyForPlayer))
+			{
+				continue;
+			}
+		}
+		const double Score = Distance + (bCanBring ? 0.0 : 1.0e7); // the nearest it can really help, else the nearest
+		if (Score < BestScore)
+		{
+			BestScore = Score;
+			Best = Target;
+			OutHow = How;
+		}
 	}
-	// Straight lines (via the stockpile if it has to fetch), at the speed its bag allows.
-	const float Distance = Patch
-		? FVector::Dist2D(Here, Patch->GetActorLocation()) + FVector::Dist2D(Patch->GetActorLocation(), There)
-		: FVector::Dist2D(Here, There);
-	return Distance / FMath::Max(1.0f, GetCharacterMovement()->MaxWalkSpeed);
+	return Best;
 }
 
 bool ANomadsUnit::TryChooseRescueTarget()
@@ -1674,45 +1923,51 @@ bool ANomadsUnit::TryChooseRescueTarget()
 	}
 	NextRescueCheckTime = World->GetTimeSeconds() + 1.0f;
 
-	ANomadsUnit* Best = nullptr;
-	float BestSeconds = TNumericLimits<float>::Max();
-	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
-	{
-		ANomadsUnit* Target = *It;
-		if (!Target->IsCollapsed())
-		{
-			continue;
-		}
-		const float Mine = GetRescueSeconds(Target);
-		if (Mine < 0.0f || Mine >= BestSeconds)
-		{
-			continue;
-		}
-		// Only one goes: leave it if someone is on the way, or a free nomad would get there sooner (tie: lower number).
-		bool bSomeoneElse = false;
-		for (TActorIterator<ANomadsUnit> Other(World); Other && !bSomeoneElse; ++Other)
-		{
-			if (*Other == this || *Other == Target)
-			{
-				continue;
-			}
-			const float Theirs = Other->GetRescueSeconds(Target);
-			bSomeoneElse = Other->IsRescuing(Target)
-				|| (Theirs >= 0.0f && (Theirs < Mine || (Theirs == Mine && Other->NomadNumber < NomadNumber)));
-		}
-		if (!bSomeoneElse)
-		{
-			Best = Target;
-			BestSeconds = Mine;
-		}
-	}
-	if (!Best)
+	FString How;
+	ANomadsUnit* Target = FindRescueTarget(How);
+	if (!Target)
 	{
 		return false;
 	}
-	RescueTarget = Best;
-	LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("Going to help %s"), *Best->GetNomadName().ToString()), TEXT(" for"), true);
+	RescueTarget = Target;
+	SuspendOrder();
+	LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("Going to help %s (%s)"), *Target->GetNomadName().ToString(), *How), TEXT(" for"), true);
 	return true;
+}
+
+void ANomadsUnit::SuspendOrder()
+{
+	// The order's own data (goal, target, stockpile) stays where every order keeps it, as for an order that waits for a rest.
+	const ENomadsOrderKind Kind = QueuedOrderKind != ENomadsOrderKind::None ? QueuedOrderKind : GetActiveOrder();
+	QueuedOrderKind = ENomadsOrderKind::None;
+	if (Kind != ENomadsOrderKind::None && Kind != ENomadsOrderKind::Gather && Kind != ENomadsOrderKind::Rescue)
+	{
+		SuspendedOrderKind = Kind;
+		if (ActivityLog)
+		{
+			ActivityLog->CloseLine(StateForOrder(Kind)); // not finished: its line gets no "took ..."
+		}
+		AddLogEntry(FString::Printf(TEXT("Order paused to help: %s"), *DescribeOrder(Kind)));
+	}
+	// An ordered gather job is kept as it is: the tree goes back to it by itself.
+	ActiveOrderKind = bGatherJobOrdered && HasGatherTarget() ? ENomadsOrderKind::Gather : ENomadsOrderKind::None;
+}
+
+void ANomadsUnit::ResumeSuspendedOrder()
+{
+	if (SuspendedOrderKind == ENomadsOrderKind::None || UnitState == NomadsTags::Unit_State_Rescuing || IsDown() || bHeldStill
+		|| bExhausted || QueuedOrderKind != ENomadsOrderKind::None || !GetRunningBrain())
+	{
+		return;
+	}
+	FString How;
+	if (FindRescueTarget(How))
+	{
+		return; // about to help (the next one)
+	}
+	const ENomadsOrderKind Kind = SuspendedOrderKind;
+	SuspendedOrderKind = ENomadsOrderKind::None;
+	ResumeOrder(Kind);
 }
 
 void ANomadsUnit::DelayRescue()
@@ -1880,8 +2135,8 @@ void ANomadsUnit::RollBoredom()
 	}
 	const float WanderOff = PersonalChance(WanderOffChance, BoredomFactor);
 	const float DeliverPart = PersonalChance(DeliverPartChance, BoredomFactor);
-	const float Roll = FMath::FRand();
-	if (Roll >= WanderOff + DeliverPart)
+	const float Roll = FMath::FRand(); // can be exactly 1, so a full chance must not depend on it
+	if (WanderOff + DeliverPart < 1.0f && Roll >= WanderOff + DeliverPart)
 	{
 		return;
 	}
@@ -1974,7 +2229,8 @@ void ANomadsUnit::RollActionBoredom(FGameplayTag State, ENomadsOrderKind Order, 
 {
 	ActionBoredState = State;
 	ActionBoredOrder = Order;
-	ActionBoredIn = FMath::FRand() < PersonalChance(OtherBoredChance, BoredomFactor)
+	const float Chance = PersonalChance(OtherBoredChance, BoredomFactor);
+	ActionBoredIn = Chance >= 1.0f || FMath::FRand() < Chance
 		? ExpectedSeconds * FMath::FRandRange(0.1f, 0.9f) : -1.0f;
 }
 
@@ -2045,6 +2301,68 @@ bool ANomadsUnit::GetsBoredOfAction(float DeltaSeconds)
 bool ANomadsUnit::IsBoredPause() const
 {
 	return GetWorld() && GetWorld()->GetTimeSeconds() < FMath::Abs(BoredUntil);
+}
+
+ANomadsUnit* ANomadsUnit::PickRestCompanion(FVector& OutSpot) const
+{
+	UWorld* World = GetWorld();
+	const UNavigationSystemV1* NavSys = World ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(World) : nullptr;
+	const ANomadsDiscovery* Fog = ANomadsDiscovery::Get(this);
+	if (!NavSys || RestNearChance <= 0.0f)
+	{
+		return nullptr;
+	}
+	// In sight, and close enough to get there on the stamina it has left (else it would sit down halfway).
+	const FVector Here = GetActorLocation();
+	double Range = Fog ? Fog->GetVisionRadius(this) : ResourceSightRadius;
+	if (StaminaDrainPerSecond > 0.0f)
+	{
+		Range = FMath::Min(Range, 0.9 * WalkSpeed * Stamina / StaminaDrainPerSecond);
+	}
+	ANomadsUnit* Best = nullptr;
+	double BestScore = TNumericLimits<double>::Max();
+	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
+	{
+		const double Distance = FVector::Dist2D(Here, It->GetActorLocation());
+		// The nearest one; someone walking by only if nobody stays put.
+		const double Score = Distance + (It->GetVelocity().Size2D() > 10.0 ? 1.0e6 : 0.0);
+		if (*It != this && !It->IsDown() && Distance <= Range && Score < BestScore)
+		{
+			BestScore = Score;
+			Best = *It;
+		}
+	}
+	if (!Best || (RestNearChance < 1.0f && FMath::FRand() >= RestNearChance))
+	{
+		return nullptr;
+	}
+	// Places around them, the one on this nomad's own side first. Not on top of anyone, at night only lit ones.
+	const ANomadsTimeWeather* Sky = MustStayInLight() ? GetTimeWeather() : nullptr;
+	const FVector Centre = Best->GetActorLocation();
+	const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+	const double FirstAngle = FMath::Atan2(Here.Y - Centre.Y, Here.X - Centre.X);
+	for (int32 Try = 0; Try < 8; ++Try)
+	{
+		const double Angle = FirstAngle + (Try % 2 ? 1.0 : -1.0) * ((Try + 1) / 2) * UE_DOUBLE_PI / 4.0; // 0, 45, -45, 90...
+		FVector Spot = Centre + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0) * RestNearDistance;
+		Spot.Z -= GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+		FNavLocation NavPoint;
+		if (!NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(30.0, 30.0, 100.0)) || (Sky && !Sky->IsLit(NavPoint.Location)))
+		{
+			continue;
+		}
+		bool bFree = true;
+		for (TActorIterator<ANomadsUnit> It(World); It && bFree; ++It)
+		{
+			bFree = *It == this || *It == Best || FVector::Dist2D(It->GetActorLocation(), NavPoint.Location) >= 2.5 * Radius;
+		}
+		if (bFree)
+		{
+			OutSpot = NavPoint.Location;
+			return Best;
+		}
+	}
+	return nullptr;
 }
 
 bool ANomadsUnit::PickSpaceSpot(FVector& OutSpot)

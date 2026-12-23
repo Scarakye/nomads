@@ -1,6 +1,8 @@
 #include "NomadBipedRig.h"
+#include "NomadBipedAnimInstance.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Animation/AnimSequence.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/CollisionProfile.h"
 #include "Materials/MaterialInterface.h"
@@ -169,11 +171,11 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 	if (bLeaderChanged)
 	{
 		MotionState = -1; // new torso: it has no animation yet, set the pose again
-		UAnimSequence* Walk = Lookup ? Lookup->WalkAnimation.Get() : nullptr;
-		if (bKeepWalk && Walk && Leader->GetSkeletalMeshAsset())
+		UAnimSequence* Walk = CurrentAnim ? CurrentAnim.Get() : Lookup ? Lookup->WalkAnimation.Get() : nullptr;
+		if (bKeepWalk && Walk && GetLeaderAnim())
 		{
-			Leader->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-			Leader->PlayAnimation(Walk, true);
+			Leader->SetAnimation(Walk);
+			Leader->Play(true);
 			Leader->SetPosition(WalkPosition, false);
 			Leader->SetPlayRate(WalkRate);
 			MotionState = 1;
@@ -190,7 +192,16 @@ FString FNomadBipedRig::GetMorphFingerprint(const FNomadMorphAppearance& Morph) 
 	return NomadMorph::Fingerprint(Morph, Lookup ? Lookup->MorphLibrary.Get() : nullptr);
 }
 
-void FNomadBipedRig::UpdateMotion(float GroundSpeed, UAnimSequence* RestAnim, UAnimSequence* GatherAnim)
+UNomadBipedAnimInstance* FNomadBipedRig::GetLeaderAnim() const
+{
+	USkeletalMeshComponent* Leader = Parts[0];
+	// Does nothing when it is set already. Never call SetAnimationMode or PlayAnimation on the leader: they put the engine's
+	// own player back, which can't fade.
+	Leader->SetAnimInstanceClass(UNomadBipedAnimInstance::StaticClass());
+	return Cast<UNomadBipedAnimInstance>(Leader->GetAnimInstance());
+}
+
+void FNomadBipedRig::UpdateMotion(float GroundSpeed, UAnimSequence* PoseAnim, bool bLoopPose, UAnimSequence* WalkAnim)
 {
 	// nomads.Morph / nomads.Morph.Debug flipped since the last Apply: redraw from the same genes and record (no new roll).
 	if (AppliedSwitches >= 0 && AppliedSwitches != NomadMorph::SwitchState())
@@ -213,35 +224,43 @@ void FNomadBipedRig::UpdateMotion(float GroundSpeed, UAnimSequence* RestAnim, UA
 	USkeletalMeshComponent* Leader = Parts[0];
 	const float Threshold = Lookup ? Lookup->StandingSpeedThreshold : 10.0f;
 	const float Authored = Lookup ? FMath::Max(1.0f, Lookup->AuthoredWalkSpeed) : 400.0f;
-	UAnimSequence* Walk = Lookup ? Lookup->WalkAnimation.Get() : nullptr;
+	UAnimSequence* Walk = WalkAnim ? WalkAnim : Lookup ? Lookup->WalkAnimation.Get() : nullptr;
 	UAnimSequence* Stand = Lookup ? Lookup->StandingAnimation.Get() : nullptr;
 
 	const bool bWalking = GroundSpeed > Threshold && Walk != nullptr;
-	// Sitting to rest: still, and the unit supplied a rest animation (null = just stand).
-	const bool bSitting = !bWalking && GroundSpeed <= Threshold && RestAnim != nullptr;
-	const bool bGathering = !bSitting && GroundSpeed <= Threshold && GatherAnim != nullptr;
-	const int32 NewState = bWalking ? 1 : (bSitting ? 2 : (bGathering ? 3 : 0));
-	if (NewState != MotionState || (bSitting && SittingAnim != RestAnim) || (bGathering && GatheringAnim != GatherAnim))
+	const bool bPosing = GroundSpeed <= Threshold && PoseAnim != nullptr;
+	const int32 NewState = bWalking ? 1 : (bPosing ? 2 : 0);
+	UAnimSequence* NewAnim = bWalking ? Walk : (bPosing ? PoseAnim : nullptr);
+	if (NewState != MotionState || CurrentAnim != NewAnim || (bPosing && bCurrentLoops != bLoopPose))
 	{
-		MotionState = NewState;
-		Leader->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-		SittingAnim = bSitting ? RestAnim : nullptr;
-		GatheringAnim = bGathering ? GatherAnim : nullptr;
-		if (bGathering)
+		UNomadBipedAnimInstance* Anim = GetLeaderAnim();
+		if (!Anim)
 		{
-			Leader->PlayAnimation(GatherAnim, true);
-			Leader->SetPlayRate(1.0f); // standing leaves the rate at 0
+			return; // tried again next frame
 		}
-		else if (bSitting)
+		// From one walk to another (the bag got heavy): same point in the stride, so the legs don't jump.
+		const float Stride = MotionState == 1 && bWalking && CurrentAnim && CurrentAnim->GetPlayLength() > 0.0f
+			? Leader->GetPosition() / CurrentAnim->GetPlayLength() : 0.0f;
+		MotionState = NewState;
+		CurrentAnim = NewAnim;
+		bCurrentLoops = bLoopPose;
+		Anim->StartBlend(BlendSeconds);
+		if (bPosing)
 		{
-			// Once at normal speed from the start; a non-looping single-node animation stops on its last frame and holds it.
-			Leader->PlayAnimation(RestAnim, false);
+			// At normal speed from the start (standing leaves the rate at 0). A non-looping one stops on its last frame and holds it.
+			Leader->SetAnimation(PoseAnim);
+			Leader->Play(bLoopPose);
 			Leader->SetPosition(0.0f, false);
 			Leader->SetPlayRate(1.0f);
 		}
 		else if (bWalking)
 		{
-			Leader->PlayAnimation(Walk, true);
+			Leader->SetAnimation(Walk);
+			Leader->Play(true);
+			if (Stride > 0.0f)
+			{
+				Leader->SetPosition(Stride * Walk->GetPlayLength(), false);
+			}
 		}
 		else
 		{
@@ -262,6 +281,5 @@ void FNomadBipedRig::AddReferencedObjects(FReferenceCollector& Collector)
 {
 	Collector.AddReferencedObjects(Parts);
 	Collector.AddReferencedObject(Lookup);
-	Collector.AddReferencedObject(SittingAnim);
-	Collector.AddReferencedObject(GatheringAnim);
+	Collector.AddReferencedObject(CurrentAnim);
 }

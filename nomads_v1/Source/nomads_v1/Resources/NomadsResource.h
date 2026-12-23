@@ -212,7 +212,7 @@ protected:
 
 	/** Size (share of the full size) with only the last unit left. Shrinking is linear from full size down to this. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource|Depletion", meta = (ClampMin = 0.01, ClampMax = 1))
-	float MinShrinkScale = 0.2f;
+	float MinShrinkScale = 0.4f;
 
 	/** Units at the start of play (full size). */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Resource|Depletion")

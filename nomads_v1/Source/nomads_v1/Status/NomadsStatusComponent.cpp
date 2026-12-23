@@ -50,6 +50,18 @@ void UNomadsStatusComponent::BeginPlay()
 		}
 		States.FindOrAdd(Effect);
 	}
+	HungerSpeed = 1.0f + FMath::FRandRange(-NeedSpeedVariation, NeedSpeedVariation);
+	ThirstSpeed = 1.0f + FMath::FRandRange(-NeedSpeedVariation, NeedSpeedVariation);
+}
+
+float UNomadsStatusComponent::GetNeedSpeed(ENomadsStatusEffect Effect) const
+{
+	switch (Effect)
+	{
+	case ENomadsStatusEffect::Hungry:  return HungerSpeed;
+	case ENomadsStatusEffect::Thirsty: return ThirstSpeed;
+	default:                           return 1.0f;
+	}
 }
 
 const FNomadsStatusEffectConfig& UNomadsStatusComponent::GetConfig(ENomadsStatusEffect Effect) const
@@ -271,7 +283,7 @@ void UNomadsStatusComponent::UpdateEffect(ENomadsStatusEffect Effect, const FExp
 	// Slow rise with no cause (Hungry, Thirsty).
 	if (Config.PassiveRisePerSecond > 0.0f)
 	{
-		Amount += Config.PassiveRisePerSecond * DeltaTime;
+		Amount += Config.PassiveRisePerSecond * GetNeedSpeed(Effect) * DeltaTime;
 	}
 
 	if (Exposure.bExposed)

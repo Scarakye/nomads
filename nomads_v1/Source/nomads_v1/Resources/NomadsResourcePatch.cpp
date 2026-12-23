@@ -302,6 +302,18 @@ int32 ANomadsResourcePatch::Withdraw(ENomadsResourceType Type, int32 Count)
 	return Withdrawn;
 }
 
+FVector ANomadsResourcePatch::GetPileLocation(ENomadsResourceType Type) const
+{
+	for (int32 Slot = SlotPiles.Num() - 1; Slot >= 0; --Slot)
+	{
+		if (IsValid(SlotPiles[Slot]) && SlotPiles[Slot]->GetResourceType() == Type)
+		{
+			return SlotPiles[Slot]->GetActorLocation();
+		}
+	}
+	return GetActorLocation();
+}
+
 int32 ANomadsResourcePatch::GetStoredAmount(ENomadsResourceType Type) const
 {
 	const int32* Stored = Stock.Find(Type);

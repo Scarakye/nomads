@@ -138,8 +138,11 @@ struct FNomadsRestTaskData
 	UPROPERTY(EditAnywhere, Category = Context)
 	TObjectPtr<AAIController> AIController = nullptr;
 
-	/** The walk to a spot with more space before resting (MS1 T6, build 3). */
+	/** The walk before resting: to a spot with more space (MS1 T6), or next to Companion (MS2 T11). */
 	FAIRequestID MoveId;
+
+	/** It sits down near this one, facing them. */
+	TWeakObjectPtr<ANomadsUnit> Companion;
 };
 
 /** Stands still and refills stamina (unit's StaminaRegenPerSecond). Succeeds at the unit's rest-until level (RestUntilFraction).
@@ -214,11 +217,21 @@ struct FNomadsHarvestTaskData
 
 	UPROPERTY(EditAnywhere, Category = Context)
 	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Gap (cm) between the resource's edge and where the unit stands after stepping closer. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float StandGap = 15.0f;
+
+	// Stepping closer after the resource shrank away (not editable).
+	FAIRequestID MoveId;
+	int32 Steps = 0;
+	float Timer = 0.0f;
 };
 
 /** Gathers from the unit's gather job resource: +1 carried unit every GatherSecondsPerUnit of work, drains stamina
  *  (GatherStaminaDrainPerSecond). The work done is stored on the unit (GetGatherProgress), so a rest or a meal in between
- *  doesn't lose it. Succeeds when the bag is full (job kept) or the resource runs out (job cleared); fails if out of reach. */
+ *  doesn't lose it. When the resource has shrunk out of reach, it steps closer first (no work meanwhile; MS2 T2).
+ *  Succeeds when the bag is full (job kept) or the resource runs out (job cleared); fails if it can't get in reach. */
 USTRUCT(meta = (DisplayName = "Unit: Harvest", Category = "Nomads|Unit"))
 struct FNomadsHarvestTask : public FStateTreeAITaskBase
 {
@@ -229,6 +242,7 @@ struct FNomadsHarvestTask : public FStateTreeAITaskBase
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
 	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -251,10 +265,13 @@ struct FNomadsDropOffTaskData
 
 	/** The load is dropped and the order to eat / drink was sent: wait for the tree to switch. */
 	bool bWaitingForMeal = false;
+
+	uint8 Phase = 0; // 0 = walk, 1 = putting down, 2 = taking supplies along (named in the .cpp)
+	TWeakObjectPtr<ANomadsResourcePatch> Patch; // where it was dropped
 };
 
-/** Walks to the nearest resource patch and drops everything carried. Succeeds after dropping (or if the bag is
- *  empty); fails if there is no patch or it can't be reached. */
+/** Walks to the nearest resource patch and drops everything carried, then may take supplies along. Both are shown with an
+ *  animation (MS2 T23); the goods change hands at its start. Succeeds after that (or if the bag is empty); fails if there is no patch or it can't be reached. */
 USTRUCT(meta = (DisplayName = "Unit: Drop Off", Category = "Nomads|Unit"))
 struct FNomadsDropOffTask : public FStateTreeAITaskBase
 {
@@ -406,7 +423,7 @@ struct FNomadsSurviveTaskData
 	float StandGap = 15.0f;
 
 	// Progress of the run (not editable).
-	uint8 Phase = 0; // 0 = walk to the source, 1 = wait for a gift, 2 = eating / drinking (named in the .cpp)
+	uint8 Phase = 0; // 0 = walk to the source, 1 = wait for a gift, 2 = eating / drinking, 3 = taking supplies along (named in the .cpp)
 	ENomadsResourceType Type = ENomadsResourceType::Water;
 	ENomadsSurvivalSource Source = ENomadsSurvivalSource::None;
 	TWeakObjectPtr<ANomadsResourcePatch> Patch;   // set when the units come from a stockpile
@@ -648,8 +665,9 @@ struct FNomadsRescueTaskData
 	int32 Retries = 0;
 };
 
-/** Takes one unit of water / plants to the unit's rescue target: from its supply or bag, else via a stockpile. A second
- *  trip if the other need is still at 100 %. Succeeds when the target is up or gone; fails if nothing can be brought. */
+/** Helps the unit's rescue target with one unit of water / plants: from its supply or bag, else via a stockpile (unless
+ *  someone else is already bringing something). A second trip if the other need is still at 100 %. With nothing to give it
+ *  waits close by, and calls while nobody is bringing anything (MS2 T4). Succeeds when the target is up or gone. */
 USTRUCT(meta = (DisplayName = "Unit: Rescue", Category = "Nomads|Unit"))
 struct FNomadsRescueTask : public FStateTreeAITaskBase
 {

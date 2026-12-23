@@ -195,8 +195,11 @@ void ANomadsResource::ApplyCollisionMode()
 FVector ANomadsResource::GetClosestPointTo(const FVector& Point) const
 {
 	// Exact: ask the physics shape. Returns a negative distance if the mesh has no usable collision.
+	// Measured at the height of the mesh's middle: its widest outline. From chest height the nearest point of a low, round
+	// rock lies on its top, further in than its edge, so a nomad beside it seemed too far away (MS2 T2).
+	const FVector AtMiddle(Point.X, Point.Y, Mesh->Bounds.Origin.Z);
 	FVector Closest;
-	if (Mesh->GetClosestPointOnCollision(Point, Closest) >= 0.0f)
+	if (Mesh->GetClosestPointOnCollision(AtMiddle, Closest) >= 0.0f)
 	{
 		return Closest;
 	}

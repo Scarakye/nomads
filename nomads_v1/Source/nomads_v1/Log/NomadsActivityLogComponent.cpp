@@ -52,7 +52,7 @@ TArray<FString> UNomadsActivityLogComponent::GetLines() const
 	return Lines;
 }
 
-void UNomadsActivityLogComponent::OnStateChanged(const FGameplayTag& NewState, const FGameplayTag& OldState, int32 CarriedTotalNow, const FString& GatherTypeName)
+void UNomadsActivityLogComponent::OnStateChanged(const FGameplayTag& NewState, const FGameplayTag& OldState, bool bGatherJob)
 {
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	const float Seconds = static_cast<float>(Now - StateStartTime);
@@ -61,22 +61,14 @@ void UNomadsActivityLogComponent::OnStateChanged(const FGameplayTag& NewState, c
 	FString Name = OldState.IsValid() ? OldState.GetTagName().ToString() : FString();
 	Name.Split(TEXT("."), nullptr, &Name, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
 
-	const int32 CarriedDelta = CarriedTotalNow - CarriedAtStateStart;
-	FString Gathered;
-	if (Name == TEXT("Gathering") && CarriedDelta > 0)
-	{
-		const FString& TypeName = !GatherTypeAtStateStart.IsEmpty() ? GatherTypeAtStateStart : GatherTypeName;
-		Gathered = FString::Printf(TEXT("Gathered %d %s in %.1f s"), CarriedDelta, TypeName.IsEmpty() ? TEXT("resource(s)") : *TypeName, Seconds);
-	}
+	// Gathering a resource: the lines per gathered unit say it all (MS2 T9). A spell without one adds nothing.
+	const bool bGathering = Name == TEXT("Gathering") && (bGatherJobAtStateStart || bGatherJob);
 
 	// An action that ends with nothing to show (tired, re-ordered...) says that, not the "Heading to ..." it started with.
-	// Common for gathering: one unit takes longer than one spell of work (QA T12 round 1).
 	FString NoResult;
-	if (Name == TEXT("Gathering") && CarriedDelta <= 0)
+	if (Name == TEXT("Gathering") && !bGathering)
 	{
-		const FString& TypeName = !GatherTypeAtStateStart.IsEmpty() ? GatherTypeAtStateStart : GatherTypeName;
-		NoResult = TypeName.IsEmpty() ? FString::Printf(TEXT("Worked for %.1f s"), Seconds)
-			: FString::Printf(TEXT("No %s yet after %.1f s"), *TypeName, Seconds);
+		NoResult = FString::Printf(TEXT("Worked for %.1f s"), Seconds); // a work site
 	}
 	else if (Name == TEXT("Resting"))
 	{
@@ -91,17 +83,11 @@ void UNomadsActivityLogComponent::OnStateChanged(const FGameplayTag& NewState, c
 	// The action already has its line: complete that one instead of adding a second.
 	FOpenLine Open;
 	FEntry* Entry = OldState.IsValid() && OpenLines.RemoveAndCopyValue(OldState, Open) ? FindEntry(Open.Id) : nullptr;
-	// An order given while already working: what was gathered gets its own line, the order stays readable.
-	if (Entry && !Gathered.IsEmpty() && Open.bNewAction)
-	{
-		Entry = nullptr;
-	}
 	if (Entry)
 	{
-		if (!Gathered.IsEmpty())
+		if (bGathering && Entry->Text.StartsWith(TEXT("Heading to ")))
 		{
-			// A failure line (tail " after") keeps its reason behind the result.
-			Entry->Text = Open.Tail == TEXT(" after") ? Gathered + TEXT(". ") + Entry->Text : Gathered;
+			// Nothing gathered: the line stays as it is. No time, that would be the walk and the work together.
 		}
 		else if (!NoResult.IsEmpty() && Entry->Text.StartsWith(TEXT("Heading to ")))
 		{
@@ -123,16 +109,12 @@ void UNomadsActivityLogComponent::OnStateChanged(const FGameplayTag& NewState, c
 		}
 		++Version;
 	}
-	else if (OldState.IsValid() && Seconds >= MinLoggedSeconds)
+	else if (OldState.IsValid() && Seconds >= MinLoggedSeconds && !bGathering)
 	{
-		if (Gathered.IsEmpty() && (Name == TEXT("Gathering") || Name == TEXT("Resting")))
-		{
-			Gathered = NoResult;
-		}
-		AddEntry(Gathered.IsEmpty() ? FString::Printf(TEXT("%s for %.1f s"), *Name, Seconds) : Gathered);
+		const bool bSayNoResult = !NoResult.IsEmpty() && (Name == TEXT("Gathering") || Name == TEXT("Resting"));
+		AddEntry(bSayNoResult ? NoResult : FString::Printf(TEXT("%s for %.1f s"), *Name, Seconds));
 	}
 
 	StateStartTime = Now;
-	CarriedAtStateStart = CarriedTotalNow;
-	GatherTypeAtStateStart = GatherTypeName;
+	bGatherJobAtStateStart = bGatherJob;
 }

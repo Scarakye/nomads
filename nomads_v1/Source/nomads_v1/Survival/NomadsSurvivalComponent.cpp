@@ -505,27 +505,42 @@ bool UNomadsSurvivalComponent::ChooseOrderedAction(ANomadsResourcePatch* Patch, 
 	return bFound;
 }
 
-bool UNomadsSurvivalComponent::ChooseMealAfterDelivery(const ANomadsResourcePatch* Patch, ENomadsResourceType& OutType,
-	ENomadsSurvivalSource& OutSource) const
+bool UNomadsSurvivalComponent::ChooseMealAfterDelivery(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource,
+	ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier, ANomadsResource*& OutResource) const
 {
-	if (!IsValid(Patch))
+	OutPatch = nullptr;
+	OutCarrier = nullptr;
+	OutResource = nullptr;
+	if (!IsValid(Patch) || !GetUnit())
 	{
 		return false;
 	}
-	bool bFound = false;
-	float BestNeed = 0.0f;
-	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+	ENomadsResourceType Order[2] = { ENomadsResourceType::Water, ENomadsResourceType::Plants };
+	if (GetNeedAmount(Order[1]) > GetNeedAmount(Order[0]))
 	{
-		const bool bStored = Patch->GetStoredAmount(Type) > 0;
-		if (IsNeedy(Type) && (bStored || GetSupply(Type) > 0) && (!bFound || GetNeedAmount(Type) > BestNeed))
+		Swap(Order[0], Order[1]);
+	}
+	for (const ENomadsResourceType Type : Order)
+	{
+		if (!IsNeedy(Type))
 		{
-			bFound = true;
-			BestNeed = GetNeedAmount(Type);
+			continue;
+		}
+		if (Patch->GetStoredAmount(Type) > 0)
+		{
 			OutType = Type;
-			OutSource = bStored ? ENomadsSurvivalSource::Stockpile : ENomadsSurvivalSource::OwnSupply;
+			OutSource = ENomadsSurvivalSource::Stockpile;
+			OutPatch = Patch;
+			return true;
+		}
+		// Nothing at hand: the nearest plant or water, then back to work (MS2 T3).
+		if (ChooseSourceFor(Type, OutSource, OutPatch, OutCarrier, OutResource))
+		{
+			OutType = Type;
+			return true;
 		}
 	}
-	return bFound;
+	return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -544,6 +559,8 @@ void UNomadsSurvivalComponent::TryPickUpSupplies(ANomadsResourcePatch* Patch)
 	{
 		return;
 	}
+	bool bTook = false;
+	FVector Pile = FVector::ZeroVector;
 	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
 	{
 		const int32 Room = MaxSupplyPerType - GetSupply(Type);
@@ -551,7 +568,13 @@ void UNomadsSurvivalComponent::TryPickUpSupplies(ANomadsResourcePatch* Patch)
 		{
 			continue;
 		}
+		const FVector ThisPile = Patch->GetPileLocation(Type); // read first: the last unit removes the pile
 		const int32 Taken = AddSupply(Type, Patch->Withdraw(Type, Room));
+		if (Taken > 0 && !bTook)
+		{
+			bTook = true;
+			Pile = ThisPile;
+		}
 		if (Taken > 0)
 		{
 			LogEvent(FString::Printf(TEXT("Took %d %s from the stockpile into supply"), Taken, *ANomadsResource::GetResourceTypeName(Type)));
@@ -560,6 +583,10 @@ void UNomadsSurvivalComponent::TryPickUpSupplies(ANomadsResourcePatch* Patch)
 		{
 			UE_LOG(LogNomads, Log, TEXT("%s picked up %d %s from the stockpile."), *GetOwner()->GetName(), Taken, *ANomadsResource::GetResourceTypeName(Type));
 		}
+	}
+	if (ANomadsUnit* Unit = GetUnit(); Unit && bTook)
+	{
+		Unit->PlayTake(Pile);
 	}
 }
 
@@ -640,6 +667,10 @@ void UNomadsSurvivalComponent::BeginGive(ANomadsUnit* Target, ENomadsResourceTyp
 	GiveTarget = Target;
 	GiveType = Type;
 	GiveTimeLeft = GiveSeconds;
+	if (ANomadsUnit* Unit = GetUnit())
+	{
+		Unit->PlayGive(Target);
+	}
 	OnDisplayChanged.Broadcast();
 }
 

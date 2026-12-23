@@ -54,6 +54,17 @@ enum class ENomadsActionKind : uint8
 	Forced      // because of a player's order
 };
 
+/** What a nomad is doing in a rescue (MS2 T4). Set by the StateTree task "Unit: Rescue"; None outside it. */
+UENUM(BlueprintType)
+enum class ENomadsRescueStage : uint8
+{
+	None,
+	OnTheWay, // walking there, maybe past a stockpile first
+	Helping,  // handing over (RescueSeconds)
+	Waiting,  // nothing to give, but someone else is bringing something
+	Calling   // nothing to give and nobody on the way: calls, others within CallRange hear it
+};
+
 /** One step of the haul slowdown: up to this bag fullness the unit walks at this share of its normal speed (Notes/nomad-behaviour.md, Batch 3). */
 USTRUCT(BlueprintType)
 struct FNomadsHaulSpeedBand
@@ -203,9 +214,45 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
 	bool IsGatheringInPlace() const;
 
-	/** Collapse pose animation; null if none is set or the asset is missing. Used from MS1 T4 on. */
+	/** Collapse animation; null if none is set or the asset is missing. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
 	UAnimSequence* GetCollapsedAnimation() const;
+
+	/**
+	 * The animation for what the nomad does while standing still or lying down (MS2); null = just stand. The ONE place that
+	 * picks it. bOutLoop: true = repeats, false = plays once and holds its last frame.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
+	UAnimSequence* GetPoseAnimation(bool& bOutLoop) const;
+
+	/** Walk to use instead of the normal one (heavy load, tired); null = the normal walk. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
+	UAnimSequence* GetWalkAnimation() const;
+
+	// --- Actions shown once, in place: putting down, taking, handing over, standing up (MS2 T23 to T25) ---
+
+	/** True while one plays. Its length is the clip's own. No clip set = never true, so nothing waits. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
+	bool IsPlayingAction() const { return ActionAnim != nullptr; }
+
+	/** True while it stands up or hands something over. Orders are taken at once, but the walk only starts when it is done. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
+	bool AreFeetHeld() const { return bFeetHeld; }
+
+	/** Takes something from a stockpile: turns to the pile. Cut short by walking off or by another state. */
+	void PlayTake(const FVector& PileLocation);
+
+	/** Hands something to another nomad: stops for it. Not while sitting, or busy with a rescue or another action. */
+	void PlayGive(const ANomadsUnit* To);
+
+	/** Turns to a point at once. */
+	void FaceTowards(const FVector& Location);
+
+	/** Set by "Unit: Rest" while it walks to the spot where it will sit down. */
+	void SetWalkingToRest(bool bNow) { bWalkingToRest = bNow; }
+
+	/** Set by "Unit: Survive" while it really eats or drinks (not on the way there). */
+	void SetConsuming(bool bNow) { bConsuming = bNow; }
 
 	// --- Collapse, rescue and death (MS1 T4) ---
 
@@ -227,19 +274,32 @@ public:
 	/** A unit of water / plants arrived: the death timer starts over (matters while the other need is still at 100 %). */
 	void ResetCollapseTimer() { CollapsedSeconds = 0.0f; }
 
-	/** Order: take water / plants to a collapsed nomad. Keeps the gather job. Nothing to bring = only logs. */
+	/** Order: help a collapsed nomad. Keeps the gather job. Nothing to bring = it waits next to it and calls for help. */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Orders")
 	void RescueNomad(ANomadsUnit* Target);
 
 	ANomadsUnit* GetRescueTarget() const { return RescueTarget.Get(); }
 
-	/** True while this nomad is on its way to help Target. This is its "claim": no one else goes by itself. */
+	/** True while this nomad is helping Target in any way (walking, handing over, waiting, calling). */
 	bool IsRescuing(const ANomadsUnit* Target) const;
 
-	/** How long this nomad would need to help Target by its own choice; -1 = it can't (ordered, exhausted, eating, too far, nothing to bring...). */
-	float GetRescueSeconds(const ANomadsUnit* Target) const;
+	/** Is another nomad (not Except) already bringing water / plants to this collapsed one? */
+	bool IsHelpComing(const ANomadsUnit* Except) const;
 
-	/** Once per second: is this nomad the fastest free helper for a collapsed nomad? Read by "Unit: Should Rescue". */
+	UFUNCTION(BlueprintPure, Category = "Unit|State")
+	ENomadsRescueStage GetRescueStage() const { return RescueStage; }
+
+	/** True while it waits beside a collapsed nomad and calls. Others within CallRange hear it. */
+	UFUNCTION(BlueprintPure, Category = "Unit|State")
+	bool IsCallingForHelp() const { return RescueStage == ENomadsRescueStage::Calling; }
+
+	/** Set by "Unit: Rescue". bBringing = it has, or is fetching, what the collapsed nomad needs. */
+	void SetRescueStage(ENomadsRescueStage Stage, bool bBringing) { RescueStage = Stage; bBringingHelp = bBringing; }
+
+	/**
+	 * Once per second: does this nomad notice a collapsed one (sees it, or hears a call)? Then it goes, whatever it was doing:
+	 * a player order is paused and starts again afterwards. Read by "Unit: Should Rescue".
+	 */
 	bool TryChooseRescueTarget();
 
 	/** A rescue failed: don't choose another one for the Survival component's RetryCooldown. */
@@ -314,6 +374,13 @@ public:
 	/** True while a bored nomad takes no job by itself. */
 	bool IsBoredPause() const;
 
+	/**
+	 * Does this rest happen near someone (RestNearChance, MS2 T11)? Then: a nomad it can see, and a free spot next to them.
+	 * Null = no: nobody in sight that it can still walk to, no room there, or it doesn't feel like it.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Boredom")
+	ANomadsUnit* PickRestCompanion(FVector& OutSpot) const;
+
 	/** A spot further from other nomads to rest at, if it wants one now. */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Boredom")
 	bool PickSpaceSpot(FVector& OutSpot);
@@ -358,9 +425,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	ANomadsResource* FindNearestResource(float Radius) const;
 
-	/** True if the unit is close enough to the resource to gather from it: within GatherReach of its edge, or standing
-	 *  on the spot it claimed by its gather job (the nearest place it can stand, which may be further when the NavMesh
-	 *  stops short of a big rock). */
+	/** Gap (cm) between the unit's capsule and the resource's real edge, measured flat. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
+	float GetGapTo(const ANomadsResource* Resource) const;
+
+	/** True if the unit is close enough to the resource to gather from it: within GatherReach of its edge. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	bool IsInGatherReach(const ANomadsResource* Resource) const;
 
@@ -738,9 +807,61 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
 	TSoftObjectPtr<UAnimSequence> GatherAnimation;
 
-	/** Pose while collapsed or dead (played once, last frame held). Empty = the resting animation. */
+	/** Collapsed and in trouble (loops). Empty = the resting animation, held. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
 	TSoftObjectPtr<UAnimSequence> CollapsedAnimation;
+
+	/** Dead (played once, last frame held). Empty = the collapsed animation, held. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> DeadAnimation;
+
+	/** Helping a collapsed nomad (loops for RescueSeconds). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> RescueAnimation;
+
+	/** Waiting beside a collapsed nomad and calling others (loops). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> CallForHelpAnimation;
+
+	/** Putting the load down at a stockpile (once, facing the pile). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> DropOffAnimation;
+
+	/** Taking supplies from a stockpile (once, facing the pile). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> TakeAnimation;
+
+	/** Eating or drinking (loops). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> ConsumeAnimation;
+
+	/** Standing around bored (loops). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> BoredAnimation;
+
+	/** Handing something to another nomad (once). It stands still for it. Best as long as Survival > Give Seconds. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> GiveAnimation;
+
+	/** Walk with a heavy load (loops), from LoadedWalkFullness on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> LoadedWalkAnimation;
+
+	/** Walk while tired (loops). A heavy load comes first. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> TiredWalkAnimation;
+
+	/** Standing up after a rescue (once). It can't walk until it is done. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> GetUpAnimation;
+
+	/** Standing up after a rest (once). It can't walk until it is done. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> StandUpAnimation;
+
+	/** The bag is a heavy load from this fullness on (0.5 = half full, where the haul slowdown starts to show). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation", meta = (ClampMin = 0, ClampMax = 1))
+	float LoadedWalkFullness = 0.5f;
 
 	// --- Night light (MS1 T5) ---
 
@@ -761,6 +882,14 @@ protected:
 	/** Chance to move away from others before resting. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
 	float SpaceBeforeRestChance = 0.25f;
+
+	/** Chance to sit down near a nomad it can see, facing them, when it rests by its own choice (MS2 T11). Asked before the one above. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
+	float RestNearChance = 0.3f;
+
+	/** How far from that nomad it sits down (middle to middle). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 80, Units = "cm"))
+	float RestNearDistance = 180.0f;
 
 	/** After getting bored it takes no job by itself for this long. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, Units = "s"))
@@ -834,8 +963,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0, Units = "cm"))
 	float GatherReach = 60.0f;
 
-	/** Standing within this distance (cm) of its claimed spot by the resource also counts as in reach. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0, Units = "cm"))
+	/** UNUSED since MS2 T2 (only the real gap to the edge counts, else a shrinking rock leaves the nomad behind). Kept so saved values aren't lost. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Unused", meta = (ClampMin = 0, Units = "cm"))
 	float StandSpotTolerance = 30.0f;
 
 	/** Most units the unit can carry, all types together. Full = walks to a resource patch to drop off. */
@@ -958,6 +1087,8 @@ private:
 
 	/** Character Movement's Max Walk Speed at BeginPlay (the Blueprint's value): the empty-bag speed. */
 	float BaseWalkSpeed = 0.0f;
+	/** Its walking speed with the present load. Max Walk Speed is the same, or 0 while the feet are held. */
+	float WalkSpeed = 1.0f;
 	/** Sets the walking speed from how full the hauling bag is (HaulSpeedBands). */
 	void UpdateHaulSpeed();
 
@@ -974,6 +1105,39 @@ private:
 	float NextRescueCheckTime = 0.0f;
 	float RescueRetryTime = 0.0f;
 	TWeakObjectPtr<ANomadsUnit> RescueTarget;
+
+	// --- Noticing and helping (MS2 T4) ---
+
+	ENomadsRescueStage RescueStage = ENomadsRescueStage::None;
+	bool bBringingHelp = false;
+	/** Player order paused by a rescue; ResumeSuspendedOrder starts it again. A gather job is never put here: it is simply kept. */
+	ENomadsOrderKind SuspendedOrderKind = ENomadsOrderKind::None;
+	/** The player called it away from waiting beside this one: left alone while that order runs, unless it now has something to give. */
+	TWeakObjectPtr<ANomadsUnit> LeftBehind;
+
+	/** The collapsed nomad this one would go to now, or null. OutHow says how it noticed ("saw it", "heard Ash call"). */
+	ANomadsUnit* FindRescueTarget(FString& OutHow) const;
+	void SuspendOrder();
+	void ResumeSuspendedOrder();
+
+	bool bConsuming = false;
+	bool bWalkingToRest = false;
+
+	// --- Actions shown once (MS2 T23 to T25) ---
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> ActionAnim;
+	float ActionTimeLeft = 0.0f;
+	bool bFeetHeld = false;
+	/** Hands something over in the middle of its work: turns back to it afterwards. */
+	bool bTurnBackAfterAction = false;
+	FRotator RotationBeforeAction = FRotator::ZeroRotator;
+
+	/** bHoldFeet: no walking until it is over. False: walking off or changing state cuts it. */
+	void PlayAction(const TSoftObjectPtr<UAnimSequence>& Anim, bool bHoldFeet);
+	void EndAction();
+	/** Ends an action that may be cut; one with the feet held plays on. */
+	void CutAction();
 
 	void UpdateCollapse(float DeltaSeconds);
 	void Collapse();

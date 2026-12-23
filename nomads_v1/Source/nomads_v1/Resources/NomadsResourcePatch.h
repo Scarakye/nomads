@@ -43,6 +43,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Patch")
 	int32 GetStoredAmount(ENomadsResourceType Type) const;
 
+	/** Where units of this type lie: the pile Withdraw takes from next. No such pile = the middle of the patch. */
+	UFUNCTION(BlueprintPure, Category = "Patch")
+	FVector GetPileLocation(ENomadsResourceType Type) const;
+
 	/** Radius (cm) of the patch disc. Nomads within it (plus their own radius) can drop off. */
 	UFUNCTION(BlueprintPure, Category = "Patch")
 	float GetRadius() const { return Radius; }
