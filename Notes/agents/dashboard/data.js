@@ -185,7 +185,7 @@ window.dashData({
    ],
    "waiting": "your yes to MS2, and the MS3 list",
    "log": "ced9e025-a720-4c45-8643-26acba9a5910",
-   "tokens": 214119
+   "tokens": 220307
   },
   {
    "id": "build-manager",
@@ -837,7 +837,7 @@ window.dashData({
    "waiting": "a milestone run (off now)"
   }
  ],
- "updated": "2026-12-23T23:09:07Z",
+ "updated": "2026-12-23T23:09:12Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1263,8 +1263,8 @@ window.dashData({
    "checked": "2026-12-23T23:09:02Z",
    "seen": {},
    "path": "Notes/milestones/M3-third-milestone.md",
-   "title": "Milestone 3",
-   "group": "Milestones"
+   "title": "MS3: target list (draft)",
+   "group": "Agents and planning"
   }
  ],
  "actions": [
