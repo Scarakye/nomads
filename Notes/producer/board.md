@@ -1,17 +1,17 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-23 05:48 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-23 06:34 UTC.
 
 **Who does what:** the Agent Manager oversees all agents and, with the user, writes and runs the processes. The Producer
 manages the project's task work: scheduling, this board, Editor slot, builds, commits, playtest feedback. The Codex
 Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/roster.md`.
 
 ## State
-- **MS1 is running** since 2026-12-22 23:58 UTC, on branch `milestone/M1-first-milestone`. The user is away: autonomous and batch mode ON.
-  Everything about the run: `Notes/milestones/M1-first-milestone.md`. Stall check ON (every 15 min, Codex).
-- **Build 8** is the current build (2026-12-23 05:34 UTC): all code targets, with every fix round so far. All Musts passed. Lvl_Gym has the new rocks and terrain.
-- **Playtesting is postponed by the user** until MS1's review. They cleared Your Actions (2026-12-22); that approved neither batch 3
+- **MS1 is in review** (all 19 targets built, tested and committed) on branch `milestone/M1-first-milestone`. Waits for the user's answers from
+  `Notes/milestones/M1-review.html`. The run is over: autonomous and batch mode OFF, stall check OFF. Everything about it: `Notes/milestones/M1-first-milestone.md`.
+- **Build 9** is the current build (2026-12-23 06:00 UTC, snapshot `refs/ms1/build9`): build 8 plus T12 fix round 2. All Musts passed.
+- **Open playtests** (batch 3, weather panel) are linked from the MS1 review page. They cleared Your Actions (2026-12-22); that approved neither batch 3
   nor the weather panel.
 - Batch 3 is built, script-checked and committed (`dc1645b`, tag `batch-3`). Playtest page: `Notes/playtest-batch.html`;
   the user's notes for it: `batch3-feedback-2026-12-22.md`; log: `away-log-2026-12-22.md`. Playtest feedback postponed.
@@ -22,21 +22,19 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| behaviour-3 (lane A) | `Appearance/NomadBipedRig.*`, `Appearance/NomadBipedAppearanceComponent.*`, `Survival/`, `AI/`, `Status/`, `Log/`, `RTS/NomadsUnit.*`, `RTS/NomadsRTSController.*`, `RTS/NomadsGameMode.*`, `ST_Nomad`, `Notes/nomad-behaviour.md` | T5, T6, T13 passed and committed. T12 fix round 2 for build 9. T4 is committed. Plan: `Notes/ms1-behaviour-plan.md` |
-| hud-world-1 (lane B) | `UI/`, `SidePanel/`, `Environment/`, `Content/Nomads/UI/`, `Notes/hud-world.md` | Its own targets passed. T15 to T17 passed and committed. Runs the T18 + T19 test (`Notes/ms1-discovery-tests/`); owns `Notes/ms1-art-tests/` |
-| discovery-1 (lane B) | New `Discovery/`, `Memory/`, `Content/Nomads/Discovery/`, `Notes/discovery-memory.md` | T18, T19: fog material made, own check 11/11. Waits for hud-world-1's test |
+| behaviour-3 (lane A) | `Appearance/NomadBipedRig.*`, `Appearance/NomadBipedAppearanceComponent.*`, `Survival/`, `AI/`, `Status/`, `Log/`, `RTS/NomadsUnit.*`, `RTS/NomadsRTSController.*`, `RTS/NomadsGameMode.*`, `ST_Nomad`, `Notes/nomad-behaviour.md` | Finished: all its targets passed and are committed. Idle. One minor bug open (`Notes/qa.md`), for the fix round after the review |
+| hud-world-1 (lane B) | `UI/`, `SidePanel/`, `Environment/`, `Content/Nomads/UI/`, `Notes/hud-world.md` | Finished: all its targets and tests passed. Idle; owns `Notes/ms1-art-tests/` and `Notes/ms1-discovery-tests/` |
+| discovery-1 (lane B) | New `Discovery/`, `Memory/`, `Content/Nomads/Discovery/`, `Notes/discovery-memory.md` | Finished: T18, T19 passed and committed (`0378ebc`). Idle |
 | Codex Advisor (lane C) | New clips in `Biped/Animations/` · `BP_Campfire_*`, `Environment/Campfire` · `BP_Water`, `Environment/Resources/Water` · `BP_Rock_*` · LookDev terrain materials, `Nomads/Terrain` | T8, T14 to T17 passed and are committed. Idle until a tester finds something |
 | QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Wakes on messages only. How to ask for a test: top of `Notes/qa.md` |
 
 Idle until the MS1 review, no claims: weather-panel-1, behaviour-2, interact-2, hud-morph-2. Fix rounds start in new sessions.
 
 ## Next steps
-0. **Open right now (2026-12-23 05:48 UTC):**
-   - **Editor order:** hud-world-1 tests T18 + T19 on build 8 (holds the lock) -> build 9 -> QA: T12 again, then the full regression.
-   - **Commits, open test results, review page points:** "Producer handover" at the end of `Notes/milestones/M1-first-milestone.md`.
-   - **Build 9** = T12 fix round 2 (behaviour-3 writes it), plus anything found in T18, T19.
-   - Between features: QA ports the other 4 "Needs porting" scripts; `verify_timescale.py` must follow the new time panel (T10).
-1. MS1: see its Timeline and Lanes. If the weather panel needs fixes after the review: weather-panel-1's brief names an old Producer id.
+0. **The user:** play build 9 with the review page (the Editor is open for them).
+1. Their feedback goes to fresh fix sessions, together with the open boredom bug. If the weather panel needs fixes: weather-panel-1's brief names an old Producer id.
+2. Between features: QA ports the 2 "Needs porting" scripts left (knowledge rates, Gen Tool session).
+3. When they approve: merge into `main`, close MS1 (`Notes/producer/milestones.md`, section 3).
 
 ## Areas (hand out as claims)
 - **HUD:** `UI/`, `Content/Nomads/UI/`, `RTS/NomadsHUD.*`, `RTS/NomadsCameraPawn.*`, `SidePanel/`, `BP_NomadsGameMode`
@@ -62,7 +60,7 @@ Idle until the MS1 review, no claims: weather-panel-1, behaviour-2, interact-2, 
 
 ## Shared changes (not yet passed on)
 Format: date · what changed · who it affects. Batch 3's are built, passed on and in the feature notes.
-- 2026-12-23 · discovery-1 (05:42 UTC): the fog of war is on. Test scripts call `unreal.NomadsDiscovery.get(world).set_reveal_all(True)` before any hover, cursor click or screenshot; direct order calls are fine · QA (told by message; matters for the full regression), every test script
+- none
 
 ## The user's rules for every brief
 - Order: answers → tweaks → the user approves in a playtest → then commit.

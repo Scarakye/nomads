@@ -4,7 +4,7 @@ What you can tune, where to set it in the Editor, and its current value. All num
 **Code defaults:** a value set on a Blueprint (e.g. `BP_NomadsUnit`) overrides the default listed here.
 
 Updated by the Producer at each commit, from the "Where to tune" section of each feature note.
-Last updated: 2026-12-20 (commit: fixes 2 + default/extra rename).
+Last updated: 2026-12-23 (MS1, build 9)
 
 ## Nomad behaviour: stamina
 | What | Where in the Editor | Now |
@@ -14,9 +14,9 @@ Last updated: 2026-12-20 (commit: fixes 2 + default/extra rename).
 | Drain while gathering | Unit\|Gathering → `GatherStaminaDrainPerSecond` | 5/s |
 | Becomes tired below (an autonomous nomad then rests) | Unit\|Stamina → `TiredFraction` | 0.25 (25 %) |
 | Rest speed | Unit\|Stamina → `StaminaRegenPerSecond` | 5/s (0 → 100 % in 20 s) |
-| Stops resting at | `BP_NomadsUnit` → Unit\|Stamina → `RestUntilFraction` | 1.0 (100 %); keep ≥ 1 % above `TiredFraction` |
-| Rest target, autonomous | Unit\|Stamina → `Rest Until (Autonomous)` | 100 % |
-| A waiting move order / gather order starts at | Unit\|Stamina → `Rest Until After Order: Move` / `Rest Until After Order: Gather` | 50 % / 100 % |
+| Stops resting at (own-choice rest) | Unit\|Stamina → `Rest Until (Autonomous)` (`RestUntilFraction`) | 1.0 (100 %); keep ≥ 1 % above `TiredFraction` |
+| A waiting move-type order starts at | Unit\|Stamina → `Rest Until After Order: Move` | 50 % |
+| A waiting gather order starts at | Unit\|Stamina → `Rest Until After Order: Gather` | 100 % |
 | Carry capacity | Unit → `CarryCapacity` | 10 |
 | Gather time per unit | Unit\|Gathering → `GatherSecondsPerUnit` | 60 s |
 
@@ -29,21 +29,78 @@ Last updated: 2026-12-20 (commit: fixes 2 + default/extra rename).
 | Time between watch decisions | Unit\|Watching → `WatchDecisionInterval` | 5 s |
 | Watch length (random) | Unit\|Watching → `WatchMinSeconds` / `WatchMaxSeconds` | 60 / 180 s |
 | Sit animation while resting | Unit\|Animation → `RestingAnimation` | empty (stand) |
+| Gather animation (looped) | `BP_NomadsUnit` → Unit\|Animation → `GatherAnimation` | `A_Biped_Gather` (0.8 s loop) |
+| Collapse pose (empty = resting animation) | `BP_NomadsUnit` → Unit\|Animation → `CollapsedAnimation` | `A_Biped_Collapse` |
+| Normal walk speed (empty bag) | `BP_NomadsUnit` → Character Movement → `Max Walk Speed` | 400 cm/s |
 
 ## Nomad behaviour: hunger and thirst
 | What | Where in the Editor | Now |
 |---|---|---|
 | Passive build-up | Status component → `EffectConfigs` → `PassiveRisePerSecond` | Hungry 0.05/s, Thirsty 0.08/s |
 | Build-up in a status area | `EffectConfigs` → `BuildPerSecond` | 3/s |
-| Goes to eat/drink at | Survival component → `ActThreshold` | 50 % |
-| Urgent (interrupts work) at | Survival → `UrgentThreshold` | 80 % |
+| Goes to eat/drink at (also after a delivery) | Survival component → `ActThreshold` | 50 % |
+| Urgent at (interrupts work; sends it into the dark) | Survival → `UrgentThreshold` | 80 % |
 | Stops eating/drinking below | Survival → `StopBelow` | 10 % |
-| Relief per item | Survival → `RestorePerUnit` (`UseSeconds` 1 s) | 25 % |
+| Relief per item (also from a rescue) | Survival → `RestorePerUnit` | 25 % |
+| Time to eat or drink one item | Survival → `UseSeconds` | 1 s |
 | Supply cap per type | Survival → `MaxSupplyPerType` | 2 |
-| Retry cooldown | Survival → `RetryCooldown` | 5 s |
-| Eat / drink straight from a Water / Plants resource within | Survival\|Help → `ResourceSeekRadius` | 1500 cm |
+| Retry cooldown (also after a failed rescue or walk to the light) | Survival → `RetryCooldown` | 5 s |
+| Eat / drink straight from a Water / Plants resource within | Survival\|Help → `ResourceSeekRadius` | 10000 cm (100 m) |
+| Goes to a stockpile for food / water within | Survival\|Help → `StockpileSeekRadius` | 10000 cm (100 m) |
 | Gap to a resource's edge when walking to eat / drink | `ST_Nomad` → Surviving → Unit: Survive → `Stand Gap` | 15 cm |
 Hungry and Thirsty never decay; they only fall by eating or drinking.
+
+## Collapse and rescue (MS1)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Hunger or thirst level that collapses | `BP_NomadsUnit` → Survival\|Collapse → `CollapseThreshold` | 100 % |
+| Time to die without help | Survival\|Collapse → `CollapseSecondsToDeath` | 180 s |
+| How far nomads help by themselves | Survival\|Collapse → `RescueRange` | 3000 cm |
+| Time to hand an item over | Survival\|Help → `GiveSeconds` | 1 s |
+| Close enough to hand over | `ST_Nomad` → Rescuing → Unit: Rescue → `Give Reach` | 120 cm |
+
+## Night, boredom, personal space and names (MS1)
+| What | Where in the Editor | Now |
+|---|---|---|
+| How much of the lit circle a nomad strolls in at night | `BP_NomadsUnit` → Unit\|Night → `LightRoamFraction` | 0.8 |
+| Chance per gather job to wander off | Unit\|Boredom → `WanderOffChance` | 0.125 |
+| Chance per gather job to deliver only part | Unit\|Boredom → `DeliverPartChance` | 0.125 |
+| Chance to get bored: move, meet, deliver order, watching, work site | Unit\|Boredom → `OtherBoredChance` | 0.05 |
+| Work sites: gets bored within this much work | Unit\|Boredom → `OtherBoredSeconds` | 30 s |
+| Chance to move away from others before resting | Unit\|Boredom → `SpaceBeforeRestChance` | 0.25 |
+| No own job after getting bored | Unit\|Boredom → `BoredPauseSeconds` | 60 s |
+| "Too close" distance | Unit\|Boredom → `SpaceMinDistance` | 500 cm |
+| Furthest spot it moves to | Unit\|Boredom → `SpaceMaxDistance` | 1000 cm |
+| How much nomads differ (0 = all the same) | Unit\|Boredom → `PersonalityVariation` | 0.5 |
+| Words names are picked from (empty = "Nomad N") | Unit\|Identity → `NameWords` | 38 nature words |
+
+## Day, night and campfire light (MS1)
+Actor `NomadsTimeWeather`, created at play start: change it live in the Outliner. To keep a value: `Config/DefaultGame.ini` `[/Script/nomads_v1.NomadsTimeWeather]` or the code default.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Day length | Clock → Day Seconds (also in the weather panel) | 1200 s |
+| Hour the game starts at | Start Hour | 12 |
+| How dim counts as dark (higher = longer night) | Light → Dark Daylight | 0.5 |
+| Lit share of a light's reach | Light → Lit Radius Scale | 0.7 (665 cm for a Medium campfire) |
+| Medium campfire light radius (other sizes scale with width) | Campfire → Campfire Radius | 950 cm |
+| Medium campfire brightness | Campfire → Campfire Intensity | 1250 lumens |
+| Campfire flicker (0 = steady) | Campfire → Campfire Flicker | 1 |
+| Flame and hearth look | Materials `M_FireSprites` / `M_Hearth` | see asset |
+| Pond look | Material `M_Water_Pond` | see asset |
+
+## Fog, vision and memory (MS1)
+Actor `NomadsDiscovery`, created at play start: change it live in the Outliner. To keep a value: `Config/DefaultGame.ini` `[/Script/nomads_v1.NomadsDiscovery]` or the code default.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Vision by day and in light | Vision → Vision Radius | 1500 cm |
+| Vision at night outside light | Vision → Night Vision Radius | 400 cm |
+| Circle kept visible around a remembered place | Vision → Memory Radius (bigger things use their own size) | 500 cm |
+| Brightness of remembered places | Fog → Remembered Brightness | 0.35 |
+| Greyness of remembered places | Fog → Remembered Grey | 0.6 |
+| Soft edge of the circles | Fog → Edge Softness | 200 cm |
+| Fade time | Fog → Fade Seconds | 0.4 s |
+| Start with everything visible | Cheat → Reveal All | off |
+| Shortest time between two "Remembers ..." log lines | `BP_NomadsUnit` → Memory → Log Pause Seconds | 5 s |
 
 ## Status effects (Status component → `EffectConfigs`)
 | Effect | Decays | Decay/s | Exposure s before first roll | Start chance | Start % | Build/s |
@@ -55,6 +112,7 @@ Hungry and Thirsty never decay; they only fall by eating or drinking.
 | Burned | no | – | 2 | 0.6 | 8 | 8 |
 | Insane | no | – | 6 | 0.3 | 3 | 3 |
 All effects: `ExposureCooldownPerSecond` 2 (exposure timer drain). Each status area actor ("Status Area"): `TimeMultiplier` 1, `BonusChance` 0. All are placeholders (short times on purpose).
+Terrain in the Gym (MS1) uses these rates: snow = Cold 6/s, desert = Hot 6/s, wetland = Wet 10/s, bog = Poisoned 4/s. Terrain colours: material instances in `/Game/Nomads/Terrain/MS1`; skin placement: in `Lvl_Gym`.
 
 ## HUD
 All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_NomadsHud` (Content Browser → Nomads/UI) → Class Defaults → Details. Bars widgets take their sizes from these values.
@@ -70,12 +128,13 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Nomads list max height (then scrolls) / min width | HUD\|Layout → List Max Height / List Min Width | 420 / 150 px |
 | Info panel min width / max lines | HUD\|Layout → Info Panel Min Width / Max Info Lines | 240 px / 30 |
 | Portrait square size | HUD\|Layout → Portrait Size | 96 px |
+| Size of a resource in its portrait | HUD\|Portrait → Resource Fill | 0.85 |
 | Overhead bars: height above nomad | HUD\|Overhead → Overhead Height | 25 cm |
 | Overhead bars: width / height / font | HUD\|Overhead → Overhead Bar Width / Overhead Bar Height / Overhead Font Size | 70 / 7 px / 11 |
 | Activity log width / height | HUD\|Log → Log Width / Log Height | 600 / 260 px |
 | Activity log font (relative to Font Size) | HUD\|Log → Log Font Offset | -3 (= 11) |
-| Nomads list / log / cheat panels start open | HUD → List Starts Open; HUD\|Log → Log Starts Open; HUD\|Cheats → Cheats Start Open | true / true / true |
-| Cheat panel position (right of Nomads list) | Code only: `BuildCheatPanel` in `NomadsHudWidget.cpp` (x = Edge Margin + List Min Width + 28) | — |
+| Nomads list / log / cheat panels start open | HUD → List Starts Open; HUD\|Log → Log Starts Open; HUD\|Cheats → Cheats Start Open | true / true / true (cheats: false in a packaged build) |
+| Cheat panel position (right of Nomads list) | Code only: `BuildCheatPanel` in `NomadsHudWidget.cpp` (x = Edge Margin + List Min Width + 28) | - |
 | Effect bar colours | Code only: `EffectColor()` in `NomadsBarsWidget.cpp` | placeholders |
 | Camera glide time | `BP_NomadsRTSController` (or its class defaults) → Focus Duration | 0.5 s |
 
@@ -115,7 +174,7 @@ Values marked as the dummy set are from `PopulateDummyData`; the asset may diffe
 | Toggle button colours | Code only: `ToggleOnColor` / `ToggleOffColor` in `UI/NomadsHudWidget.cpp` | placeholders |
 | "[cheat]" marker text | Code only: `GetTaskText()` in `RTS/NomadsUnit.cpp` | " [cheat]" |
 | Overhead labels start on/off | Code only: `bOverheadLabels` in `NomadsHudWidget.h` (not a Details property) | off (`false`) |
-| Cheat button layout | Code only: `BuildCheatPanel` in `UI/NomadsHudWidget.cpp` | — |
+| Cheat button layout | Code only: `BuildCheatPanel` in `UI/NomadsHudWidget.cpp` | - |
 
 ## Look-dev (Python scene)
 | What | Where | Now |
@@ -200,17 +259,35 @@ All on `BP_NomadsUnit` → Components → **Knowledge** → Details.
 | Random morph chances (palette / marking) | `DA_NomadGenetics` > Morph > Morph Palette Weights / Morph Marking Weights | empty = equal |
 | Role debug colours | console `nomads.Morph.Debug 1` | 0 |
 
-## Time scale cheat
-`WBP_NomadsHud` → Class Defaults → **HUD|Time Scale**. Applies at the next PIE start.
-| What | Field | Default |
+## Time and weather panels
+`WBP_NomadsHud` → Class Defaults → **HUD\|Time Scale** and **HUD\|Weather Panel**. Applies at the next PIE start.
+| What | Field | Now |
 |---|---|---|
-| Speed the bar starts at each time the panel opens (x normal) | Time Scale Default | 1 |
-| Lowest / highest speed on the bar | Time Scale Min / Time Scale Max | 0.05 / 20 |
-| Drag snap step | Time Scale Step | 0.05 |
-| Bar shape (1 = even; higher = more room for slow speeds) | Time Scale Slider Exponent | 3 |
-| Panel position: X = gap right of the activity log, Y = px above bottom margin | Time Panel Offset | (16, 0) |
-| Spin bar width (px) | Time Spin Width | 150 |
-| Panel open at game start | Time Panel Starts Open | false |
+| Speeds the arrows step through (x normal) | Time Scale Steps | 0.25, 0.5, 1, 1.5, 2, 4, 8, 16 |
+| Speed each time the panel opens | Time Scale Default | 1 |
+| Half the smallest width of the speed button | Time Bar Cell Width | 52 px |
+| Time panel position (X = right of the log, Y = above the bottom margin) | Time Panel Offset | (16, 0) px |
+| Time panel open at game start | Time Panel Starts Open | false |
+| Weather panel position (X = right of cheats menu, Y = below top margin) | Weather Panel Offset | (240, 0) px |
+| Weather panel width | Weather Panel Width | 440 px |
+| Weather panel height before it scrolls | Weather Panel Max Height | 700 px |
+| Weather panel open at game start | Weather Panel Starts Open | false |
+| Quick time buttons | Dawn / Noon / Dusk / Midnight Hour | 6 / 12 / 18 / 0 |
+
+## Live 3D portrait
+`WBP_NomadsHud` → Class Defaults → **HUD\|Portrait → Portrait**. Restart PIE to see changes.
+| What | Field | Now |
+|---|---|---|
+| Picture resolution (square) | Resolution | 256 px |
+| Lens zoom (smaller = closer) | Field Of View | 30 deg |
+| Camera distance from the head area | Camera Distance | 200 cm |
+| Picture centre height above the feet | Focus Height | 150 cm |
+| Camera tilt (negative = looks down) | Camera Pitch | -8 deg |
+| Nomad turn (0 = faces camera) | Turn | 45 deg |
+| Backdrop colour | Backdrop Color | warm grey |
+| Key light (yaw / pitch / brightness / colour) | Key Light | -45 / 35 / 12 cd / warm white |
+| Fill light (yaw / pitch / brightness / colour) | Fill Light | 60 / 5 / 4 cd / cool white |
+| Whole picture brightness (stops) | Exposure | -1 |
 
 ## Interaction highlight (hover / select outline)
 | What | Where in the Editor | Now |

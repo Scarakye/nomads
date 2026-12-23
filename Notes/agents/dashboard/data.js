@@ -116,13 +116,13 @@ window.dashData({
      "end": "2026-12-22T21:44:00Z"
     }
    ],
-   "items": 20,
+   "items": 45,
    "current": {
     "title": "MS1: run the milestone",
     "start": "2026-12-22T23:58:11Z",
     "min": null
    },
-   "waiting": "T18 + T19 test, T12 fix"
+   "waiting": "your MS1 review"
   },
   {
    "id": "build-manager",
@@ -427,10 +427,21 @@ window.dashData({
      "start": "2026-12-23T05:48:37Z",
      "min": null,
      "end": "2026-12-23T05:50:05Z"
+    },
+    {
+     "title": "Build 9: T12 re-test, then full regression",
+     "start": "2026-12-23T06:00:39Z",
+     "min": 45,
+     "end": "2026-12-23T06:00:48Z"
+    },
+    {
+     "title": "T12 re-test build 9, then regression",
+     "start": "2026-12-23T06:00:48Z",
+     "min": null,
+     "end": "2026-12-23T06:28:57Z"
     }
    ],
-   "items": 13,
-   "waiting": "build 9"
+   "items": 13
   },
   {
    "id": "designer",
@@ -558,13 +569,15 @@ window.dashData({
      "start": "2026-12-23T04:58:08Z",
      "min": null,
      "end": "2026-12-23T04:59:19Z"
+    },
+    {
+     "title": "T12: fix round 2",
+     "start": "2026-12-23T05:48:26Z",
+     "min": null,
+     "end": "2026-12-23T05:50:40Z"
     }
    ],
-   "current": {
-    "title": "T12: fix round 2",
-    "start": "2026-12-23T05:48:26Z",
-    "min": null
-   }
+   "waiting": "build 9 and QA's T12 re-test"
   },
   {
    "id": "hud-world-1",
@@ -627,13 +640,14 @@ window.dashData({
      "start": "2026-12-23T05:15:03Z",
      "min": null,
      "end": "2026-12-23T05:17:20Z"
+    },
+    {
+     "title": "T18 + T19: test on build 8",
+     "start": "2026-12-23T05:42:41Z",
+     "min": 10,
+     "end": "2026-12-23T05:59:35Z"
     }
-   ],
-   "current": {
-    "title": "T18 + T19: test on build 8",
-    "start": "2026-12-23T05:42:41Z",
-    "min": 10
-   }
+   ]
   },
   {
    "id": "discovery-1",
@@ -671,14 +685,9 @@ window.dashData({
    "waiting": "hud-world-1's T18 + T19 test"
   }
  ],
- "updated": "2026-12-23T05:50:19Z",
- "itemsAt": "2026-12-23T03:34:55Z",
- "editor": {
-  "agent": "hud-world-1",
-  "name": "hud-world-1",
-  "purpose": "T18+T19 test build 8",
-  "since": "2026-12-23T05:47:16Z"
- },
+ "updated": "2026-12-23T06:32:56Z",
+ "itemsAt": "2026-12-23T06:02:20Z",
+ "editor": null,
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -1001,14 +1010,17 @@ window.dashData({
    "kind": "plan",
    "by": "codex-advisor",
    "at": "2026-12-23T00:29:48Z"
+  },
+  {
+   "path": "Notes/milestones/M1-review.html",
+   "title": "MS1 review: play build 9 and answer 12 questions",
+   "kind": "playtest",
+   "by": "producer",
+   "at": "2026-12-23T06:32:55Z"
   }
  ],
- "unsorted": [
-  "Notes/art-ms1-animation.md",
-  "Notes/art-ms1-fire-water.md",
-  "Notes/art-ms1-gym.md"
- ],
- "reserved": "",
+ "unsorted": [],
+ "reserved": "MS1 review: open for you to play",
  "reviewed": [],
  "held": [
   {
@@ -1034,38 +1046,30 @@ window.dashData({
   {
    "path": "Notes/ms1-behaviour-plan.md",
    "until": "T4-T6 are closed"
-  }
- ],
- "attention": [
+  },
   {
    "path": "Notes/art-ms1-animation.md",
-   "kind": "unsorted",
-   "why": "Nobody has decided if this is living or transient"
+   "until": "MS1 is approved and closed"
   },
   {
    "path": "Notes/art-ms1-fire-water.md",
-   "kind": "unsorted",
-   "why": "Nobody has decided if this is living or transient"
+   "until": "MS1 is approved and closed"
   },
   {
    "path": "Notes/art-ms1-gym.md",
-   "kind": "unsorted",
-   "why": "Nobody has decided if this is living or transient"
-  },
+   "until": "MS1 is approved and closed"
+  }
+ ],
+ "attention": [
   {
    "path": "Notes/look-dev.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadBipedRig"
   },
   {
-   "path": "Notes/art-global-time-weather-plan.md",
+   "path": "Notes/nomad-behaviour.md",
    "kind": "older",
-   "why": "Older than the code it describes: NomadsTimeWeather"
-  },
-  {
-   "path": "Notes/nomad-survival.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsSurvivalComponent"
+   "why": "Older than the code it describes: NomadsActivityLogComponent, NomadsRTSController, NomadsUnit"
   },
   {
    "path": "Notes/nomad-status.md",
@@ -1088,19 +1092,24 @@ window.dashData({
    "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsPortraitStudio, NomadsUnit"
   },
   {
+   "path": "Notes/portrait.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
+  },
+  {
    "path": "Notes/hud-features.md",
    "kind": "older",
-   "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsHudWidget, NomadsRTSController, NomadsUnit"
+   "why": "Older than the code it describes: NomadsHudWidget, NomadsRTSController, NomadsUnit"
+  },
+  {
+   "path": "Notes/timescale-cheat.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
   },
   {
    "path": "Notes/unit-state-system-plan.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsResource, NomadsUnit"
-  },
-  {
-   "path": "Notes/tuning-values.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
   },
   {
    "path": "Notes/art-morph-gen-tool-plan.md",
@@ -1118,14 +1127,9 @@ window.dashData({
    "why": "Older than the code it describes: NomadsGameMode, NomadsHUD"
   },
   {
-   "path": "Notes/milestones/M1-first-milestone.md",
-   "kind": "links",
-   "why": "Points to missing files: M1-review.html"
-  },
-  {
-   "path": "Notes/hud-world.md",
+   "path": "Notes/weather-panel.md",
    "kind": "older",
-   "why": "Older than the code it describes: NomadsTimeWeather"
+   "why": "Older than the code it describes: NomadsHudWidget"
   },
   {
    "path": "Notes/discovery-memory.md",

@@ -1,6 +1,6 @@
 # MS1 · first milestone
 
-Status: running · branch: `milestone/M1-first-milestone` · started: 2026-12-22 23:58 UTC (the user: "Ok go")
+Status: review · branch: `milestone/M1-first-milestone` · started: 2026-12-22 23:58 UTC (the user: "Ok go")
 Rules of a run: `Notes/producer/milestones.md`. Numbers marked (set) are first guesses and become settings in the Details panel.
 Also in this run: QA ports the 5 old test scripts first (`Notes/qa.md`); the batch 3 playtest (`Notes/playtest-batch.html`) goes into the
 review page.
@@ -130,7 +130,7 @@ matches the weather panel's hour.
 Done when: one tab shows at a time; Knowledge and Genetics have the same content as now; Personality says "Nothing here yet"; the open tab stays open
 when another nomad is selected.
 
-### T12 · Combined log entries · Stretch | working (fix round 2). First part in commit `b0bc92f`
+### T12 · Combined log entries · Stretch | closed: needs your eye. Commits `b0bc92f`, `5a9cfd7`
 Done when: one line "Rested to 100% by resting for X s"; the same for other pairs that describe one action. No pair of lines for one action is left.
 
 ### T13 · Nomad names · Stretch | closed: needs your eye (Q8). Commit `b0bc92f`
@@ -153,14 +153,14 @@ snow, each with its own look and its status effect. Not a map generator, and the
 Done when: standing in each terrain builds up its effect; paths and stairs work as before; the agreed Gym surfaces have the approved materials, and
 there is a walkable piece of each new terrain.
 
-### T18 · Discovery · Stretch | testing (Q9)
+### T18 · Discovery · Stretch | closed: needs your eye (Q9). Commit `0378ebc`
 Brief (draft): the player discovers the world as the nomads do. Everything starts covered. Each nomad uncovers a circle around it: 15 m by day, 4 m at
 night outside light, 15 m inside light (all set). A place goes fully dark again
 when no nomad is there, unless a living nomad remembers it (T19): then it stays visible but dimmed, as last seen. Hidden things can't be hovered, selected or ordered; you
 can send nomads into the unknown. A cheat button shows everything. Not included: hidden traits, clouds or rain changing vision.
 Done when: a resource outside every circle can't be seen or clicked until a nomad gets near, and is hidden again when it leaves; the night radius changes; the cheat works both ways.
 
-### T19 · Memory · Stretch | testing
+### T19 · Memory · Stretch | closed: needs your eye. Commit `0378ebc`
 Brief (draft): the start of nomads who decide from what they know. Each nomad remembers what it saw itself: what, where, when, and how much was left.
 Seeing it again updates the memory; seeing that it is gone removes it. Memories change nothing it does yet, and aren't shared. They do
 keep remembered places visible (dimmed) in the fog of T18; when the nomad dies, its memories go too. After T11 and T18.
@@ -290,6 +290,11 @@ Codex finishes the interrupted targets (user's rule, 2026-12-22, quoted above). 
 - 05:34 UTC · QA on build 7: T5 + T6 passed (the night bug 6 of 6 runs green), T14 passed (25/25). **All Musts are closed.** This round took QA 36 min.
 - 05:34 UTC · build 8 OK (first try, no waiting): T12 fix round 1, order of the Memories list. Source as built: `refs/ms1/build8`. T10, T11, T14 committed.
 - 05:47 UTC · QA on build 8: T12 35 of 37, one minor bug left, fix round 2 (the last) goes into build 9. T5, T6, T12, T13 committed. hud-world-1 tests T18 + T19.
+- 06:00 UTC · hud-world-1 on build 8: T18, T19 passed, no bugs, no measurable frame cost (11.79 ms with fog, 11.74 without). Committed.
+- 06:00 UTC · build 9 OK (first try, no waiting): T12 fix round 2. Source as built: `refs/ms1/build9`. QA re-tests T12, then runs the full regression.
+- 06:25 UTC · QA on build 9: T12 passed (37/37). Full regression green but for one minor bug: at a boredom chance of 100 %, about 1 roll in 1000 isn't bored
+  (likely cause: `RollBoredom` compares with `>=` and the random number can be exactly 1.0). Left open: no effect at normal settings, and a new build would need new tests.
+- 06:32 UTC · 2-day soak on build 9 (Producer): 12 of 12 nomads alive. **The run is done; the review page is delivered.**
 
 ## Watch
 - Nothing at the moment.
@@ -298,47 +303,9 @@ Codex finishes the interrupted targets (user's rule, 2026-12-22, quoted above). 
 - T4: all nomads get thirsty and hungry at exactly the same speed, so they collapse in the same second. A small personal difference would spread it out.
 - Boredom: visual and audio feedback when a nomad drops an order (user: "eventually").
 
-## Producer handover (updated 2026-12-23 05:51 UTC; delete a line once it is done)
-**How builds and commits work in this run**
-- Build: `bash Notes/producer/build.sh "<purpose>" "<Producer thread id>"`; log `nomads_v1/Saved/Logs/build-latest.txt`. Never look inside `Binaries/`.
-- After each build, a snapshot of source, content and notes goes into `refs/ms1/buildN` through a temporary git index (build1 to build8 exist).
-- One commit per target: check the index is empty, stage, `git commit -F -`. Whole files: `git restore --source=refs/ms1/buildN --staged -- <paths>`.
-- **Lane A's code files (`AI/`, `RTS/`, `Survival/`, `Appearance/`, `Log/`) are shared by several targets, and HEAD already holds T4 with its fix round.** A whole
-  file from build 2 to 5 would take that fix out again. Stage hunks with `Notes/producer/stage_hunks.py` (usage at its top), or commit the rest from build 7 at once.
-  The regex skips a whole hunk, also when a wanted line stands right next to a skipped one (it dropped `NameWords` once).
-  Never `git apply --unidiff-zero` with skipped hunks: it puts code in the wrong place without an error. Compare the index with the build afterwards.
-
-**Where the run stands (05:51 UTC, build 8):** all Musts and T10 to T17 passed, T12 except for one minor bug. Open: T12 fix round 2 (behaviour-3 writes it), T18 + T19
-(hud-world-1 tests them on build 8). Then build 9 → QA: T12 again and the full regression → review page. Codex, discovery-1 and QA are idle until a message.
-
-**Commits still to make, in this order**
-1. T12 fix round 2, once it has passed: `Log/`, `RTS/NomadsUnit.cpp` (without the memory lines, if T18 + T19 are still open).
-2. When T18 + T19 have passed: everything left in the code (fog and memory lines in `RTS/` and `UI/`), `Discovery/`, `Memory/`, `Content/Python/NomadsDiscovery/`,
-   the fog assets, `Notes/discovery-memory.md`, `Notes/ms1-discovery-tests/`.
-3. Tests and notes: `Notes/timescale-tests/verify_timescale_headless.py`, `Notes/art-ms1-*.md`, `verify_batch3_headless.py`, `Notes/ms1-art-tests/`, other changed notes.
-
-**Open test results**
-- T12 on build 8: 35 of 37. A "Heading to Rock" line stays when the nomad stops there without gathering. behaviour-3 fixes it for build 9.
-- T18, T19: script ready (`Notes/ms1-discovery-tests/`, 4-5 min), hud-world-1 runs it since the fog material exists (05:42 UTC, `M_FogOfWar`; discovery-1's own check 11/11).
-- Full regression: prepared for build 9, `bash Notes/qa-harness/run_regression.sh` (about 38 min, plan in `Notes/qa.md`). Not covered: knowledge rates, Gen Tool session,
-  looks, real mouse, F12.
+## After the run (2026-12-23 06:34 UTC)
+- Review page: `Notes/milestones/M1-review.html`. The user's answers come back as pasted text ("MS1 review").
+- Feedback goes to fresh fix sessions on this branch (`Notes/producer/milestones.md`, section 3, step 4). Include the open boredom bug (`Notes/qa.md`).
+- Builds: `Notes/producer/build.sh`; snapshots of each build are in `refs/ms1/build1` to `build9`. Delete them once MS1 is in `main`.
 - Not tested: "Getting dark" is logged again the next night for a nomad without a path to the light (QA can't strand one; the code reads right).
-
-**For the review page**
-- T14's flames are sprites animated by a material, not Niagara: keep or rebuild? · T17: pit, steep slope, stairs and paths kept their old look.
-- Placeholder numbers to confirm: OtherBoredChance 5 %, search range 100 m (also into places nobody has seen), 2 units per rescue.
-- Without orders, 12 of 12 nomads are alive after 2 days (QA, build 6; before the fix 1 of 12) · idea: nomads get thirsty at different speeds.
-- T15 to T17: 7 pictures in `nomads_v1/Saved/QA/ms1-art/`, points for the user's eye in `Notes/hud-world.md`. Question: plain cylinders are left (4 in the pond, dark posts
-  on some areas): should they get art? · Outside the firelight the night is completely black (`6_night_campfires.png`): right, or a little moonlight?
-- T18 pictures: `nomads_v1/Saved/Discovery/fog.png`, `fog_remembered.png`, `fog_forgotten.png`. The Gym's floating area names ("Cold area"...) show through the black fog:
-  fine for test labels, or hide them?
-- T18: the soft 2 m rim of the fog can already be clicked while it looks nearly dark. Fine? · Right-click in the fog can't be tested by script: try it by hand.
-- T8 pictures: `nomads_v1/Saved/MS1Anim/T8_down1.png`, `T8_saved.png`, `T8_down2.png`. Codex's optional idea: a wider arm reach, so the pose reads from every side.
-- T12: a spell of gathering that ends before one unit is done now reads "No Rock yet after 19.7 s". That is about 1 line in 5 (QA: 20 to 23 %; 60 s per unit): keep, or leave out?
-- Question (QA's Q7): a tired helper (20 % stamina) can run out on the way, rests 20 s and saves late (26 s instead of 4 s; the limit is 180 s). May tired
-  nomads help at all, or only above about 40 %? For now they help.
-- Still to try by the user: batch 3 playtest, the weather panel, and "Left for the user" in `Notes/qa.md`.
-
-**To finish the run:** final build → full regression once → refresh `Notes/tuning-values.md` → `M1-review.html`, delivered with `dash.py deliver --kind playtest` →
-open the Editor on that build for the user → stall check off → `Status: review` → tell the Agent Manager the time worked and what caused waiting
-(QA was the bottleneck: T3/T4 about 55 min, T5/T6 about 100 min).
+- Codex's optional idea for T8: a wider arm reach, so the pose reads from every side.

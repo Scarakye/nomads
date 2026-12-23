@@ -1,6 +1,6 @@
 # HUD and world (session hud-world-1, MS1 lane B)
 
-Status (2026-12-23): **all built; QA passed lane B (152/152) and dead nomads leaving the HUD. T15-T17 art tested by this session: passed (below).**
+Status (2026-12-23): **all built; QA passed lane B (152/152) and dead nomads leaving the HUD. T15-T17 art and T18-T19 fog/memory tested by this session: passed (below).**
 Terms: "nomads" = player units, "resources" = gatherables.
 
 ## Progress
@@ -98,12 +98,26 @@ Pictures: `1_terrains_overview`, `2_pond` (+ `2b_pond_later`), `3_rocks`, `4_res
 - Plain cylinders remain: 4 cream ones in the pond (`GYM_Water_POI_0-3`) and dark posts on some areas (points of interest). Not rocks, so outside T16: should they get art?
 - Trees cover part of the snow piece from the default angle.
 
-## Test script for T18 (discovery, fog) and T19 (memory): written, never run
-`Notes/ms1-discovery-tests/verify_ms1_t18_t19.py` · parts via `QA_CASE=fog,memory,tab,other,fps` · results and pictures in `nomads_v1/Saved/QA/ms1-discovery/`.
-Waits for the fog material (`setup_fog.py`) and the Producer's go. A full run should take about 4-5 minutes (estimate).
-- **Covers:** unseen = black, no hover or select · seen · remembered = dimmed with a 5 m circle · 15 m / 4 m vision · cheat button · one memory per nomad, no doubles, gone when seen gone or on death · Memories tab (30 lines, "(none yet)") · gather order, night walk and rescue with fog on · frame time.
-- **Limits:** right-click can't be faked headless; hover uses the same pick function. If `control_cursor_can_be_placed_headless` is red, the hover checks prove nothing. Frame time "fog vs reveal-all" understates the fog's cost: reveal-all still runs the looks and the material. Pictures have no HUD.
-- **Seen reading the code (not tested):** the Memories tab cuts off the *newest* discoveries when more than 30 things are in view (in-view lines are sorted oldest first) · things in the soft 2 m rim of a circle are clickable while looking nearly dark.
+## Test of T18 (discovery, fog) and T19 (memory): tested 2026-12-23, build 8, headless
+**Both passed. No bugs.** Every check is green in its latest run.
+Script: `Notes/ms1-discovery-tests/verify_ms1_t18_t19.py` (`QA_CASE=fog,memory,tab,other,fps`; it keeps the fog on, `reveal=False`). Results and pictures: `nomads_v1/Saved/QA/ms1-discovery/` (`result_run1.json` holds the memory and frame-time numbers).
+
+| Task | Checked |
+|---|---|
+| T18 fog | unseen black (0 of 255), no hover or selection · near: seen, hovers, selects · leaving: dimmed, 5 m circle · forgotten: black, selection drops · vision 15 m by day, 4 m at night, 15 m in a light · cheat button both ways, adds no memories · a dead nomad sees nothing |
+| T19 memory | one entry with name and amount, one log line, no double on a second visit, not shared · amount updates only while watched · gone and seen = forgotten · wiped on death · tab: "(none yet)", 30 lines at most, newest on top |
+| With fog on | gather order, night walk to the light, rescue: all work |
+| Frame time (median, 1920x1080) | fog 11.79 ms · fog switched off 11.74 ms · reveal-all 11.92 ms (about 85 fps each: the cost is too small to see) |
+
+Red in earlier runs, all traced to the test: the shared harness reveals the map by default since 05:49 · the pond was used as the 5 m target (large, origin at a corner) · other memories' circles overlapped the measuring spot · the Gym has no spot with nothing in sight · the rescue helper had no water.
+Right-click can't be faked headless: covered by hover, which uses the same pick function.
+
+Pictures: `1_fog_by_day`, `2a_seen`, `2b_remembered`, `4_reveal_all`. (`3_night_small_vision` is fully black, see below.)
+
+**For your eye (not bugs):**
+- At night outside a light the 4 m circle shows nothing: the screen is black there with or without fog. It still decides what can be clicked and remembered. Should the circle be faintly visible?
+- By day, the empty space beyond the map edge shows dim navy, not black (left of `1_fog_by_day`).
+- From reading the code, not tested: things in the soft 2 m rim of a circle are clickable while looking nearly dark.
 
 ## Eye-check (user; QA keeps the list in `Notes/qa.md`)
 - Resource portraits: framing of a tall tree, grass, water and rock.
