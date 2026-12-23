@@ -28,9 +28,9 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviour.md` (A), `Notes/hud-world.md` (B). A fix gets a fresh session.
 
 ## Next steps
-1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Answered. The changes are the draft of MS3 (`Notes/milestones/M3-third-milestone.md`). Waits for the user: more targets, then "list final". The user's Editor is closed. **The Agent Manager has the Editor and builds for its test copy trial**: start nothing until it says "trial over".
+1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Answered. The changes are the draft of MS3 (`Notes/milestones/M3-third-milestone.md`). Waits for the user: more targets, then "list final". The user's Editor is closed. **Hold: no build, Editor or QA run until the Agent Manager says "tests over"** (PC restart and sleep test with the user; the test copy trial passed, all code rebuilt 23:18 UTC).
 2. **Then,** MS3: estimates from the lanes, T9's pictures from Codex (needs the Editor), "list final" to the Agent Manager, go check.
-3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it after "trial over", as a new request (`freshContext: true`).
+3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it after "tests over", as a new request (`freshContext: true`).
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
    - **MS3 planning:** Codex's work took about a third of its lowest estimate. Plan by Editor and QA time, and estimate every Claude target before the start.
 4. MS1 and MS2 leftovers: move the lasting parts of `M1-first-milestone.md` and `M2-second-milestone.md` (its "Review round 1" is quoted by MS3) into the feature notes, then delete them; delete `refs/ms1/*`.
