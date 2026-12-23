@@ -517,6 +517,27 @@ void ANomadsTimeWeather::Tick(float DeltaSeconds)
 	UpdateEnvironment();
 	UpdateTerrain();
 	UpdateWeatherFX(DeltaSeconds);
+	UpdateCampfireFlicker();
+}
+
+void ANomadsTimeWeather::UpdateCampfireFlicker()
+{
+	// Real time, not game time: at 16x speed the flames would strobe.
+	const double Time = GetWorld()->GetRealTimeSeconds();
+	const float Amount = bReducedEffects ? 0.0f : CampfireFlicker;
+	for (const TWeakObjectPtr<UPointLightComponent>& Weak : CampfireLights)
+	{
+		UPointLightComponent* Light = Weak.Get();
+		if (!Light || !Light->GetOwner())
+		{
+			continue;
+		}
+		// Each fire gets its own fixed offset from its name, so fires don't pulse together.
+		const double Phase = (GetTypeHash(Light->GetOwner()->GetFName()) % 1000) * (UE_DOUBLE_TWO_PI / 1000.0);
+		const double Wave = 0.055 * FMath::Sin(11.0 * Time + Phase) + 0.025 * FMath::Sin(19.0 * Time + Phase);
+		// Always from the setting, never from the last frame's value, so it can't drift.
+		Light->SetIntensity(FMath::Max(0.0f, CampfireIntensity * static_cast<float>(1.0 + Amount * Wave)));
+	}
 }
 
 void ANomadsTimeWeather::UpdateEnvironment()

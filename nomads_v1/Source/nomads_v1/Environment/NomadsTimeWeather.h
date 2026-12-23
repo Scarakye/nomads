@@ -93,6 +93,10 @@ public:
 	float CampfireRadius = 950;
 	UPROPERTY(EditAnywhere, Config, Category="Campfire", meta=(ClampMin="0"))
 	float CampfireIntensity = 1250;
+	/** Strength of the flame flicker on campfire lights: 1 = brightness moves between 92 % and 108 %, 0 = steady.
+	 *  Off while bReducedEffects is on. The light's radius never changes. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Campfire", meta=(ClampMin="0"))
+	float CampfireFlicker = 1;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Clock") float Hour = 12;
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Weather") float Wetness = 0;
@@ -134,6 +138,8 @@ public:
 private:
 	/** Calls Visit(ground point, lit radius) for every light of a registered campfire that is switched on. */
 	void ForEachLight(TFunctionRef<void(const FVector&, float)> Visit) const;
+	/** Every tick: campfire light brightness = CampfireIntensity x a small wave on real time. */
+	void UpdateCampfireFlicker();
 	void BindRig();
 	void UpdateEnvironment();
 	void UpdateWeatherFX(float DeltaSeconds);
