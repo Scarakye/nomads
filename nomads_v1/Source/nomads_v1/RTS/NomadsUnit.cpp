@@ -1,6 +1,7 @@
 #include "NomadsUnit.h"
 #include "nomads_v1.h"
 #include "NomadsUnitAIController.h"
+#include "NavigationSystem.h"
 #include "AIController.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -24,6 +25,7 @@
 #include "UObject/ConstructorHelpers.h"
 #include "Animation/AnimSequence.h"
 #include "NomadsRTSController.h"
+#include "Environment/NomadsTimeWeather.h"
 
 ANomadsUnit::ANomadsUnit()
 {
@@ -197,6 +199,9 @@ void ANomadsUnit::BeginPlay()
 	ApplyColor(SelectionRing, SelectionColor);
 
 	Stamina = MaxStamina;
+	// Hidden personality (MS1 T6): not shown in the game, visible in the Details panel while playing.
+	BoredomFactor = 1.0f + FMath::FRandRange(-PersonalityVariation, PersonalityVariation);
+	SpaceFactor = 1.0f + FMath::FRandRange(-PersonalityVariation, PersonalityVariation);
 	// The Blueprint's walk speed is the empty-bag speed; a full bag slows it to MinHaulSpeedFraction.
 	BaseWalkSpeed = GetCharacterMovement()->MaxWalkSpeed;
 	UpdateHaulSpeed();
@@ -407,6 +412,11 @@ void ANomadsUnit::GatherResource(ANomadsResource* Resource)
 	}
 	GatherTarget = Resource;
 	bGatherJobOrdered = true;
+	if (!bResumingOrder) // an order that waited for a rest keeps its roll
+	{
+		bJobForNeed = Survival && Survival->IsNeedy(Resource->GetResourceType());
+		RollBoredom();
+	}
 	ClearMeetTarget();
 	ClearDeliveryOrder();
 	// A full bag is delivered first (ST_Nomad Gathering > Deliver), then the nomad walks on to this target.
@@ -439,13 +449,19 @@ bool ANomadsUnit::HasGatherTarget() const
 
 void ANomadsUnit::SetGatherTarget(ANomadsResource* Resource)
 {
-	if (Resource != GatherTarget.Get())
+	const bool bNewJob = Resource != GatherTarget.Get();
+	if (bNewJob)
 	{
 		GatherProgress = 0.0f; // a new job starts from scratch
 		bHasStandPoint = false; // the old resource's spot (see GatherResource)
 	}
 	GatherTarget = Resource;
 	bGatherJobOrdered = false; // chosen by the nomad itself (e.g. spotted while wandering)
+	if (bNewJob && Resource)
+	{
+		bJobForNeed = Survival && Survival->IsNeedy(Resource->GetResourceType());
+		RollBoredom();
+	}
 }
 
 ANomadsResource* ANomadsUnit::GetWorkingResource() const
@@ -581,9 +597,10 @@ bool ANomadsUnit::TryChooseWatchTarget()
 	// Nearest nomad working a resource right now (Gathering + in reach), within range.
 	ANomadsUnit* Best = nullptr;
 	double BestDistSq = FMath::Square(static_cast<double>(WatchStartRange));
+	const bool bStayInLight = MustStayInLight();
 	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
 	{
-		if (*It == this || !It->GetWorkingResource())
+		if (*It == this || !It->GetWorkingResource() || (bStayInLight && !IsTargetLit(*It))) // never walks into the dark to watch
 		{
 			continue;
 		}
@@ -623,11 +640,16 @@ ANomadsResource* ANomadsUnit::FindNearestResource(float Radius) const
 	float BestDistSq = FMath::Square(Radius);
 	const FVector Here = GetActorLocation();
 	// Fine for dozens of resources. With hundreds, switch to an overlap query or a spatial grid.
+	const bool bStayInLight = MustStayInLight();
 	for (TActorIterator<ANomadsResource> It(GetWorld()); It; ++It)
 	{
 		// Work sites (points of interest) are only worked on when ordered, unless they opt in to wanderers.
 		if (IsValid(*It) && !It->IsDepleted() && !(It->IsWorkSite() && !It->DoWanderersWork()))
 		{
+			if (bStayInLight && !IsTargetLit(*It))
+			{
+				continue; // too dark to go there on its own
+			}
 			// Cheap early-out by rough size, then measure to the resource's real edge (so a lake is "seen" from its shore).
 			if (FVector::Dist2D(Here, It->GetActorLocation()) - It->GetFootprintRadius() > Radius)
 			{
@@ -783,6 +805,10 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 	if (GetCarriedTotal() > 0)
 	{
 		AddLogEntry(FString::Printf(TEXT("Stockpile full: kept %s in the bag"), *UnitBagSummary(this)));
+	}
+	if (Dropped > 0 && HasGatherTarget())
+	{
+		RollBoredom(); // the same job, a new bag
 	}
 	return Dropped;
 }
@@ -976,7 +1002,8 @@ bool ANomadsUnit::WantsToRest() const
 	// player order (tired never interrupts an order; only 0 stamina does).
 	// Tired doesn't stop a rescue under way either.
 	return bExhausted || QueuedOrderKind != ENomadsOrderKind::None
-		|| (IsTired() && GetActiveOrder() == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing);
+		|| (IsTired() && GetActiveOrder() == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing
+			&& !bGoingToLight && !ShouldGoToLight()); // at night it walks to the light first, then rests
 }
 
 float ANomadsUnit::GetRestTargetFraction(ENomadsOrderKind ForOrder) const
@@ -1612,66 +1639,242 @@ void ANomadsUnit::DelayRescue()
 }
 
 // ---------------------------------------------------------------------------
-// Night light (MS1 T5: stubs until build 2, behaves as before)
+// Night light (MS1 T5)
+// Which light counts is the sky actor's answer (ANomadsTimeWeather): campfires today.
 // ---------------------------------------------------------------------------
 
 ANomadsTimeWeather* ANomadsUnit::GetTimeWeather() const
 {
-	return nullptr;
+	if (!TimeWeather.IsValid() && GetWorld())
+	{
+		const TActorIterator<ANomadsTimeWeather> It(GetWorld());
+		TimeWeather = It ? *It : nullptr;
+	}
+	return TimeWeather.Get();
 }
 
 bool ANomadsUnit::MustStayInLight() const
 {
-	return false;
+	// Only a nomad acting on its own: an order (running or waiting for a rest) beats the night.
+	if (IsDown() || GetActiveOrder() != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None)
+	{
+		return false;
+	}
+	const ANomadsTimeWeather* Sky = GetTimeWeather();
+	FVector Light;
+	float Radius = 0.0f;
+	return Sky && Sky->IsDark() && Sky->FindNearestLight(GetActorLocation(), Light, Radius);
 }
 
 bool ANomadsUnit::ShouldGoToLight() const
 {
-	return false;
+	// Cheap checks first: this runs every tick for every nomad (the tree's "Should Go To Light").
+	if (bExhausted || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < LightRetryTime
+		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing || !MustStayInLight())
+	{
+		return false;
+	}
+	// Working: only the target decides. A job in the dark is left at once (also from inside the light),
+	// and standing just past the edge at a lit one is fine, else the nomad swings back and forth there.
+	if (UnitState == NomadsTags::Unit_State_Gathering && HasGatherTarget())
+	{
+		return !CanDoGatherJob();
+	}
+	if (UnitState == NomadsTags::Unit_State_Delivering)
+	{
+		const ANomadsResourcePatch* Patch = ChooseDropOffPatch();
+		return !(Patch && IsTargetLit(Patch));
+	}
+	return !GetTimeWeather()->IsLit(GetActorLocation());
 }
 
 bool ANomadsUnit::IsTargetLit(const AActor* Target) const
 {
-	return true;
+	const ANomadsTimeWeather* Sky = GetTimeWeather();
+	FVector Light;
+	float Radius = 0.0f;
+	if (!Target || !Sky || !Sky->FindNearestLight(Target->GetActorLocation(), Light, Radius))
+	{
+		return true; // no light on the map: the night changes nothing
+	}
+	// The part of the target nearest to the light, so a big lake is lit where its shore is.
+	FVector Point = Target->GetActorLocation();
+	if (const ANomadsResource* Resource = Cast<ANomadsResource>(Target))
+	{
+		Point = Resource->GetClosestPointTo(Light);
+	}
+	else if (const ANomadsResourcePatch* Patch = Cast<ANomadsResourcePatch>(Target))
+	{
+		Point += (Light - Point).GetClampedToMaxSize2D(Patch->GetRadius());
+	}
+	return Sky->IsLit(Point);
 }
 
 bool ANomadsUnit::CanDoGatherJob() const
 {
-	return HasGatherTarget();
+	if (!HasGatherTarget())
+	{
+		return false;
+	}
+	if (!MustStayInLight())
+	{
+		return true;
+	}
+	// A full bag means the next step is the stockpile, so that is what has to be lit.
+	if (IsCarryFull())
+	{
+		const ANomadsResourcePatch* Patch = ChooseDropOffPatch();
+		return Patch && IsTargetLit(Patch);
+	}
+	return IsTargetLit(GatherTarget.Get());
 }
 
 bool ANomadsUnit::FindLightToGoTo(FVector& OutLocation, float& OutRadius) const
 {
-	return false;
+	const ANomadsTimeWeather* Sky = GetTimeWeather();
+	return Sky && Sky->FindNearestLight(GetActorLocation(), OutLocation, OutRadius);
 }
 
 void ANomadsUnit::BeginLightWalk()
 {
+	bGoingToLight = true;
 }
 
 void ANomadsUnit::EndLightWalk()
 {
+	if (!bGoingToLight)
+	{
+		return;
+	}
+	bGoingToLight = false;
+	// Still in the dark (no way there, or interrupted): wait a moment before trying again, else it retries every tick.
+	const ANomadsTimeWeather* Sky = GetTimeWeather();
+	if (Sky && !Sky->IsLit(GetActorLocation()) && GetWorld())
+	{
+		LightRetryTime = GetWorld()->GetTimeSeconds() + (Survival ? Survival->GetRetryCooldown() : 5.0f);
+	}
 }
 
 // ---------------------------------------------------------------------------
-// Boredom and personal space (MS1 T6: stubs until build 3)
+// Boredom and personal space (MS1 T6)
+// Every nomad has two hidden factors (BeginPlay): how fast it gets bored, and how much room it likes.
 // ---------------------------------------------------------------------------
+
+namespace
+{
+	/** A setting at 0 is never and at 1 always, whatever the nomad's factor is; in between the factor scales it. */
+	float PersonalChance(float Setting, float Factor)
+	{
+		if (Setting <= 0.0f)
+		{
+			return 0.0f;
+		}
+		return Setting >= 1.0f ? 1.0f : FMath::Clamp(Setting * Factor, 0.0f, 1.0f);
+	}
+}
 
 void ANomadsUnit::RollBoredom()
 {
+	// One hidden roll per job: not bored, or bored after a random number of units, before the bag is full.
+	UnitsUntilBored = 0;
+	bBoredDelivers = false;
+	const ANomadsResource* Resource = GatherTarget.Get();
+	if (bJobForNeed || !HasGatherTarget() || Resource->IsWorkSite())
+	{
+		return;
+	}
+	const int32 Remaining = FMath::Min(CarryCapacity - GetCarriedTotal(), Resource->GetAmount());
+	if (Remaining < 2)
+	{
+		return; // nothing left to quit early
+	}
+	const float WanderOff = PersonalChance(WanderOffChance, BoredomFactor);
+	const float DeliverPart = PersonalChance(DeliverPartChance, BoredomFactor);
+	const float Roll = FMath::FRand();
+	if (Roll >= WanderOff + DeliverPart)
+	{
+		return;
+	}
+	bBoredDelivers = Roll >= WanderOff;
+	UnitsUntilBored = FMath::RandRange(1, Remaining - 1);
 }
 
 bool ANomadsUnit::GetsBoredNow()
 {
-	return false;
+	if (UnitsUntilBored <= 0 || --UnitsUntilBored > 0)
+	{
+		return false;
+	}
+	const ANomadsResource* Resource = GatherTarget.Get();
+	if (!Resource || !GetWorld())
+	{
+		return false;
+	}
+	const ENomadsResourceType Type = Resource->GetResourceType();
+	if (bJobForNeed || (Survival && Survival->IsNeedy(Type)))
+	{
+		return false; // it needs this one: never dropped
+	}
+	bBoredDelivery = bBoredDelivers && GetCarriedTotal() > 0; // "Unit: Is Carry Full" passes, so the part load goes to a stockpile
+	BoredUntil = GetWorld()->GetTimeSeconds() + BoredPauseSeconds;
+	AddLogEntry(FString::Printf(TEXT("Got bored of gathering %s: %s%s"), *ANomadsResource::GetResourceTypeName(Type),
+		bBoredDelivery ? *FString::Printf(TEXT("delivering %s"), *UnitBagSummary(this)) : TEXT("wandering off"),
+		bGatherJobOrdered ? TEXT(" (dropped your order)") : TEXT("")));
+	ClearGatherTarget();
+	bGatherJobOrdered = false;
+	return true;
 }
 
 bool ANomadsUnit::IsBoredPause() const
 {
-	return false;
+	return GetWorld() && GetWorld()->GetTimeSeconds() < BoredUntil;
 }
 
 bool ANomadsUnit::PickSpaceSpot(FVector& OutSpot)
 {
-	return false;
+	UWorld* World = GetWorld();
+	const UNavigationSystemV1* NavSys = World ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(World) : nullptr;
+	if (!NavSys)
+	{
+		return false;
+	}
+	auto NearestNeighbour = [this, World](const FVector& Spot)
+	{
+		double Best = TNumericLimits<double>::Max();
+		for (TActorIterator<ANomadsUnit> It(World); It; ++It)
+		{
+			if (*It != this && !It->IsDead())
+			{
+				Best = FMath::Min(Best, FVector::Dist2D(Spot, It->GetActorLocation()));
+			}
+		}
+		return Best;
+	};
+	const FVector Here = GetActorLocation();
+	double Best = NearestNeighbour(Here);
+	if (Best > SpaceMinDistance || FMath::FRand() >= PersonalChance(SpaceBeforeRestChance, SpaceFactor))
+	{
+		return false;
+	}
+	const ANomadsTimeWeather* Sky = MustStayInLight() ? GetTimeWeather() : nullptr; // at night: lit spots only
+	const float MaxDistance = FMath::Max(SpaceMaxDistance, SpaceMinDistance);
+	bool bFound = false;
+	for (int32 Try = 0; Try < 12; ++Try)
+	{
+		FNavLocation Candidate;
+		if (!NavSys->GetRandomReachablePointInRadius(Here, MaxDistance, Candidate)
+			|| FVector::Dist2D(Here, Candidate.Location) < SpaceMinDistance
+			|| (Sky && !Sky->IsLit(Candidate.Location)))
+		{
+			continue;
+		}
+		const double Gap = NearestNeighbour(Candidate.Location);
+		if (Gap > Best)
+		{
+			Best = Gap;
+			OutSpot = Candidate.Location;
+			bFound = true;
+		}
+	}
+	return bFound;
 }

@@ -94,6 +94,16 @@ void FNomadsMoveToOrderTask::ExitState(FStateTreeExecutionContext& Context, cons
 
 // --- Unit: Wander -------------------------------------------------------------------------------------------------
 
+namespace
+{
+	/** May a strolling nomad take a resource it sees as its job? Not with a full bag, not while bored,
+	 *  and not while a job is paused by the night (that one is kept). */
+	bool MayPickUpWork(const ANomadsUnit* Unit)
+	{
+		return !Unit->IsCarryFull() && !Unit->IsBoredPause() && !(Unit->HasGatherTarget() && !Unit->CanDoGatherJob());
+	}
+}
+
 EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
 	FInstanceDataType& Data = Context.GetInstanceData(*this);
@@ -105,7 +115,7 @@ EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Co
 	}
 
 	// Already standing near a resource? Take it as the job straight away.
-	if (Data.bLookForResources && !Unit->IsCarryFull())
+	if (Data.bLookForResources && MayPickUpWork(Unit))
 	{
 		if (ANomadsResource* Seen = Unit->FindNearestResource(Unit->GetResourceSightRadius()))
 		{
@@ -120,16 +130,31 @@ EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Co
 	const float MaxRadius = FMath::Max(Data.MaxRadius, Data.MinRadius);
 	bool bFound = false;
 	FNavLocation Point;
-	for (int32 Try = 0; Try < 5; ++Try)
+	FVector Light;
+	float LightRadius = 0.0f;
+	if (Unit->MustStayInLight() && Unit->FindLightToGoTo(Light, LightRadius))
 	{
-		FNavLocation Candidate;
-		if (NavSys->GetRandomReachablePointInRadius(Origin, MaxRadius, Candidate))
+		// Night: stroll inside the nearest light; from outside, walk to it.
+		bFound = NavSys->GetRandomPointInNavigableRadius(Light, LightRadius * Unit->GetLightRoamFraction(), Point);
+		if (bFound && FVector::Dist2D(Origin, Light) > LightRadius)
 		{
-			Point = Candidate;
-			bFound = true;
-			if (FVector::Dist2D(Origin, Candidate.Location) >= Data.MinRadius)
+			Unit->BeginLightWalk();
+			Unit->AddLogEntry(FString::Printf(TEXT("Getting dark: heading to the light (%.0f m)"), FVector::Dist2D(Origin, Light) / 100.0f));
+		}
+	}
+	else
+	{
+		for (int32 Try = 0; Try < 5; ++Try)
+		{
+			FNavLocation Candidate;
+			if (NavSys->GetRandomReachablePointInRadius(Origin, MaxRadius, Candidate))
 			{
-				break;
+				Point = Candidate;
+				bFound = true;
+				if (FVector::Dist2D(Origin, Candidate.Location) >= Data.MinRadius)
+				{
+					break;
+				}
 			}
 		}
 	}
@@ -149,7 +174,7 @@ EStateTreeRunStatus FNomadsWanderTask::Tick(FStateTreeExecutionContext& Context,
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 
 	// "Comes across a resource": anything within sight while strolling becomes the gather job.
-	if (Unit && Data.bLookForResources && !Unit->IsCarryFull())
+	if (Unit && Data.bLookForResources && MayPickUpWork(Unit))
 	{
 		if (ANomadsResource* Seen = Unit->FindNearestResource(Unit->GetResourceSightRadius()))
 		{
@@ -163,29 +188,59 @@ EStateTreeRunStatus FNomadsWanderTask::Tick(FStateTreeExecutionContext& Context,
 void FNomadsWanderTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
-	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	StopIfStillMoving(Unit, Data.MoveId);
+	if (Unit)
+	{
+		Unit->EndLightWalk();
+	}
 }
 
 // --- Unit: Rest ---------------------------------------------------------------------------------------------------
 
 EStateTreeRunStatus FNomadsRestTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
-	const FInstanceDataType& Data = Context.GetInstanceData(*this);
-	if (ANomadsUnit* Unit = GetUnit(Data.AIController))
-	{
-		Unit->StopMove();
-		return EStateTreeRunStatus::Running;
-	}
-	return EStateTreeRunStatus::Failed;
-}
-
-EStateTreeRunStatus FNomadsRestTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
-{
-	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.MoveId = FAIRequestID::InvalidRequest;
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	if (!Unit)
 	{
 		return EStateTreeRunStatus::Failed;
+	}
+	Unit->StopMove();
+
+	// Resting by its own choice (not exhausted): it may look for more space first.
+	FVector Spot;
+	if (Unit->GetActiveOrder() == ENomadsOrderKind::None && Unit->GetQueuedOrder() == ENomadsOrderKind::None
+		&& !Unit->IsExhausted() && Unit->PickSpaceSpot(Spot))
+	{
+		Data.MoveId = Unit->StartMove(Spot);
+		if (Data.MoveId.IsValid())
+		{
+			Unit->AddLogEntry(FString::Printf(TEXT("Wants some space: walking %.0f m before resting"),
+				FVector::Dist2D(Unit->GetActorLocation(), Spot) / 100.0f));
+		}
+	}
+	return EStateTreeRunStatus::Running;
+}
+
+EStateTreeRunStatus FNomadsRestTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	if (Data.MoveId.IsValid())
+	{
+		bool bSucceeded = false;
+		if (!Unit->IsExhausted() && !Unit->HasMoveFinished(Data.MoveId, bSucceeded))
+		{
+			return EStateTreeRunStatus::Running; // still walking: no rest yet
+		}
+		Unit->StopMove(); // there (or out of stamina on the way): rest here
+		Data.MoveId = FAIRequestID::InvalidRequest;
 	}
 	Unit->AddStamina(Unit->GetStaminaRegenPerSecond() * DeltaTime);
 	if (Unit->GetStamina() >= Unit->GetRestUntilStamina())
@@ -523,6 +578,10 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 			Unit->ClearGatherTarget(); // also resets the progress
 			return EStateTreeRunStatus::Succeeded;
 		}
+		if (Unit->GetsBoredNow())
+		{
+			return EStateTreeRunStatus::Succeeded; // the job is gone: deliver the part load, or wander off
+		}
 	}
 	Unit->SetGatherProgress(Progress);
 	// Finish as soon as the last unit fills the bag, instead of waiting for the next tick of work.
@@ -656,7 +715,7 @@ bool FNomadsIsCarryFullCondition::TestCondition(FStateTreeExecutionContext& Cont
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	const ANomadsUnit* Unit = GetUnit(Data.AIController);
 	// A delivery order (player, RMB on a stockpile) counts as full, so the Deliver state runs with a part load.
-	const bool bFull = Unit && (Unit->IsCarryFull() || Unit->IsDeliveryOrdered());
+	const bool bFull = Unit && (Unit->IsCarryFull() || Unit->IsDeliveryOrdered() || Unit->IsBoredDelivery());
 	return bFull != Data.bInvert;
 }
 
@@ -666,7 +725,7 @@ bool FNomadsHasGatherJobCondition::TestCondition(FStateTreeExecutionContext& Con
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	const ANomadsUnit* Unit = GetUnit(Data.AIController);
-	const bool bHasJob = Unit && Unit->HasGatherTarget();
+	const bool bHasJob = Unit && Unit->CanDoGatherJob(); // at night: only a lit job counts
 	return bHasJob != Data.bInvert;
 }
 

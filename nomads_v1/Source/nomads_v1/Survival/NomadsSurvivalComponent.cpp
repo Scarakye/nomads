@@ -254,7 +254,6 @@ bool UNomadsSurvivalComponent::GiveRescueUnit(ANomadsUnit* Target, ENomadsResour
 // Choosing
 // ---------------------------------------------------------------------------
 
-// bLitOnly: MS1 T5, used from build 2.
 ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly) const
 {
 	const ANomadsUnit* Unit = GetUnit();
@@ -262,7 +261,7 @@ ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourc
 	float BestGap = Radius;
 	for (TActorIterator<ANomadsResourcePatch> It(GetWorld()); It; ++It)
 	{
-		if (It->GetStoredAmount(Type) <= 0)
+		if (It->GetStoredAmount(Type) <= 0 || (bLitOnly && !Unit->IsTargetLit(*It)))
 		{
 			continue;
 		}
@@ -287,7 +286,8 @@ ANomadsResource* UNomadsSurvivalComponent::FindResourceWith(ENomadsResourceType 
 	for (TActorIterator<ANomadsResource> It(GetWorld()); It; ++It)
 	{
 		// Work sites (points of interest) give nothing, so they never feed anyone.
-		if (!IsValid(*It) || It->GetResourceType() != Type || It->IsDepleted() || It->IsWorkSite())
+		if (!IsValid(*It) || It->GetResourceType() != Type || It->IsDepleted() || It->IsWorkSite()
+			|| (bLitOnly && !GetUnit()->IsTargetLit(*It)))
 		{
 			continue;
 		}
@@ -344,24 +344,38 @@ bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomads
 	}
 	float PatchGap = 0.0f;
 	float ResourceGap = 0.0f;
-	ANomadsResourcePatch* Patch = FindStockpileWith(Type, StockpileSeekRadius, PatchGap);
-	ANomadsResource* Resource = FindResourceWith(Type, ResourceSeekRadius, ResourceGap);
-	if (Patch && (!Resource || PatchGap <= ResourceGap))
+	// At night, on its own: lit sources only (and a carrier close by). Urgently needy, it goes into the dark after all.
+	const bool bLitOnly = GetUnit()->MustStayInLight();
+	auto FindPlace = [&](bool bOnlyLit)
 	{
-		OutPatch = Patch;
-		OutSource = ENomadsSurvivalSource::Stockpile;
-		return true;
-	}
-	if (Resource)
+		ANomadsResourcePatch* Patch = FindStockpileWith(Type, StockpileSeekRadius, PatchGap, bOnlyLit);
+		ANomadsResource* Resource = FindResourceWith(Type, ResourceSeekRadius, ResourceGap, bOnlyLit);
+		if (Patch && (!Resource || PatchGap <= ResourceGap))
+		{
+			OutPatch = Patch;
+			OutSource = ENomadsSurvivalSource::Stockpile;
+			return true;
+		}
+		if (Resource)
+		{
+			OutResource = Resource;
+			OutSource = ENomadsSurvivalSource::Resource;
+			return true;
+		}
+		return false;
+	};
+	if (FindPlace(bLitOnly))
 	{
-		OutResource = Resource;
-		OutSource = ENomadsSurvivalSource::Resource;
 		return true;
 	}
 	if (ANomadsUnit* Carrier = FindCarrierFor(Type))
 	{
 		OutCarrier = Carrier;
 		OutSource = ENomadsSurvivalSource::Carrier;
+		return true;
+	}
+	if (bLitOnly && GetNeedAmount(Type) >= UrgentThreshold && FindPlace(false))
+	{
 		return true;
 	}
 	OutSource = ENomadsSurvivalSource::None;
