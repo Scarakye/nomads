@@ -47,7 +47,7 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
       reason to keep one, because fixes start fresh
    2. has one helper (Sonnet) check every note that `dash.py check` calls older than its code, and correct it. First the notes, then
       settling the sessions that wrote them
-   3. has every standing agent at 150 items or more replaced by a fresh thread, itself included, when it holds no lock and runs nothing. QA and the
+   3. has every standing agent the board marks "refresh due" replaced by a fresh thread, itself included, when it holds no lock and runs nothing. QA and the
       Milestone watch can keep their thread and start with a fresh memory instead (`freshContext`)
    4. updates the roster and the board, gives the user the new links, and tells the Producer "team is fresh"
 7. **Go check.** Report each line as ✅ or ❌:
@@ -74,6 +74,9 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
   Producer, then start the next one without waiting." Codex has its own usage limit, so it can carry on
   while Claude waits for a reset. Tell it to read "When Claude runs out of usage" at "go".
 - Put each lane's targets on the agent board with `dash.py queue`.
+- **Every target gets an estimate before "go"**, from the lane that builds it (`dash.py queue --min`). For Codex, plan with a third of its lowest number: in MS2 it needed
+  2 h 50 min against 9 h 30 min to 17 h 55 min. The run's length comes from Editor and QA time, not from writing: MS1 took 6 h 35 min for 19 targets, MS2 6 h 22 min for 25.
+  In MS2, QA's turns came to about 3 h 20 min, lane B's to 1 h 40 min and lane A's to 56 min. Plan QA's final round at 35 min.
 - **The user follows the run on their phone.** The board's "Milestone" section reads this milestone file: `Status:`, each target heading
   (`### T1 · <name> · Must | <open, working, testing or closed>`, parked = `closed: parked: <why>`) and the last Timeline line. So change a target's state in the turn it
   changes, and keep that format. At every build point, also clear what is no longer true on the board: `wait` lines, finished tasks, old queue entries.
@@ -117,7 +120,21 @@ it, and carry on with the others.
 **The PC restarted:** Windows did this on its own on 2026-12-04 (update) and 2026-12-19 03:00 (cause unknown). Work since the last commit is
 still on disk, but every agent has stopped. Delete lock files whose Editor is gone, note the lost time in the Timeline, continue from this file.
 
-**Your own refresh:** at a build point, when due.
+**Only a PC restart helps** (user's yes, 2026-12-23). **NOT ACTIVE until the Agent Manager has tested it with the user and removes this sentence; until then, ask the user.**
+Only the Producer does it, once per run, when all of these are true:
+- the run is on, a dead process blocks the work (say which one, and what you tried), and no other target can go on
+- the user's own Editor is closed, and no other agent is running, building or testing
+- everything is saved on disk; the Timeline says `PC restart by the Producer: <why>` and what to do next
+
+Then: `shutdown /g /t 300 /c "Nomads agents restart this PC in 5 minutes. To cancel: Windows key + R, type shutdown /a"`. Use `/g`, not `/r`: only `/g` is meant to sign the user in again.
+It force-closes every program, so unsaved work in the user's other programs is lost: if they are at the PC, ask them instead. If they cancel it, don't try again.
+Afterwards the stall check wakes you; continue as in "The PC restarted". Needed a second time in one run: park the targets it blocks and tell the user.
+
+**Refresh during a run** (user's yes, 2026-12-23):
+- **You:** at a build point, when `dash.py` says it is due.
+- **A lane:** at a build point, after its "code ready", when it is due. Its note and the milestone file are current first; then start a new session, which also fixes what QA finds, and settle the old one. Never in the middle of a target
+  or a fix round.
+- **QA:** fresh memory for every new request, also yours: `freshContext: true`, with the whole request in the message. Only the "go" for a test it has just prepared continues the old memory. The final regression is a new request.
 
 ## When Claude runs out of usage
 The user's rule (2026-12-22): "if Claude is about to run out of session usage, it may hand over to codex to complete the task". During a handover this
@@ -147,7 +164,8 @@ When every Must and Stretch is closed, or everything left needs the user:
 1. Final build, then a full regression by QA (`run_regression.sh all 2`, two Editors at once, 9 min; the user's Editor must be closed). New bugs go through the loop once more.
 2. `Notes/milestones/M<n>-review.html`, short lines, delivered with `dash.py deliver --kind playtest`:
    what to try, target by target (steps, what to judge, a picture if it is about looks) · parked targets with their options ·
-   assumptions with where to change them · bugs still open · time worked and time waited. No token costs.
+   assumptions with where to change them · bugs still open · time worked and time waited · an "Anything else you noticed" box
+   that Copy answers includes (user, 2026-12-23; copy it from `M2-review.html`). No token costs.
 3. Open the Editor on the milestone build for the user (detached, see `Notes/unreal-mcp-lessons.md` section 5). Turn off the stall check.
    `Status: review`.
 4. **After the review:** the user's feedback goes to fresh fix sessions on the same branch. When the user approves, merge into `main` and set

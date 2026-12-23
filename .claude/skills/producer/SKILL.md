@@ -18,7 +18,8 @@ The user is a game designer with ADHD: next action first, short lines, plain wor
 ## Where things are kept
 | What | Where |
 |---|---|
-| Current work: claims, open items, the user's decisions | `Notes/producer/board.md`, yours alone. Current state only, ≤60 lines; git keeps the history |
+| Current work: claims, next steps, open items, the user's decisions | `Notes/producer/board.md`, yours alone. Current state only, ≤60 lines; git keeps the history |
+| Progress of a milestone: target states, builds, tests | Only the milestone file. `board.md` and the agent board don't repeat it; `dash.py` reads it from there |
 | Thread ids | `Notes/agents/roster.md`. Refer to agents by role everywhere else |
 | Tasks, queue, estimates, documents for the user | The agent board, through `Notes/agents/dashboard/dash.py` (usage at its top) |
 | How a feature works | Its feature note in `Notes/` |
@@ -127,7 +128,7 @@ When the user names a milestone or gives targets for one, read `Notes/producer/m
   that answers in ≤5 lines.
 - Never use extra usage. If a thread fails with a limit error, tell the user at once. After the reset, send each stopped session
   "resume from your note".
-- **Refresh yourself:** check your `itemCount` (`t3_thread_list`) every ~10 wake-ups. At ≥150, or at the end of a batch, once no small
+- **Refresh yourself:** when `dash.py` says "REFRESH DUE" (every command measures your context, `dash.py size` shows it; limit 250k tokens), or at the end of a batch, once no small
   job is running and you hold no lock: bring the board up to date, `t3_thread_launch` a new Producer (same model, message
   `/producer Refresh: you replace <your id>. Next: <one line>`), check that it wrote its roster row, give the user its `link`, and settle
   yourself.

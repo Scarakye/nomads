@@ -101,8 +101,8 @@ window.dashData({
      "end": "2026-12-23T15:21:32Z"
     }
    ],
-   "log": "908181cd-6b24-4a37-b592-61cd809cfef6",
-   "tokens": 252770
+   "log": "fbfd9c00-be43-4026-b296-f2c5f60191d5",
+   "tokens": 214816
   },
   {
    "id": "producer",
@@ -178,8 +178,9 @@ window.dashData({
      "end": "2026-12-23T19:48:01Z"
     }
    ],
-   "items": 267,
-   "waiting": "your MS2 review"
+   "waiting": "3 answers on the review feedback",
+   "log": "ced9e025-a720-4c45-8643-26acba9a5910",
+   "tokens": 206355
   },
   {
    "id": "build-manager",
@@ -441,7 +442,9 @@ window.dashData({
      "end": "2026-12-23T21:33:32Z"
     }
    ],
-   "items": 20
+   "log": "codex:01a2a4d3-1135-79b0-b5e5-a29c579e13dd",
+   "limit": 160000,
+   "tokens": 53695
   },
   {
    "id": "dashboard-keeper",
@@ -757,7 +760,7 @@ window.dashData({
     }
    ],
    "log": "7a56c44a-6fe8-4da8-9c0f-4ec2c23b9564",
-   "tokens": 95807
+   "tokens": 96619
   },
   {
    "id": "designer",
@@ -825,10 +828,11 @@ window.dashData({
    "model": "GPT-6.2 Sol",
    "reports": "Producer",
    "queue": [],
-   "done": []
+   "done": [],
+   "waiting": "a milestone run (off now)"
   }
  ],
- "updated": "2026-12-23T21:58:52Z",
+ "updated": "2026-12-23T23:06:39Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -905,134 +909,234 @@ window.dashData({
   {
    "path": "Notes/art-direction.md",
    "title": "Art direction",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/look-dev.md",
    "title": "Look-dev",
-   "group": "Art"
+   "group": "Art",
+   "seen": {
+    "NomadBipedAnimInstance": "c0a863ac9c",
+    "NomadBipedRig": "1b08f88cd4"
+   }
   },
   {
    "path": "Notes/art-global-time-weather-plan.md",
    "title": "Time of day and weather",
-   "group": "Art"
+   "group": "Art",
+   "seen": {
+    "NomadsTimeWeather": "160d6ea251"
+   }
   },
   {
    "path": "Notes/nomad-behaviour.md",
    "title": "Behaviour",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadBipedAppearanceComponent": "402a8dda3a",
+    "NomadBipedRig": "1b08f88cd4",
+    "NomadsActivityLogComponent": "1a840e1f36",
+    "NomadsEnvProp": "67a6019ede",
+    "NomadsGameplayTags": "68068184b2",
+    "NomadsRTSController": "2ffa4036ae",
+    "NomadsResource": "eb32590a72",
+    "NomadsResourcePatch": "e04bcd9d94",
+    "NomadsStatusComponent": "f5bd85c0bf",
+    "NomadsSurvivalComponent": "debfc8d8c2",
+    "NomadsUnit": "f6d403f756",
+    "NomadsUnitStateTreeNodes": "7732a43177"
+   }
   },
   {
    "path": "Notes/nomad-survival.md",
    "title": "Survival",
    "group": "Game features",
    "checked": "2026-12-23T00:38:37Z",
-   "checkedBy": "behaviour-3"
+   "checkedBy": "behaviour-3",
+   "seen": {
+    "NomadsResourcePatch": "e04bcd9d94",
+    "NomadsSurvivalComponent": "debfc8d8c2"
+   }
   },
   {
    "path": "Notes/nomad-status.md",
    "title": "Status effects",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsResource": "eb32590a72",
+    "NomadsStatusArea": "588c105197",
+    "NomadsStatusComponent": "f5bd85c0bf",
+    "NomadsUnit": "f6d403f756"
+   },
+   "checked": "2026-12-23T22:00:42Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/nomad-knowledge.md",
    "title": "Knowledge",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsKnowledgeComponent": "053921fce8",
+    "NomadsKnowledgeTags": "7aabd87895",
+    "NomadsUnit": "f6d403f756"
+   }
   },
   {
    "path": "Notes/nomad-genetics.md",
    "title": "Genetics",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadGeneticsComponent": "a19ee4488d",
+    "NomadGeneticsGenerator": "c5f0783560",
+    "NomadGeneticsTypes": "3710d5da5c"
+   }
   },
   {
    "path": "Notes/nomad-gen-tool.md",
    "title": "Nomad Gen Tool",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadGenSession": "180c9e9247"
+   }
   },
   {
    "path": "Notes/biped.md",
    "title": "Biped bodies",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadBipedRig": "1b08f88cd4"
+   }
   },
   {
    "path": "Notes/morph-pilot.md",
    "title": "Coat morphs",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadBipedAppearanceComponent": "402a8dda3a",
+    "NomadBipedRig": "1b08f88cd4",
+    "NomadsGameMode": "a2120cab5e",
+    "NomadsPortraitStudio": "e6f0867343"
+   }
   },
   {
    "path": "Notes/portrait.md",
    "title": "Character panel portrait",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsPortraitSettings": "6ece9c6c67",
+    "NomadsPortraitStudio": "e6f0867343"
+   }
   },
   {
    "path": "Notes/hud-features.md",
    "title": "HUD",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsBarsWidget": "f3369eb3ff",
+    "NomadsHudWidget": "9a4970b62e"
+   }
   },
   {
    "path": "Notes/interact-env.md",
    "title": "Interacting with the environment",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsEnvProp": "67a6019ede",
+    "NomadsHighlight": "f72b80e377",
+    "NomadsResource": "eb32590a72"
+   }
   },
   {
    "path": "Notes/timescale-cheat.md",
    "title": "Time scale cheat",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsHudWidget": "9a4970b62e"
+   }
   },
   {
    "path": "Notes/unit-state-system-plan.md",
    "title": "Unit state system",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsResource": "eb32590a72",
+    "NomadsResourcePatch": "e04bcd9d94",
+    "NomadsResourcePile": "2db84bf283",
+    "NomadsUnit": "f6d403f756"
+   }
   },
   {
    "path": "Notes/environment-plan.md",
    "title": "Test environment",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {}
   },
   {
    "path": "Notes/tuning-values.md",
    "title": "Tuning values",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsDiscovery": "f87df01960",
+    "NomadsHudWidget": "9a4970b62e",
+    "NomadsTimeWeather": "160d6ea251"
+   }
   },
   {
    "path": "Notes/art-morph-gen-tool-plan.md",
    "title": "Gen Tool morph behaviour",
-   "group": "Art"
+   "group": "Art",
+   "seen": {
+    "NomadBipedRig": "1b08f88cd4",
+    "NomadGenSession": "180c9e9247",
+    "NomadGenToolWidget": "b80c000f64"
+   }
   },
   {
    "path": "Notes/art-morph-implementation.md",
    "title": "Coat morph art rules",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/art-terrain-definition-plan.md",
    "title": "Terrain definition plan",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/biped-art-handoff.md",
    "title": "Biped art export and rig facts",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/env-import.md",
    "title": "Environment meshes and Gym display copies",
-   "group": "Art"
+   "group": "Art",
+   "seen": {
+    "NomadsEnvProp": "67a6019ede",
+    "NomadsResource": "eb32590a72",
+    "NomadsResourcePatch": "e04bcd9d94"
+   }
   },
   {
    "path": "Notes/material-test.md",
    "title": "Material test (kept assets and scripts)",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/outline-normals.md",
    "title": "Outline normals contract",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/terrain-proof.md",
    "title": "Terrain palette in the Gym",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/visual-review.html",
@@ -1042,7 +1146,10 @@ window.dashData({
   {
    "path": "Notes/unit-control-plan.md",
    "title": "Unit size and RTS controls",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsGameMode": "a2120cab5e"
+   }
   },
   {
    "path": "Notes/producer/testing-session-spec.md",
@@ -1052,17 +1159,25 @@ window.dashData({
   {
    "path": "Notes/art-extra-bones-plan.md",
    "title": "Plan: ears, horns and part combinations",
-   "group": "Art"
+   "group": "Art",
+   "seen": {
+    "NomadBipedRig": "1b08f88cd4"
+   }
   },
   {
    "path": "Notes/art-quadruped-anatomy-plan.md",
    "title": "Plan: quadruped nomads",
-   "group": "Art"
+   "group": "Art",
+   "seen": {}
   },
   {
    "path": "Notes/weather-panel.md",
    "title": "Time & weather cheat panel",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsHudWidget": "9a4970b62e",
+    "NomadsTimeWeather": "160d6ea251"
+   }
   },
   {
    "path": "Notes/agents/dashboard-keeper.md",
@@ -1117,14 +1232,22 @@ window.dashData({
   {
    "path": "Notes/hud-world.md",
    "title": "HUD and world (MS1 lane B)",
-   "group": "Game features"
+   "group": "Game features",
+   "seen": {
+    "NomadsHudWidget": "9a4970b62e",
+    "NomadsMemoryComponent": "bc6dee2581",
+    "NomadsTimeWeather": "160d6ea251"
+   }
   },
   {
    "path": "Notes/discovery-memory.md",
    "title": "Discovery and memory",
    "group": "Game features",
    "checked": "2026-12-23T15:54:55Z",
-   "checkedBy": "codex-advisor"
+   "checkedBy": "codex-advisor",
+   "seen": {
+    "NomadsDiscovery": "f87df01960"
+   }
   },
   {
    "path": "Notes/milestones/M2-second-milestone.md",
@@ -1203,7 +1326,7 @@ window.dashData({
   "name": "MS2",
   "path": "Notes/milestones/M2-second-milestone.md",
   "status": "review",
-  "changed": "2026-12-23T21:55:34Z",
+  "changed": "2026-12-23T23:03:33Z",
   "targets": [
    {
     "id": "T1",

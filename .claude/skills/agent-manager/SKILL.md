@@ -42,10 +42,9 @@ Route by owner: game work, Editor slot, builds, commits → Producer. Art and te
 Build Manager. Feature sessions belong to the Producer; go through it unless it is down.
 
 ## Refresh
-Context grows with every turn and each wake-up re-reads all of it. Proxy: `itemCount` in `t3_thread_list`.
-Check yourself every ~10 wake-ups, and the standing agents whenever you list threads.
-- **Due** at ≥150 items (placeholder; record in the lessons when quality or cost says otherwise) or at a natural break
-  such as a finished batch.
+Context grows with every turn and each wake-up re-reads all of it. The agent board shows each agent's real size; `dash.py` measures it at
+every command and tells the agent when it is due.
+- **Due** at 250k tokens (Claude) or 160k (Codex), or at a natural break such as a finished batch.
 - **Safe** when that agent has no child running, holds no lock, and has no unanswered question from the user.
 
 Refreshing yourself:
@@ -66,8 +65,8 @@ item counts, `check`. Message it as that page says. It has no timer: ask it for 
 batch end, and before you rely on the board. Every run of it wakes you, also when another agent sent the message: if its report
 needs nothing, end your turn at once. You keep what needs judgement: `add`/`remove` agents with the roster, `reserve` when the
 user takes or gives back the Editor, and what the keeper reports.
-**Batch end:** run `dash.py check` and clear the list. For each note, its owner corrects it, or reads it against the code and
-runs `checked`; use a cheap child for a note without a live owner. Done when it says "all clear".
+**Batch end:** run `dash.py check` and clear the list. For each note, its owner reads it against the code, corrects it and
+runs `checked` (a save alone clears nothing); use a cheap child for a note without a live owner. Done when it says "all clear".
 If the keeper's thread is gone (a refresh of yours loses it), start a new one: `delegate_task`, Haiku, effort medium, task
 "Read Notes/agents/dashboard-keeper.md and follow it", then put its thread id in the roster.
 

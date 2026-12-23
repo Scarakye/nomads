@@ -5,7 +5,8 @@ Codex model, because at a Claude usage limit every Claude thread stops, and this
 the task on and off; ids are in `roster.md`. Each check starts without memory of the last one.
 
 ## Each check
-1. Find the milestone file in `F:/UnrealProjects/Nomads/Notes/milestones/` that says `Status: running` near its top. None: answer
+1. In `F:/UnrealProjects/Nomads/Notes/milestones/`, open the file with the highest number (`M<n>-...md`) and read its line that starts with `Status:`.
+   Read the line itself, don't search for an exact text: more words may follow `running`. If its first word isn't `running`, answer
    `No milestone running.` and stop.
 2. Run `python Notes/producer/usage_check.py` in the project folder. If it says **`CLAUDE: LIMIT until <time>`**, Claude threads can't work, so do only this:
    - The milestone file's Timeline has no line `Claude limit until <that time>`: send the Codex Advisor (id in `Notes/agents/roster.md`) **one** message

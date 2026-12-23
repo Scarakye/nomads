@@ -221,11 +221,12 @@ function drawCards(data, view, now) {
     if (data.editor?.agent === a.id) c.append(el("span", "pill busy", "Using the Editor" + (data.editor.purpose ? ": " + data.editor.purpose : "")));
     queue.forEach((b, i) => c.append(row(i ? "" : "Next", (i + 1) + ". " + b.title, mins(b.min))));
     if (!queue.length) c.append(row("Next", "Nothing queued", ""));
-    if (a.items != null) {
-      const high = a.items >= data.itemLimit, fill = el("i");
-      fill.style.width = Math.min(100, a.items / data.itemLimit * 100) + "%";
-      c.append(el("div", "items num", null, [el("span", high ? "over" : "", a.items + " items"), el("span", "meter" + (high ? " high" : ""), null, [fill]),
-        el("span", "", high ? "refresh due" : "limit " + data.itemLimit)]));
+    const size = sizeOf(a, data);
+    if (size) {
+      const high = size.n >= size.limit, fill = el("i");
+      fill.style.width = Math.min(100, size.n / size.limit * 100) + "%";
+      c.append(el("div", "items num", null, [el("span", high ? "over" : "", size.text), el("span", "meter" + (high ? " high" : ""), null, [fill]),
+        el("span", "", high ? "refresh due" : "limit " + size.max)]));
     }
     return c;
   }));
@@ -395,11 +396,18 @@ function drawNotes(data) {
 }
 
 const go = id => { offset = 0; if (location.hash.slice(1) === id) draw(); else location.hash = id; };
+/* How full an agent's memory is: measured in tokens, or counted in thread items until it has been measured. */
+function sizeOf(a, data) {
+  const k = n => Math.round(n / 1000) + "k";
+  if (a.tokens != null) return { n: a.tokens, limit: a.limit || data.tokenLimit, text: "Memory " + k(a.tokens), max: k(a.limit || data.tokenLimit) };
+  if (a.items != null) return { n: a.items, limit: data.itemLimit, text: a.items + " items", max: data.itemLimit };
+}
+
 function draw() {
   const data = example ? exampleData() : real;
   if (!data) return;
   const now = Date.now(), agent = data.agents.find(a => a.id === location.hash.slice(1));
-  const count = s => data.agents.filter(a => stateOf(a) === s).length, due = data.agents.filter(a => a.items >= data.itemLimit).length;
+  const count = s => data.agents.filter(a => stateOf(a) === s).length, due = data.agents.filter(a => { const s = sizeOf(a, data); return s && s.n >= s.limit; }).length;
   drawCalendar(data, agent, now);
   drawCards(data, agent?.id, now);
   drawEditor(data);
@@ -407,7 +415,7 @@ function draw() {
   if (real) drawMilestone(real);
   $("calendar-sum").textContent = count("working") + " in progress, " + data.agents.reduce((n, a) => n + (a.queue || []).length, 0) + " queued";
   $("agents-sum").textContent = [count("working") + " working", count("waiting") + " waiting", count("idle") + " idle", due && due + " due a refresh"].filter(Boolean).join(", ");
-  $("fresh").textContent = example ? "" : "Updated " + clock(data.updated) + (data.itemsAt ? " · item counts from " + clock(data.itemsAt) : "");
+  $("fresh").textContent = example ? "" : "Updated " + clock(data.updated) + (data.itemsAt ? " · Codex item counts from " + clock(data.itemsAt) : "");
 }
 
 /* A page opened from disk cannot fetch() a file, but it can load a script. So data.js is a script, loaded again every 10 s. */

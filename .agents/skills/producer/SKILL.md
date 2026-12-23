@@ -35,7 +35,7 @@ In batch mode, work through the art briefs the designer has assigned. Share the 
 
 ## Refresh at a safe point
 
-At startup, phase breaks and roughly every ten reports, use T3 thread metadata for the **current Advisor**. Match currentThreadId to threadId. At **150 items** or more, give one short reminder per thread and record it in the handoff. This is a provisional length cue, never a token count, context percentage or quota. If unavailable, use a natural long-session reminder. Never enable extra usage or infer remaining allowance from stale readings.
+Refresh when `python Notes/agents/dashboard/dash.py` says "REFRESH DUE": every command measures your context from Codex's own log, and `dash.py size` shows it. The limit is **160k tokens**; Codex shortens its own memory at about 240k. Also run `dash.py size` before you hand work to helpers: each helper starts with a full copy of your conversation, so refresh first when you are near the limit. Never enable extra usage or infer remaining allowance from stale readings.
 
 1. Keep active deliveries routed here until received or explicitly redirected. Finish the current comparison or decision first. Record the current brief, decisions, specialist links, outstanding work, evidence paths and next action in the handoff. Keep it short.
 2. When clear, the outgoing Advisor launches its own top-level GPT-6.3 Astra replacement with the `$producer` startup prompt and handoff path. Confirm the new Advisor is ready, then send its link to Claude to update the board and report routing. Keep the outgoing thread available until routing is confirmed.

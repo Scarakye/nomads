@@ -1,15 +1,15 @@
 """Finds notes that need someone's attention. Used by dash.py ("check" and the board's "Needs attention" list).
 
-It only compares files and dates, so it finds notes that are probably outdated. Whether one is wrong takes a reader.
+It only compares files, so it finds notes that are probably outdated. Whether one is wrong takes a reader, who then runs
+"dash.py checked". Saving a note clears nothing: a save says nothing about the lines that were left alone.
 """
-import os, re, subprocess
-from datetime import datetime
+import hashlib, os, re, subprocess
 
 CODE = "nomads_v1/Source/"
 FEATURE_GROUPS = ("Game features", "Art")  # the notes that describe code; rules and planning notes only mention it
 LINK = re.compile(r"\]\(([^)\s]+)\)|`([^`\s]+)`")
 ENDING = re.compile(r"\.(?:md|html|py|cmd)$|(?:^|/)Nomad\w*\.(?:cpp|h)$")  # Unreal's own files aren't in the project, so skip them
-MARGIN = 120  # seconds: a note saved moments before the last code save still counts as current
+STATUS = re.compile(r"^.*\bstatus\b.*\bnot (?:yet )?(?:compiled|built|edited|tested|wired|done)\b.*$", re.I | re.M)  # "Status: NOT compiled" stood in a note for three days
 
 
 def git(root, *args):
@@ -18,19 +18,22 @@ def git(root, *args):
                           text=True, encoding="utf-8", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.splitlines()
 
 
-def last_changes(root):
-    """When each note and code file last changed: its last commit, or its save time if it has uncommitted changes."""
-    when, at = {}, 0
-    for line in git(root, "log", "--format=%x01%ct", "--name-only", "--", CODE, "Notes", ".claude", ".agents", "CLAUDE.md"):
-        if line.startswith("\x01"):
-            at = int(line[1:])
-        elif line:
-            when.setdefault(line, at)
-    for line in git(root, "status", "--porcelain", "-uall", "--", CODE, "Notes", ".claude", ".agents", "CLAUDE.md"):
-        path = line[3:].split(" -> ")[-1].strip('"')
-        if os.path.isfile(os.path.join(root, path)):
-            when[path] = os.path.getmtime(os.path.join(root, path))
-    return when
+def code_files(root):
+    """A fingerprint of each class's code (.h and .cpp together). It changes with the text only, so a commit or a new save date doesn't count."""
+    parts = {}
+    for f in sorted(set(git(root, "ls-files", "--cached", "--others", "--exclude-standard", "--", CODE))):
+        stem, ending = os.path.splitext(os.path.basename(f))
+        if stem.startswith("Nomad") and ending in (".h", ".cpp") and os.path.isfile(os.path.join(root, f)):
+            with open(os.path.join(root, f), "rb") as file:
+                parts.setdefault(stem, hashlib.sha1()).update(file.read().replace(b"\r\n", b"\n"))
+    return {stem: h.hexdigest()[:10] for stem, h in parts.items()}
+
+
+def fingerprint(root, path):
+    """The code a note is about, as it is now. Stored when someone has checked the note against it."""
+    code = code_files(root)
+    with open(os.path.join(root, path), encoding="utf-8", errors="replace") as f:
+        return {s: code[s] for s in sorted(main_files(f.read(), code))}
 
 
 def missing_links(root, path, text, names):
@@ -60,14 +63,9 @@ def run(root, data, art):
     """The list for the board: [{path, why, kind}]. A note may appear once per kind."""
     found = [{"path": p, "kind": "unsorted", "why": "Nobody has decided if this is living or transient"} for p in data.get("unsorted", [])]
     found += [{"path": d["path"], "kind": "reviewed", "why": f"You ticked this, but {d['by']} has not deleted it"} for d in data.get("reviewed", [])]
-    when = last_changes(root)
     names = {os.path.basename(f).lower() for f in git(root, "ls-files", "--cached", "--others", "--exclude-standard") if os.path.isfile(os.path.join(root, f))}
     names |= {f.lower() for place in (art, os.path.join(root, "nomads_v1/Saved")) for _, _, files in os.walk(place) for f in files}
-    code = {}
-    for f in when:
-        stem, ending = os.path.splitext(os.path.basename(f))
-        if f.startswith(CODE) and stem.startswith("Nomad") and ending in (".h", ".cpp") and os.path.isfile(os.path.join(root, f)):
-            code[stem] = max(code.get(stem, 0), when[f])
+    code = code_files(root)
     for note in data.get("notes", []):
         path = note["path"]
         if not path.endswith(".md") or not os.path.isfile(os.path.join(root, path)):
@@ -77,10 +75,12 @@ def run(root, data, art):
         gone = missing_links(root, path, text, names)
         if gone:
             found.append({"path": path, "kind": "links", "why": "Points to missing files: " + ", ".join(gone)})
-        seen = when.get(path, 0)
-        if note.get("checked"):
-            seen = max(seen, datetime.fromisoformat(note["checked"].replace("Z", "+00:00")).timestamp())
-        newer = sorted(s for s in main_files(text, code) if code[s] > seen + MARGIN) if note["group"] in FEATURE_GROUPS else []
+        if note["group"] not in FEATURE_GROUPS:
+            continue
+        seen = note.get("seen", {})
+        newer = sorted(s for s in main_files(text, code) if code[s] != seen.get(s))
         if newer:
-            found.append({"path": path, "kind": "older", "why": "Older than the code it describes: " + ", ".join(newer)})
+            found.append({"path": path, "kind": "older", "why": "Its code changed since the note was last checked: " + ", ".join(newer)})
+        if stale := STATUS.search(text):
+            found.append({"path": path, "kind": "status", "why": "Is this still true? " + stale[0].strip()[:120]})
     return found

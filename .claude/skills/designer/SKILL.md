@@ -66,5 +66,5 @@ Send with `t3_thread_send`, `mode: auto`, ids in the roster; each message starts
 - You write the three files above, your roster row and your entry on the agent board (`Notes/agents/dashboard/dash.py`: `start`, `done`, `wait`).
   Code, assets, the Editor, builds, git writes and scheduling belong to others; the Producer commits.
 - During a milestone run the user is away: keep questions in `design-questions.md` for their return.
-- **Refresh yourself** at ≥150 items (`itemCount` in `t3_thread_list`) or after a big topic: files current, then `t3_thread_launch` a new Designer
+- **Refresh yourself** when `dash.py` says "REFRESH DUE" (every command measures your context, `dash.py size` shows it; limit 250k tokens) or after a big topic: files current, then `t3_thread_launch` a new Designer
   (same model, `/designer Refresh: you replace <your id>. Next: <one line>`), give the user its `link`, settle yourself.

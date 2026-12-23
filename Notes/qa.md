@@ -15,6 +15,7 @@ Files: <the source files this feature changed>
 Bugs fixed (re-test only): <names from QA's report>
 ```
 QA may edit the feature's test folder until it reports, and moves eye-checks from your feature note to "Left for the user" below.
+**Every new request starts with `freshContext: true`** (user's yes, 2026-12-23), also a re-test, the final regression and the Producer's requests. Only the "go" for a test QA has just prepared leaves it out.
 Then end your turn: QA's report wakes you. Fix the bugs, build, ask for a re-test. When the report says "send to the Producer", stop fixing and
 send the Producer the bug and what you tried; the Producer decides what happens next.
 

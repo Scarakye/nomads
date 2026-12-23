@@ -5,7 +5,9 @@
   python Notes/agents/dashboard/dash.py queue  <agent> "<task>" [--min 10] [--pos 1]
   python Notes/agents/dashboard/dash.py drop   <agent> "<task>"              remove a queued task
   python Notes/agents/dashboard/dash.py wait   <agent> "<what for>"          show as waiting ("" clears; start clears too)
-  python Notes/agents/dashboard/dash.py items  <agent>=<n> [<agent>=<n> ...]
+  python Notes/agents/dashboard/dash.py size                                 how full your memory (context) is, and whether a refresh is due.
+        Every command measures it, puts it on your card and says so when a refresh is due
+  python Notes/agents/dashboard/dash.py items  <agent>=<n> [<agent>=<n> ...]   only for a Codex agent without a measured size (0 hides it)
   python Notes/agents/dashboard/dash.py add    <agent> "<name>" --model "<model>" --reports "<who>" [--group feature]
   python Notes/agents/dashboard/dash.py model  <agent> "<model>"             the model it runs on now, shown on its card
   python Notes/agents/dashboard/dash.py remove <agent>
@@ -20,10 +22,10 @@ Docs (paths from the project folder, e.g. Notes/biped.md):
         nothing, if any is listed as living, waits for the user's tick, is not saved in git, or is still mentioned
         somewhere (mentions among the docs being deleted together don't count). The Producer commits the deletion.
   python Notes/agents/dashboard/dash.py check   [<path> ...]   what needs attention: docs nobody sorted, reviewed docs not deleted
-        yet, links to missing files, notes older than the code they describe. With paths: only those. Run it on your notes
+        yet, links to missing files, notes whose code changed since they were last checked. With paths: only those. Run it on your notes
         before your session closes; it must say "all clear".
-  python Notes/agents/dashboard/dash.py checked <agent> <path>    you read the note against the code and it is still right
-        (only after really reading it; if you had to correct it, saving the note is enough)
+  python Notes/agents/dashboard/dash.py checked <agent> <path>    you read the note against the code, and it is right now
+        (after correcting it, too: saving a note doesn't clear it. Only after really reading it)
   python Notes/agents/dashboard/dash.py hold    <path> "<until what>"   not sorted yet on purpose, e.g. "batch 3 closes"
   python Notes/agents/dashboard/dash.py reserve "<why>"     Editor kept for the user while no agent holds it ("" clears)
 
@@ -34,7 +36,7 @@ The Editor flag comes from Notes/producer/locks/editor.lock. The Milestone secti
 
 Leave out --min when there is no basis for an estimate: the page then says "no estimate".
 """
-import argparse, json, os, re, subprocess, sys, tempfile, time
+import argparse, glob, json, os, re, subprocess, sys, tempfile, time
 from datetime import datetime, timezone
 
 sys.dont_write_bytecode = True  # no __pycache__ folder in the notes
@@ -44,6 +46,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA, LOCK = os.path.join(HERE, "data.js"), os.path.join(HERE, "data.lock")
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 ART = "F:/3D Modelling/Projects/Nomads/"  # art studies live outside the project folder
+CLAUDE_LOGS = os.path.join(os.path.expanduser("~"), ".claude", "projects", "F--UnrealProjects-Nomads")
+CODEX_LOGS = os.path.join(os.path.expanduser("~"), ".codex", "sessions")
+CODEX_LIMIT = 160_000  # Codex shortens its own memory at about 240k, Claude at about 370k
 HEAD, TAIL = "window.dashData(", ");\n"
 STAMP = os.path.join(tempfile.gettempdir(), "nomads-notecheck.stamp")  # when the last full check ran
 
@@ -70,7 +75,7 @@ def lock():
 
 def load():
     if not os.path.exists(DATA):
-        return {"itemLimit": 150, "agents": []}
+        return {"itemLimit": 150, "tokenLimit": 250000, "agents": []}
     with open(DATA, encoding="utf-8") as f:
         return json.loads(f.read().strip()[len(HEAD):-len(TAIL.strip())])
 
@@ -113,6 +118,72 @@ def editor(data):
             "purpose": held.get("purpose", ""), "since": held.get("since")}
 
 
+def log_file(session):
+    """The log of a Claude session, or of a Codex one ("codex:<id>")."""
+    if session.startswith("codex:"):
+        return next(iter(glob.glob(os.path.join(CODEX_LOGS, "*", "*", "*", f"*{session[6:]}.jsonl"))), "")
+    return os.path.join(CLAUDE_LOGS, session + ".jsonl")
+
+
+def context(session):
+    """Tokens an agent re-reads each turn: what its last answer took in, from its own log. None if unknown."""
+    try:
+        with open(log_file(session), "rb") as f:
+            size = f.seek(0, os.SEEK_END)
+            for tail in (400_000, size):  # the end is nearly always enough; a huge last line needs the whole file
+                f.seek(max(0, size - tail))
+                for line in reversed(f.read().split(b"\n")):
+                    if b'"usage"' not in line and b'"last_token_usage"' not in line:
+                        continue
+                    try:
+                        row = json.loads(line)
+                    except ValueError:  # cut off at the start, or still being written
+                        continue
+                    if session.startswith("codex:"):
+                        info = (row.get("payload") or {}).get("info") or {}
+                        if n := (info.get("last_token_usage") or {}).get("input_tokens"):
+                            return n
+                        continue
+                    said = row.get("message")
+                    if not isinstance(said, dict) or row.get("isSidechain") or said.get("model") == "<synthetic>" or not said.get("usage"):
+                        continue
+                    return sum(said["usage"].get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+    except OSError:
+        pass
+    return None
+
+
+def measure(data):
+    """Updates every agent's context size. An agent's log is learned when it runs this script itself: its thread id is
+    looked up in the roster, so nobody types a size. Returns the agent running this, if it is on the board."""
+    thread, session, me = os.environ.get("T3CODE_THREAD_ID"), os.environ.get("CLAUDE_CODE_SESSION_ID"), None
+    if not session and (codex := os.environ.get("CODEX_THREAD_ID")):
+        session = "codex:" + codex
+        try:
+            with open(log_file(session), encoding="utf-8", errors="replace") as f:
+                if '"subagent"' in f.readline():  # a helper carries its parent's thread id, but has its own memory
+                    session = None
+        except OSError:
+            session = None
+    if thread and session:
+        try:
+            with open(os.path.join(ROOT, "Notes/agents/roster.md"), encoding="utf-8") as f:
+                role = next((line.split("|")[1].strip().lower() for line in f if line.startswith("|") and "`" + thread + "`" in line), "")
+        except OSError:
+            role = ""
+        me = next((a for a in data["agents"] if role and role.startswith((a["name"].lower(), a["id"]))), None)
+        if me:
+            me["log"] = session
+            me.pop("limit", None)
+            if session.startswith("codex:"):
+                me["limit"] = CODEX_LIMIT
+    for a in data["agents"]:
+        if a.get("log") and (n := context(a["log"])):
+            a["tokens"] = n
+            a.pop("items", None)
+    return me
+
+
 def milestone():
     """Progress of the newest milestone, read from its file, so nobody has to report it twice."""
     folder = os.path.join(ROOT, "Notes", "milestones")
@@ -140,11 +211,39 @@ def milestone():
             "targets": targets, "last": last if len(last) <= 180 else last[:180].rsplit(" ", 1)[0] + " …"}
 
 
+def closed(title, targets):
+    """True when every target a task names ("T19 to T21", "T1, T7") is closed in the milestone file."""
+    ids = set()
+    for a, b in re.findall(r"\bT(\d+)(?:\s*(?:to|-|–)\s*T(\d+))?", title):
+        ids |= {f"T{n}" for n in range(int(a), int(b or a) + 1)}
+    return bool(ids) and all(targets.get(i) in ("closed", "parked") for i in ids)
+
+
+def from_sources(data):
+    """What the milestone file and the roster already say, so that no agent has to type it here as well."""
+    m = data.get("milestone") or {}
+    targets = {t["id"]: t["state"] for t in m.get("targets", [])}
+    if m.get("status") in ("running", "review"):  # before that, a queue may be for the next milestone, which uses the same numbers
+        for a in data["agents"]:
+            a["queue"] = [t for t in a.get("queue", []) if not closed(t["title"], targets)]
+    watch = next((a for a in data["agents"] if a["id"] == "milestone-watch"), None)
+    if watch:
+        try:
+            with open(os.path.join(ROOT, "Notes/agents/roster.md"), encoding="utf-8") as f:
+                on = re.search(r"^\|[^|]*stall check[^|]*\|.*\|\s*On\b", f.read(), re.M | re.I)
+        except OSError:
+            return
+        watch.pop("waiting", None)
+        if not on:
+            watch["waiting"] = "a milestone run (off now)"
+
+
 def refresh(data, quick=False):
     """The parts of the board that come from files rather than from commands. quick: the open page asks every 10 s, and
     checking every note that often would be wasteful, so it checks at most once a minute."""
     data["editor"] = editor(data)
     data["milestone"] = milestone()
+    from_sources(data)
     for key in ("notes", "actions"):
         data[key] = [d for d in data.get(key, []) if os.path.isfile(full(d["path"]))]
     listed = {d["path"] for d in data["notes"] + data["actions"]}
@@ -230,7 +329,7 @@ def finish(agent):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices=["start", "done", "queue", "drop", "wait", "items", "add", "model", "remove",
+    p.add_argument("cmd", choices=["start", "done", "queue", "drop", "wait", "size", "items", "add", "model", "remove",
                                    "deliver", "note", "unnote", "reserve", "sync", "tick", "delete", "check", "checked", "hold"])
     p.add_argument("args", nargs="*")
     p.add_argument("--min", type=int)
@@ -240,7 +339,7 @@ def main():
     p.add_argument("--group", default="standing", help="add: standing or feature. note: heading to list it under")
     p.add_argument("--kind", choices=["playtest", "plan", "other"], default="other")
     a = p.parse_args()
-    need = {"sync": 0, "check": 0, "done": 1, "delete": 1, "remove": 1, "unnote": 1, "reserve": 1, "deliver": 3}.get(a.cmd, 2)
+    need = {"sync": 0, "size": 0, "check": 0, "done": 1, "delete": 1, "remove": 1, "unnote": 1, "reserve": 1, "deliver": 3}.get(a.cmd, 2)
     if a.cmd not in ("items", "delete", "check") and len(a.args) != need or not a.args and need:
         p.error(f"{a.cmd} needs {need} value(s), with quotes round any text. See --help")
 
@@ -259,6 +358,8 @@ def main():
             for pair in a.args:
                 key, n = pair.split("=")
                 find(key)["items"] = int(n)
+                if not int(n):  # 0: no count on the card
+                    del find(key)["items"]
             data["itemsAt"] = now()
         elif a.cmd == "add":
             if a.args[0] in by_id:
@@ -271,7 +372,8 @@ def main():
             if a.group == "standing":
                 sys.exit("note needs --group, e.g. " + ", ".join(sorted({n["group"] for n in data.get("notes", [])})))
             path = clean(a.args[0])
-            data["notes"] = [n for n in data.get("notes", []) if n["path"] != path] + [{"path": path, "title": a.args[1], "group": a.group}]
+            old = next((n for n in data.get("notes", []) if n["path"] == path), {"checked": now(), "seen": notecheck.fingerprint(ROOT, path)})
+            data["notes"] = [n for n in data.get("notes", []) if n["path"] != path] + [{**old, "path": path, "title": a.args[1], "group": a.group}]
         elif a.cmd == "unnote":
             data["notes"] = [n for n in data.get("notes", []) if n["path"] != a.args[0]]
         elif a.cmd == "delete":
@@ -288,7 +390,7 @@ def main():
             note = next((n for n in data.get("notes", []) if n["path"] == path), None)
             if not note:
                 sys.exit("not a listed living note: " + path)
-            note.update(checked=now(), checkedBy=a.args[0])
+            note.update(checked=now(), checkedBy=a.args[0], seen=notecheck.fingerprint(ROOT, path))
         elif a.cmd == "hold":
             path = clean(a.args[0])
             if any(d["path"] == path for d in data.get("notes", []) + data.get("actions", [])):
@@ -306,7 +408,7 @@ def main():
             path = clean(a.args[1])
             data["actions"] = [d for d in data.get("actions", []) if d["path"] != path and not (a.kind == d["kind"] == "playtest")]
             data["actions"].append({"path": path, "title": a.args[2], "kind": a.kind, "by": a.args[0], "at": now()})
-        elif a.cmd not in ("sync", "check"):
+        elif a.cmd not in ("sync", "size", "check"):
             agent = find(a.args[0])
             text = a.args[1] if len(a.args) > 1 else ""
             queue = agent.setdefault("queue", [])
@@ -336,7 +438,8 @@ def main():
                 data["agents"].remove(agent)
         if a.cmd in ("start", "done", "queue", "wait", "deliver"):
             collect(data, a.args[0])
-        failed = refresh(data, quick=a.cmd == "sync")
+        me = measure(data)
+        failed = refresh(data, quick=a.cmd in ("sync", "size"))
         if json.dumps(data) != before:
             save(data)
         if a.cmd == "check":
@@ -350,7 +453,11 @@ def main():
                 sys.exit(f"{len(found)} to fix")
             print("all clear")
         elif a.cmd != "sync":
-            print("ok")
+            full_now, limit = (me or {}).get("tokens", 0), (me or {}).get("limit", data["tokenLimit"])
+            if a.cmd == "size" and not full_now:
+                sys.exit("unknown: only agents with a row in the roster are measured, and a helper is not")
+            print(("ok" if a.cmd != "size" else f"context {full_now // 1000}k of {limit // 1000}k") +
+                  (f". REFRESH DUE (context {full_now // 1000}k, limit {limit // 1000}k): do it at your next quiet moment, as your skill says" if full_now >= limit else ""))
     finally:
         os.remove(LOCK)
 
