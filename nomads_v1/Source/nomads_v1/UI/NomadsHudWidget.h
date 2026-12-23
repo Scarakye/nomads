@@ -7,6 +7,7 @@
 #include "NomadsHudWidget.generated.h"
 
 class ANomadsPortraitStudio;
+class ANomadsResource;
 class ANomadsTimeWeather;
 class ANomadsUnit;
 class UButton;
@@ -278,13 +279,17 @@ private:
 	void RefreshInfo(ANomadsUnit* Active);
 	void RefreshStatus(ANomadsUnit* Active);
 	/** Portrait square: live 3D picture from the portrait studio, else the nomad's texture, else a plain colour square. */
-	void RefreshPortrait(ANomadsUnit* Active);
+	void RefreshPortrait(ANomadsUnit* Active, const ANomadsResource* Resource);
+	/** The selected resource or work site, only while no nomad is shown (else null). */
+	const ANomadsResource* GetSelectedResource(const ANomadsUnit* Active) const;
+	/** Character Panel text for a resource: type, amount left, knowledge gained by working it. */
+	void RefreshResourceText(const ANomadsResource& Resource);
 
 	/** Every frame: one bars widget per nomad, moved to its screen position. Every refresh: contents + add/remove. */
 	void UpdateOverheadPositions();
 	void SyncOverheadWidgets();
 
-	/** The nomad the HUD shows: the LAST one in the player's selection, or null. */
+	/** The nomad the HUD shows: the LAST living one in the player's selection, or null. */
 	ANomadsUnit* GetActiveUnit() const;
 
 	UFUNCTION()

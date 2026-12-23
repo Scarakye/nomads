@@ -38,6 +38,12 @@ public:
 	 */
 	bool ShowNomad(const ANomadsUnit* Unit);
 
+	/**
+	 * Shows a resource instead: copies its visible static meshes, scaled to fit the picture when first shown, so it still
+	 * shrinks in the picture as it is gathered. Returns false when the resource has no visible mesh.
+	 */
+	bool ShowResource(const AActor* Resource);
+
 	/** The live picture (null before BeginPlay). */
 	UTextureRenderTarget2D* GetRenderTarget() const { return RenderTarget; }
 
@@ -76,6 +82,17 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Portrait")
 	TObjectPtr<UPointLightComponent> FillLightComponent;
 
+	/** The resource copy hangs here, at the picture centre; turned by Settings.Turn. */
+	UPROPERTY(VisibleAnywhere, Category = "Portrait")
+	TObjectPtr<USceneComponent> ResourceRoot;
+
+	/** Reused mesh components for the resource copy (one per mesh of the resource). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> ResourceParts;
+
+	/** Which of the two subjects the capture sees. */
+	void SetSubjectHidden(bool bHideBody, bool bHideResource);
+
 	UPROPERTY(Transient)
 	TObjectPtr<UTextureRenderTarget2D> RenderTarget;
 
@@ -87,4 +104,9 @@ private:
 	/** What the copy shows now: the nomad, and a text fingerprint of its genes (a change = rebuild). */
 	TWeakObjectPtr<const ANomadsUnit> ShownUnit;
 	FString ShownGenes;
+
+	/** The resource copy shows this, fitted with this centre (in the resource's own space) and scale. */
+	TWeakObjectPtr<const AActor> ShownResource;
+	FVector FitCentre = FVector::ZeroVector;
+	float FitScale = 1.0f;
 };

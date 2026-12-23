@@ -5,6 +5,9 @@
 #include "NomadsPortraitStudio.h"
 #include "NomadsRTSController.h"
 #include "NomadsUnit.h"
+#include "Resources/NomadsResource.h"
+#include "Knowledge/NomadsKnowledgeComponent.h"
+#include "Knowledge/NomadsKnowledgeTags.h"
 #include "NomadsSidePanelSource.h"
 #include "Status/NomadsStatusComponent.h"
 #include "Appearance/NomadBipedAppearanceComponent.h"
@@ -1355,9 +1358,13 @@ ANomadsUnit* UNomadsHudWidget::GetActiveUnit() const
 	if (const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
 	{
 		const TArray<ANomadsUnit*> Selected = Controller->GetSelectedUnits();
-		if (!Selected.IsEmpty())
+		// Only the last selected nomad is shown; dead ones are not shown at all.
+		for (int32 i = Selected.Num() - 1; i >= 0; --i)
 		{
-			return Selected.Last(); // only the last selected nomad is shown
+			if (Selected[i] && !Selected[i]->IsDead())
+			{
+				return Selected[i];
+			}
 		}
 	}
 	return nullptr;
@@ -1378,11 +1385,14 @@ void UNomadsHudWidget::RefreshList(ANomadsUnit* Active)
 		return;
 	}
 
-	// Every nomad in the level, in number order.
+	// Every living nomad in the level, in number order.
 	TArray<ANomadsUnit*> Units;
 	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
 	{
-		Units.Add(*It);
+		if (!It->IsDead())
+		{
+			Units.Add(*It);
+		}
 	}
 	Units.Sort([](const ANomadsUnit& A, const ANomadsUnit& B) { return A.GetNomadNumber() < B.GetNomadNumber(); });
 
@@ -1521,11 +1531,20 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 
 void UNomadsHudWidget::RefreshStatus(ANomadsUnit* Active)
 {
+	const ANomadsResource* Resource = GetSelectedResource(Active);
 	if (StatusPanel)
 	{
-		StatusPanel->SetVisibility(Active ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+		StatusPanel->SetVisibility((Active || Resource) ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	}
-	RefreshPortrait(Active); // before the early return: with nobody shown it pauses the live portrait
+	RefreshPortrait(Active, Resource); // before the early return: with nothing shown it pauses the live portrait
+	if (PanelBars)
+	{
+		PanelBars->SetVisibility(Active ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	}
+	if (Resource)
+	{
+		RefreshResourceText(*Resource);
+	}
 	if (!Active)
 	{
 		return;
@@ -1550,7 +1569,42 @@ void UNomadsHudWidget::RefreshStatus(ANomadsUnit* Active)
 		Section(TEXT("Hauling"), Active->GetHauledText()) + TEXT("\n") + Section(TEXT("Supply"), Active->GetSupplyText())));
 }
 
-void UNomadsHudWidget::RefreshPortrait(ANomadsUnit* Active)
+const ANomadsResource* UNomadsHudWidget::GetSelectedResource(const ANomadsUnit* Active) const
+{
+	const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer());
+	return (!Active && Controller) ? Cast<ANomadsResource>(Controller->GetSelectedEnvironmentActor()) : nullptr;
+}
+
+void UNomadsHudWidget::RefreshResourceText(const ANomadsResource& Resource)
+{
+	const bool bSite = Resource.IsWorkSite();
+	const FString Type = ANomadsResource::GetResourceTypeName(Resource.GetResourceType());
+	SetTextIfChanged(PortraitNameText, FText::FromString(bSite ? FString(TEXT("Point of interest")) : Type));
+	SetTextIfChanged(TaskText, FText::FromString(bSite ? FString(TEXT("Nothing to gather")) : TEXT("Resource: ") + Type));
+
+	// The learning rate is a setting on the nomads' knowledge component: ask any nomad, else the C++ default.
+	const UNomadKnowledgeComponent* Knowledge = nullptr;
+	for (TActorIterator<ANomadsUnit> It(GetWorld()); It && !Knowledge; ++It)
+	{
+		Knowledge = It->FindComponentByClass<UNomadKnowledgeComponent>();
+	}
+	if (!Knowledge)
+	{
+		Knowledge = GetDefault<UNomadKnowledgeComponent>();
+	}
+	const FGameplayTag Tag = bSite ? NomadsKnowledgeTags::Poi_WorkSite.GetTag()
+	                               : NomadsKnowledgeTags::ForResourceType(Resource.GetResourceType());
+	const FNomadKnowledgeRule* Rule = Knowledge->Rules.Find(Tag);
+	const float PerSecond = Rule ? Rule->ExperiencePerSecond : Knowledge->DefaultExperiencePerSecond;
+	const FString PerMinute = FString::SanitizeFloat(FMath::RoundToDouble(PerSecond * 6000.0) / 100.0, 0);
+
+	const FString Amount = bSite ? FString() : FString::Printf(TEXT("Amount: %d\n\n"), Resource.GetAmount());
+	const FString Activity = bSite ? FString(TEXT("Working here")) : TEXT("Gathering ") + Type;
+	SetTextIfChanged(InventoryText, FText::FromString(
+		FString::Printf(TEXT("%sKnowledge:\n  %s: %s %% per minute"), *Amount, *Activity, *PerMinute)));
+}
+
+void UNomadsHudWidget::RefreshPortrait(ANomadsUnit* Active, const ANomadsResource* Resource)
 {
 	if (!PortraitImage)
 	{
@@ -1559,7 +1613,7 @@ void UNomadsHudWidget::RefreshPortrait(ANomadsUnit* Active)
 
 	// Live 3D portrait (Notes/portrait.md): the hidden studio is spawned on first use, far above the map.
 	ANomadsPortraitStudio* Studio = PortraitStudio.Get();
-	if (!Studio && Active && GetWorld())
+	if (!Studio && (Active || Resource) && GetWorld())
 	{
 		const FTransform Where(Portrait.StudioLocation);
 		Studio = GetWorld()->SpawnActorDeferred<ANomadsPortraitStudio>(ANomadsPortraitStudio::StaticClass(), Where, nullptr, nullptr,
@@ -1571,8 +1625,9 @@ void UNomadsHudWidget::RefreshPortrait(ANomadsUnit* Active)
 			PortraitStudio = Studio;
 		}
 	}
-	const bool bLive = Studio && Studio->ShowNomad(Active) && Studio->GetRenderTarget();
-	if (!Active)
+	const bool bLive = Studio && (Resource ? Studio->ShowResource(Resource) : Studio->ShowNomad(Active))
+		&& Studio->GetRenderTarget();
+	if (!Active && !Resource)
 	{
 		return; // the whole Character Panel is hidden
 	}
@@ -1583,6 +1638,10 @@ void UNomadsHudWidget::RefreshPortrait(ANomadsUnit* Active)
 	if (bLive)
 	{
 		Picture = Studio->GetRenderTarget();
+	}
+	else if (Resource)
+	{
+		Tint = ANomadsResource::GetDefaultTypeColor(Resource->GetResourceType());
 	}
 	else if (UTexture2D* Texture = Active->GetPortraitTexture())
 	{
@@ -1640,7 +1699,8 @@ void UNomadsHudWidget::SyncOverheadWidgets()
 	// Drop widgets of nomads that no longer exist.
 	for (int32 i = OverheadWidgets.Num() - 1; i >= 0; --i)
 	{
-		if (!OverheadWidgets[i] || !OverheadWidgets[i]->GetUnit())
+		const ANomadsUnit* Shown = OverheadWidgets[i] ? OverheadWidgets[i]->GetUnit() : nullptr;
+		if (!Shown || Shown->IsDead())
 		{
 			if (OverheadWidgets[i])
 			{
@@ -1655,7 +1715,7 @@ void UNomadsHudWidget::SyncOverheadWidgets()
 	{
 		ANomadsUnit* Unit = *It;
 		const bool bHas = OverheadWidgets.ContainsByPredicate([Unit](const UNomadsBarsWidget* W) { return W->GetUnit() == Unit; });
-		if (bHas)
+		if (bHas || Unit->IsDead())
 		{
 			continue;
 		}

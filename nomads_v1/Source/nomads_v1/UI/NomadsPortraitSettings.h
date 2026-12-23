@@ -80,6 +80,10 @@ struct FNomadsPortraitSettings
 	UPROPERTY(EditAnywhere, Category = "Portrait", meta = (UIMin = "-8", UIMax = "8"))
 	float Exposure = -1.0f;
 
+	/** A selected resource is scaled to fill this share of the picture (measured when it is selected). */
+	UPROPERTY(EditAnywhere, Category = "Portrait", meta = (ClampMin = "0.1", ClampMax = "1.5"))
+	float ResourceFill = 0.85f;
+
 	/** Backdrop material. Needs a colour parameter named "Color"; an unlit one keeps the backdrop flat. Default = an engine unlit colour material. */
 	UPROPERTY(EditAnywhere, Category = "Portrait", AdvancedDisplay)
 	TSoftObjectPtr<UMaterialInterface> BackdropMaterial = TSoftObjectPtr<UMaterialInterface>(

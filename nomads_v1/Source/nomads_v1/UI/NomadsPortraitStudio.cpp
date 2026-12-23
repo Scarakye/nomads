@@ -66,6 +66,9 @@ ANomadsPortraitStudio::ANomadsPortraitStudio()
 	BodyRoot = CreateDefaultSubobject<USceneComponent>(TEXT("BodyRoot"));
 	BodyRoot->SetupAttachment(StudioRoot);
 
+	ResourceRoot = CreateDefaultSubobject<USceneComponent>(TEXT("ResourceRoot"));
+	ResourceRoot->SetupAttachment(StudioRoot);
+
 	Capture = CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("Capture"));
 	Capture->SetupAttachment(StudioRoot);
 	Capture->bCaptureEveryFrame = false; // on only while a nomad is shown (ShowNomad)
@@ -196,6 +199,8 @@ void ANomadsPortraitStudio::ApplySettings()
 	// Body: feet on the studio origin. Yaw 180 faces the camera; Turn rotates it towards the left of the picture.
 	BodyRoot->SetRelativeRotation(FRotator(0.0f, 180.0f + Settings.Turn, 0.0f));
 
+	ResourceRoot->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, Settings.FocusHeight), FRotator(0.0f, 180.0f + Settings.Turn, 0.0f));
+
 	// Camera: looks along +X (so +Y is the right of the picture) at the picture centre, from CameraDistance away.
 	const FVector Focus(0.0f, 0.0f, Settings.FocusHeight);
 	const FRotator CameraRotation(Settings.CameraPitch, 0.0f, 0.0f);
@@ -235,6 +240,92 @@ void ANomadsPortraitStudio::ApplySettings()
 	PlaceLight(FillLightComponent, Settings.FillLight);
 }
 
+void ANomadsPortraitStudio::SetSubjectHidden(bool bHideBody, bool bHideResource)
+{
+	// "Hidden in game", not "visibility": the body rig uses visibility to switch single parts off.
+	BodyRoot->SetHiddenInGame(bHideBody, true);
+	ResourceRoot->SetHiddenInGame(bHideResource, true);
+}
+
+bool ANomadsPortraitStudio::ShowResource(const AActor* Resource)
+{
+	TArray<const UStaticMeshComponent*> Sources;
+	if (Resource)
+	{
+		TInlineComponentArray<UStaticMeshComponent*> Meshes(Resource);
+		for (const UStaticMeshComponent* Mesh : Meshes)
+		{
+			if (Mesh->IsVisible() && !Mesh->bHiddenInGame && Mesh->GetStaticMesh())
+			{
+				Sources.Add(Mesh);
+			}
+		}
+	}
+	if (Sources.IsEmpty())
+	{
+		ShownResource.Reset();
+		Capture->bCaptureEveryFrame = false;
+		return false;
+	}
+
+	// Positions and sizes are read relative to the resource's place and facing (not its scale, which is part of the look).
+	const FTransform Pivot(Resource->GetActorRotation(), Resource->GetActorLocation());
+	if (ShownResource.Get() != Resource)
+	{
+		FBox Box(ForceInit);
+		for (const UStaticMeshComponent* Source : Sources)
+		{
+			Box += Source->CalcBounds(Source->GetComponentTransform().GetRelativeTransform(Pivot)).GetBox();
+		}
+		ShownResource = Resource;
+		FitCentre = Box.GetCenter();
+		const FVector Extent = Box.GetExtent();
+		const double Half = FMath::Max3(Extent.Z, FVector2D(Extent.X, Extent.Y).Size(), 1.0);
+		const double HalfView = Settings.CameraDistance * FMath::Tan(FMath::DegreesToRadians(Capture->FOVAngle * 0.5f));
+		FitScale = static_cast<float>(HalfView * Settings.ResourceFill / Half);
+	}
+
+	while (ResourceParts.Num() < Sources.Num())
+	{
+		UStaticMeshComponent* Part = NewObject<UStaticMeshComponent>(this);
+		Part->SetupAttachment(ResourceRoot);
+		Part->SetMobility(EComponentMobility::Movable); // static mesh components start Static, which cannot move at runtime
+		MakePortraitStudioOnly(Part);
+		Part->RegisterComponent();
+		ResourceParts.Add(Part);
+	}
+	for (int32 i = 0; i < ResourceParts.Num(); ++i)
+	{
+		UStaticMeshComponent* Part = ResourceParts[i];
+		Part->SetVisibility(Sources.IsValidIndex(i));
+		if (!Sources.IsValidIndex(i))
+		{
+			continue;
+		}
+		const UStaticMeshComponent* Source = Sources[i];
+		if (Part->GetStaticMesh() != Source->GetStaticMesh())
+		{
+			Part->EmptyOverrideMaterials();
+			Part->SetStaticMesh(Source->GetStaticMesh());
+		}
+		for (int32 Slot = 0; Slot < Source->GetNumMaterials(); ++Slot)
+		{
+			if (Part->GetMaterial(Slot) != Source->GetMaterial(Slot))
+			{
+				Part->SetMaterial(Slot, Source->GetMaterial(Slot)); // keeps the placeholder's type colour
+			}
+		}
+		FTransform Relative = Source->GetComponentTransform().GetRelativeTransform(Pivot);
+		Relative.SetLocation((Relative.GetLocation() - FitCentre) * FitScale);
+		Relative.SetScale3D(Relative.GetScale3D() * FitScale);
+		Part->SetRelativeTransform(Relative);
+	}
+
+	SetSubjectHidden(true, false);
+	Capture->bCaptureEveryFrame = true;
+	return true;
+}
+
 bool ANomadsPortraitStudio::ShowNomad(const ANomadsUnit* Unit)
 {
 	const UNomadGeneticsComponent* Genetics = Unit ? Unit->GetGenetics() : nullptr;
@@ -256,6 +347,7 @@ bool ANomadsPortraitStudio::ShowNomad(const ANomadsUnit* Unit)
 		const USkeletalMeshComponent* Torso = Rig.GetComponent(ENomadBodyPart::Torso);
 		bShowing = Torso && Torso->GetSkeletalMeshAsset();
 	}
+	SetSubjectHidden(false, true);
 	Capture->bCaptureEveryFrame = bShowing; // paused while nobody is shown
 	return bShowing;
 }

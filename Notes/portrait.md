@@ -9,6 +9,8 @@ call; switch to "first" = one line in `UNomadsHudWidget::GetActiveUnit`: `Select
 When a nomad is selected, the Character Panel's portrait square shows a **live 3D head-and-shoulders shot of that nomad's own
 7-part biped body** (from its genes), posed **3/4, facing left**, plain backdrop, soft light. Empty when nothing is selected.
 
+**Resources (MS1 T9):** the same studio also shows a selected resource's meshes (`ShowResource`): `Notes/hud-world.md`.
+
 ## Approach: a hidden "portrait studio"
 - The HUD spawns one small actor, `ANomadsPortraitStudio`, 1 km above the map. It holds:
   a **copy of the shown nomad's body** (the same `FNomadBipedRig` assembly the units and the gen tool use, built from the
