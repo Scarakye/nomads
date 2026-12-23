@@ -101,8 +101,14 @@ public:
 	bool ChooseOrderedAction(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType) const;
 
 	/** Order storage: set by ANomadsUnit::ConsumeAtPatch, taken (and cleared) by the "Unit: Survive" task. */
-	void SetOrderedPatch(ANomadsResourcePatch* Patch) { OrderedPatch = Patch; }
-	ANomadsResourcePatch* TakeOrderedPatch();
+	void SetOrderedPatch(ANomadsResourcePatch* Patch, bool bAfterDelivery = false) { OrderedPatch = Patch; bOrderedAfterDelivery = bAfterDelivery; }
+	ANomadsResourcePatch* TakeOrderedPatch(bool& bOutAfterDelivery);
+
+	/**
+	 * The meal after an ordered delivery: the needier of Water / Plants at or above ActThreshold, from the stockpile if it
+	 * has some, else from the personal supply. False = no need is that high, or nothing to satisfy it with.
+	 */
+	bool ChooseMealAfterDelivery(const ANomadsResourcePatch* Patch, ENomadsResourceType& OutType, ENomadsSurvivalSource& OutSource) const;
 
 	/** After a failed attempt: no new autonomous attempts for RetryCooldown seconds (stops the tree flapping). */
 	void StartCooldown();
@@ -232,6 +238,7 @@ private:
 	void LookForNeedyNomad();
 
 	TWeakObjectPtr<ANomadsResourcePatch> OrderedPatch;
+	bool bOrderedAfterDelivery = false;
 
 	FString ActivityText;
 	/** Set when giving: whom, what, and how long until the hand-over. */

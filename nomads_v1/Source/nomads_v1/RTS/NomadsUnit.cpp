@@ -295,6 +295,7 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
 	OrderPatch = Patch;
+	bMealAfterDelivery = false;
 	ClearGatherTarget(); // eating / drinking replaces any gather job
 	ClearMeetTarget();
 	ClearDeliveryOrder();
@@ -509,6 +510,25 @@ void ANomadsUnit::OrderDeliverToStockpile(AActor* Stockpile)
 	{
 		StartMove(Target->GetActorLocation()); // no tree: just walk there
 	}
+}
+
+bool ANomadsUnit::StartMealAfterDelivery(ANomadsResourcePatch* Patch)
+{
+	UStateTreeAIComponent* Brain = GetRunningBrain();
+	ENomadsResourceType Type;
+	ENomadsSurvivalSource Source;
+	if (!Brain || !Survival || !Survival->ChooseMealAfterDelivery(Patch, Type, Source))
+	{
+		return false;
+	}
+	bDeliveryOrdered = false; // the delivery is done
+	bMealAfterDelivery = true;
+	OrderPatch = Patch;
+	// Still part of the player's order, so being tired doesn't interrupt the meal (only 0 stamina does).
+	ActiveOrderKind = ENomadsOrderKind::Consume;
+	Survival->SetOrderedPatch(Patch, true);
+	Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Consume);
+	return true;
 }
 
 ANomadsResourcePatch* ANomadsUnit::ChooseDropOffPatch() const
@@ -959,6 +979,23 @@ float ANomadsUnit::GetRestUntilStamina() const
 	return MaxStamina * GetRestTargetFraction(QueuedOrderKind);
 }
 
+UAnimSequence* ANomadsUnit::GetGatherAnimation() const
+{
+	return GatherAnimation.IsNull() ? nullptr : GatherAnimation.LoadSynchronous();
+}
+
+UAnimSequence* ANomadsUnit::GetCollapsedAnimation() const
+{
+	return CollapsedAnimation.IsNull() ? nullptr : CollapsedAnimation.LoadSynchronous();
+}
+
+bool ANomadsUnit::IsGatheringInPlace() const
+{
+	// GetWorkingResource covers state, job and reach; the speed check leaves out the last steps of the walk there.
+	const ANomadsResource* Resource = GetWorkingResource();
+	return Resource && !Resource->IsWorkSite() && !bHeldStill && GetVelocity().Size2D() <= 10.0f;
+}
+
 UAnimSequence* ANomadsUnit::GetRestingAnimation() const
 {
 	// Soft reference: no hard dependency on the asset (a missing asset just means "keep standing").
@@ -1060,7 +1097,12 @@ void ANomadsUnit::ResumeOrder(ENomadsOrderKind Kind)
 		}
 		break;
 	case ENomadsOrderKind::Consume:
-		if (IsValid(OrderPatch.Get()))
+		if (bMealAfterDelivery)
+		{
+			// Not the player's own eat order: the gather job stays. Nothing left to satisfy = nothing to resume.
+			StartMealAfterDelivery(OrderPatch.Get());
+		}
+		else if (IsValid(OrderPatch.Get()))
 		{
 			ConsumeAtPatch(OrderPatch.Get());
 		}

@@ -244,6 +244,9 @@ struct FNomadsDropOffTaskData
 	float AimFraction = 0.8f;
 
 	FAIRequestID MoveId;
+
+	/** The load is dropped and the order to eat / drink was sent: wait for the tree to switch. */
+	bool bWaitingForMeal = false;
 };
 
 /** Walks to the nearest resource patch and drops everything carried. Succeeds after dropping (or if the bag is

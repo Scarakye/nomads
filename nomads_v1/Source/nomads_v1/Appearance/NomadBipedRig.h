@@ -47,8 +47,9 @@ public:
 	 * Walk driver: playback rate = ground speed / authored speed; below the threshold shows the standing frame.
 	 * RestAnim (the unit's resting animation, passed only while it is sitting to rest; null = none): while the unit is
 	 * standing still it plays ONCE at 1x and holds its last frame; null or moving returns to Stand / Walk.
+	 * GatherAnim (passed only while the unit really gathers): loops at 1x while standing still.
 	 */
-	void UpdateMotion(float GroundSpeed, UAnimSequence* RestAnim = nullptr);
+	void UpdateMotion(float GroundSpeed, UAnimSequence* RestAnim = nullptr, UAnimSequence* GatherAnim = nullptr);
 
 	bool IsBuilt() const { return Parts.Num() > 0; }
 
@@ -63,11 +64,14 @@ private:
 	TArray<TObjectPtr<USkeletalMeshComponent>> Parts; // same order as NomadBiped::GetParts(); [0] = Torso (leader)
 	TObjectPtr<UNomadBipedLookup> Lookup;
 
-	/** -1 = pose not set yet, 0 = standing, 1 = walking, 2 = sitting to rest. Reset by Apply so a new torso gets its animation. */
+	/** -1 = pose not set yet, 0 = standing, 1 = walking, 2 = sitting to rest, 3 = gathering. Reset by Apply so a new torso gets its animation. */
 	int32 MotionState = -1;
 
 	/** The rest animation playing while MotionState is 2 (a different one restarts it). */
 	TObjectPtr<UAnimSequence> SittingAnim;
+
+	/** The gather animation playing while MotionState is 3 (a different one restarts it). */
+	TObjectPtr<UAnimSequence> GatheringAnim;
 
 	/** What the last Apply used, so flipping nomads.Morph / nomads.Morph.Debug can redraw without a new roll. */
 	TArray<FNomadGene> LastGenes;

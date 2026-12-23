@@ -175,6 +175,26 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
 	bool IsSittingToRest() const;
 
+	/** Looping grab-with-hands animation for gathering; null if none is set or the asset is missing (= as before). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
+	UAnimSequence* GetGatherAnimation() const;
+
+	/** True while the unit really gathers: standing in reach of a resource (not a work site), not walking there or delivering. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
+	bool IsGatheringInPlace() const;
+
+	/** Collapse pose animation; null if none is set or the asset is missing. Used from MS1 T4 on. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
+	UAnimSequence* GetCollapsedAnimation() const;
+
+	// --- Collapse and death (MS1 T4; always false until then) ---
+
+	UFUNCTION(BlueprintPure, Category = "Unit|State")
+	bool IsCollapsed() const { return false; }
+
+	UFUNCTION(BlueprintPure, Category = "Unit|State")
+	bool IsDead() const { return false; }
+
 	// --- Gathering ---
 
 	/** The resource this unit is working on (its "gather job"), or null. */
@@ -250,6 +270,12 @@ public:
 	bool IsDeliveryOrdered() const { return bDeliveryOrdered; }
 
 	void ClearDeliveryOrder() { bDeliveryOrdered = false; }
+
+	/**
+	 * Called by "Unit: Drop Off" after an ORDERED delivery: if a need is high enough and there is something to satisfy it,
+	 * sends Unit.Order.Consume so the nomad eats / drinks and then goes back to its gather job (kept). False = nothing to do.
+	 */
+	bool StartMealAfterDelivery(ANomadsResourcePatch* Patch);
 
 	/** Stockpile to deliver to: the ordered one while a delivery order runs (if it still has room), else the nearest with room. */
 	ANomadsResourcePatch* ChooseDropOffPatch() const;
@@ -570,6 +596,14 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
 	TSoftObjectPtr<UAnimSequence> RestingAnimation;
 
+	/** Optional looping animation on the biped while gathering in reach of a resource. Empty = as before (standing). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> GatherAnimation;
+
+	/** Optional pose while collapsed (MS1 T4). Empty = not used. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> CollapsedAnimation;
+
 	// --- Watching (batch 3; learning from it: Knowledge component) ---
 
 	/** An idle / wandering nomad may start watching a gathering nomad this close (cm). */
@@ -717,6 +751,8 @@ private:
 	// --- Delivery order and watching (batch 3) ---
 
 	bool bDeliveryOrdered = false;
+	/** True while the eat / drink "order" is really the meal after a delivery: resuming it must keep the gather job. */
+	bool bMealAfterDelivery = false;
 	TWeakObjectPtr<ANomadsResourcePatch> DeliverPatch;
 	TWeakObjectPtr<ANomadsUnit> WatchTarget;
 	/** World time of the next allowed watch roll. */

@@ -12,6 +12,7 @@ Answers: 25 % per unit; act at 50 %; right-click the stockpile = order (higher n
 separate from the hauling bag; pick-up chance per visit in ONE function; "nearby" 5 m; carrier gives 1 unit if it holds 2+ or isn't
 needy for it itself. Display: inventory in the HUD status widget (hud-features owns it).
 **Source order (user, 2026-12-20):** own supply first; else if a stockpile with that type is within range, go there; else ask a nearby carrier.
+At night (MS1 T5, from build 3) a nomad without an order uses only lit stockpiles / resources; at 80 %+ with none it goes into the dark.
 
 ## What exists (`Source/nomads_v1/Survival/`)
 | Piece | What |
@@ -46,6 +47,8 @@ Replace the body (or override in a Blueprint) with real conditions. Called per t
    (Player orders always win: the root event interrupts everything. Gathering is not interrupted by needs in this first pass.)
 
 ## Behaviour rules (as built)
+- MS1 T4: at 100 % Thirsty / Hungry a nomad collapses; it can neither give, ask nor be offered gifts. Others rescue it
+  (`Notes/nomad-behaviour.md`, "MS1 T4").
 - Autonomous: Thirsty / Hungry >= 50 % AND a source exists. The needier of Water / Plants first, the other if the first has no source.
 - Stops when the need < `StopBelow` or the supply / stockpile runs out. A run with nothing consumed starts a 5 s cooldown.
 - Request: needy nomad asks the nearest eligible carrier within `HelpRadius`; the carrier accepts if it can spare a unit and is not
@@ -64,7 +67,7 @@ Replace the body (or override in a Blueprint) with real conditions. Called per t
 ## Assumptions / decisions to review
 - Needy-nomad source order as the user specified (own supply, stockpile in range, carrier). Range = `StockpileSeekRadius` 15 m (placeholder).
 - Pick-up takes up to the free room (max 2 each) when the roll passes, per type.
-- Ordered use ignores the own supply (goes to the stockpile as ordered).
+- Ordered use ignores the own supply (goes to the stockpile as ordered). Exception (MS1 T3): the meal after an ordered delivery uses the supply if the stockpile has none (`Notes/nomad-behaviour.md`).
 - A gift moves 1 unit; the giver keeps its own need rule (`CanSpare`).
 - Needs do not interrupt Gathering / Delivering / Moving / Resting (only Idle and Wandering start Surviving).
 

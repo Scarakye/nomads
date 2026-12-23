@@ -524,10 +524,32 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 
 // --- Unit: Drop Off -----------------------------------------------------------------------------------------------
 
+namespace
+{
+	/** The drop itself. After an ORDERED delivery the nomad may stay for a meal (then the task waits for the order's event). */
+	EStateTreeRunStatus DeliverAt(ANomadsUnit* Unit, ANomadsResourcePatch* Patch, FNomadsDropOffTaskData& Data)
+	{
+		const bool bOrdered = Unit->IsDeliveryOrdered(); // read first: StartMealAfterDelivery clears it
+		Unit->DropOffAll(Patch);
+		if (bOrdered && Unit->StartMealAfterDelivery(Patch))
+		{
+			Data.bWaitingForMeal = true;
+			return EStateTreeRunStatus::Running; // Unit.Order.Consume takes the tree to Surviving
+		}
+		if (UNomadsSurvivalComponent* Survival = Unit->GetSurvival())
+		{
+			Survival->TryPickUpSupplies(Patch); // stockpile visit: maybe take some water / plants along
+		}
+		// Anything left didn't fit (patch slots all used): keep it and stop the job loop.
+		return Unit->GetCarriedTotal() == 0 ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
+	}
+}
+
 EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
 	FInstanceDataType& Data = Context.GetInstanceData(*this);
 	Data.MoveId = FAIRequestID::InvalidRequest;
+	Data.bWaitingForMeal = false;
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	if (!Unit)
 	{
@@ -546,13 +568,7 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 	}
 	if (Unit->IsInDropOffReach(Patch))
 	{
-		Unit->DropOffAll(Patch);
-		if (UNomadsSurvivalComponent* Survival = Unit->GetSurvival())
-		{
-			Survival->TryPickUpSupplies(Patch); // stockpile visit: maybe take some water / plants along
-		}
-		// Anything left didn't fit (patch slots all used): keep it and stop the job loop.
-		return Unit->GetCarriedTotal() == 0 ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
+		return DeliverAt(Unit, Patch, Data);
 	}
 
 	// Aim for the near side of the patch (not its centre, where the piles are).
@@ -584,7 +600,11 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 
 EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
 {
-	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	if (Data.bWaitingForMeal)
+	{
+		return EStateTreeRunStatus::Running;
+	}
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	ANomadsResourcePatch* Patch = Unit ? Unit->ChooseDropOffPatch() : nullptr;
 	if (!Patch)
@@ -599,13 +619,7 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 	if (Unit->IsInDropOffReach(Patch))
 	{
 		Unit->StopMove();
-		Unit->DropOffAll(Patch);
-		if (UNomadsSurvivalComponent* Survival = Unit->GetSurvival())
-		{
-			Survival->TryPickUpSupplies(Patch); // stockpile visit: maybe take some water / plants along
-		}
-		// Anything left didn't fit (patch slots all used): keep it and stop the job loop.
-		return Unit->GetCarriedTotal() == 0 ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Failed;
+		return DeliverAt(Unit, Patch, Data);
 	}
 	bool bSucceeded = false;
 	if (Unit->HasMoveFinished(Data.MoveId, bSucceeded))
@@ -621,7 +635,8 @@ void FNomadsDropOffTask::ExitState(FStateTreeExecutionContext& Context, const FS
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	StopIfStillMoving(Unit, Data.MoveId);
-	if (Unit)
+	// Sustained = a new delivery order re-entered this same state: keep that order's flag.
+	if (Unit && Transition.ChangeType != EStateTreeStateChangeType::Sustained)
 	{
 		Unit->ClearDeliveryOrder(); // a delivery order lasts one trip (done, failed or interrupted)
 	}
@@ -742,15 +757,27 @@ EStateTreeRunStatus FNomadsSurviveTask::EnterState(FStateTreeExecutionContext& C
 	ENomadsSurvivalSource Source = ENomadsSurvivalSource::None;
 	ANomadsUnit* Carrier = nullptr;
 	ANomadsResource* Resource = nullptr;
-	if (ANomadsResourcePatch* Ordered = Survival->TakeOrderedPatch())
+	bool bAfterDelivery = false;
+	if (ANomadsResourcePatch* Ordered = Survival->TakeOrderedPatch(bAfterDelivery))
 	{
-		Unit->ClearGatherTarget(); // a player order replaces any gather job (needs do NOT: the nomad returns to work after eating)
-		if (!Survival->ChooseOrderedAction(Ordered, Data.Type))
+		if (bAfterDelivery)
 		{
-			return EStateTreeRunStatus::Failed; // nothing to satisfy, or nothing suitable stored: back to Idle
+			// The meal after an ordered delivery: the gather job stays, the nomad goes back to it afterwards.
+			if (!Survival->ChooseMealAfterDelivery(Ordered, Data.Type, Source))
+			{
+				return EStateTreeRunStatus::Failed;
+			}
+		}
+		else
+		{
+			Unit->ClearGatherTarget(); // a player order replaces any gather job (needs do NOT: the nomad returns to work after eating)
+			if (!Survival->ChooseOrderedAction(Ordered, Data.Type))
+			{
+				return EStateTreeRunStatus::Failed; // nothing to satisfy, or nothing suitable stored: back to Idle
+			}
+			Source = ENomadsSurvivalSource::Stockpile;
 		}
 		Data.Patch = Ordered;
-		Source = ENomadsSurvivalSource::Stockpile;
 	}
 	// 2) Its own choice: own supply, the nearer of a stockpile or a Water / Plants resource in range, or a nearby carrier.
 	else

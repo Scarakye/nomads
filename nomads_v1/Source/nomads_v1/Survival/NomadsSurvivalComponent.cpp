@@ -155,8 +155,10 @@ bool UNomadsSurvivalComponent::CanSpare(ENomadsResourceType Type) const
 	return Held >= 2 || (Held == 1 && !IsNeedy(Type));
 }
 
-ANomadsResourcePatch* UNomadsSurvivalComponent::TakeOrderedPatch()
+ANomadsResourcePatch* UNomadsSurvivalComponent::TakeOrderedPatch(bool& bOutAfterDelivery)
 {
+	bOutAfterDelivery = bOrderedAfterDelivery;
+	bOrderedAfterDelivery = false;
 	ANomadsResourcePatch* Patch = OrderedPatch.Get();
 	OrderedPatch = nullptr;
 	return Patch;
@@ -391,6 +393,29 @@ bool UNomadsSurvivalComponent::ChooseOrderedAction(ANomadsResourcePatch* Patch, 
 			bFound = true;
 			BestNeed = Need;
 			OutType = Type;
+		}
+	}
+	return bFound;
+}
+
+bool UNomadsSurvivalComponent::ChooseMealAfterDelivery(const ANomadsResourcePatch* Patch, ENomadsResourceType& OutType,
+	ENomadsSurvivalSource& OutSource) const
+{
+	if (!IsValid(Patch))
+	{
+		return false;
+	}
+	bool bFound = false;
+	float BestNeed = 0.0f;
+	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+	{
+		const bool bStored = Patch->GetStoredAmount(Type) > 0;
+		if (IsNeedy(Type) && (bStored || GetSupply(Type) > 0) && (!bFound || GetNeedAmount(Type) > BestNeed))
+		{
+			bFound = true;
+			BestNeed = GetNeedAmount(Type);
+			OutType = Type;
+			OutSource = bStored ? ENomadsSurvivalSource::Stockpile : ENomadsSurvivalSource::OwnSupply;
 		}
 	}
 	return bFound;
