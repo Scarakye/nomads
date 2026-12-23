@@ -223,6 +223,12 @@ ANomadsTimeWeather::ANomadsTimeWeather()
 	PrimaryActorTick.TickGroup = TG_PostUpdateWork;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 
+	HeldExposure = CreateDefaultSubobject<UPostProcessComponent>(TEXT("HeldExposure"));
+	HeldExposure->SetupAttachment(RootComponent);
+	HeldExposure->bUnbound = true;
+	HeldExposure->Priority = 1000;
+	HeldExposure->BlendWeight = 0;
+
 	NightGrade = CreateDefaultSubobject<UPostProcessComponent>(TEXT("NightExposure"));
 	NightGrade->SetupAttachment(RootComponent);
 	NightGrade->bUnbound = true;
@@ -247,14 +253,19 @@ ANomadsTimeWeather::ANomadsTimeWeather()
 		Mesh->SetStaticMesh(Mesh == RainMeshes.Get() ? Cylinder.Object.Get() : Sphere.Object.Get());
 	}
 
+	// The last number (EV100) is what the automatic exposure used to settle on at that hour, measured 2026-12-23 (Notes/hud-world.md).
 	ClockKeys = {
-		{0,    0,    0,     36, -178, {1, 1, 1}, {1, 1, 1}},
-		{5.5f, 0.40f, 0.75f, 36,  -98, {1, 0.80f, 0.75f}, {1, 0.90f, 1.05f}},
-		{8,    0.85f, 0.96f, 17,  -60, {1, 0.96f, 0.90f}, {0.98f, 1, 1}},
-		{12,   1,    1,      0,    0, {1, 1, 1}, {1, 1, 1}},
-		{16,   0.90f, 0.93f, 18,   60, {1, 0.95f, 0.82f}, {1.02f, 0.97f, 0.90f}},
-		{18.5f,0.55f, 0.63f, 36,   98, {1, 0.70f, 0.50f}, {0.95f, 0.80f, 0.95f}},
-		{20,   0,    0,     42,  120, {1, 0.70f, 0.50f}, {0.95f, 0.80f, 0.95f}},
+		{0,    0,    0,     36, -178, {1, 1, 1}, {1, 1, 1}, -3.0f},
+		{5.5f, 0.40f, 0.75f, 36,  -98, {1, 0.80f, 0.75f}, {1, 0.90f, 1.05f}, -1.5f},
+		{8,    0.85f, 0.96f, 17,  -60, {1, 0.96f, 0.90f}, {0.98f, 1, 1}, 0.0f},
+		{12,   1,    1,      0,    0, {1, 1, 1}, {1, 1, 1}, 0.35f},
+		{16,   0.90f, 0.93f, 18,   60, {1, 0.95f, 0.82f}, {1.02f, 0.97f, 0.90f}, 0.0f},
+		{18.5f,0.55f, 0.63f, 36,   98, {1, 0.70f, 0.50f}, {0.95f, 0.80f, 0.95f}, -1.65f},
+		{20,   0,    0,     42,  120, {1, 0.70f, 0.50f}, {0.95f, 0.80f, 0.95f}, -5.0f},
+	};
+	WeatherEV100 = {
+		{ENomadsWeather::Clear, 0.0f}, {ENomadsWeather::Rain, -0.4f}, {ENomadsWeather::Snow, 0.15f},
+		{ENomadsWeather::Storm, -0.8f}, {ENomadsWeather::Sand, -0.05f},
 	};
 }
 
@@ -263,6 +274,12 @@ void ANomadsTimeWeather::BeginPlay()
 	Super::BeginPlay();
 	ClockKeys.RemoveAll([](const FNomadsClockKey& Key) { return !(Key.Hour >= 0 && Key.Hour < 24); });
 	ClockKeys.StableSort([](const FNomadsClockKey& A, const FNomadsClockKey& B) { return A.Hour < B.Hour; });
+	if (!SurfaceParameters)
+	{
+		// LOAD_NoWarn + LOAD_Quiet: a missing collection is fine, then nothing is sent.
+		SurfaceParameters = LoadObject<UMaterialParameterCollection>(nullptr,
+			TEXT("/Game/Nomads/Environment/Campfire/MS2/MPC_FireTrial.MPC_FireTrial"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	}
 	BindRig();
 	for (ULevel* Level : GetWorld()->GetLevels())
 	{
@@ -349,10 +366,15 @@ void ANomadsTimeWeather::BindRig()
 		}
 	}
 
+	// Lowest = highest brightness switches the engine's adaptation off (UpdateEnvironment sets the value).
+	FPostProcessSettings& Exposure = HeldExposure->Settings;
+	Exposure.bOverride_AutoExposureMinBrightness = true;
+	Exposure.bOverride_AutoExposureMaxBrightness = true;
+	Exposure.bOverride_AutoExposureBias = true;
+	Exposure.AutoExposureBias = 0;
+	HeldExposure->BlendWeight = 1;
+
 	FPostProcessSettings& Grade = NightGrade->Settings;
-	Grade.bOverride_AutoExposureMinBrightness = true;
-	Grade.bOverride_AutoExposureMaxBrightness = true;
-	Grade.bOverride_AutoExposureBias = true;
 	Grade.bOverride_LocalExposureShadowContrastScale = true;
 	Grade.bOverride_LocalExposureHighlightContrastScale = true;
 	Grade.bOverride_LocalExposureDetailStrength = true;
@@ -361,7 +383,6 @@ void ANomadsTimeWeather::BindRig()
 	Grade.bOverride_ReflectionMethod = true;
 	Grade.bOverride_ScreenSpaceReflectionIntensity = true;
 	Grade.bOverride_AmbientCubemapIntensity = true;
-	Grade.AutoExposureBias = 0;
 	Grade.LocalExposureShadowContrastScale = 1;
 	Grade.LocalExposureHighlightContrastScale = 1;
 	Grade.LocalExposureDetailStrength = 1;
@@ -487,7 +508,7 @@ void ANomadsTimeWeather::ApplyCampfireSettings()
 	{
 		if (UPointLightComponent* Light = Fire.Light.Get())
 		{
-			Light->SetIntensity(CampfireIntensity * FMath::Square(Fire.Size));
+			Light->SetIntensity(CampfireIntensity * FMath::Square(Fire.Size) * GetCampfireExposureScale());
 			Light->SetAttenuationRadius(CampfireRadius * Fire.Size);
 		}
 	}
@@ -547,11 +568,18 @@ void ANomadsTimeWeather::Tick(float DeltaSeconds)
 	UpdateCampfireFlicker();
 }
 
+float ANomadsTimeWeather::GetCampfireExposureScale() const
+{
+	// One EV lower doubles the brightness on screen, so the light has to halve.
+	return FMath::Min(1.0f, FMath::Pow(2.0f, HeldEV100 - NightEV100)) * FMath::Lerp(CampfireDayShare, 1.0f, Dark);
+}
+
 void ANomadsTimeWeather::UpdateCampfireFlicker()
 {
 	// Real time, not game time: at 16x speed the flames would strobe.
 	const double Time = GetWorld()->GetRealTimeSeconds();
 	const float Amount = bReducedEffects ? 0.0f : CampfireFlicker;
+	const float Brightness = CampfireIntensity * GetCampfireExposureScale();
 	for (const FCampfireLight& Fire : CampfireLights)
 	{
 		UPointLightComponent* Light = Fire.Light.Get();
@@ -563,7 +591,7 @@ void ANomadsTimeWeather::UpdateCampfireFlicker()
 		const double Phase = (GetTypeHash(Light->GetOwner()->GetFName()) % 1000) * (UE_DOUBLE_TWO_PI / 1000.0);
 		const double Wave = 0.055 * FMath::Sin(11.0 * Time + Phase) + 0.025 * FMath::Sin(19.0 * Time + Phase);
 		// Always from the setting, never from the last frame's value, so it can't drift.
-		Light->SetIntensity(FMath::Max(0.0f, CampfireIntensity * FMath::Square(Fire.Size) * static_cast<float>(1.0 + Amount * Wave)));
+		Light->SetIntensity(FMath::Max(0.0f, Brightness * FMath::Square(Fire.Size) * static_cast<float>(1.0 + Amount * Wave)));
 	}
 }
 
@@ -592,9 +620,14 @@ void ANomadsTimeWeather::UpdateEnvironment()
 		FRotator Rotation = SunRotation;
 		Rotation.Pitch = FMath::Clamp(Rotation.Pitch + FMath::Lerp(A.PitchOffset, B.PitchOffset, Alpha), -89.0f, -3.0f);
 		Rotation.Yaw += A.YawOffset + FMath::FindDeltaAngleDegrees(A.YawOffset, B.YawOffset) * Alpha;
+		// Moonlight is the same light, dim, blue and steeper. It fades out as daylight comes, and doesn't count as daylight.
+		const float Moon = bMoonlight ? MoonStrength * (1 - Ease(Daylight / 0.35f)) : 0.0f;
+		const float MoonShare = Moon / FMath::Max(SunScale + Moon, UE_SMALL_NUMBER);
+		Rotation.Pitch = FMath::Lerp(Rotation.Pitch, static_cast<double>(MoonPitch), static_cast<double>(MoonShare));
 		Sun->SetActorRotation(Rotation);
-		Light->SetIntensity(SunIntensity * SunScale * Weather.Sun);
-		Light->SetLightColor(SunColor * FMath::Lerp(A.SunTint, B.SunTint, Alpha));
+		const FLinearColor SunTint = FMath::Lerp(A.SunTint, B.SunTint, Alpha);
+		Light->SetIntensity(SunIntensity * (SunScale + Moon) * Weather.Sun);
+		Light->SetLightColor(SunColor * FMath::Lerp(SunTint, MoonTint, MoonShare));
 		Light->SetLightSourceAngle(SunAngle + (1 - Weather.Sun) * 4);
 		Light->SetAtmosphereSunLight(bSunWasAtmospheric && SunScale > UE_SMALL_NUMBER);
 	}
@@ -620,11 +653,21 @@ void ANomadsTimeWeather::UpdateEnvironment()
 		Component->SetVolumetricFog(bFogWasVolumetric && Daylight >= 1.0f && WeatherBlend == 0);
 	}
 
-	// Stop eye adaptation independently of the lit area in frame. Disable indirect
-	// bounce and reflections only as full darkness approaches to bound local light pools.
-	NightGrade->BlendWeight = 1 - Ease(Daylight / 0.55f);
-	NightGrade->Settings.AutoExposureMinBrightness = NightEV100;
-	NightGrade->Settings.AutoExposureMaxBrightness = NightEV100;
+	// The exposure follows the clock and the weather, never the picture: an automatic one made the screen flicker while
+	// panning (MS2 T1) and opened up at dawn until the campfires went white (T7).
+	Dark = 1 - Ease(Daylight / 0.55f);
+	float DayEV100 = FMath::Lerp(A.EV100, B.EV100, Alpha);
+	for (const TPair<ENomadsWeather, float>& Pair : WeatherEV100)
+	{
+		const int32 Index = static_cast<int32>(Pair.Key);
+		DayEV100 += Index < ProfileCount ? Weights[Index] * Pair.Value : 0.0f;
+	}
+	HeldEV100 = FMath::Lerp(DayEV100, NightEV100, Dark);
+	HeldExposure->Settings.AutoExposureMinBrightness = HeldEV100;
+	HeldExposure->Settings.AutoExposureMaxBrightness = HeldEV100;
+
+	// Disable indirect bounce and reflections only as full darkness approaches to bound local light pools.
+	NightGrade->BlendWeight = Dark;
 	NightGrade->Settings.bOverride_DynamicGlobalIlluminationMethod = Daylight <= 0.025f;
 	NightGrade->Settings.bOverride_ReflectionMethod = Daylight <= 0.025f;
 	for (const FOutlineBinding& Binding : Outlines)
@@ -781,7 +824,7 @@ void ANomadsTimeWeather::RegisterCampfire(AActor* Fire)
 	Light->SetMobility(EComponentMobility::Movable);
 	Light->SetRelativeLocation(Fire->GetRootComponent()->GetComponentTransform().InverseTransformPosition(LightPosition));
 	Light->SetIntensityUnits(ELightUnits::Lumens);
-	Light->SetIntensity(CampfireIntensity * FMath::Square(Size));
+	Light->SetIntensity(CampfireIntensity * FMath::Square(Size) * GetCampfireExposureScale());
 	Light->SetAttenuationRadius(CampfireRadius * Size);
 	Light->SetLightColor(FLinearColor(1.0f, 0.38f, 0.10f));
 	Light->SetCastShadows(true);

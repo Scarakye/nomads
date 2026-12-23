@@ -27,7 +27,7 @@ public:
 	/** Highlight colour on (the nomad shown in the info panel) or off. */
 	void SetHighlighted(bool bHighlighted);
 
-	/** Re-reads the name from the nomad (call when names may change). */
+	/** Re-reads the name from the nomad (call when names may change). A dead nomad also reads "Dead", greyed. */
 	void RefreshName();
 
 	/** Fired when the button is clicked. */
@@ -47,6 +47,10 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Look")
 	FLinearColor HighlightColor = FLinearColor(0.1f, 0.5f, 0.2f, 1.0f);
+
+	/** Text colour of a dead nomad's row. */
+	UPROPERTY(EditAnywhere, Category = "Look")
+	FLinearColor DeadTextColor = FLinearColor(0.35f, 0.35f, 0.35f, 1.0f);
 
 	UPROPERTY(EditAnywhere, Category = "Look", meta = (ClampMin = 6))
 	int32 FontSize = 14;

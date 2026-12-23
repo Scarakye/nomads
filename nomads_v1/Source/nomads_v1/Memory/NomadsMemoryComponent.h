@@ -19,7 +19,7 @@ struct FNomadsMemory
 {
 	GENERATED_BODY()
 
-	/** "Wood", "Stockpile", "Wet area"... */
+	/** "Tree", "Stockpile", "Wet area"... (GetPointName) */
 	UPROPERTY(BlueprintReadOnly, Category = "Memory")
 	FString Name;
 
@@ -76,8 +76,11 @@ public:
 
 	const TMap<TObjectKey<AActor>, FNomadsMemory>& GetMemoryMap() const { return Memories; }
 
-	/** Everything on the map that nomads can remember. Add new kinds here and in the name function in the .cpp. */
+	/** Everything on the map that nomads can remember. Add new kinds here and in GetPointName. */
 	static void FindPointsOfInterest(UWorld& World, TArray<FNomadsPointOfInterest>& OutPoints);
+
+	/** What the player calls a thing on the map: "Tree", "Rock", "Grass", "Stockpile"... The Memories tab makes one line per name. */
+	static FString GetPointName(const AActor& Actor);
 
 	/** Outline of an actor seen from above: its visible meshes, or its position if it has none. */
 	static FBox2D GetBoundsFromAbove(const AActor& Actor);

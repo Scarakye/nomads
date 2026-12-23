@@ -3,17 +3,21 @@
 #include "NomadsBarsWidget.h"
 #include "NomadsListRowWidget.h"
 #include "NomadsPortraitStudio.h"
+#include "NomadsCameraPawn.h"
 #include "NomadsRTSController.h"
 #include "NomadsUnit.h"
 #include "Resources/NomadsResource.h"
+#include "Resources/NomadsResourcePatch.h"
 #include "Knowledge/NomadsKnowledgeComponent.h"
 #include "Knowledge/NomadsKnowledgeTags.h"
 #include "NomadsSidePanelSource.h"
 #include "Status/NomadsStatusComponent.h"
+#include "Survival/NomadsSurvivalComponent.h"
 #include "Appearance/NomadBipedAppearanceComponent.h"
 #include "Log/NomadsActivityLogComponent.h"
 #include "Environment/NomadsTimeWeather.h"
 #include "Discovery/NomadsDiscovery.h"
+#include "Memory/NomadsMemoryComponent.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -62,7 +66,7 @@ static void StyleToggleButton(UButton* Button, const TCHAR* Name, bool bOn)
 }
 
 // Hold still / Freeze status buttons show the state of the nomad shown in the panel (the last selected one).
-static void RefreshToggleButtons(UWidgetTree* Tree, const ANomadsUnit* Active)
+static void RefreshToggleButtons(UWidgetTree* Tree, const ANomadsUnit* Active, const ANomadsTimeWeather* TW, bool bAllBars)
 {
 	if (!Tree)
 	{
@@ -74,6 +78,8 @@ static void RefreshToggleButtons(UWidgetTree* Tree, const ANomadsUnit* Active)
 	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("FreezeStatusButton")), TEXT("Freeze status"), bFrozen);
 	const ANomadsDiscovery* Discovery = ANomadsDiscovery::Get(Tree);
 	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("RevealMapButton")), TEXT("Show whole map"), !Discovery || Discovery->IsRevealAll());
+	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("MoonlightButton")), TEXT("Moonlight"), TW && TW->bMoonlight);
+	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("AllBarsButton")), TEXT("All bars"), bAllBars);
 }
 
 UNomadsHudWidget::UNomadsHudWidget(const FObjectInitializer& ObjectInitializer)
@@ -394,9 +400,15 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 	UButton* LabelsButton = MakeCheatButton(Buttons, TEXT("Bar labels: OFF"));
 	LabelsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleLabelsToggle);
 	LabelsToggleText = Cast<UTextBlock>(LabelsButton->GetChildAt(0));
+	UButton* AllBarsButton = MakeCheatButton(Buttons, TEXT("All bars: OFF"));
+	AllBarsButton->Rename(TEXT("AllBarsButton"), WidgetTree);
+	AllBarsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleAllBarsToggle);
 	UButton* RevealButton = MakeCheatButton(Buttons, TEXT("Show whole map: OFF"));
 	RevealButton->Rename(TEXT("RevealMapButton"), WidgetTree); // named so RefreshToggleButtons and scripts can find it
 	RevealButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleRevealToggle);
+	UButton* MoonlightButton = MakeCheatButton(Buttons, TEXT("Moonlight: OFF"));
+	MoonlightButton->Rename(TEXT("MoonlightButton"), WidgetTree);
+	MoonlightButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleMoonlightToggle);
 	TimePanelToggleButton = MakeCheatButton(Buttons, TEXT("Time scale panel: OFF"));
 	TimePanelToggleButton->Rename(TEXT("TimePanelToggleButton"), WidgetTree); // named for scripts
 	TimePanelToggleButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTimePanelToggle);
@@ -613,8 +625,21 @@ void UNomadsHudWidget::RandomMorphForSelected()
 
 void UNomadsHudWidget::HandleRandomMorph() { RandomMorphForSelected(); }
 
-void UNomadsHudWidget::HandleHoldToggle() { ToggleHeldForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
-void UNomadsHudWidget::HandleFreezeToggle() { ToggleFrozenForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
+void UNomadsHudWidget::HandleHoldToggle() { ToggleHeldForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit(), GetTimeWeather(), bAllOverheadBars); }
+void UNomadsHudWidget::HandleFreezeToggle() { ToggleFrozenForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit(), GetTimeWeather(), bAllOverheadBars); }
+
+void UNomadsHudWidget::HandleMoonlightToggle()
+{
+	if (ANomadsTimeWeather* TW = GetTimeWeather())
+	{
+		TW->bMoonlight = !TW->bMoonlight; // read every tick
+	}
+}
+
+void UNomadsHudWidget::HandleAllBarsToggle()
+{
+	bAllOverheadBars = !bAllOverheadBars; // read every frame
+}
 
 void UNomadsHudWidget::HandleRevealToggle()
 {
@@ -1371,7 +1396,7 @@ void UNomadsHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	RefreshList(Active);
 	RefreshInfo(Active);
 	RefreshStatus(Active);
-	RefreshToggleButtons(WidgetTree, Active);
+	RefreshToggleButtons(WidgetTree, Active, GetTimeWeather(), bAllOverheadBars);
 	RefreshLog(Active);
 	RefreshTimePanel();
 	RefreshWeatherPanel();
@@ -1410,18 +1435,18 @@ void UNomadsHudWidget::RefreshList(ANomadsUnit* Active)
 		return;
 	}
 
-	// Every living nomad in the level, in number order.
+	// Every nomad in the level: the living in number order, then the dead.
 	TArray<ANomadsUnit*> Units;
 	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
 	{
-		if (!It->IsDead())
-		{
-			Units.Add(*It);
-		}
+		Units.Add(*It);
 	}
-	Units.Sort([](const ANomadsUnit& A, const ANomadsUnit& B) { return A.GetNomadNumber() < B.GetNomadNumber(); });
+	Units.Sort([](const ANomadsUnit& A, const ANomadsUnit& B)
+	{
+		return A.IsDead() != B.IsDead() ? B.IsDead() : A.GetNomadNumber() < B.GetNomadNumber();
+	});
 
-	// Rebuild the rows only when nomads were added, removed or renumbered.
+	// Rebuild the rows only when nomads were added, removed, renumbered or moved down by dying.
 	bool bSame = Units.Num() == ListedUnits.Num();
 	for (int32 i = 0; bSame && i < Units.Num(); ++i)
 	{
@@ -1644,7 +1669,7 @@ void UNomadsHudWidget::RefreshResourceText(const ANomadsResource& Resource)
 {
 	const bool bSite = Resource.IsWorkSite();
 	const FString Type = ANomadsResource::GetResourceTypeName(Resource.GetResourceType());
-	SetTextIfChanged(PortraitNameText, FText::FromString(bSite ? FString(TEXT("Point of interest")) : Type));
+	SetTextIfChanged(PortraitNameText, FText::FromString(UNomadsMemoryComponent::GetPointName(Resource))); // "Tree"; its type is below
 	SetTextIfChanged(TaskText, FText::FromString(bSite ? FString(TEXT("Nothing to gather")) : TEXT("Resource: ") + Type));
 
 	// The learning rate is a setting on the nomads' knowledge component: ask any nomad, else the C++ default.
@@ -1744,6 +1769,15 @@ void UNomadsHudWidget::HandleNomadsButtonClicked()
 
 void UNomadsHudWidget::HandleRowClicked(ANomadsUnit* Unit)
 {
+	// A dead nomad can't be selected: only show where its body lies.
+	if (Unit && Unit->IsDead())
+	{
+		if (ANomadsCameraPawn* CameraPawn = Cast<ANomadsCameraPawn>(GetOwningPlayerPawn()))
+		{
+			CameraPawn->FocusOnLocation(Unit->GetActorLocation(), DeadFocusSeconds);
+		}
+		return;
+	}
 	if (ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer()))
 	{
 		Controller->SelectAndFocusUnit(Unit);
@@ -1813,11 +1847,36 @@ void UNomadsHudWidget::UpdateOverheadPositions()
 	{
 		return;
 	}
+
+	// The nomad under the cursor: the nearest one on screen, as when clicking.
+	const ANomadsUnit* Hovered = nullptr;
+	FVector2D MousePos;
+	if (!bAllOverheadBars && PC->GetMousePosition(MousePos.X, MousePos.Y))
+	{
+		double BestSq = FMath::Square(static_cast<double>(OverheadHoverRadius));
+		for (const UNomadsBarsWidget* Bars : OverheadWidgets)
+		{
+			const ANomadsUnit* Unit = Bars ? Bars->GetUnit() : nullptr;
+			FVector2D Screen;
+			if (Unit && PC->ProjectWorldLocationToScreen(Unit->GetActorLocation(), Screen, true)
+				&& FVector2D::DistSquared(Screen, MousePos) < BestSq)
+			{
+				BestSq = FVector2D::DistSquared(Screen, MousePos);
+				Hovered = Unit;
+			}
+		}
+	}
+
 	for (UNomadsBarsWidget* Bars : OverheadWidgets)
 	{
 		const ANomadsUnit* Unit = Bars ? Bars->GetUnit() : nullptr;
 		if (!Unit)
 		{
+			continue;
+		}
+		if (!bAllOverheadBars && Unit != Hovered && !Unit->IsSelected() && !(Unit->GetSurvival() && Unit->GetSurvival()->IsUrgent()))
+		{
+			Bars->SetVisibility(ESlateVisibility::Collapsed);
 			continue;
 		}
 		const FVector Head = Unit->GetActorLocation() + FVector(0.0f, 0.0f, Unit->GetSimpleCollisionHalfHeight() + OverheadHeight);

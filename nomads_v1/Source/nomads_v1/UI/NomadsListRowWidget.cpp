@@ -45,10 +45,16 @@ void UNomadsListRowWidget::RefreshName()
 {
 	if (NameText && Unit.IsValid())
 	{
-		const FText Name = Unit->GetNomadName();
+		const FText Name = Unit->IsDead()
+			? FText::FromString(Unit->GetNomadName().ToString() + TEXT(" \u00B7 Dead"))
+			: Unit->GetNomadName();
 		if (!NameText->GetText().EqualTo(Name))
 		{
 			NameText->SetText(Name);
+			if (Unit->IsDead())
+			{
+				NameText->SetColorAndOpacity(FSlateColor(DeadTextColor));
+			}
 		}
 	}
 }

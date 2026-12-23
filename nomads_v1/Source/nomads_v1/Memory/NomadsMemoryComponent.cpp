@@ -12,28 +12,6 @@
 
 namespace NomadsMemoryPrivate
 {
-	FString GetPointName(const AActor& Actor)
-	{
-		if (const ANomadsResource* Resource = Cast<ANomadsResource>(&Actor))
-		{
-			return Resource->IsWorkSite() ? FString(TEXT("Point of interest")) : ANomadsResource::GetResourceTypeName(Resource->GetResourceType());
-		}
-		if (Actor.IsA<ANomadsResourcePatch>())
-		{
-			return TEXT("Stockpile");
-		}
-		if (const ANomadsStatusArea* Area = Cast<ANomadsStatusArea>(&Actor))
-		{
-			return UNomadsStatusComponent::GetEffectName(Area->GetEffect()) + TEXT(" area");
-		}
-		if (const ANomadsEnvProp* Prop = Cast<ANomadsEnvProp>(&Actor))
-		{
-			return !Prop->GetPropName().IsEmpty() ? Prop->GetPropName().ToString()
-				: FString(Prop->IsLightSource() ? TEXT("Campfire") : TEXT("Landmark"));
-		}
-		return TEXT("Something");
-	}
-
 	template <class T>
 	void AddPoints(UWorld& World, TArray<FNomadsPointOfInterest>& OutPoints)
 	{
@@ -42,6 +20,38 @@ namespace NomadsMemoryPrivate
 			OutPoints.Add({ *It, UNomadsMemoryComponent::GetBoundsFromAbove(**It) });
 		}
 	}
+}
+
+FString UNomadsMemoryComponent::GetPointName(const AActor& Actor)
+{
+	if (const ANomadsResource* Resource = Cast<ANomadsResource>(&Actor))
+	{
+		if (Resource->IsWorkSite())
+		{
+			return TEXT("Point of interest");
+		}
+		// The thing that stands there, not what it gives. Each type has one kind of object so far.
+		switch (Resource->GetResourceType())
+		{
+		case ENomadsResourceType::Wood:   return TEXT("Tree");
+		case ENomadsResourceType::Plants: return TEXT("Grass");
+		default:                          return ANomadsResource::GetResourceTypeName(Resource->GetResourceType()); // Rock, Water
+		}
+	}
+	if (Actor.IsA<ANomadsResourcePatch>())
+	{
+		return TEXT("Stockpile");
+	}
+	if (const ANomadsStatusArea* Area = Cast<ANomadsStatusArea>(&Actor))
+	{
+		return UNomadsStatusComponent::GetEffectName(Area->GetEffect()) + TEXT(" area");
+	}
+	if (const ANomadsEnvProp* Prop = Cast<ANomadsEnvProp>(&Actor))
+	{
+		return !Prop->GetPropName().IsEmpty() ? Prop->GetPropName().ToString()
+			: FString(Prop->IsLightSource() ? TEXT("Campfire") : TEXT("Landmark"));
+	}
+	return TEXT("Something");
 }
 
 UNomadsMemoryComponent::UNomadsMemoryComponent()
@@ -109,7 +119,7 @@ void UNomadsMemoryComponent::Look(const FVector2D& Eye, float Radius, TConstArra
 		if (!Memory)
 		{
 			Memory = &Memories.Add(Key);
-			Memory->Name = NomadsMemoryPrivate::GetPointName(*Point.Actor);
+			Memory->Name = GetPointName(*Point.Actor);
 			Memory->FirstSeen = Now;
 			NamesToLog.Add(Memory->Name);
 		}
@@ -141,7 +151,7 @@ void UNomadsMemoryComponent::LogNewMemories(double Now)
 		return;
 	}
 
-	// "Remembers Wood x3, Stockpile"
+	// "Remembers Tree x3, Stockpile"
 	TMap<FString, int32> Counts;
 	for (const FString& Name : NamesToLog)
 	{
@@ -197,25 +207,31 @@ void UNomadsMemoryComponent::GetSidePanelLines(TArray<FNomadsPanelLine>& OutLine
 	}
 	const FVector2D Here(Nomad->GetActorLocation());
 
-	for (const FNomadsMemory& Memory : GetMemories())
+	// One line per kind of thing: "Tree \u00B7 6 seen \u00B7 nearest 23 m \u00B7 8 left" (what is left is the nearest one's).
+	struct FKind { int32 Seen = 0; double DistanceSq = 0.0; const FNomadsMemory* Nearest = nullptr; };
+	TMap<FString, FKind> Kinds;
+	for (const TPair<TObjectKey<AActor>, FNomadsMemory>& Pair : Memories)
 	{
-		// "Wood: 30 left, 24 m away, seen 3:12" (same clock as the activity log)
-		FString Text = Memory.Name + TEXT(": ");
-		if (Memory.Amount >= 0)
+		FKind& Kind = Kinds.FindOrAdd(Pair.Value.Name);
+		++Kind.Seen;
+		const double DistanceSq = Pair.Value.Bounds.ComputeSquaredDistanceToPoint(Here);
+		if (!Kind.Nearest || DistanceSq < Kind.DistanceSq)
 		{
-			Text += FString::Printf(TEXT("%d left, "), Memory.Amount);
+			Kind.Nearest = &Pair.Value;
+			Kind.DistanceSq = DistanceSq;
 		}
-		const double Metres = FMath::Sqrt(Memory.Bounds.ComputeSquaredDistanceToPoint(Here)) / 100.0;
-		Text += FString::Printf(TEXT("%d m away, "), FMath::RoundToInt32(Metres));
-		if (Memory.bInView)
+	}
+	Kinds.KeySort(TLess<FString>()); // by name, so lines don't swap places while the nomad walks
+
+	for (const TPair<FString, FKind>& Pair : Kinds)
+	{
+		const FNomadsMemory& Nearest = *Pair.Value.Nearest;
+		FString Text = FString::Printf(TEXT("%s \u00B7 %d seen \u00B7 nearest %d m"), *Pair.Key, Pair.Value.Seen,
+			FMath::RoundToInt32(FMath::Sqrt(Pair.Value.DistanceSq) / 100.0));
+		if (Nearest.Amount >= 0)
 		{
-			Text += TEXT("in view");
+			Text += FString::Printf(TEXT(" \u00B7 %d left"), Nearest.Amount);
 		}
-		else
-		{
-			const int32 Seconds = FMath::FloorToInt32(Memory.LastSeen);
-			Text += FString::Printf(TEXT("seen %d:%02d"), Seconds / 60, Seconds % 60);
-		}
-		OutLines.Add({ Text, Memory.bInView ? FColor::White : FColor(170, 170, 170) });
+		OutLines.Add({ Text, Nearest.bInView ? FColor::White : FColor(170, 170, 170) });
 	}
 }

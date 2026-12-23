@@ -33,6 +33,8 @@ struct FNomadsClockKey
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) float YawOffset = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) FLinearColor SunTint = FLinearColor::White;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite) FLinearColor SkyTint = FLinearColor::White;
+	/** Exposure held at this hour in clear weather (EV100). One step higher = half as bright on screen. At night NightEV100 takes over. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite) float EV100 = 0;
 };
 
 UCLASS(Blueprintable, Config=Game)
@@ -61,6 +63,20 @@ public:
 	UPROPERTY(EditAnywhere, Category="Clock") TArray<FNomadsClockKey> ClockKeys;
 	UPROPERTY(EditAnywhere, Config, Category="Clock")
 	float NightEV100 = 1;
+	/** Added to the clock's EV100 by day, per weather: negative = the camera opens up, because less light comes through. */
+	UPROPERTY(EditAnywhere, Category="Weather")
+	TMap<ENomadsWeather, float> WeatherEV100;
+	/** Moonlight at night on / off (cheat button "Moonlight"). Off = black outside the campfires. Not part of the panel's Reset. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock")
+	bool bMoonlight = false;
+	/** Moonlight brightness, as a share of the noon sun. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock", meta=(ClampMin="0"))
+	float MoonStrength = 0.4f;
+	/** How steeply moonlight falls (degrees, -90 = straight down). The night's own sun angle is too flat to light the ground. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock", meta=(ClampMin="-89", ClampMax="-3"))
+	float MoonPitch = -50;
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock")
+	FLinearColor MoonTint = FLinearColor(0.45f, 0.60f, 1.0f);
 
 	/** "Dark" for nomads: daylight (0 = night, 1 = noon; follows the clock, not the weather) below this value.
 	 *  0.5 = from about 19:00 to 03:30. */
@@ -86,6 +102,7 @@ public:
 	int32 WeatherSeed = 12491;
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Weather")
 	bool bReducedEffects = false;
+	/** Materials read Wind, Wetness and SettledSnow from here. Empty = MPC_FireTrial (the particle campfire), if that exists. */
 	UPROPERTY(EditAnywhere, Category="Weather")
 	TObjectPtr<UMaterialParameterCollection> SurfaceParameters;
 
@@ -99,6 +116,9 @@ public:
 	 *  Off while bReducedEffects is on. The light's radius never changes. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Campfire", meta=(ClampMin="0"))
 	float CampfireFlicker = 1;
+	/** How bright campfire light looks on screen in daylight, as a share of the night: it adds to the sunlit ground, and at 1 it washes the ground out. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Campfire", meta=(ClampMin="0", ClampMax="1"))
+	float CampfireDayShare = 0.25f;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Clock") float Hour = 12;
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Weather") float Wetness = 0;
@@ -129,6 +149,10 @@ public:
 	/** The weather and intensity last asked for with SetWeather (what the panel highlights). */
 	UFUNCTION(BlueprintPure, Category="Weather") ENomadsWeather GetWeatherTarget() const { return TargetWeather; }
 	UFUNCTION(BlueprintPure, Category="Weather") float GetWeatherIntensity() const { return TargetIntensity; }
+	/** The exposure held right now (EV100): follows the clock and the weather, never what is on screen. */
+	UFUNCTION(BlueprintPure, Category="Clock") float GetHeldEV100() const { return HeldEV100; }
+	/** Campfire lights are dimmed by this: 1 = full, at night. By day it evens out the more open exposure, times CampfireDayShare. */
+	UFUNCTION(BlueprintPure, Category="Campfire") float GetCampfireExposureScale() const;
 	/** Pushes CampfireRadius / CampfireIntensity onto the campfire lights that already exist (they were only read
 	 *  when each light was created). Lights authored on the campfire actor itself are not touched. */
 	UFUNCTION(BlueprintCallable, Category="Campfire")
@@ -140,7 +164,7 @@ public:
 private:
 	/** Calls Visit(ground point, lit radius) for every light of a registered campfire that is switched on. */
 	void ForEachLight(TFunctionRef<void(const FVector&, float)> Visit) const;
-	/** Every tick: campfire light brightness = its size-scaled CampfireIntensity x a small wave on real time. */
+	/** Every tick: campfire light brightness = its size-scaled CampfireIntensity x GetCampfireExposureScale x a small wave on real time. */
 	void UpdateCampfireFlicker();
 	void BindRig();
 	void UpdateEnvironment();
@@ -150,7 +174,8 @@ private:
 	void UpdateTerrain();
 	void RestoreTerrain();
 
-	UPROPERTY() TObjectPtr<UPostProcessComponent> NightGrade;
+	UPROPERTY() TObjectPtr<UPostProcessComponent> HeldExposure; // always on: no automatic exposure, day or night
+	UPROPERTY() TObjectPtr<UPostProcessComponent> NightGrade;   // fades in with the dark
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> RainMeshes;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> SnowMeshes;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> DustMeshes;
@@ -229,6 +254,8 @@ private:
 	float BlendDuration = 0;
 	float VisualTime = 0;
 	float Daylight = 1;
+	float HeldEV100 = 0;
+	float Dark = 0; // 1 = full night, 0 = day: fades the night's exposure, grade and campfire brightness
 	float FXElapsed = 0;
 	FVector FunnelOrigin = FVector::ZeroVector;
 	float FunnelRadius = 0;

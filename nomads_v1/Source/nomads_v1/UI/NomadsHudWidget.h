@@ -38,12 +38,13 @@ struct FNomadsPanelRange
 
 /**
  * The whole in-game HUD as one UMG widget (created by ANomadsHUD):
- *  - top-left "Nomads" button: toggles the Nomads list (left edge, scrolls). Click a name = select that nomad + camera glide to it.
+ *  - top-left "Nomads" button: toggles the Nomads list (left edge, scrolls; the dead greyed at the bottom). Click a name = select that
+ *    nomad + camera glide to it (a dead one: glide only).
  *  - right edge (bottom): info panel for ONE nomad (the last one in the selection): its name, then every INomadsSidePanelSource
  *    section sorted by order (Knowledge 100, Genetics 200). Capped at MaxInfoLines.
  *  - top-right: Character Panel: portrait (live 3D, ANomadsPortraitStudio), name, current task, stamina + status effect bars, hauling/supply.
  *  - bottom-right: the info panel (grows upward).
- *  - floating above EVERY nomad: name, task, stamina + effect bars (UNomadsBarsWidget), projected to the screen each frame.
+ *  - floating above a nomad that is selected, hovered or in urgent need: name, task, stamina + effect bars (UNomadsBarsWidget).
  *
  * It polls every RefreshInterval seconds (no event wiring): the selection, the nomad list and the texts.
  *
@@ -116,6 +117,10 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	bool bListStartsOpen = true;
 
+	/** Camera glide to the body when a dead nomad's name is clicked in the list. */
+	UPROPERTY(EditAnywhere, Category = "HUD", meta = (ClampMin = 0, Units = "s"))
+	float DeadFocusSeconds = 0.5f;
+
 	/** Distance (px) of the panels from the screen edges. */
 	UPROPERTY(EditAnywhere, Category = "HUD|Layout", meta = (ClampMin = 0))
 	float EdgeMargin = 16.0f;
@@ -144,7 +149,15 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Look", meta = (ClampMin = 6))
 	int32 FontSize = 14;
 
-	/** Overhead bars (above every nomad): height above the top of the capsule (cm), bar size (px), font size. */
+	/** Overhead bars show only above nomads that are selected, under the cursor or in urgent need. On = above every nomad (cheat "All bars"). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Overhead")
+	bool bAllOverheadBars = false;
+
+	/** How close (px) the cursor must be to a nomad for its bars to show. The nearest one counts. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Overhead", meta = (ClampMin = 0))
+	float OverheadHoverRadius = 30.0f;
+
+	/** Overhead bars: height above the top of the capsule (cm), bar size (px), font size. */
 	UPROPERTY(EditAnywhere, Category = "HUD|Overhead", meta = (Units = "cm"))
 	float OverheadHeight = 25.0f;
 
@@ -316,6 +329,8 @@ private:
 	UFUNCTION() void HandleThirstyMax();
 	UFUNCTION() void HandleLabelsToggle();
 	UFUNCTION() void HandleRevealToggle();
+	UFUNCTION() void HandleMoonlightToggle();
+	UFUNCTION() void HandleAllBarsToggle();
 	/** Hold still / Freeze status: toggle for all selected nomads (new value = opposite of the last selected nomad's). */
 	void ToggleHeldForSelected();
 	void ToggleFrozenForSelected();
