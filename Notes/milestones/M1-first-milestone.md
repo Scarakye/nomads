@@ -68,12 +68,14 @@ Done when: built, QA green (39/39 on 2026-12-22). Commit it first on the milesto
 Your eye: `Notes/weather-panel-check.html`.
 Result: needs your eye. Commit `0eb38bd`.
 
-### T2 · Day length · Must | testing
+### T2 · Day length · Must | closed
 Done when: at 1x a full 24 h takes 1200 s; the weather panel's Day length and Reset show the same. Don't: change how fast needs rise.
+Result: done, with the light question for T5. Commit `543f78d`.
 
-### T3 · Stockpile: deliver, then eat or drink · Must | testing
+### T3 · Stockpile: deliver, then eat or drink · Must | closed
 Done when: RMB with a loaded bag → the bag is empty first, then it eats or drinks if a need is at 50 % or more (set), then goes back to its job.
 Empty bag: as today. Don't: change eating from a plant.
+Result: done. Commit `6487b05`.
 
 ### T4 · Collapse and rescue · Must | working (Q3, Q4, Q5)
 Brief (draft): need at 100 % is dangerous, and nomads look after each other. At 100 % Hungry or Thirsty the nomad drops whatever it does, orders
@@ -83,53 +85,61 @@ Done when: 100 % → collapsed at once; 1 unit → up again with the need below 
 from the list, selection and orders but its body stays, with no errors in the log; rescue works by itself and by RMB.
 Don't: change what happens below 100 %.
 
-### T5 · Night light · Must | open (Q1, Q2)
+### T5 · Night light · Must | testing (Q1, Q2)
 Done when: after dark, every nomad without an order goes to the nearest light and rests, wanders and chooses work only inside it; at dawn it is free
 again; a move or gather order into the dark is carried out. No light on the map: as today.
 Your eye: does the camp at night look natural?
 
-### T6 · Boredom and personal space · Must | open (Q6)
+### T6 · Boredom and personal space · Must | testing (Q6; rule changed 2026-12-23)
 Brief (draft): nomads should feel like someone, not like machines. Only three things for now: walk 5–10 m (set) away from others before resting ·
 stop gathering before the bag is full and wander off · deliver a partly filled bag. Every nomad gets its own hidden level of patience and need for
 space, so that they differ. The log says why ("Got bored of gathering Wood"). An order to
 gather can get boring too, unless it directly addresses a need (gathering water while thirsty, plants while hungry). Orders to eat, drink, rescue,
 meet, move or deliver never do.
+**The user's new rule (2026-12-23), wins over the draft above:** "Change to boredom rules: every action a nomad can perform is tagged as autonomous or ordered (by the player). From there, a secondary tag indicates whether the action is survival, enrichment or forced. Survival means the nomad must take that action to address a direct urgent need. Enrichment means the action is not dependent on current needs or standing orders. Forced means the nomad is following a player's orders regardless of its current status, or that the nomad must complete an action (not survival) before following the player's order, e.g. deliver, or that the nomad is following the player's order despite necessary rests or meals (which take precedent). From there, a nomad can only become bored if its action is enrichment or forced"
+Reading of it as a table: `Notes/design-briefs.md`, "Action tags and boredom".
 Done when: over many tries each of the three happens about as often as its setting says, and differs between nomads; at 0 % none happens.
-An order that addresses a need is never dropped.
+The user, 2026-12-23: "Designer recommendations are ok [rescuing is survival; survival starts at a need of 50 %]. Also, show when nomad is bored using (bored) in
+relevant text displays".
+A bored nomad shows "(bored)" wherever "(tired)" would show. A survival action is never dropped; enrichment and forced ones can be, orders to move, meet and deliver included.
 Your eye: natural, or annoying? Don't: hide it when an order is dropped; the log says so.
 
-### T7 · Gather animation · Must | testing (Q12)
+### T7 · Gather animation · Must | closed (Q12)
 Done when: a gathering nomad plays a looping grab with its hands on every body family and for all four resource types, not while walking there,
 and stops cleanly when it stops for any reason (full bag, new order, resource gone).
 Don't: exact hand contact with each object; that is for later.
 Your eye: does it read as grabbing from the normal camera height?
+Result: needs your eye. Commit `040fc40`.
 
 ### T8 · Collapse pose · Must | working (Q7)
 Done when: a collapsed nomad plays the pose, and stands or walks normally once saved, also after a second collapse; no pose gets stuck. T4 starts with the sit pose as a placeholder.
 Your eye: do you see at a glance that it needs help?
 
-### T9 · Resource in the character panel · Must | testing
+### T9 · Resource in the character panel · Must | closed
 Done when: selecting a resource or work site shows its live portrait, type, amount left (it counts down) and the knowledge it gives with its rate
 ("Gathering Wood: 1 % per minute"). Selecting a nomad brings the nomad back.
+Result: done. Commit `d31c430`.
 
-### T10 · Compact time panel · Stretch | working
+### T10 · Compact time panel · Stretch | testing
 Done when: only ◀, the current speed, ▶, the session time and the in-game clock show; both arrows work and grey out at the ends; the clock
 matches the weather panel's hour.
 
-### T11 · Tabs: Memories, Knowledge, Personality, Genetics · Stretch | working
+### T11 · Tabs: Memories, Knowledge, Personality, Genetics · Stretch | testing
 Done when: one tab shows at a time; Knowledge and Genetics have the same content as now; Personality says "Nothing here yet"; the open tab stays open
 when another nomad is selected.
 
-### T12 · Combined log entries · Stretch | open
+### T12 · Combined log entries · Stretch | testing
 Done when: one line "Rested to 100% by resting for X s"; the same for other pairs that describe one action. No pair of lines for one action is left.
 
-### T13 · Nomad names · Stretch | open (Q8)
+### T13 · Nomad names · Stretch | testing (Q8)
 Done when: 12 different nature words (Reed, Ember) as names at every start, the same name in the list, panel, label and log.
 
 ### T14 · Campfire effects · Stretch | working
-Done when: moving flames, sparks and glow on all three sizes; the light flickers and keeps its radius.
+User, 2026-12-23, after the preview: "Campfire light footprint should grow with asset dimensions".
+Done when: moving flames, sparks and glow on all three sizes; the light flickers; a bigger fire lights a bigger circle (Small < Medium < Large), and
+nomads count as lit in that same circle. The flicker doesn't change the radius.
 
-### T15 · Water · Stretch | open
+### T15 · Water · Stretch | working
 Done when: the pond has a moving water surface that fits the cartoony style, and can still be selected and gathered from.
 
 ### T16 · Rocks · Stretch | open
@@ -192,7 +202,7 @@ the remembered place stays dimmed in the fog instead of dark.
 
 **Codex's claims, agreed in planning (put on the board at "go")**
 - T8, T7: new clips in `Content/Nomads/Biped/Animations/`. Lane A adds the collapsed and gathering states with a setting for each clip.
-- T14: `BP_Campfire_Small/Medium/Large`, new Niagara and materials in `Environment/Campfire`. Light position and radius stay as lane B's code has them.
+- T14: `BP_Campfire_Small/Medium/Large`, new sprite mesh and materials in `Environment/Campfire`. Light position and radius come from lane B's code; the radius grows with the fire's size (user, 2026-12-23).
 - T15: `BP_Water` and a new material in `Environment/Resources/Water`. Shape, collision and gathering stay.
 - T16: `BP_Rock_*`, new sizes next to `SM_Rock_Medium`; `Lvl_Gym` for the placed ones.
 - T17: `Lvl_Gym`, terrain materials (Gym, LookDev), new assets in `Nomads/Terrain`. Uses the existing effect areas; rates belong to lane A.
@@ -203,10 +213,18 @@ the remembered place stays dimmed in the fog instead of dark.
 - T7: one grab animation for all four resource types.
 - T9: stockpile and campfire keep showing nothing in the panel.
 - T10: clicking the speed number pauses and resumes (approved).
-- T6: an order dropped out of boredom is gone; the nomad doesn't come back to it by itself. Boredom only touches gathering.
+- T6: an order dropped out of boredom is gone; the nomad doesn't come back to it by itself. Going to the light after dark counts as survival. Move, meet, deliver, watching and work sites bore in 1 of 20 (`OtherBoredChance`).
+  "(bored)" shows until the 60 s pause is over or the nomad gets a new order.
 - T18: the circle that stays dimmed around a remembered place is 5 m (set).
 - T11: Knowledge is the tab that is open at the start.
 - T14: the wood and stones under the flames stay a mesh. T15: the pond keeps its shape ("Water is good", batch 3).
+- T14: **not what the user literally asked for:** flames, sparks and glow are many small moving sprites on one mesh, animated by the material (`SM_FireSprites`,
+  `M_FireSprites`), not Unreal's particle system (Niagara) as planned. They look and move like particles; they can't react to wind or be tuned like a Niagara
+  effect. For the review page: keep, or rebuild in Niagara. Pictures: `nomads_v1/Saved/MS1Campfire/T14-Embers/final.png`.
+- T14: the light flickers 92–108 % in real time, so 16x doesn't strobe; steady with reduced effects (`CampfireFlicker`).
+- T14: light radius = 950 cm x the fire's width / Medium's width: about 585 / 950 / 1390 cm. Brightness grows with it (factor squared), so the edge is
+  visibly lit. The weather panel's campfire sliders set Medium and scale the others. In build 3.
+- T19: the panel shows at most 30 lines, so a very long memory list is cut off.
 - T4: helpers bring units from their supply, their bag or the stockpile, not straight from a lake or plant (setting: none, `FindRescueSupply`) · a
   nomad's own supply doesn't save it · each unit restarts the 3 minutes · what the dead carried is lost.
 - T5: a nomad you send into the dark walks back once it has arrived (`ShouldGoToLight`) · its own jobs in the dark are paused until morning.
@@ -235,9 +253,25 @@ Codex finishes the interrupted targets (user's rule, 2026-12-22, quoted above). 
   `nomads_v1/Saved/MS1Anim/receipt.txt`). T8 is played by the game from T4 on. Codex goes on with T14.
 - 00:08 UTC · T10, T11 written, not built. T18 and T19 go to one new session, discovery-1 (they depend on each other). Next build when QA is done with
   build 1 and T4 is written.
+- 00:12 UTC · fresh Producer took over. hud-world-1 idle: its targets are written or with QA, and T12/T13 need `RTS/NomadsUnit.*`, which T4 has open.
+- 00:16 UTC · QA didn't test T2, T3, T9 on build 1: its rule refuses files that were edited after the build, and the sessions had gone on to their next
+  targets. All of them move to build 2. For the Agent Manager: this rule and "write the next target while QA tests" (milestones.md, step 3) clash.
+- 00:22 UTC · build 2 OK (first try, 173 s waiting for QA's Editor): T4, T10, T11, T14 flicker, T18, T19, headers for T5 and T6.
+  Source as built: `refs/ms1/build2`. Commit from there, one commit per target, as for build 1. QA's rule is fixed: requests name their build.
+- 00:33 UTC · build 3 OK (first try, no waiting): T5, T6, T14 light radius by size. Source as built: `refs/ms1/build3`. All Musts are written; QA tests
+  everything on this build. ST_Nomad edited (T4). QA overwrote behaviour-3's editor.lock 00:25–00:29, two saves failed, about 5 min lost, nothing damaged.
+- 00:40 UTC · build 4 OK (second try; the first missed one include line, fixed by the Producer): T13, T12. Source as built: `refs/ms1/build4`.
+- 00:46 UTC · the user changed the boredom rule (through the Designer). T6 goes back to behaviour-3 for build 5; QA leaves it out until then.
+- 00:50 UTC · QA passed T2, light question, T9, T10, T11, T14 flicker: 152/152 on build 00:33. T2 and the flicker committed (`543f78d`, `1329d98`).
+- 00:51 UTC · build 5 OK (second try; the first called a private function, made public by the Producer): T6 with action tags. Source as built: `refs/ms1/build5`.
+  Codex's T14/T15 slot started 1 min later because of it.
+- 00:57 UTC · Codex's slot done (5 min): T14 effects in the three campfire BPs, T15 water material in `BP_Water`. The Gym's basin covers the pond by 2 cm: hidden in the Gym turn.
+- 01:48 UTC · QA on build 5: T3 passed, T4 59/65 with 2 bugs (fix round 1, build 6). T3, T7, T9 committed. This test took QA about 50 min; every other
+  target waited for it.
 
 ## Watch
-- T4 balance: nomads look for food only within 15 m, so deaths could be frequent. QA counts them over 2 days at 16x; report the number to the user.
+- T4 balance: without orders, 11 of 12 nomads died within 2 days (QA, build 5): ten reached 100 % Thirsty in the same second, and nobody was free to help.
+  Round 1 fixes the slow help and lets nomads look for water and food from further away. QA counts again on build 6; the number goes on the review page.
 
 ## Ideas
 - Boredom: visual and audio feedback when a nomad drops an order (user: "eventually").

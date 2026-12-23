@@ -110,6 +110,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Lessons
+- 2026-12-23 · MS1: QA released `editor.lock` between two runs, the Producer started a build, and QA opened its Editor again during it. `locks.md` only
+  told an agent to check its own kind of lock. Now each lock also checks the other.
 - 2026-12-23 · MS1: QA refused three tests because the sessions had gone on to their next target, as `milestones.md` tells them to. Cause: two rules
   written apart. Now the request names the build. Walk a new rule through the whole loop before a run.
 - 2026-12-22 · Claude's remaining usage can't be read, only a stop (`Notes/producer/usage_check.py`, from the logs). So the milestone watch runs on Codex.

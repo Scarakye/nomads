@@ -86,7 +86,7 @@ Answers to the design questions. These say what the game should do, not when it 
 | Bars above nomads | Later: bars only for selected or hovered nomads and urgent needs, or no bars at all, with posture and animation instead. Now: as built | "A was implemented for testing purposes. The long-term goal is B or C" |
 | Ears and horns | An extra body part of their own in the genes, with one slot. Empty means Bare | "A" |
 | Food from the stockpile | Eating straight from a plant stays as quick as it is | "A. The stockpile matters because future systems mean that nomads cannot move far away from it (e.g. hostile weather conditions, darkness, no resources within reach)" |
-| Length of a day | 20 minutes. Built: 10 minutes (`DaySeconds` 600) | "B. A full day at regular time scale is 20 minutes" |
+| Length of a day | 20 minutes. Built: 20 minutes (`DaySeconds` 1200) | "B. A full day at regular time scale is 20 minutes" |
 
 Correction to the stockpile answer, later the same day: "Nomads can physically wander and move far away from the stockpile, but future game mechanics will incentivise the player to create the stockpile (and campfire) in a specific location, because keeping those things together in a specific location will benefit the player as their temporary base in that map. However, there will never be a strict rule that nomads cannot leave the campsite."
 
@@ -103,7 +103,7 @@ Correction to the stockpile answer, later the same day: "Nomads can physically w
 The user's list and answers, word for word: `Notes/milestones/M1-first-milestone.md`. These are the design decisions in them.
 | Topic | Decision |
 |---|---|
-| Boredom | Nomads can get bored of orders too, "unless the order is directly addressing a need". "Boredom breaks the player's order, but this should be logged. Eventually there will be visual and audio feedback to reinforce what has happened" |
+| Boredom (which actions: see "Action tags and boredom") | Nomads can get bored of orders too, "unless the order is directly addressing a need". "Boredom breaks the player's order, but this should be logged. Eventually there will be visual and audio feedback to reinforce what has happened" |
 | Night | A nomad with a gathering order keeps working in the dark. A very hungry or thirsty one goes into the dark if there is nothing in the light |
 | Rescue | Nearby nomads without an order help by themselves, or the player sends one. Without help, a collapsed nomad dies after 3 minutes |
 | Death | The body stays on the map |
@@ -111,3 +111,22 @@ The user's list and answers, word for word: `Notes/milestones/M1-first-milestone
 | Fog | A place goes fully dark again when no nomad is there, "unless the fog is in memory" |
 | Memory | Nomads remember places they have seen. Later they decide from their memories, and "some memories can become tribal knowledge" |
 | Terrain | Desert causes Hot, wetlands Wet, bog Poisoned, snow Cold |
+
+## Action tags and boredom (2026-12-23)
+
+The user, to the Designer:
+"Change to boredom rules: every action a nomad can perform is tagged as autonomous or ordered (by the player). From there, a secondary tag indicates whether the action is survival, enrichment or forced. Survival means the nomad must take that action to address a direct urgent need. Enrichment means the action is not dependent on current needs or standing orders. Forced means the nomad is following a player's orders regardless of its current status, or that the nomad must complete an action (not survival) before following the player's order, e.g. deliver, or that the nomad is following the player's order despite necessary rests or meals (which take precedent). From there, a nomad can only become bored if its action is enrichment or forced"
+
+How the Designer reads it (≈):
+| | Survival: never boring | Enrichment: can bore | Forced: can bore |
+|---|---|---|---|
+| **Autonomous** | Eats, drinks or rests because it needs to. Gathers water while thirsty | Gathers, watches, meets or wanders by its own choice | Delivers its load first, because an order waits |
+| **Ordered** | Ordered to do what it needs right now, such as drinking while thirsty | Doesn't occur: enrichment never comes from an order | Any other order: gather, move, meet, deliver |
+
+Decided the same day ("Designer recommendations are ok", typed to the Producer):
+- Rescuing another nomad is a survival action.
+- A need counts as survival from 50 %.
+
+Also: "show when nomad is bored using (bored) in relevant text displays".
+
+The same action can have different tags at different moments: gathering water is survival for a thirsty nomad and enrichment for another.

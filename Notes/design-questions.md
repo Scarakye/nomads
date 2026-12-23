@@ -4,15 +4,14 @@ What isn't settled. Owner: the Designer. A line leaves this page once the user h
 Decided on 2026-12-22: see "Bible review and design answers" and "MS1 answers" in `Notes/design-briefs.md`.
 
 ## For you to confirm
-1. **Should this become a principle in the bible?** "The player sees only what living nomads see or remember. When a nomad dies, what only it knew is lost."
-   It follows from your fog answer for MS1. As a principle, it would also apply to later features. Recommendation: yes, because it makes every nomad matter.
+Nothing now.
 
 ## Built without your decision
 Agents chose these in batch 3. They stay as they are, and nobody should treat them as your decisions. The Designer asks about one only when it matters.
-- An urgent need stops a gathering job you ordered. The nomad goes back to it afterwards.
 - Nomads learn from others only while Watching. They rarely watch, because they usually start gathering instead.
+- Orders to move, meet and deliver, watching and work sites get boring about 1 time in 20 (MS1, `OtherBoredChance`). Gathering stays at 1 in 4.
 - A nomad keeps watching while the other one rests.
-- Before an order to meet, eat, drink or deliver, a tired nomad rests to 50 %.
+- Before an order to meet, eat, drink or deliver, a tired nomad rests to 50 %. (That a necessary rest comes first is your decision; the number isn't.)
 - After an order to deliver, a nomad goes back to gathering.
 - A campfire gives light, but nomads can't do anything with it.
 - You can't click the ground behind a tree's leaves.
@@ -52,7 +51,6 @@ Taken out of the bible because they describe one feature. All other lines that w
 | `Notes/nomad-genetics.md` | Add: a morph is a genetic trait too, stored apart from the genes for now. The real trait list "is yet to be determined and could change at any time" (user, 2026-12-20) |
 | `Notes/art-extra-bones-plan.md` | Add the reason: extra length on limbs "doesn't look good", removed until future exploration (user, 2026-12-22). Winged nomads will fly later, but an older line says "No flight is assumed" |
 | `Notes/nomad-behaviour.md` | The part "Batch 2" still gives the old rules: rest at 10 %, continue at 25 %, smooth haul slowdown. "Batch 3" has the current ones |
-| `Notes/art-global-time-weather-plan.md`, `Notes/weather-panel.md` | The user decided on a day of 20 minutes. The notes and `DaySeconds` still say 600 seconds |
 | `Notes/tuning-values.md` | Still lists rest at 10 % and continue at 25 % |
 
 ## Sources

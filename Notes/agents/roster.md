@@ -7,7 +7,7 @@ Last checked against T3: 2026-12-22 18:38 UTC. Item counts: see the agent board.
 | Role | Thread id | Model | Skill · note | Reports to | State |
 |---|---|---|---|---|---|
 | Agent Manager | `mcp:launch:cc7599a09919ff00c0db58144dd999504e52bedc5fbc0fbf81c013ea0aef7dfe` | Opus 5.6 high | `agent-manager` · `Notes/agents/agent-manager.md` | User | Live |
-| Producer (lead) | `mcp:launch:ea085a26ffab3fabc2424d8e342ba57bba8ba0b21977b3578d0e24e91828c432` | Opus 5.6 | `producer` · `Notes/producer/board.md` | User | Live |
+| Producer (lead) | `mcp:launch:c87b6e083719fbc012fd8f1894c35200dbe31e646d754d368cb0339a344f2594` | Opus 5.6 | `producer` · `Notes/producer/board.md` | User | Live |
 | Build Manager | `mcp:launch:b080013f5e39c049466d60f6471a7771e1b81f2c106bcbcf3468bf30b67b2cb5` | Sonnet 5.5 | `build-manager` · `Notes/build-manager.md` | Producer | Idle |
 | Codex Advisor (art, tech art) | `mcp:2ee73a8f-848b-4531-8844-b7e5cfbcee75` | GPT-6.2 Sol | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Live |
 | Designer | `mcp:de45bd6a-0cf3-4325-b767-fe72fb730966` | Opus 5.6 high | `designer` · `Notes/design-bible.md`, `Notes/design-questions.md` | User | Live |

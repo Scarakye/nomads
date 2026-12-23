@@ -172,14 +172,22 @@ window.dashData({
      "start": "2026-12-23T00:06:48Z",
      "min": null,
      "end": "2026-12-23T00:09:37Z"
+    },
+    {
+     "title": "T14 campfire effects",
+     "start": "2026-12-23T00:09:38Z",
+     "min": null,
+     "end": "2026-12-23T00:50:31Z"
+    },
+    {
+     "title": "T14 + T15 in the Editor",
+     "start": "2026-12-23T00:50:31Z",
+     "min": 10,
+     "end": "2026-12-23T00:58:08Z"
     }
    ],
    "items": 21,
-   "current": {
-    "title": "T14 campfire effects",
-    "start": "2026-12-23T00:09:38Z",
-    "min": null
-   }
+   "waiting": "QA on T14, then the Gym turn"
   },
   {
    "id": "behaviour-2",
@@ -291,12 +299,48 @@ window.dashData({
      "start": "2026-12-22T21:44:05Z",
      "min": null,
      "end": "2026-12-22T21:46:28Z"
+    },
+    {
+     "title": "port 5 old test scripts to headless",
+     "start": "2026-12-23T00:00:01Z",
+     "min": null,
+     "end": "2026-12-23T00:14:56Z"
+    },
+    {
+     "title": "T3 stockpile: test (not built)",
+     "start": "2026-12-23T00:15:22Z",
+     "min": null,
+     "end": "2026-12-23T00:15:22Z"
+    },
+    {
+     "title": "T2/T9 hud-world: test (not built)",
+     "start": "2026-12-23T00:15:46Z",
+     "min": null,
+     "end": "2026-12-23T00:15:46Z"
+    },
+    {
+     "title": "T7 gather animation: test",
+     "start": "2026-12-23T00:16:05Z",
+     "min": null,
+     "end": "2026-12-23T00:29:50Z"
+    },
+    {
+     "title": "MS1 lane B: T2, light, T9, T10, T11, flicker: test",
+     "start": "2026-12-23T00:30:18Z",
+     "min": null,
+     "end": "2026-12-23T00:48:57Z"
+    },
+    {
+     "title": "MS1 T3+T4: test (waiting for Editor)",
+     "start": "2026-12-23T00:53:38Z",
+     "min": null,
+     "end": "2026-12-23T01:47:15Z"
     }
    ],
    "items": 13,
    "current": {
-    "title": "port 5 old test scripts to headless",
-    "start": "2026-12-23T00:00:01Z",
+    "title": "MS1 T5+T6: test",
+    "start": "2026-12-23T01:47:52Z",
     "min": null
    }
   },
@@ -337,6 +381,18 @@ window.dashData({
      "start": "2026-12-22T23:47:42Z",
      "min": null,
      "end": "2026-12-22T23:48:41Z"
+    },
+    {
+     "title": "Record the action tags and memory principle",
+     "start": "2026-12-23T00:45:07Z",
+     "min": null,
+     "end": "2026-12-23T00:45:45Z"
+    },
+    {
+     "title": "Record the boredom answers",
+     "start": "2026-12-23T00:54:23Z",
+     "min": null,
+     "end": "2026-12-23T00:54:24Z"
     }
    ],
    "items": 14
@@ -369,12 +425,48 @@ window.dashData({
      "start": "2026-12-23T00:11:18Z",
      "min": null,
      "end": "2026-12-23T00:11:22Z"
+    },
+    {
+     "title": "MS1 T4 collapse and rescue",
+     "start": "2026-12-23T00:11:22Z",
+     "min": 30,
+     "end": "2026-12-23T00:22:40Z"
+    },
+    {
+     "title": "T3 + T4 to QA, then T5, T6",
+     "start": "2026-12-23T00:22:40Z",
+     "min": null,
+     "end": "2026-12-23T00:32:08Z"
+    },
+    {
+     "title": "T13 names, T12 log entries",
+     "start": "2026-12-23T00:33:29Z",
+     "min": null,
+     "end": "2026-12-23T00:38:29Z"
+    },
+    {
+     "title": "MS1 T13 names + T12 log lines",
+     "start": "2026-12-23T00:38:29Z",
+     "min": null,
+     "end": "2026-12-23T00:38:29Z"
+    },
+    {
+     "title": "T6: action tags and the new boredom rule",
+     "start": "2026-12-23T00:46:21Z",
+     "min": null,
+     "end": "2026-12-23T00:52:08Z"
+    },
+    {
+     "title": "T6: (bored) in the status text",
+     "start": "2026-12-23T00:54:19Z",
+     "min": null,
+     "end": "2026-12-23T00:55:43Z"
     }
    ],
    "current": {
-    "title": "MS1 T4 collapse and rescue",
-    "start": "2026-12-23T00:11:22Z",
-    "min": 30
+    "title": "T4: fix round 1",
+    "start": "2026-12-23T01:48:25Z",
+    "min": null
    }
   },
   {
@@ -408,9 +500,20 @@ window.dashData({
      "start": "2026-12-23T00:08:28Z",
      "min": null,
      "end": "2026-12-23T00:08:29Z"
+    },
+    {
+     "title": "T14: campfire light flicker",
+     "start": "2026-12-23T00:12:45Z",
+     "min": null,
+     "end": "2026-12-23T00:12:59Z"
+    },
+    {
+     "title": "T14: campfire light grows with the fire's size",
+     "start": "2026-12-23T00:29:02Z",
+     "min": null,
+     "end": "2026-12-23T00:29:22Z"
     }
-   ],
-   "waiting": "QA (T2, light, T9) and build 2"
+   ]
   },
   {
    "id": "discovery-1",
@@ -420,26 +523,24 @@ window.dashData({
    "reports": "Producer",
    "queue": [
     {
-     "title": "T19 memory",
+     "title": "T18, T19: fog material, then QA",
      "min": null
     }
    ],
-   "done": [],
-   "current": {
-    "title": "T18 discovery: plan and code",
-    "start": "2026-12-23T00:08:31Z",
-    "min": null
-   }
+   "done": [
+    {
+     "title": "T18 discovery: plan and code",
+     "start": "2026-12-23T00:08:31Z",
+     "min": null,
+     "end": "2026-12-23T00:16:27Z"
+    }
+   ],
+   "waiting": "the Editor slot, after QA's Must tests"
   }
  ],
- "updated": "2026-12-23T00:11:23Z",
+ "updated": "2026-12-23T01:48:26Z",
  "itemsAt": "2026-12-22T21:22:25Z",
- "editor": {
-  "agent": "qa",
-  "name": "QA",
-  "purpose": "batch3 headless run 2 on build 00:06",
-  "since": "2026-12-23T00:10:59Z"
- },
+ "editor": null,
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -534,7 +635,9 @@ window.dashData({
   {
    "path": "Notes/nomad-survival.md",
    "title": "Survival",
-   "group": "Game features"
+   "group": "Game features",
+   "checked": "2026-12-23T00:38:37Z",
+   "checkedBy": "behaviour-3"
   },
   {
    "path": "Notes/nomad-status.md",
@@ -725,11 +828,46 @@ window.dashData({
    "path": "Notes/hud-world.md",
    "title": "HUD and world (MS1 lane B)",
    "group": "Game features"
+  },
+  {
+   "path": "Notes/discovery-memory.md",
+   "title": "Discovery and memory",
+   "group": "Game features"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "path": "nomads_v1/Saved/MS1Water/T15-QuietPond/Pond.html",
+   "title": "MS1 animated pond preview",
+   "kind": "plan",
+   "by": "codex-advisor",
+   "at": "2026-12-23T00:15:07Z"
+  },
+  {
+   "path": "nomads_v1/Saved/MS1Rocks/index.html",
+   "title": "MS1 Gym rock replacement plan",
+   "kind": "plan",
+   "by": "codex-advisor",
+   "at": "2026-12-23T00:16:50Z"
+  },
+  {
+   "path": "nomads_v1/Saved/MS1Terrain/index.html",
+   "title": "MS1 Gym terrain plan",
+   "kind": "plan",
+   "by": "codex-advisor",
+   "at": "2026-12-23T00:19:45Z"
+  },
+  {
+   "path": "nomads_v1/Saved/MS1Campfire/T14-Embers/Fire.html",
+   "title": "MS1 campfire VFX preview",
+   "kind": "plan",
+   "by": "codex-advisor",
+   "at": "2026-12-23T00:29:48Z"
+  }
+ ],
  "unsorted": [
-  "Notes/art-ms1-animation.md"
+  "Notes/art-ms1-animation.md",
+  "Notes/art-ms1-fire-water.md"
  ],
  "reserved": "",
  "reviewed": [],
@@ -766,14 +904,9 @@ window.dashData({
    "why": "Nobody has decided if this is living or transient"
   },
   {
-   "path": "Notes/agents/roster.md",
-   "kind": "links",
-   "why": "Points to missing files: Notes/discovery-memory.md"
-  },
-  {
-   "path": "Notes/producer/board.md",
-   "kind": "links",
-   "why": "Points to missing files: Notes/discovery-memory.md"
+   "path": "Notes/art-ms1-fire-water.md",
+   "kind": "unsorted",
+   "why": "Nobody has decided if this is living or transient"
   },
   {
    "path": "Notes/look-dev.md",
@@ -784,11 +917,6 @@ window.dashData({
    "path": "Notes/art-global-time-weather-plan.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsTimeWeather"
-  },
-  {
-   "path": "Notes/nomad-behaviour.md",
-   "kind": "links",
-   "why": "Points to missing files: Notes/behaviour-tests/st_edit_ms1.py"
   },
   {
    "path": "Notes/nomad-status.md",
@@ -811,9 +939,9 @@ window.dashData({
    "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsPortraitStudio, NomadsUnit"
   },
   {
-   "path": "Notes/portrait.md",
+   "path": "Notes/hud-features.md",
    "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
+   "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsHudWidget, NomadsRTSController, NomadsUnit"
   },
   {
    "path": "Notes/unit-state-system-plan.md",
@@ -841,9 +969,9 @@ window.dashData({
    "why": "Older than the code it describes: NomadsGameMode, NomadsHUD"
   },
   {
-   "path": "Notes/weather-panel.md",
+   "path": "Notes/discovery-memory.md",
    "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
+   "why": "Older than the code it describes: NomadsHudWidget, NomadsUnit"
   }
  ]
 });
