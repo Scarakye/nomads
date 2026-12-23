@@ -96,5 +96,16 @@ Each lane gives an estimate per target before "go".
 The user, 2026-12-23: "All ★, the Editor is closed. Also implement camera movement change in the next milestone. Your plan, feedback: All good except call behaviour. If another nomad is already calling, other nomads don't need to join in. They'll prioritise any action that rescues the collapsed nomad."
 All ★ = one unit relieves 75 % · a nomad carries 3 · reeds give plants. "Your plan" = the plan in the Producer's message, now in the targets above.
 
+The user, 2026-12-23, added to MS3:
+> For MS3 we need to prove the map system. That means:
+> - The player can choose to move the tribe to a different map
+> - The entire world (stitched maps) is procedurally generated
+> - Nomads never wander off the map they're currently in, but previous maps do retain some data. When the tribe revisits a map they previously visited, some environmental mechanics are preserved and update their state based on how long the tribe has been away (out of the map).
+>
+> Separately, we'll develop the game flow. That means...
+> 1. Upon starting the .exe., the player lands on the main menu
+> 2. Clicking 'Start Journey' on the main menu loads them into the first map with a randomly-generated tribe of 6 nomads
+> 3. If all nomads die, show a game over screen with summarised stats and a button to return to the main menu
+
 ## Timeline
 - Draft written from the MS2 review. MS2 approved. Waits for the rest of the user's targets.
