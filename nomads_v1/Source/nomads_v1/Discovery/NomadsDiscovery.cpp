@@ -257,7 +257,8 @@ void ANomadsDiscovery::PaintCircle(const FNomadsFogCircle& Circle, float Brightn
 	// In cells, measured from the middle of cell (0, 0).
 	const FVector2D Centre = (Circle.Centre - MapMin) / UsedCellSize - FVector2D(0.5, 0.5);
 	const double Radius = Circle.Radius / UsedCellSize;
-	const double Soft = FMath::Clamp(static_cast<double>(EdgeSoftness / UsedCellSize), 0.01, Radius);
+	// Keep a clear centre even for the much smaller night and memory circles.
+	const double Soft = FMath::Min(FMath::Max(static_cast<double>(EdgeSoftness / UsedCellSize), 0.01), Radius * 0.6);
 
 	const int32 MinX = FMath::Max(FMath::FloorToInt32(Centre.X - Radius), 0);
 	const int32 MaxX = FMath::Min(FMath::CeilToInt32(Centre.X + Radius), Cells.X - 1);
@@ -268,7 +269,8 @@ void ANomadsDiscovery::PaintCircle(const FNomadsFogCircle& Circle, float Brightn
 		for (int32 X = MinX; X <= MaxX; ++X)
 		{
 			const double Distance = FVector2D::Distance(Centre, FVector2D(X, Y));
-			const float Value = Brightness * static_cast<float>(FMath::Clamp((Radius - Distance) / Soft, 0.0, 1.0));
+			// A smooth slope at both ends avoids a visible ring where the fade begins.
+			const float Value = Brightness * static_cast<float>(FMath::SmoothStep(0.0, Soft, Radius - Distance));
 			float& Cell = Wanted[Y * Cells.X + X];
 			Cell = FMath::Max(Cell, Value); // overlapping circles: the brightest wins
 		}

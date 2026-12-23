@@ -89,9 +89,9 @@ protected:
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 0, ClampMax = 1))
 	float RememberedGrey = 0.6f;
 
-	/** Width of the soft rim, inside the circle. */
+	/** Width of the fade inside a sight or memory circle, capped at 60% of its radius. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 1, Units = "cm"))
-	float EdgeSoftness = 200.0f;
+	float EdgeSoftness = 500.0f;
 
 	/** Seconds (real time) to go from dark to bright or back. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 0, Units = "s"))
@@ -99,7 +99,7 @@ protected:
 
 	/** Size on the ground of one pixel of the fog picture. Read once, at play start. */
 	UPROPERTY(EditAnywhere, Config, Category = "Fog", meta = (ClampMin = 10, Units = "cm"))
-	float CellSize = 50.0f;
+	float CellSize = 32.0f;
 
 	/** Made by Content/Python/NomadsDiscovery/setup_fog.py. */
 	UPROPERTY(EditAnywhere, Category = "Fog")
