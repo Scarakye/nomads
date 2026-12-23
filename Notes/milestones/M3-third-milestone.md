@@ -1,6 +1,6 @@
 # Milestone 3 (MS3)
 
-Status: draft · branch: none yet · written 2026-12-23. Waits for the user: approve MS2, then "go".
+Status: draft · branch: none yet · written 2026-12-23. MS2 is approved. **The list is not final: the user has more to add** (2026-12-23).
 Rules: `Notes/producer/milestones.md`. The user's words, unchanged: "Review round 1" in `Notes/milestones/M2-second-milestone.md`, and "Briefs" below.
 Numbers marked * are proposals to tune. "Done when" is the Producer's draft for the user to correct.
 
@@ -25,6 +25,7 @@ Test: 6 nomads around one, all with empty hands, with and without a stockpile.
 Done when: 3 min of work, then 1 min of rest, 1 unit gathered in that time. A nomad that works a whole day (20 min) without meals gets 5 units.
 Values: work and walking drain 0.42/s*, rest 1.25/s, 180 s per unit, carries 3, one unit of food or water relieves 75 %, eats and drinks from 75 %* (now 50 %, or part of each unit is wasted).
 Test: a soak over 2 game days: units gathered, eaten and stored per nomad, collapses. Expected need: about 2 units a day each.
+Placeholder balance: the whole economy gets rebalanced later (below). So every number is a setting, and no time goes into fine-tuning.
 
 ### T5 · Every nomad at its own pace · Must | open
 Done when: 12 nomads with the same order drift apart by themselves. Each has its own rate for walking, gathering, resting, stamina, hunger and thirst (± 20 %*), and its own starting values.
@@ -88,6 +89,7 @@ Each lane gives an estimate per target before "go".
 - T8: the camera stops at the edge; no scenery is built beyond the map.
 
 ## Ideas for later
+- **Large rebalance of the economy.** The user, 2026-12-23: "We'll need to rebalance the economy on a large scale in the future. We're currently playing with 12 nomads and a plentiful map. in the real game, there will be much fewer resources to start with"
 - Wind and fire: more interaction. · Traits, knowledge and personality decide the rates (T5), the choice at a full resource (T14), and whether a hungry helper eats first.
 
 ## Briefs
@@ -95,4 +97,4 @@ The user, 2026-12-23: "All ★, the Editor is closed. Also implement camera move
 All ★ = one unit relieves 75 % · a nomad carries 3 · reeds give plants. "Your plan" = the plan in the Producer's message, now in the targets above.
 
 ## Timeline
-- Draft written from the MS2 review. Waits for the user's approval of MS2 and their "go".
+- Draft written from the MS2 review. MS2 approved. Waits for the rest of the user's targets.

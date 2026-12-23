@@ -102,7 +102,7 @@ window.dashData({
     }
    ],
    "log": "fbfd9c00-be43-4026-b296-f2c5f60191d5",
-   "tokens": 227945,
+   "tokens": 232906,
    "current": {
     "title": "Trial of the test copy",
     "start": "2026-12-23T23:07:31Z",
@@ -183,9 +183,9 @@ window.dashData({
      "end": "2026-12-23T19:48:01Z"
     }
    ],
-   "waiting": "your yes to MS2, and the MS3 list",
+   "waiting": "more targets for MS3",
    "log": "ced9e025-a720-4c45-8643-26acba9a5910",
-   "tokens": 220307
+   "tokens": 222964
   },
   {
    "id": "build-manager",
@@ -837,7 +837,7 @@ window.dashData({
    "waiting": "a milestone run (off now)"
   }
  ],
- "updated": "2026-12-23T23:09:12Z",
+ "updated": "2026-12-23T23:17:53Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1267,19 +1267,16 @@ window.dashData({
    "group": "Agents and planning"
   }
  ],
- "actions": [
-  {
-   "path": "Notes/milestones/M2-review.html",
-   "title": "MS2 review",
-   "kind": "playtest",
-   "by": "producer",
-   "at": "2026-12-23T21:55:26Z",
-   "ticked": true
-  }
- ],
+ "actions": [],
  "unsorted": [],
  "reserved": "MS2 review",
- "reviewed": [],
+ "reviewed": [
+  {
+   "path": "Notes/milestones/M2-review.html",
+   "by": "producer",
+   "at": "2026-12-23T23:17:53Z"
+  }
+ ],
  "held": [
   {
    "path": "Notes/art-gym-vegetation-batch3.md",
@@ -1334,12 +1331,18 @@ window.dashData({
    "until": "MS2 closes (reference for T15, T16, T17)"
   }
  ],
- "attention": [],
+ "attention": [
+  {
+   "path": "Notes/milestones/M2-review.html",
+   "kind": "reviewed",
+   "why": "You ticked this, but producer has not deleted it"
+  }
+ ],
  "milestone": {
   "name": "MS3",
   "path": "Notes/milestones/M3-third-milestone.md",
   "status": "draft",
-  "changed": "2026-12-23T23:09:01Z",
+  "changed": "2026-12-23T23:17:53Z",
   "targets": [
    {
     "id": "T1",
@@ -1456,6 +1459,6 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "Draft written from the MS2 review. Waits for the user's approval of MS2 and their \"go\"."
+  "last": "Draft written from the MS2 review. MS2 approved. Waits for the rest of the user's targets."
  }
 });

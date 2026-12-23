@@ -9,8 +9,8 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 
 ## State
 - **MS1 is closed** and merged into `main` (2026-12-23, not pushed).
-- **MS2 waits for the user's review** (page: `Notes/milestones/M2-review.html`). Built 2026-12-23, branch `milestone/M2-second-milestone`, file `Notes/milestones/M2-second-milestone.md`. Stall check OFF.
-- **MS2 build 3** is the current build (2026-12-23 19:46 UTC, smoke check 19/19), plus the assets of T19 to T21 and T1's outline fix. All 25 targets are closed and committed (not pushed). Last approved: build 9.
+- **MS2 is closed**, approved and merged into `main` (2026-12-23, not pushed). **MS3 is a draft:** `Notes/milestones/M3-third-milestone.md`; the user has more to add.
+- **MS2 build 3** is the current build (2026-12-23 19:46 UTC, smoke check 19/19), plus the assets of T19 to T21 and T1's outline fix. Approved by the user 2026-12-23.
 - **Open playtests** (batch 3, weather panel) are `Notes/playtest-batch.html` and `Notes/weather-panel-check.html`. They cleared Your Actions (2026-12-22); that approved neither batch 3
   nor the weather panel.
 - Batch 3 is built, script-checked and committed (`dc1645b`, tag `batch-3`). Playtest page: `Notes/playtest-batch.html`;
@@ -28,12 +28,12 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviour.md` (A), `Notes/hud-world.md` (B). A fix gets a fresh session.
 
 ## Next steps
-1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Answered. The changes are the draft of MS3 (`Notes/milestones/M3-third-milestone.md`). Waits for the user: MS2 approved, and MS3's list final. The user's Editor is closed. **The Agent Manager has the Editor and builds for its test copy trial**: start nothing until it says "trial over".
-2. **Then:** merge MS2 into `main`, `Status: closed` (`milestones.md`, "Finishing", 4 and 5). MS3: estimates from the lanes, T9's pictures from Codex (needs the Editor), "list final" to the Agent Manager, go check.
+1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Answered. The changes are the draft of MS3 (`Notes/milestones/M3-third-milestone.md`). Waits for the user: more targets, then "list final". The user's Editor is closed. **The Agent Manager has the Editor and builds for its test copy trial**: start nothing until it says "trial over".
+2. **Then,** MS3: estimates from the lanes, T9's pictures from Codex (needs the Editor), "list final" to the Agent Manager, go check.
 3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it after "trial over", as a new request (`freshContext: true`).
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
    - **MS3 planning:** Codex's work took about a third of its lowest estimate. Plan by Editor and QA time, and estimate every Claude target before the start.
-4. MS1 leftovers: move the lasting parts of `M1-first-milestone.md` into the feature notes, then delete it; delete `refs/ms1/*`.
+4. MS1 and MS2 leftovers: move the lasting parts of `M1-first-milestone.md` and `M2-second-milestone.md` (its "Review round 1" is quoted by MS3) into the feature notes, then delete them; delete `refs/ms1/*`.
 
 ## Areas (hand out as claims)
 - **HUD:** `UI/`, `Content/Nomads/UI/`, `RTS/NomadsHUD.*`, `RTS/NomadsCameraPawn.*`, `SidePanel/`, `BP_NomadsGameMode`
@@ -47,6 +47,7 @@ Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviou
 ## Planned, not started (only when the user briefs it)
 - Hidden traits: not before traits do something (user, 2026-12-23). Bars above nomads, ears and horns, wings, four-legged test: MS2 T18 to T21.
 - Later: floating icons for nomad actions (user, 2026-12-23).
+- Later: a large rebalance of the economy. The real game starts with far fewer resources than the Gym (user, 2026-12-23).
 - Their own milestone, planned first: nicer terrain materials, and a modular water system (MS2 draft, "Not in MS2").
 
 ## Open items

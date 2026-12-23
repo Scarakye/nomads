@@ -1,6 +1,6 @@
 # Milestone 2 (MS2)
 
-Status: review · branch `milestone/M2-second-milestone` · started 2026-12-23 15:31 UTC. The target list is final (user, 2026-12-23).
+Status: closed (approved by the user 2026-12-23) · branch `milestone/M2-second-milestone` · started 2026-12-23 15:31 UTC. The target list is final (user, 2026-12-23).
 The user's go, 2026-12-23: "I can't pause updates so just ignore it. The editor is closed." Then: "Ok go!"
 Rules: `Notes/producer/milestones.md`. The user's words, unchanged, are under "Briefs"; "Done when" is the Producer's draft for them to correct.
 Numbers marked * are proposals.
