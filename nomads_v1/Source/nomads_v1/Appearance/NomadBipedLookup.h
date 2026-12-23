@@ -8,6 +8,7 @@
 class USkeletalMesh;
 class UAnimSequence;
 class UNomadMorphLibrary;
+struct FRandomStream;
 
 /** One choice: "this body part with this trait looks like this mesh". */
 USTRUCT(BlueprintType)
@@ -24,6 +25,58 @@ struct FNomadBipedMeshRow
 	/** Skeletal mesh on the shared biped skeleton. Empty = reported as missing, the slot stays empty. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Row")
 	TObjectPtr<USkeletalMesh> Mesh;
+};
+
+/** Fitted assets for one baked head on the shared biped rig. Each set is a single mesh. */
+USTRUCT(BlueprintType)
+struct FNomadBipedHeadSetRow
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Head Sets")
+	TObjectPtr<USkeletalMesh> CleanHead;
+
+	UPROPERTY(EditAnywhere, Category = "Head Sets")
+	TObjectPtr<USkeletalMesh> Native;
+
+	UPROPERTY(EditAnywhere, Category = "Head Sets")
+	TObjectPtr<USkeletalMesh> Crescent;
+
+	UPROPERTY(EditAnywhere, Category = "Head Sets")
+	TObjectPtr<USkeletalMesh> LeafCrescent;
+};
+
+UENUM()
+enum class ENomadDogFanDemo : uint8
+{
+	Disabled,
+	Folded,
+	Spread,
+	Cycle
+};
+
+/** One authored fit for the Dog Fan study mix. Use a duplicate lookup for the demo. */
+USTRUCT()
+struct FNomadDogFanFit
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Dog Fan")
+	ENomadDogFanDemo Demo = ENomadDogFanDemo::Disabled;
+
+	/** The audited original Dog torso from Rows. Painted copies follow the same Chest frame. */
+	UPROPERTY(EditAnywhere, Category = "Dog Fan")
+	TObjectPtr<USkeletalMesh> HostTorso;
+
+	UPROPERTY(EditAnywhere, Category = "Dog Fan")
+	TObjectPtr<USkeletalMesh> PairMesh;
+
+	UPROPERTY(EditAnywhere, Category = "Dog Fan")
+	TObjectPtr<UAnimSequence> FoldSpreadAnimation;
+
+	/** Import-axis and fit correction relative to the host Chest bone. */
+	UPROPERTY(EditAnywhere, Category = "Dog Fan")
+	FTransform ChestRelativeTransform = FTransform::Identity;
 };
 
 /** What the assembler decided for one body part. */
@@ -48,6 +101,19 @@ public:
 	/** Part + trait -> mesh. Mesh references live only here, never in the randomiser. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lookup")
 	TArray<FNomadBipedMeshRow> Rows;
+
+	/** Keyed by baked Head trait. Only add rows for audited clean heads and fitted sets. */
+	UPROPERTY(EditAnywhere, Category = "Head Sets")
+	TMap<FName, FNomadBipedHeadSetRow> HeadSets;
+
+	TArray<FName> GetHeadSetOptions(const TArray<FNomadGene>& Genes) const;
+	void RollHeadSet(TArray<FNomadGene>& Genes, FRandomStream& Stream) const;
+
+	/** Resolve a complete replacement, or clear both outputs so the caller keeps the baked head. */
+	bool ResolveHeadSet(const TArray<FNomadGene>& Genes, FName Id, USkeletalMesh*& OutClean, USkeletalMesh*& OutSet) const;
+
+	UPROPERTY(EditAnywhere, Category = "Dog Fan")
+	FNomadDogFanFit DogFan;
 
 	/** Looping walk-in-place. Played on the Torso (the leader); the other six parts copy its pose. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")
@@ -91,6 +157,12 @@ public:
 /** The seven parts the biped is made of, in a fixed order (Torso = leader). */
 namespace NomadBiped
 {
+	/** Separate deterministic domain for the first accessory roll format. */
+	inline constexpr uint32 HeadSetSeedDomain = 0x54313901u;
+
+	/** The same lowest filled slot used by the biped assembler. */
+	NOMADS_V1_API int32 FindPrimaryGeneIndex(const TArray<FNomadGene>& Genes, ENomadBodyPart Part);
+
 	/** Where the gen tool looks for the proof data (map units use the assets assigned on BP_NomadsUnit instead). */
 	inline const TCHAR* ProofConfigPath = TEXT("/Game/Nomads/Data/DA_NomadGeneticsProof.DA_NomadGeneticsProof");
 	inline const TCHAR* LookupPath = TEXT("/Game/Nomads/Data/DA_NomadBipedLookup.DA_NomadBipedLookup");
@@ -98,8 +170,9 @@ namespace NomadBiped
 	NOMADS_V1_API const TArray<ENomadBodyPart>& GetParts();
 
 	/**
-	 * THE shared translate function: genes -> one mesh choice per biped part (always 7 entries, in GetParts order).
+	 * The seven base choices are in GetParts order. Assembly opts into the appended accessory
+	 * choice. Morph generation uses the base choices so its marking eligibility and draws stay stable.
 	 * OutMissing gets one "Part / Trait" line for every gene whose mesh is not mapped, so the tool and the log can name it.
 	 */
-	NOMADS_V1_API void Resolve(const TArray<FNomadGene>& Genes, const UNomadBipedLookup* Lookup, TArray<FNomadBipedChoice>& OutChoices, TArray<FString>& OutMissing);
+	NOMADS_V1_API void Resolve(const TArray<FNomadGene>& Genes, const UNomadBipedLookup* Lookup, TArray<FNomadBipedChoice>& OutChoices, TArray<FString>& OutMissing, bool bIncludeHeadSet = false);
 }

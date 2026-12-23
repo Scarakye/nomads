@@ -19,6 +19,8 @@ enum class ENomadBodyPart : uint8
 	ExtraLimbs UMETA(DisplayName = "Extra Limbs"),
 	/** Appended last so saved values of the others stay valid. Default part (see GetPartGroup). */
 	Torso      UMETA(DisplayName = "Torso"),
+	// Render/profile key only. Deliberately outside the gameplay gene iteration range.
+	HeadAccessory UMETA(DisplayName = "Ears / horns"),
 };
 ENUM_RANGE_BY_FIRST_AND_LAST(ENomadBodyPart, ENomadBodyPart::Head, ENomadBodyPart::Torso);
 
@@ -150,4 +152,8 @@ struct FNomadGene
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gene")
 	bool bDefault = false;
+
+	/** Appearance choice on the primary head gene. None is Legacy for existing data. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gene")
+	FName HeadAccessoryId;
 };

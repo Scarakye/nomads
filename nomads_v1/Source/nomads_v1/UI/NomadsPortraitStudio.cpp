@@ -24,13 +24,14 @@ namespace
 	constexpr float PortraitBackdropGap = 300.0f;   // cm behind the picture centre
 	const FName PortraitBackdropColorParameter(TEXT("Color"));
 
-	/** Short text fingerprint of a gene list ("part.slot.trait;..."). When it changes, the copy is rebuilt. */
+	/** Short text fingerprint of a gene list ("part.slot.trait.headSet;..."). When it changes, the copy is rebuilt. */
 	FString PortraitGeneFingerprint(const TArray<FNomadGene>& Genes)
 	{
 		FString Out;
 		for (const FNomadGene& Gene : Genes)
 		{
-			Out += FString::Printf(TEXT("%d.%d.%s;"), static_cast<int32>(Gene.BodyPart), Gene.SlotIndex, *Gene.TraitId.ToString());
+			Out += FString::Printf(TEXT("%d.%d.%s.%s;"), static_cast<int32>(Gene.BodyPart), Gene.SlotIndex,
+				*Gene.TraitId.ToString(), *Gene.HeadAccessoryId.ToString());
 		}
 		return Out;
 	}

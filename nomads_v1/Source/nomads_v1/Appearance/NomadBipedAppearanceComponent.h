@@ -30,6 +30,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Appearance")
 	bool HasBipedBody() const { return Rig.IsBuilt(); }
 
+	const UNomadBipedLookup* GetBipedLookup() const { return Lookup.Get(); }
+
 	/**
 	 * Sets this nomad's morph: ONE palette + marking for its whole body, then redraws (no gene change, walk keeps going).
 	 * PaletteId None = Original. MarkingId None = Plain. Console: nomads.Morph.Set <Palette|Original> [Marking].

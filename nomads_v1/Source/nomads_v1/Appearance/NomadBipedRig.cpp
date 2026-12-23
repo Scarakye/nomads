@@ -80,6 +80,11 @@ namespace
 
 void FNomadBipedRig::Build(UObject* Outer, const UNomadBipedLookup* InLookup, const FTransform& BaseTransform, const FAttachFn& Attach)
 {
+	if (IsValid(DogFan.Get()))
+	{
+		DogFan->DestroyComponent();
+	}
+	DogFan = nullptr;
 	Lookup = const_cast<UNomadBipedLookup*>(InLookup); // read-only use; non-const only so the GC reference compiles cleanly
 	Parts.Reset();
 
@@ -88,7 +93,9 @@ void FNomadBipedRig::Build(UObject* Outer, const UNomadBipedLookup* InLookup, co
 	// Local placement first (turn + offset from the feet), then the base (capsule bottom, or the preview's origin).
 	const FTransform Full = FTransform(FRotator(0.0f, Yaw, 0.0f), Offset) * BaseTransform;
 
-	for (const ENomadBodyPart Part : NomadBiped::GetParts())
+	// The last component is the single reusable head-set follower.
+	const int32 ComponentCount = NomadBiped::GetParts().Num() + 1;
+	for (int32 Index = 0; Index < ComponentCount; ++Index)
 	{
 		USkeletalMeshComponent* Comp = NewObject<USkeletalMeshComponent>(Outer, NAME_None, RF_Transient);
 		Comp->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName); // visuals only
@@ -97,11 +104,26 @@ void FNomadBipedRig::Build(UObject* Outer, const UNomadBipedLookup* InLookup, co
 		Parts.Add(Comp);
 		Attach(Comp, Full);
 	}
+
+	AppliedDogFanDemo = ENomadDogFanDemo::Disabled;
+	if (InLookup && InLookup->DogFan.Demo != ENomadDogFanDemo::Disabled)
+	{
+		DogFan = NewObject<USkeletalMeshComponent>(Outer, NAME_None, RF_Transient);
+		DogFan->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
+		DogFan->SetGenerateOverlapEvents(false);
+		DogFan->SetCanEverAffectNavigation(false);
+		DogFan->bUseAttachParentBound = false;
+		DogFan->SetVisibility(false);
+		Attach(DogFan, Full);
+		DogFan->AddTickPrerequisiteComponent(Parts[0]);
+		DogFan->SetComponentTickEnabled(false);
+	}
 }
 
 USkeletalMeshComponent* FNomadBipedRig::GetComponent(ENomadBodyPart Part) const
 {
-	const int32 Index = NomadBiped::GetParts().IndexOfByKey(Part);
+	const int32 Index = Part == ENomadBodyPart::HeadAccessory
+		? NomadBiped::GetParts().Num() : NomadBiped::GetParts().IndexOfByKey(Part);
 	return Parts.IsValidIndex(Index) ? Parts[Index].Get() : nullptr;
 }
 
@@ -116,9 +138,9 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 	AppliedSwitches = NomadMorph::SwitchState();
 
 	TArray<FNomadBipedChoice> Choices;
-	NomadBiped::Resolve(Genes, Lookup, Choices, OutMissing);
+	NomadBiped::Resolve(Genes, Lookup, Choices, OutMissing, true);
 
-	// Coat morph: decided ONCE for the whole assembly, after the seven mesh choices (Notes/morph-pilot.md).
+	// Coat morph: decided ONCE for the whole assembly, after the base meshes and head set (Notes/morph-pilot.md).
 	const FNomadMorphResult Coat = NomadMorph::Resolve(Choices, Morph, Lookup ? Lookup->MorphLibrary.Get() : nullptr);
 	MorphStatus = Coat.Status;
 	EffectiveMorph = Coat.Shown;
@@ -185,6 +207,80 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 			UpdateMotion(0.0f);
 		}
 	}
+	ApplyDogFan(Choices);
+}
+
+void FNomadBipedRig::ApplyDogFan(const TArray<FNomadBipedChoice>& Choices)
+{
+	if (!DogFan)
+	{
+		return;
+	}
+
+	static const FName Chest(TEXT("Chest"));
+	static const FName WingMount(TEXT("WingMount"));
+	static const FName StudyTraits[] = {
+		FName(TEXT("Dog")), FName(TEXT("Cat")), FName(TEXT("Rabbit")), FName(TEXT("Cat")),
+		FName(TEXT("Dog")), FName(TEXT("Dog")), FName(TEXT("Rabbit"))
+	}; // NomadBiped::GetParts() order; a T19 clean head resolves to a different profile ID.
+
+	const FNomadDogFanFit& Fit = Lookup->DogFan;
+	USkeletalMeshComponent* Host = Parts[0];
+	USkeletalMesh* HostMesh = Host->GetSkeletalMeshAsset();
+	USkeletalMesh* PairMesh = Fit.PairMesh.Get();
+	UAnimSequence* Clip = Fit.FoldSpreadAnimation.Get();
+	bool bFits = Fit.Demo != ENomadDogFanDemo::Disabled
+		&& Fit.HostTorso && Choices[0].Mesh == Fit.HostTorso.Get()
+		&& HostMesh && HostMesh->GetSkeleton() && HostMesh->GetSkeleton() == Fit.HostTorso->GetSkeleton()
+		&& Host->GetBoneIndex(Chest) != INDEX_NONE
+		&& PairMesh && PairMesh->GetSkeleton() && PairMesh->GetSkeleton() != HostMesh->GetSkeleton()
+		&& PairMesh->GetRefSkeleton().FindBoneIndex(WingMount) == 0
+		&& Clip && Clip->GetSkeleton() == PairMesh->GetSkeleton() && Clip->GetPlayLength() >= 0.4f;
+
+	for (int32 Index = 0; bFits && Index < UE_ARRAY_COUNT(StudyTraits); ++Index)
+	{
+		bFits = Choices.IsValidIndex(Index) && Choices[Index].Mesh && Choices[Index].TraitId == StudyTraits[Index];
+	}
+
+	if (bFits && DogFan->GetAttachParent() != Host)
+	{
+		bFits = DogFan->AttachToComponent(Host, FAttachmentTransformRules::SnapToTargetIncludingScale, Chest);
+	}
+
+	if (!bFits)
+	{
+		DogFan->SetVisibility(false);
+		if (DogFan->GetSkeletalMeshAsset())
+		{
+			DogFan->Stop();
+			DogFan->SetAnimation(nullptr);
+			DogFan->SetSkeletalMeshAsset(nullptr);
+		}
+		DogFan->SetComponentTickEnabled(false);
+		AppliedDogFanDemo = ENomadDogFanDemo::Disabled;
+		return;
+	}
+
+	DogFan->SetRelativeTransform(Fit.ChestRelativeTransform);
+	const bool bMeshChanged = DogFan->GetSkeletalMeshAsset() != PairMesh;
+	if (bMeshChanged)
+	{
+		DogFan->SetSkeletalMeshAsset(PairMesh);
+	}
+	UAnimSingleNodeInstance* Player = DogFan->GetSingleNodeInstance();
+	if (bMeshChanged || !Player || Player->GetCurrentAsset() != Clip || AppliedDogFanDemo != Fit.Demo)
+	{
+		const bool bCycle = Fit.Demo == ENomadDogFanDemo::Cycle;
+		DogFan->PlayAnimation(Clip, bCycle);
+		if (!bCycle)
+		{
+			DogFan->Stop();
+			DogFan->SetPosition(Fit.Demo == ENomadDogFanDemo::Spread ? 0.4f : 0.0f, false);
+		}
+		AppliedDogFanDemo = Fit.Demo;
+	}
+	DogFan->SetComponentTickEnabled(true);
+	DogFan->SetVisibility(true);
 }
 
 FString FNomadBipedRig::GetMorphFingerprint(const FNomadMorphAppearance& Morph) const
@@ -280,6 +376,7 @@ void FNomadBipedRig::UpdateMotion(float GroundSpeed, UAnimSequence* PoseAnim, bo
 void FNomadBipedRig::AddReferencedObjects(FReferenceCollector& Collector)
 {
 	Collector.AddReferencedObjects(Parts);
+	Collector.AddReferencedObject(DogFan);
 	Collector.AddReferencedObject(Lookup);
 	Collector.AddReferencedObject(CurrentAnim);
 }

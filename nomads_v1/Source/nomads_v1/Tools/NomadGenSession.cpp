@@ -1,6 +1,7 @@
 #include "NomadGenSession.h"
 #include "NomadGeneticsConfig.h"
 #include "NomadGeneticsGenerator.h"
+#include "Math/RandomStream.h"
 
 #if WITH_EDITOR
 #include "UObject/Package.h"
@@ -85,7 +86,13 @@ void UNomadGenSession::RandomiseGenes()
 		NomadGeneticsGenerator::GenerateGenes(*Config, Genes);
 		FRandomStream MorphStream;
 		MorphStream.GenerateNewSeed();
+		const uint32 HeadSetSeed = static_cast<uint32>(MorphStream.GetInitialSeed()) ^ NomadBiped::HeadSetSeedDomain;
 		RollMorph(MorphStream);
+		if (MorphLookup)
+		{
+			FRandomStream HeadSetStream(static_cast<int32>(HeadSetSeed));
+			MorphLookup->RollHeadSet(Genes, HeadSetStream);
+		}
 		OnGenesChanged.Broadcast();
 	}
 }
@@ -101,6 +108,11 @@ void UNomadGenSession::RandomiseGenesSeeded(int32 Seed)
 		// Fixed morph domain. Never consume from the established body-gene stream.
 		FRandomStream MorphStream(static_cast<int32>(static_cast<uint32>(Seed) ^ 0x4D4F5250u));
 		RollMorph(MorphStream);
+		if (MorphLookup)
+		{
+			FRandomStream HeadSetStream(static_cast<int32>(static_cast<uint32>(Seed) ^ NomadBiped::HeadSetSeedDomain));
+			MorphLookup->RollHeadSet(Genes, HeadSetStream);
+		}
 		OnGenesChanged.Broadcast();
 	}
 }
@@ -109,6 +121,50 @@ void UNomadGenSession::RandomiseAll()
 {
 	RandomiseName();
 	RandomiseGenes();
+}
+
+TArray<FName> UNomadGenSession::GetHeadSetOptions() const
+{
+	TArray<FName> Options;
+	if (NomadBiped::FindPrimaryGeneIndex(Genes, ENomadBodyPart::Head) != INDEX_NONE)
+	{
+		Options.Add(NAME_None); // Legacy is always a manual choice on an existing head.
+		if (MorphLookup)
+		{
+			Options.Append(MorphLookup->GetHeadSetOptions(Genes));
+		}
+	}
+	return Options;
+}
+
+FString UNomadGenSession::GetHeadSetStatus() const
+{
+	const int32 Index = NomadBiped::FindPrimaryGeneIndex(Genes, ENomadBodyPart::Head);
+	if (Index == INDEX_NONE)
+	{
+		return TEXT("Choose a head first");
+	}
+	const FName Id = Genes[Index].HeadAccessoryId;
+	if (Id.IsNone() || Id == FName(TEXT("Legacy")))
+	{
+		return TEXT("Legacy");
+	}
+	USkeletalMesh* Clean = nullptr;
+	USkeletalMesh* Set = nullptr;
+	return MorphLookup && MorphLookup->ResolveHeadSet(Genes, Id, Clean, Set)
+		? Id.ToString() : FString::Printf(TEXT("%s (showing Legacy)"), *Id.ToString());
+}
+
+bool UNomadGenSession::SetHeadSet(FName Id)
+{
+	const int32 Index = NomadBiped::FindPrimaryGeneIndex(Genes, ENomadBodyPart::Head);
+	if (Index == INDEX_NONE || !GetHeadSetOptions().Contains(Id))
+	{
+		return false;
+	}
+	Genes[Index].HeadAccessoryId = Id;
+	OnGenesChanged.Broadcast();
+	return true;
 }
 
 const UNomadMorphLibrary* UNomadGenSession::GetMorphLibrary() const
@@ -295,8 +351,14 @@ bool UNomadGenSession::TryPickTrait(ENomadBodyPart Part, int32 SlotIndex, FName 
 		return false;
 	}
 
+	const FNomadGene* Previous = Genes.FindByPredicate([&](const FNomadGene& G)
+	{
+		return G.BodyPart == Part && G.SlotIndex == SlotIndex;
+	});
+	const FName RequestedSet = Previous ? Previous->HeadAccessoryId : NAME_None;
 	Genes.RemoveAll([&](const FNomadGene& G) { return G.BodyPart == Part && G.SlotIndex == SlotIndex; });
 	FNomadGene Gene;
+	Gene.HeadAccessoryId = RequestedSet;
 	Gene.BodyPart = Part;
 	Gene.SlotIndex = SlotIndex;
 	Gene.TraitId = TraitId;

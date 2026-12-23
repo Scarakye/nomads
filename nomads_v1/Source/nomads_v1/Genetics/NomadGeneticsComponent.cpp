@@ -1,6 +1,11 @@
 #include "NomadGeneticsComponent.h"
 #include "NomadGeneticsConfig.h"
 #include "NomadGeneticsGenerator.h"
+#include "Appearance/NomadBipedAppearanceComponent.h"
+#include "Appearance/NomadBipedLookup.h"
+#include "Math/RandomStream.h"
+#include "Misc/Guid.h"
+#include "RTS/NomadsUnit.h"
 
 UNomadGeneticsComponent::UNomadGeneticsComponent()
 {
@@ -59,6 +64,15 @@ void UNomadGeneticsComponent::GenerateGenes()
 
 	NomadGeneticsGenerator::GenerateGenes(*GetConfig(), Genes, Hooks);
 
+	const ANomadsUnit* Unit = Cast<ANomadsUnit>(GetOwner());
+	const UNomadBipedAppearanceComponent* Appearance = Unit ? Unit->GetAppearance() : nullptr;
+	const UNomadBipedLookup* Lookup = Appearance ? Appearance->GetBipedLookup() : nullptr;
+	if (Lookup && !Lookup->HeadSets.IsEmpty())
+	{
+		// Seed independently of the global body RNG, including on subsequent rolls.
+		FRandomStream HeadSetStream(static_cast<int32>(FGuid::NewGuid().A ^ NomadBiped::HeadSetSeedDomain));
+		Lookup->RollHeadSet(Genes, HeadSetStream);
+	}
 	OnGenesGenerated.Broadcast();
 }
 

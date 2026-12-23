@@ -427,6 +427,38 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildNomadTab()
 				[
 					BuildMorphPanel()
 				]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
+				[
+					SNew(SComboButton)
+					.IsEnabled_Lambda([this]() { return Session && !Session->GetHeadSetOptions().IsEmpty(); })
+					.ButtonContent()
+					[
+						SNew(STextBlock).Text_Lambda([this]()
+						{
+							return FText::FromString(FString(TEXT("Ears / horns: ")) +
+								(Session ? Session->GetHeadSetStatus() : FString()));
+						})
+					]
+					.OnGetMenuContent_Lambda([this]() -> TSharedRef<SWidget>
+					{
+						FMenuBuilder Menu(true, nullptr);
+						if (Session)
+						{
+							for (const FName Id : Session->GetHeadSetOptions())
+							{
+								const FText Name = FText::FromString(Id.IsNone() ? FString(TEXT("Legacy")) : Id.ToString());
+								Menu.AddMenuEntry(Name, FText::GetEmpty(), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([this, Id]()
+								{
+									if (Session)
+									{
+										Session->SetHeadSet(Id);
+									}
+								})));
+							}
+						}
+						return Menu.MakeWidget();
+					})
+				]
 				// Config edits (kind, slot counts) can make the nomad break the rules: say so, don't change it.
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
 				[

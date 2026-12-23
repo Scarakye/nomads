@@ -120,6 +120,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Morph")
 	bool SetMorphWeight(bool bPalette, FName Id, float Weight);
 
+	TArray<FName> GetHeadSetOptions() const;
+	FString GetHeadSetStatus() const;
+	bool SetHeadSet(FName Id);
+
 	TArray<FName> GetMorphOptions(bool bPalette) const;
 	FString GetMorphLabel(bool bPalette, FName Id) const;
 	float GetMorphWeight(bool bPalette, FName Id) const;
