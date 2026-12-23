@@ -75,6 +75,27 @@ Done when: tail, torso and head move clearly with the walk, and the left hind pa
 ### T19 · No white outline at 06:00 · Stretch | open
 Done when: the nomads' outline is dark at every hour. The likely fix changes the brightness of the whole picture, so do it before T9 and T10 are tuned.
 
+### T20 · Generated maps · Must | open
+Player sees: every journey has different maps: ground, heights, ponds, trees, rocks, plants, places with effects.
+Done when: a map is built in the game from one seed (same seed = same map). Checked by script on 50 seeds: every resource can be reached, there is water and food, and a good place to start.
+How: a small C++ generator on the 4 m grid of `Notes/environment-plan.md`, no new plugin. Needs NavMesh built while playing. Resources, fires and status areas are the existing Blueprints.
+
+### T21 · A world of stitched maps · Must | open
+Done when: one world seed decides all maps and how they lie next to each other; the edges of neighbours match. One map is loaded at a time. No nomad ever leaves its map by itself.
+
+### T22 · Moving the tribe · Must | open
+Player sees: they choose a neighbouring map, and the tribe goes there. The nomads arrive as the same individuals: looks, name, needs, knowledge, memories, what they carry.
+
+### T23 · A map remembers · Must | open
+Player sees: coming back, the map is how they left it, changed by the time they were away.
+Done when: going away and back is checked by script for each thing that is kept, after a short and a long absence.
+
+### T24 · Main menu and Start Journey · Must | open
+Done when: the game starts in the main menu; "Start Journey" loads the first map with 6 random nomads. "Quit" too.
+
+### T25 · Game over · Must | open
+Done when: the last nomad dies: a screen with a short summary of the journey, and a button back to the main menu. A new journey after that starts clean.
+
 ## Lanes (draft)
 | Lane | Targets, in order | Waits for |
 |---|---|---|
@@ -84,6 +105,9 @@ Done when: the nomads' outline is dark at every hour. The likely fix changes the
 Each lane gives an estimate per target before "go".
 
 ## Assumptions
+- T20 to T25: questions asked 2026-12-23. The Gym stays as the test map, with 12 nomads; the menu never opens there.
+- T21: day, time and weather carry on from map to map. All maps use the present art; biomes come later.
+- T25 shows: days survived, maps visited, resources gathered, and each nomad's name with how it died.
 - T3: with nothing useful to do, a helper goes back to its own work instead of standing around.
 - T4: walking tires a nomad as little as gathering does.
 - T8: the camera stops at the edge; no scenery is built beyond the map.
