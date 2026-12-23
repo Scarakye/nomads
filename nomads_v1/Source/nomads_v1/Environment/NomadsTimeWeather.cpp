@@ -736,6 +736,57 @@ void ANomadsTimeWeather::RegisterCampfire(AActor* Fire)
 	CampfireLights.Add(Light);
 }
 
+void ANomadsTimeWeather::ForEachLight(TFunctionRef<void(const FVector&, float)> Visit) const
+{
+	for (const TWeakObjectPtr<AActor>& Weak : Campfires)
+	{
+		const AActor* Fire = Weak.Get();
+		if (!Fire)
+		{
+			continue;
+		}
+		// Both our own campfire light and a light authored on the fire actor are components of it.
+		TInlineComponentArray<ULocalLightComponent*> Lights(Fire);
+		for (const ULocalLightComponent* Light : Lights)
+		{
+			const float Radius = Light->AttenuationRadius * LitRadiusScale;
+			if (Light->IsRegistered() && Light->IsVisible() && Light->Intensity > 0 && Radius > 0)
+			{
+				const FVector Position = Light->GetComponentLocation();
+				Visit(FVector(Position.X, Position.Y, Fire->GetActorLocation().Z), Radius);
+			}
+		}
+	}
+}
+
+bool ANomadsTimeWeather::IsLit(const FVector& Location) const
+{
+	bool bLit = false;
+	ForEachLight([&](const FVector& Position, float Radius)
+	{
+		bLit |= FVector::DistSquared2D(Location, Position) <= FMath::Square(Radius);
+	});
+	return bLit;
+}
+
+bool ANomadsTimeWeather::FindNearestLight(const FVector& Origin, FVector& OutLocation, float& OutRadius) const
+{
+	double Best = TNumericLimits<double>::Max();
+	OutLocation = FVector::ZeroVector;
+	OutRadius = 0;
+	ForEachLight([&](const FVector& Position, float Radius)
+	{
+		const double Distance = FVector::DistSquared2D(Origin, Position);
+		if (Distance < Best)
+		{
+			Best = Distance;
+			OutLocation = Position;
+			OutRadius = Radius;
+		}
+	});
+	return OutRadius > 0;
+}
+
 void ANomadsTimeWeather::StartSandFunnel(FVector Position, float Radius, float Duration)
 {
 	if (Position.ContainsNaN() || !FMath::IsFinite(Radius) || !FMath::IsFinite(Duration))

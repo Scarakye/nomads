@@ -53,7 +53,7 @@ public:
 	UPROPERTY(EditAnywhere, Config, Category="Clock", meta=(ClampMin="0", ClampMax="24"))
 	float StartHour = 12;
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock", meta=(ClampMin="0"))
-	float DaySeconds = 600;
+	float DaySeconds = 1200;
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock")
 	float ClockRate = 1;
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock")
@@ -61,6 +61,14 @@ public:
 	UPROPERTY(EditAnywhere, Category="Clock") TArray<FNomadsClockKey> ClockKeys;
 	UPROPERTY(EditAnywhere, Config, Category="Clock")
 	float NightEV100 = 1;
+
+	/** "Dark" for nomads: daylight (0 = night, 1 = noon; follows the clock, not the weather) below this value.
+	 *  0.5 = from about 19:00 to 03:30. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Light", meta=(ClampMin="0", ClampMax="1"))
+	float DarkDaylight = 0.5f;
+	/** Share of a light's reach (attenuation radius) that counts as lit: the outer rim of a light is nearly black. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Light", meta=(ClampMin="0", ClampMax="1"))
+	float LitRadiusScale = 0.7f;
 
 	UPROPERTY(EditAnywhere, Config, Category="Weather")
 	ENomadsWeather StartWeather = ENomadsWeather::Clear;
@@ -98,6 +106,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Campfire")
 	void RegisterCampfire(AActor* Fire);
 
+	// ---- The light question (night behaviour, Notes/hud-world.md). Uses the registered campfires' lights. ----
+	/** True when daylight is below DarkDaylight. */
+	UFUNCTION(BlueprintPure, Category="Light") bool IsDark() const { return Daylight < DarkDaylight; }
+	/** True when Location is inside a light (measured flat, height ignored). Says nothing about daylight. */
+	UFUNCTION(BlueprintPure, Category="Light") bool IsLit(const FVector& Location) const;
+	/** The light closest to Origin: a point on the ground at the light, and its lit radius (cm). False = no light on the map. */
+	UFUNCTION(BlueprintCallable, Category="Light")
+	bool FindNearestLight(const FVector& Origin, FVector& OutLocation, float& OutRadius) const;
+
 	// ---- Runtime hooks for the cheat panel (UI/NomadsHudWidget, Notes/weather-panel.md) ----
 	/** Like SetWeather with no blend, AND the ground jumps straight to its final wet / snowy state (normal weather
 	 *  changes still build wetness and snow up slowly). Clear dries the ground at once. */
@@ -115,6 +132,8 @@ public:
 	void ResetToStartSettings();
 
 private:
+	/** Calls Visit(ground point, lit radius) for every light of a registered campfire that is switched on. */
+	void ForEachLight(TFunctionRef<void(const FVector&, float)> Visit) const;
 	void BindRig();
 	void UpdateEnvironment();
 	void UpdateWeatherFX(float DeltaSeconds);
@@ -155,7 +174,7 @@ private:
 	struct FStartSettings
 	{
 		float Hour = 12;
-		float DaySeconds = 600;
+		float DaySeconds = 1200;
 		float ClockRate = 1;
 		bool bHoldClock = false;
 		float NightEV100 = 1;
