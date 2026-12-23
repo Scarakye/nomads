@@ -2,6 +2,7 @@
 #include "nomads_v1.h"
 #include "AIController.h"
 #include "NavigationSystem.h"
+#include "NomadsGameplayTags.h"
 #include "NomadsUnit.h"
 #include "NomadsResource.h"
 #include "NomadsResourcePatch.h"
@@ -83,7 +84,12 @@ EStateTreeRunStatus FNomadsMoveToOrderTask::EnterState(FStateTreeExecutionContex
 EStateTreeRunStatus FNomadsMoveToOrderTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
-	return MoveStatus(GetUnit(Data.AIController), Data.MoveId);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (Unit && Unit->GetsBoredOfAction(DeltaTime))
+	{
+		return EStateTreeRunStatus::Succeeded; // ExitState stops the walk
+	}
+	return MoveStatus(Unit, Data.MoveId);
 }
 
 void FNomadsMoveToOrderTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
@@ -97,10 +103,12 @@ void FNomadsMoveToOrderTask::ExitState(FStateTreeExecutionContext& Context, cons
 namespace
 {
 	/** May a strolling nomad take a resource it sees as its job? Not with a full bag, not while bored,
-	 *  and not while a job is paused by the night (that one is kept). */
+	 *  not while a job is paused by the night (that one is kept), and not while it still has to walk into the light:
+	 *  taking work there ended the walk before it began, every frame, and the nomad stood at the rim (QA T5 round 1). */
 	bool MayPickUpWork(const ANomadsUnit* Unit)
 	{
-		return !Unit->IsCarryFull() && !Unit->IsBoredPause() && !(Unit->HasGatherTarget() && !Unit->CanDoGatherJob());
+		return !Unit->IsCarryFull() && !Unit->IsBoredPause() && !(Unit->HasGatherTarget() && !Unit->CanDoGatherJob())
+			&& !(Unit->MustStayInLight() && !Unit->IsTargetLit(Unit));
 	}
 }
 
@@ -139,7 +147,10 @@ EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Co
 		if (bFound && FVector::Dist2D(Origin, Light) > LightRadius)
 		{
 			Unit->BeginLightWalk();
-			Unit->AddLogEntry(FString::Printf(TEXT("Getting dark: heading to the light (%.0f m)"), FVector::Dist2D(Origin, Light) / 100.0f));
+			if (!Unit->HasNoWayToLight()) // already said tonight, and it could not get there
+			{
+				Unit->LogAction(NomadsTags::Unit_State_Wandering, FString::Printf(TEXT("Getting dark: heading to the light (%.0f m)"), FVector::Dist2D(Origin, Light) / 100.0f), TEXT(" for"));
+			}
 		}
 	}
 	else
@@ -165,7 +176,12 @@ EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Co
 
 	Data.WanderPoint = Point.Location;
 	Data.MoveId = Unit->StartMove(Point.Location);
-	return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : EStateTreeRunStatus::Failed;
+	if (Data.MoveId.IsValid())
+	{
+		return EStateTreeRunStatus::Running;
+	}
+	Unit->NoteLightWalkEnded();
+	return EStateTreeRunStatus::Failed;
 }
 
 EStateTreeRunStatus FNomadsWanderTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
@@ -182,7 +198,12 @@ EStateTreeRunStatus FNomadsWanderTask::Tick(FStateTreeExecutionContext& Context,
 			return EStateTreeRunStatus::Succeeded; // ExitState stops the stroll
 		}
 	}
-	return MoveStatus(Unit, Data.MoveId);
+	const EStateTreeRunStatus Status = MoveStatus(Unit, Data.MoveId);
+	if (Unit && Status != EStateTreeRunStatus::Running)
+	{
+		Unit->NoteLightWalkEnded();
+	}
+	return Status;
 }
 
 void FNomadsWanderTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
@@ -245,7 +266,7 @@ EStateTreeRunStatus FNomadsRestTask::Tick(FStateTreeExecutionContext& Context, c
 	Unit->AddStamina(Unit->GetStaminaRegenPerSecond() * DeltaTime);
 	if (Unit->GetStamina() >= Unit->GetRestUntilStamina())
 	{
-		Unit->AddLogEntry(FString::Printf(TEXT("Rested to %.0f%%"), 100.0f * Unit->GetStamina() / Unit->GetMaxStamina()));
+		Unit->LogAction(NomadsTags::Unit_State_Resting, FString::Printf(TEXT("Rested to %.0f%%"), 100.0f * Unit->GetStamina() / Unit->GetMaxStamina()), TEXT(" by resting for"));
 		return EStateTreeRunStatus::Succeeded;
 	}
 	return EStateTreeRunStatus::Running;
@@ -425,13 +446,13 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::EnterState(FStateTreeExecutionCon
 	if (!StartMoveToFreeSpot(Unit, Resource, Data.StandGap, Data.MoveId))
 	{
 		UE_LOG(LogNomads, Log, TEXT("%s gave up on %s: no reachable spot around it."), *Unit->GetName(), *Resource->GetName());
-		Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s: no spot to stand on (gave up the job)"), *JobTypeName(Unit)));
+		Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Couldn't reach %s: no spot to stand on (gave up the job)"), *JobTypeName(Unit)), TEXT(" after"));
 		Unit->ClearGatherTarget();
 		return EStateTreeRunStatus::Failed;
 	}
 	Data.BestGap = DistanceToSpot(Unit);
-	Unit->AddLogEntry(FString::Printf(TEXT("Heading to %s (%s, %.0f m)"), *JobTypeName(Unit),
-		Unit->IsGatherJobOrdered() ? TEXT("ordered") : TEXT("own choice"), Data.BestGap / 100.0f));
+	Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Heading to %s (%s, %.0f m)"), *JobTypeName(Unit),
+		Unit->IsGatherJobOrdered() ? TEXT("ordered") : TEXT("own choice"), Data.BestGap / 100.0f), TEXT(" for"));
 	return EStateTreeRunStatus::Running;
 }
 
@@ -489,7 +510,7 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::Tick(FStateTreeExecutionContext& 
 	UE_LOG(LogNomads, Log, TEXT("%s gave up on %s after %d tries: still %.0f cm from the edge."),
 		*Unit->GetName(), *Resource->GetName(), Data.Retries,
 		FVector::Dist2D(Unit->GetActorLocation(), Resource->GetClosestPointTo(Unit->GetActorLocation())) - Unit->GetCapsuleComponent()->GetScaledCapsuleRadius());
-	Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s after %d tries (gave up the job)"), *JobTypeName(Unit), Data.Retries));
+	Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Couldn't reach %s after %d tries (gave up the job)"), *JobTypeName(Unit), Data.Retries), TEXT(" after"));
 	Unit->ClearGatherTarget(); // no reachable spot: give up the job
 	return EStateTreeRunStatus::Failed;
 }
@@ -518,7 +539,7 @@ EStateTreeRunStatus FNomadsHarvestTask::EnterState(FStateTreeExecutionContext& C
 		{
 			if (Unit->HasGatherTarget())
 			{
-				Unit->AddLogEntry(FString::Printf(TEXT("Not close enough to %s to gather (gave up the job)"), *JobTypeName(Unit)));
+				Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Not close enough to %s to gather (gave up the job)"), *JobTypeName(Unit)), TEXT(" after"));
 			}
 			Unit->ClearGatherTarget();
 		}
@@ -552,10 +573,10 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 
 	Unit->AddStamina(-Unit->GetGatherStaminaDrainPerSecond() * DeltaTime);
 
-	// Point of interest: just work (tires the unit; status modifiers apply). Nothing is taken. Runs until tired or re-ordered.
+	// Point of interest: just work (tires the unit; status modifiers apply). Nothing is taken. Runs until tired, re-ordered or bored.
 	if (Unit->GetGatherTarget()->IsWorkSite())
 	{
-		return EStateTreeRunStatus::Running;
+		return Unit->GetsBoredOfAction(DeltaTime) ? EStateTreeRunStatus::Succeeded : EStateTreeRunStatus::Running;
 	}
 
 	// The work done is kept on the unit, so a rest or a meal in between doesn't lose a nearly finished unit.
@@ -629,7 +650,7 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 	ANomadsResourcePatch* Patch = Unit->ChooseDropOffPatch(); // the ordered stockpile, else the nearest with room
 	if (!Patch)
 	{
-		Unit->AddLogEntry(TEXT("Couldn't deliver: no stockpile has room"));
+		Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't deliver: no stockpile has room"), TEXT(" after"));
 		return EStateTreeRunStatus::Failed; // no patch in the level, or all full
 	}
 	if (Unit->IsInDropOffReach(Patch))
@@ -656,11 +677,11 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 	Data.MoveId = Unit->StartMove(Aim);
 	if (!Data.MoveId.IsValid())
 	{
-		Unit->AddLogEntry(TEXT("Couldn't deliver: no path to the stockpile"));
+		Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't deliver: no path to the stockpile"), TEXT(" after"));
 		return EStateTreeRunStatus::Failed;
 	}
-	Unit->AddLogEntry(FString::Printf(TEXT("Heading to stockpile to deliver %s (%.0f m)"), *BagSummary(Unit),
-		FVector::Dist2D(Unit->GetActorLocation(), Aim) / 100.0f));
+	Unit->LogAction(NomadsTags::Unit_State_Delivering, FString::Printf(TEXT("Heading to stockpile to deliver %s (%.0f m)"), *BagSummary(Unit),
+		FVector::Dist2D(Unit->GetActorLocation(), Aim) / 100.0f), TEXT(" for"));
 	return EStateTreeRunStatus::Running;
 }
 
@@ -677,9 +698,13 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 	{
 		if (Unit)
 		{
-			Unit->AddLogEntry(TEXT("Couldn't deliver: no stockpile has room"));
+			Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't deliver: no stockpile has room"), TEXT(" after"));
 		}
 		return EStateTreeRunStatus::Failed;
+	}
+	if (Unit->GetsBoredOfAction(DeltaTime))
+	{
+		return EStateTreeRunStatus::Succeeded;
 	}
 	// Drop off as soon as the unit steps onto the patch, even before reaching the exact aim point.
 	if (Unit->IsInDropOffReach(Patch))
@@ -690,7 +715,7 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 	bool bSucceeded = false;
 	if (Unit->HasMoveFinished(Data.MoveId, bSucceeded))
 	{
-		Unit->AddLogEntry(TEXT("Couldn't reach the stockpile"));
+		Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't reach the stockpile"), TEXT(" after"));
 		return EStateTreeRunStatus::Failed; // the walk ended off the patch: unreachable
 	}
 	return EStateTreeRunStatus::Running;
@@ -1114,12 +1139,12 @@ EStateTreeRunStatus FNomadsMeetNomadTask::EnterState(FStateTreeExecutionContext&
 	Data.MoveId = Unit->StartMove(Data.Heading);
 	if (!Data.MoveId.IsValid())
 	{
-		Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s: no path"), *Target->GetNomadName().ToString()));
+		Unit->LogAction(NomadsTags::Unit_State_Meeting, FString::Printf(TEXT("Couldn't reach %s: no path"), *Target->GetNomadName().ToString()), TEXT(" after"));
 		Unit->ClearMeetTarget();
 		return EStateTreeRunStatus::Failed;
 	}
-	Unit->AddLogEntry(FString::Printf(TEXT("Heading to %s (ordered, %.0f m)"), *Target->GetNomadName().ToString(),
-		FVector::Dist2D(Unit->GetActorLocation(), Data.Heading) / 100.0f));
+	Unit->LogAction(NomadsTags::Unit_State_Meeting, FString::Printf(TEXT("Heading to %s (ordered, %.0f m)"), *Target->GetNomadName().ToString(),
+		FVector::Dist2D(Unit->GetActorLocation(), Data.Heading) / 100.0f), TEXT(", took"));
 	return EStateTreeRunStatus::Running;
 }
 
@@ -1127,6 +1152,10 @@ EStateTreeRunStatus FNomadsMeetNomadTask::Tick(FStateTreeExecutionContext& Conte
 {
 	FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (Unit && Unit->GetsBoredOfAction(DeltaTime))
+	{
+		return EStateTreeRunStatus::Succeeded;
+	}
 	ANomadsUnit* Target = Unit ? Unit->GetMeetTarget() : nullptr;
 	if (!Unit)
 	{
@@ -1144,7 +1173,7 @@ EStateTreeRunStatus FNomadsMeetNomadTask::Tick(FStateTreeExecutionContext& Conte
 	Data.Timer += DeltaTime;
 	if (Data.Timer >= Data.Timeout)
 	{
-		Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s in time (gave up)"), *Target->GetNomadName().ToString()));
+		Unit->LogAction(NomadsTags::Unit_State_Meeting, FString::Printf(TEXT("Couldn't reach %s in time (gave up)"), *Target->GetNomadName().ToString()), TEXT(" after"));
 		Unit->ClearMeetTarget();
 		return EStateTreeRunStatus::Failed;
 	}
@@ -1157,7 +1186,7 @@ EStateTreeRunStatus FNomadsMeetNomadTask::Tick(FStateTreeExecutionContext& Conte
 		Data.MoveId = Unit->StartMove(Data.Heading);
 		if (!Data.MoveId.IsValid())
 		{
-			Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s: no path"), *Target->GetNomadName().ToString()));
+			Unit->LogAction(NomadsTags::Unit_State_Meeting, FString::Printf(TEXT("Couldn't reach %s: no path"), *Target->GetNomadName().ToString()), TEXT(" after"));
 			Unit->ClearMeetTarget();
 			return EStateTreeRunStatus::Failed;
 		}
@@ -1197,8 +1226,9 @@ EStateTreeRunStatus FNomadsWatchTask::EnterState(FStateTreeExecutionContext& Con
 	{
 		Unit->SetActorRotation(ToWorker.Rotation());
 	}
-	Unit->AddLogEntry(FString::Printf(TEXT("Watching %s gather %s"), *Worker->GetNomadName().ToString(),
-		*ANomadsResource::GetResourceTypeName(Worker->GetGatherTarget()->GetResourceType())));
+	Unit->RollActionBoredom(NomadsTags::Unit_State_Watching, ENomadsOrderKind::None, Data.Duration);
+	Unit->LogAction(NomadsTags::Unit_State_Watching, FString::Printf(TEXT("Watching %s gather %s"), *Worker->GetNomadName().ToString(),
+		*ANomadsResource::GetResourceTypeName(Worker->GetGatherTarget()->GetResourceType())), TEXT(" for"), true);
 	return EStateTreeRunStatus::Running;
 }
 
@@ -1210,19 +1240,23 @@ EStateTreeRunStatus FNomadsWatchTask::Tick(FStateTreeExecutionContext& Context, 
 	{
 		return EStateTreeRunStatus::Failed;
 	}
+	if (Unit->GetsBoredOfAction(DeltaTime))
+	{
+		return EStateTreeRunStatus::Succeeded;
+	}
 	const ANomadsUnit* Worker = Unit->GetWatchTarget();
 	// The worker may rest or deliver between bouts of work: keep watching while it still has its gather job nearby.
 	if (!Worker || !Worker->HasGatherTarget()
 		|| FVector::Dist2D(Unit->GetActorLocation(), Worker->GetActorLocation()) > Unit->GetWatchKeepRange())
 	{
-		Unit->AddLogEntry(FString::Printf(TEXT("Stopped watching after %.0f s: %s stopped gathering nearby"), Data.Elapsed,
-			Worker ? *Worker->GetNomadName().ToString() : TEXT("the other nomad")));
+		Unit->LogAction(NomadsTags::Unit_State_Watching, FString::Printf(TEXT("Stopped watching after %.0f s: %s stopped gathering nearby"), Data.Elapsed,
+			Worker ? *Worker->GetNomadName().ToString() : TEXT("the other nomad")), TEXT(""));
 		return EStateTreeRunStatus::Succeeded;
 	}
 	Data.Elapsed += DeltaTime;
 	if (Data.Elapsed >= Data.Duration)
 	{
-		Unit->AddLogEntry(FString::Printf(TEXT("Finished watching %s (%.0f s)"), *Worker->GetNomadName().ToString(), Data.Elapsed));
+		Unit->LogAction(NomadsTags::Unit_State_Watching, FString::Printf(TEXT("Finished watching %s (%.0f s)"), *Worker->GetNomadName().ToString(), Data.Elapsed), TEXT(""));
 		return EStateTreeRunStatus::Succeeded;
 	}
 	return EStateTreeRunStatus::Running;
@@ -1281,12 +1315,12 @@ namespace
 		}
 		if (Target->IsDead())
 		{
-			Unit->AddLogEntry(FString::Printf(TEXT("%s died before help came"), *Target->GetNomadName().ToString()));
+			Unit->LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("%s died before help came"), *Target->GetNomadName().ToString()), TEXT(" after"));
 			return true;
 		}
 		if (!Target->IsCollapsed())
 		{
-			Unit->AddLogEntry(FString::Printf(TEXT("%s is already up"), *Target->GetNomadName().ToString()));
+			Unit->LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("%s is already up"), *Target->GetNomadName().ToString()), TEXT(" after"));
 			return true;
 		}
 		return false;
@@ -1320,7 +1354,7 @@ namespace
 		Data.Timer = 0.0f;
 		if (!Survival->FindRescueSupply(Target, Data.Type, Patch))
 		{
-			Unit->AddLogEntry(FString::Printf(TEXT("Can't rescue %s: no Water or Plants to bring"), *Target->GetNomadName().ToString()));
+			Unit->LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("Can't rescue %s: no Water or Plants to bring"), *Target->GetNomadName().ToString()), TEXT(" after"));
 			return FailRescue(Unit);
 		}
 		Data.Patch = Patch;
@@ -1397,7 +1431,7 @@ EStateTreeRunStatus FNomadsRescueTask::Tick(FStateTreeExecutionContext& Context,
 		{
 			if (++Data.Retries > RescueMaxRetries)
 			{
-				Unit->AddLogEntry(TEXT("Couldn't reach the stockpile"));
+				Unit->LogAction(NomadsTags::Unit_State_Rescuing, TEXT("Couldn't reach the stockpile"), TEXT(" after"));
 				return FailRescue(Unit);
 			}
 			Data.MoveId = StartMoveToPatch(Unit, Patch, Data.AimFraction);
@@ -1422,7 +1456,7 @@ EStateTreeRunStatus FNomadsRescueTask::Tick(FStateTreeExecutionContext& Context,
 		{
 			if (++Data.Retries > RescueMaxRetries)
 			{
-				Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s"), *Target->GetNomadName().ToString()));
+				Unit->LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("Couldn't reach %s"), *Target->GetNomadName().ToString()), TEXT(" after"));
 				return FailRescue(Unit);
 			}
 			return WalkToRescueTarget(Unit, Target, Data);

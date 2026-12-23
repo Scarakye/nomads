@@ -245,8 +245,18 @@ bool UNomadsSurvivalComponent::GiveRescueUnit(ANomadsUnit* Target, ENomadsResour
 	Receiver->ApplyRestore(Type);
 	Target->ResetCollapseTimer();
 	const FString TypeName = ANomadsResource::GetResourceTypeName(Type);
-	Unit->AddLogEntry(FString::Printf(TEXT("Rescued %s with 1 %s"), *Target->GetNomadName().ToString(), *TypeName));
-	Target->AddLogEntry(FString::Printf(TEXT("Saved by %s (1 %s)"), *Unit->GetNomadName().ToString(), *TypeName));
+	const FString Rescued = FString::Printf(TEXT("Rescued %s with 1 %s"), *Target->GetNomadName().ToString(), *TypeName);
+	const FString Saved = FString::Printf(TEXT("Saved by %s (1 %s)"), *Unit->GetNomadName().ToString(), *TypeName);
+	if (Receiver->IsAtCollapse())
+	{
+		Unit->AddLogEntry(Rescued); // the other need still has to be met: a second trip follows
+		Target->AddLogEntry(Saved);
+	}
+	else
+	{
+		Unit->LogAction(NomadsTags::Unit_State_Rescuing, Rescued, TEXT(" after"));
+		Target->LogAction(NomadsTags::Unit_State_Collapsed, Saved, TEXT(": back on its feet after"), true);
+	}
 	return true;
 }
 
@@ -450,8 +460,13 @@ void UNomadsSurvivalComponent::NotifyStarted(ENomadsResourceType Type, ENomadsSu
 	// "stopped work" only when a gather job was interrupted (idle / wandering nomads have none).
 	const ANomadsUnit* Unit = GetUnit();
 	const TCHAR* Urgent = !IsUrgent() ? TEXT("") : (Unit && Unit->HasGatherTarget()) ? TEXT(" (urgent, stopped work)") : TEXT(" (urgent)");
-	LogEvent(FString::Printf(TEXT("%s %.0f%%%s: %s"), Type == ENomadsResourceType::Water ? TEXT("Thirsty") : TEXT("Hungry"),
-		GetNeedAmount(Type), Urgent, Where));
+	MealIntro = FString::Printf(TEXT("%s %.0f%%%s"), Type == ENomadsResourceType::Water ? TEXT("Thirsty") : TEXT("Hungry"),
+		GetNeedAmount(Type), Urgent);
+	UnitsThisMeal = 0;
+	if (Unit)
+	{
+		Unit->LogAction(NomadsTags::Unit_State_Consuming, FString::Printf(TEXT("%s: %s"), *MealIntro, Where), TEXT(" for"));
+	}
 }
 
 void UNomadsSurvivalComponent::NotifyUsed(ENomadsResourceType Type, ENomadsSurvivalSource Source)
@@ -460,7 +475,12 @@ void UNomadsSurvivalComponent::NotifyUsed(ENomadsResourceType Type, ENomadsSurvi
 	const FString From = Source == ENomadsSurvivalSource::Stockpile ? FString(TEXT("the stockpile"))
 		: Source == ENomadsSurvivalSource::Resource ? FString::Printf(TEXT("a %s resource"), *TypeName)
 		: FString(TEXT("own supply"));
-	LogEvent(FString::Printf(TEXT("%s 1 %s from %s"), Type == ENomadsResourceType::Water ? TEXT("Drank") : TEXT("Ate"), *TypeName, *From));
+	++UnitsThisMeal;
+	if (const ANomadsUnit* Unit = GetUnit())
+	{
+		Unit->LogAction(NomadsTags::Unit_State_Consuming, FString::Printf(TEXT("%s: %s %d %s from %s"), *MealIntro,
+			Type == ENomadsResourceType::Water ? TEXT("drank") : TEXT("ate"), UnitsThisMeal, *TypeName, *From), TEXT(" in"));
+	}
 }
 
 bool UNomadsSurvivalComponent::ChooseOrderedAction(ANomadsResourcePatch* Patch, ENomadsResourceType& OutType) const
@@ -574,7 +594,11 @@ bool UNomadsSurvivalComponent::RequestFrom(ANomadsUnit* Carrier, ENomadsResource
 		UE_LOG(LogNomads, Log, TEXT("%s asked %s for %s: accepted."), *GetOwner()->GetName(), *Carrier->GetName(), *ANomadsResource::GetResourceTypeName(Type));
 	}
 	SetActivity(FString::Printf(TEXT("asking %s for %s"), *Carrier->GetNomadName().ToString(), *ANomadsResource::GetResourceTypeName(Type)));
-	LogEvent(FString::Printf(TEXT("Asked %s for %s"), *Carrier->GetNomadName().ToString(), *ANomadsResource::GetResourceTypeName(Type)));
+	if (const ANomadsUnit* Asker = GetUnit())
+	{
+		Asker->LogAction(NomadsTags::Unit_State_Consuming, FString::Printf(TEXT("%s: asked %s for %s"), *MealIntro,
+			*Carrier->GetNomadName().ToString(), *ANomadsResource::GetResourceTypeName(Type)), TEXT(" for"));
+	}
 	return true;
 }
 
@@ -606,7 +630,7 @@ bool UNomadsSurvivalComponent::MeetWith(ANomadsUnit* Other)
 	{
 		Result = TEXT("nothing needed");
 	}
-	LogEvent(FString::Printf(TEXT("Met %s: %s"), *Other->GetNomadName().ToString(), *Result));
+	Unit->LogAction(NomadsTags::Unit_State_Meeting, FString::Printf(TEXT("Met %s: %s"), *Other->GetNomadName().ToString(), *Result), TEXT(", took"));
 	OtherSurvival->LogEvent(FString::Printf(TEXT("Met %s: %s"), *Unit->GetNomadName().ToString(), *Result));
 	return Result != TEXT("nothing needed");
 }

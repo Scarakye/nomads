@@ -36,6 +36,23 @@ enum class ENomadsOrderKind : uint8
 	Rescue   // bring water / plants to a collapsed nomad (MS1 T4). Keep new kinds at the end.
 };
 
+/** First tag of every action (user, 2026-12-23): who started it. */
+UENUM(BlueprintType)
+enum class ENomadsActionSource : uint8
+{
+	Autonomous, // the nomad's own doing, also a meal, rest or delivery it has to fit in before an order
+	Ordered     // the very thing the player asked for
+};
+
+/** Second tag of every action (user, 2026-12-23): why. A nomad can only get bored of Enrichment and Forced. */
+UENUM(BlueprintType)
+enum class ENomadsActionKind : uint8
+{
+	Survival,   // it must, to meet a direct urgent need: never boring
+	Enrichment, // neither a need nor an order behind it
+	Forced      // because of a player's order
+};
+
 /** One step of the haul slowdown: up to this bag fullness the unit walks at this share of its normal speed (Notes/nomad-behaviour.md, Batch 3). */
 USTRUCT(BlueprintType)
 struct FNomadsHaulSpeedBand
@@ -250,7 +267,34 @@ public:
 	void BeginLightWalk();
 	void EndLightWalk();
 
-	// --- Boredom and personal space (MS1 T6: bodies are stubs until build 3) ---
+	/** A walk is over: still going to the light and still in the dark = there is no way there (say it once a night). */
+	void NoteLightWalkEnded() { bNoWayToLight |= bGoingToLight && !IsTargetLit(this); }
+	bool HasNoWayToLight() const { return bNoWayToLight; }
+
+	// --- Action tags (user, 2026-12-23): worked out from the current state each time, never stored ---
+
+	UFUNCTION(BlueprintPure, Category = "Unit|Action")
+	ENomadsActionSource GetActionSource() const;
+
+	UFUNCTION(BlueprintPure, Category = "Unit|Action")
+	ENomadsActionKind GetActionKind() const;
+
+	// --- Boredom and personal space (MS1 T6) ---
+
+	/**
+	 * Boredom for actions without units: move / meet / deliver orders, watching, work sites. One hidden roll per action.
+	 * State and Order say which action it is, ExpectedSeconds how long it should take (the moment falls inside it).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Boredom")
+	void RollActionBoredom(FGameplayTag State, ENomadsOrderKind Order, float ExpectedSeconds);
+
+	/** Seconds of that action left until it gets boring (-1 = it won't). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Boredom")
+	float GetSecondsUntilActionBored() const { return ActionBoredIn; }
+
+	/** Called by the action's StateTree task each tick. True = it just dropped the action (logged): end the task. */
+	bool GetsBoredOfAction(float DeltaSeconds);
+
 
 	/** Decides for a new job (or a new bag) whether, and after how many units, this nomad gets bored of it. */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Boredom")
@@ -384,6 +428,9 @@ public:
 	/** One line into this nomad's activity log, also printed to LogNomads (Output Log) with the nomad's name. */
 	void AddLogEntry(const FString& Text) const;
 
+	/** A log line that belongs to the action of a state (MS1 T12): see UNomadsActivityLogComponent::LogAction. */
+	void LogAction(const FGameplayTag& State, const FString& Text, const TCHAR* Tail, bool bNewAction = false) const;
+
 	/** Adds carried units of a type, up to CarryCapacity in total. Returns how many were added. Calls OnCarriedChanged. */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Gathering")
 	int32 AddCarried(ENomadsResourceType Type, int32 Count);
@@ -475,7 +522,7 @@ public:
 
 	// --- Identity (read by the HUD; the name generation tool will replace the placeholders) ---
 
-	/** Display name. Placeholder "Nomad 1", "Nomad 2"... until a name is set with SetNomadName. The HUD always reads this getter. */
+	/** Display name: a random word from NameWords, or the one set by hand ("Nomad N" if there is neither). The HUD always reads this getter. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Identity")
 	FText GetNomadName() const;
 
@@ -587,7 +634,11 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Log")
 	TObjectPtr<UNomadsActivityLogComponent> ActivityLog;
 
-	/** Set a name here (or with SetNomadName) to replace the placeholder "Nomad N". */
+	/** Nature words the names are picked from at level start, no two nomads alike (MS1 T13). Empty the list for "Nomad N". */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Identity")
+	TArray<FString> NameWords;
+
+	/** Set a name here (or with SetNomadName) to keep it instead of a random one. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Unit|Identity")
 	FText NomadName;
 
@@ -713,6 +764,14 @@ protected:
 	/** Furthest it walks to find space. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, Units = "cm"))
 	float SpaceMaxDistance = 1000.0f;
+
+	/** Chance per move / meet / deliver order, watching spell or work-site job that it gets boring (MS1 T6). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
+	float OtherBoredChance = 0.05f;
+
+	/** For work sites (no natural end): it gets bored within this much working time. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 1, Units = "s"))
+	float OtherBoredSeconds = 30.0f;
 
 	/** How much nomads differ: each one's factor is 1 plus or minus this. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
@@ -919,6 +978,7 @@ private:
 	mutable TWeakObjectPtr<ANomadsTimeWeather> TimeWeather;
 	bool bGoingToLight = false;
 	float LightRetryTime = 0.0f;
+	bool bNoWayToLight = false;
 	ANomadsTimeWeather* GetTimeWeather() const;
 
 	// --- Boredom (MS1 T6) ---
@@ -926,8 +986,13 @@ private:
 	int32 UnitsUntilBored = 0;
 	bool bBoredDelivers = false;
 	bool bBoredDelivery = false;
-	bool bJobForNeed = false;
 	float BoredUntil = 0.0f;
+	float ActionBoredIn = -1.0f;
+	FGameplayTag ActionBoredState;
+	ENomadsOrderKind ActionBoredOrder = ENomadsOrderKind::None;
+
+	/** The one place that tags the current action. */
+	void GetActionTags(ENomadsActionSource& OutSource, ENomadsActionKind& OutKind) const;
 
 	void FitPlaceholderToCapsule();
 	void ApplyColor(UStaticMeshComponent* Visual, const FLinearColor& Color);

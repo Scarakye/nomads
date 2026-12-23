@@ -172,6 +172,9 @@ public:
 	float GetRequestTimeout() const { return RequestTimeout; }
 	float GetStopBelow() const { return StopBelow; }
 
+	/** Can hand one unit of Type to someone: holds 2+, or holds 1 and is not itself needy for it. */
+	bool CanSpare(ENomadsResourceType Type) const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -259,8 +262,10 @@ private:
 	ANomadsUnit* GetUnit() const;
 	/** One line into the unit's activity log (no-op if there is none). */
 	void LogEvent(const FString& Text) const;
-	/** Can hand one unit of Type to someone: holds 2+, or holds 1 and is not itself needy for it. */
-	bool CanSpare(ENomadsResourceType Type) const;
+
+	/** The current meal's one log line (MS1 T12): how it started ("Thirsty 60%") and the units used so far. */
+	FString MealIntro;
+	int32 UnitsThisMeal = 0;
 	/** Nearest stockpile holding Type within Radius of its edge, or null. OutGap = distance (cm) to its edge. */
 	ANomadsResourcePatch* FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly = false) const;
 	/** Nearest Water / Plants resource of Type (not a work site) within Radius of its edge, or null. OutGap = distance (cm) to its edge. */

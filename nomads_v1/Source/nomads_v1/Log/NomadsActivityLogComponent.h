@@ -8,7 +8,8 @@
 /**
  * Keeps the last MaxEntries things that happened to ONE nomad ("Gathered 3 in 4.2 s", "Asked Nomad 2 for Water").
  * Added to ANomadsUnit as the default component "ActivityLog". Two ways in:
- *   - state changes: ANomadsUnit::SetUnitState calls OnStateChanged, which writes "what it just finished + how long".
+ *   - state changes: ANomadsUnit::SetUnitState calls OnStateChanged, which writes "what it just finished + how long",
+ *     or adds that to the action's own line if there is one (LogAction): never two lines for one action.
  *   - one-off events: any system calls AddEntry(Text) (survival: asked, gave, picked up, ate, drank...).
  * Shown by the HUD's activity log panel (reads GetLines). Notes: Notes/nomad-behaviour.md.
  */
@@ -23,6 +24,18 @@ public:
 	/** Adds one line (oldest line drops off when full). Stamped with the game time. */
 	UFUNCTION(BlueprintCallable, Category = "Activity Log")
 	void AddEntry(const FString& Text);
+
+	/**
+	 * One action = one line (MS1 T12). Writes Text as State's open line: rewrites that line (and moves it to the top),
+	 * or adds it (bNewAction: always adds). When the unit leaves State, Tail and the time are added to it
+	 * ("Rested to 100% by resting for 12.0 s") instead of a second "Resting for 12.0 s" line. Empty Tail: nothing added.
+	 */
+	void LogAction(const FGameplayTag& State, const FString& Text, const FString& Tail, bool bNewAction = false);
+
+	bool HasOpenLine(const FGameplayTag& State) const { return OpenLines.Contains(State); }
+
+	/** State's open line stays as written: it gets no time (an order that waits for a rest). */
+	void CloseLine(const FGameplayTag& State) { OpenLines.Remove(State); }
 
 	/** Lines, newest FIRST, each "[m:ss] text". */
 	UFUNCTION(BlueprintPure, Category = "Activity Log")
@@ -49,9 +62,22 @@ private:
 	{
 		double Time = 0.0;
 		FString Text;
+		int32 Id = 0;
 	};
 
+	/** A line still waiting for its state to end. */
+	struct FOpenLine
+	{
+		int32 Id = 0;
+		FString Tail;
+		bool bNewAction = false; // still the line that announced the action (an order): no result has rewritten it
+	};
+
+	FEntry* FindEntry(int32 Id);
+
 	TArray<FEntry> Entries; // oldest first
+	TMap<FGameplayTag, FOpenLine> OpenLines;
+	int32 LastId = 0;
 	int32 Version = 0;
 	double StateStartTime = 0.0;
 	int32 CarriedAtStateStart = 0;

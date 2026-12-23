@@ -29,6 +29,13 @@
 
 ANomadsUnit::ANomadsUnit()
 {
+	NameWords = {
+		TEXT("Reed"), TEXT("Ember"), TEXT("Ash"), TEXT("Birch"), TEXT("Brook"), TEXT("Clay"), TEXT("Cliff"), TEXT("Cloud"),
+		TEXT("Dawn"), TEXT("Dew"), TEXT("Elm"), TEXT("Fern"), TEXT("Finch"), TEXT("Flint"), TEXT("Frost"), TEXT("Gale"),
+		TEXT("Hazel"), TEXT("Heron"), TEXT("Ivy"), TEXT("Juniper"), TEXT("Lark"), TEXT("Moss"), TEXT("Oak"), TEXT("Otter"),
+		TEXT("Pebble"), TEXT("Pine"), TEXT("Rain"), TEXT("Raven"), TEXT("Ridge"), TEXT("River"), TEXT("Rowan"), TEXT("Sage"),
+		TEXT("Sorrel"), TEXT("Sparrow"), TEXT("Thorn"), TEXT("Willow"), TEXT("Wren"), TEXT("Yarrow") };
+
 	// --- Size: default capsule. Change it in BP_NomadsUnit; the placeholder meshes follow it. ---
 	// Metrics source of truth: Notes/unit-control-plan.md (radius 30, height 180).
 	GetCapsuleComponent()->InitCapsuleSize(30.0f, 90.0f);
@@ -194,6 +201,20 @@ void ANomadsUnit::BeginPlay()
 	}
 	NomadNumber = HighestNumber + 1;
 
+	// A name for this run: a nature word no other nomad has (MS1 T13). A name set by hand stays.
+	if (NomadName.IsEmpty())
+	{
+		TArray<FString> Free = NameWords;
+		for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
+		{
+			Free.Remove(It->NomadName.ToString());
+		}
+		if (!Free.IsEmpty())
+		{
+			NomadName = FText::FromString(Free[FMath::RandRange(0, Free.Num() - 1)]);
+		}
+	}
+
 	ApplyColor(BodyMesh, BodyColor);
 	ApplyColor(NoseMesh, BodyColor * 0.4f);
 	ApplyColor(SelectionRing, SelectionColor);
@@ -238,6 +259,20 @@ void ANomadsUnit::Tick(float DeltaSeconds)
 	if (StaminaDrainPerSecond > 0.0f && GetVelocity().Size2D() > 10.0f)
 	{
 		AddStamina(-StaminaDrainPerSecond * DeltaSeconds);
+	}
+
+	// BoredUntil: positive = "(bored)" shows. Negative = no word any more, the pause may still run (IsBoredPause).
+	// The word goes when the pause is over (a bored delivery: not before it arrives), or with a new order (ReleaseHold).
+	if (BoredUntil > 0.0f && !bBoredDelivery && GetWorld()->GetTimeSeconds() >= BoredUntil)
+	{
+		BoredUntil = -BoredUntil;
+		UpdateStateLabel();
+	}
+
+	// "No way to the light" holds until day: the next night it is said again.
+	if (bNoWayToLight && !(GetTimeWeather() && GetTimeWeather()->IsDark()))
+	{
+		bNoWayToLight = false;
 	}
 
 	// The "next:" line can change mid-rest (e.g. another nomad empties the resource), so keep it current.
@@ -311,8 +346,8 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	ClearGatherTarget(); // eating / drinking replaces any gather job
 	ClearMeetTarget();
 	ClearDeliveryOrder();
-	AddLogEntry(FString::Printf(TEXT("%s: eat / drink at the stockpile (%.0f m away)"), OrderLogPrefix(),
-		FVector::Dist2D(GetActorLocation(), Patch->GetActorLocation()) / 100.0f));
+	LogAction(NomadsTags::Unit_State_Consuming, FString::Printf(TEXT("%s: eat / drink at the stockpile (%.0f m away)"), OrderLogPrefix(),
+		FVector::Dist2D(GetActorLocation(), Patch->GetActorLocation()) / 100.0f), TEXT(", took"), true);
 	if (QueueIfMustRest(ENomadsOrderKind::Consume, bWasAutonomous))
 	{
 		return; // starts when rested to the order's rest target
@@ -414,16 +449,15 @@ void ANomadsUnit::GatherResource(ANomadsResource* Resource)
 	bGatherJobOrdered = true;
 	if (!bResumingOrder) // an order that waited for a rest keeps its roll
 	{
-		bJobForNeed = Survival && Survival->IsNeedy(Resource->GetResourceType());
 		RollBoredom();
 	}
 	ClearMeetTarget();
 	ClearDeliveryOrder();
 	// A full bag is delivered first (ST_Nomad Gathering > Deliver), then the nomad walks on to this target.
 	const FString DeliverNote = IsCarryFull() ? FString::Printf(TEXT(", delivering %s first"), *UnitBagSummary(this)) : FString();
-	AddLogEntry(FString::Printf(TEXT("%s: gather %s (%.0f m away)%s"), OrderLogPrefix(),
+	LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("%s: gather %s (%.0f m away)%s"), OrderLogPrefix(),
 		*ANomadsResource::GetResourceTypeName(Resource->GetResourceType()),
-		FVector::Dist2D(GetActorLocation(), Resource->GetClosestPointTo(GetActorLocation())) / 100.0f, *DeliverNote));
+		FVector::Dist2D(GetActorLocation(), Resource->GetClosestPointTo(GetActorLocation())) / 100.0f, *DeliverNote), TEXT(" for"), true);
 
 	if (!QueueIfMustRest(ENomadsOrderKind::Gather, bWasAutonomous))
 	{
@@ -459,7 +493,6 @@ void ANomadsUnit::SetGatherTarget(ANomadsResource* Resource)
 	bGatherJobOrdered = false; // chosen by the nomad itself (e.g. spotted while wandering)
 	if (bNewJob && Resource)
 	{
-		bJobForNeed = Survival && Survival->IsNeedy(Resource->GetResourceType());
 		RollBoredom();
 	}
 }
@@ -487,8 +520,13 @@ void ANomadsUnit::MeetNomad(ANomadsUnit* Target)
 	MeetTarget = Target;
 	ClearGatherTarget(); // an order replaces any gather job
 	ClearDeliveryOrder();
-	AddLogEntry(FString::Printf(TEXT("%s: meet %s (%.0f m away)"), OrderLogPrefix(),
-		*Target->GetNomadName().ToString(), FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) / 100.0f));
+	LogAction(NomadsTags::Unit_State_Meeting, FString::Printf(TEXT("%s: meet %s (%.0f m away)"), OrderLogPrefix(),
+		*Target->GetNomadName().ToString(), FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) / 100.0f), TEXT(", took"), true);
+	if (!bResumingOrder)
+	{
+		RollActionBoredom(NomadsTags::Unit_State_Meeting, ENomadsOrderKind::Meet,
+			static_cast<float>(FVector::Dist2D(GetActorLocation(), Target->GetActorLocation())) / FMath::Max(1.0f, GetCharacterMovement()->MaxWalkSpeed));
+	}
 	if (QueueIfMustRest(ENomadsOrderKind::Meet, bWasAutonomous))
 	{
 		return; // starts when rested to the order's rest target
@@ -527,8 +565,15 @@ void ANomadsUnit::OrderDeliverToStockpile(AActor* Stockpile)
 	ClearMeetTarget();
 	DeliverPatch = Patch;
 	// The gather job is kept: Deliver > Succeeded + Has Gather Job -> Approach, so it goes back to work afterwards.
-	AddLogEntry(FString::Printf(TEXT("%s: deliver %s to the stockpile%s"), OrderLogPrefix(), *UnitBagSummary(this),
-		Patch ? *FString::Printf(TEXT(" (%.0f m away)"), FVector::Dist2D(GetActorLocation(), Patch->GetActorLocation()) / 100.0f) : TEXT(" (nearest)")));
+	LogAction(NomadsTags::Unit_State_Delivering, FString::Printf(TEXT("%s: deliver %s to the stockpile%s"), OrderLogPrefix(), *UnitBagSummary(this),
+		Patch ? *FString::Printf(TEXT(" (%.0f m away)"), FVector::Dist2D(GetActorLocation(), Patch->GetActorLocation()) / 100.0f) : TEXT(" (nearest)")),
+		TEXT(", took"), true);
+	if (!bResumingOrder)
+	{
+		const ANomadsResourcePatch* Goal = Patch ? Patch : ChooseDropOffPatch();
+		RollActionBoredom(NomadsTags::Unit_State_Delivering, ENomadsOrderKind::Deliver,
+			Goal ? static_cast<float>(FVector::Dist2D(GetActorLocation(), Goal->GetActorLocation())) / FMath::Max(1.0f, GetCharacterMovement()->MaxWalkSpeed) : 0.0f);
+	}
 	if (QueueIfMustRest(ENomadsOrderKind::Deliver, bWasAutonomous))
 	{
 		return; // starts when rested to the order's rest target
@@ -623,6 +668,15 @@ float ANomadsUnit::RollWatchSeconds() const
 {
 	// Per-nomad modifiers (personality, age) go here later.
 	return FMath::FRandRange(FMath::Min(WatchMinSeconds, WatchMaxSeconds), FMath::Max(WatchMinSeconds, WatchMaxSeconds));
+}
+
+void ANomadsUnit::LogAction(const FGameplayTag& State, const FString& Text, const TCHAR* Tail, bool bNewAction) const
+{
+	if (ActivityLog)
+	{
+		ActivityLog->LogAction(State, Text, Tail, bNewAction);
+	}
+	UE_LOG(LogNomads, Log, TEXT("%s (%s): %s"), *GetNomadName().ToString(), *GetName(), *Text);
 }
 
 void ANomadsUnit::AddLogEntry(const FString& Text) const
@@ -798,13 +852,15 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 	}
 	UpdateCarryLabel();
 	UpdateHaulSpeed();
-	if (!Delivered.IsEmpty())
-	{
-		AddLogEntry(TEXT("Delivered ") + Delivered);
-	}
+	FString Line = Delivered.IsEmpty() ? FString() : TEXT("Delivered ") + Delivered;
 	if (GetCarriedTotal() > 0)
 	{
-		AddLogEntry(FString::Printf(TEXT("Stockpile full: kept %s in the bag"), *UnitBagSummary(this)));
+		const FString Kept = FString::Printf(TEXT("stockpile full: kept %s in the bag"), *UnitBagSummary(this));
+		Line += Line.IsEmpty() ? Kept : TEXT(" (") + Kept + TEXT(")");
+	}
+	if (!Line.IsEmpty())
+	{
+		LogAction(NomadsTags::Unit_State_Delivering, Line, TEXT(" in"));
 	}
 	if (Dropped > 0 && HasGatherTarget())
 	{
@@ -832,6 +888,20 @@ UStateTreeAIComponent* ANomadsUnit::GetRunningBrain() const
 	return nullptr;
 }
 
+namespace
+{
+	/** " (tired)", " (exhausted)", " (bored)", or two together: " (tired, bored)". Empty when none applies. */
+	FString MoodSuffix(bool bSpent, bool bWeary, bool bFedUp)
+	{
+		FString Words = bSpent ? TEXT("exhausted") : bWeary ? TEXT("tired") : TEXT("");
+		if (bFedUp)
+		{
+			Words += Words.IsEmpty() ? TEXT("bored") : TEXT(", bored");
+		}
+		return Words.IsEmpty() ? Words : FString::Printf(TEXT(" (%s)"), *Words);
+	}
+}
+
 void ANomadsUnit::UpdateStateLabel()
 {
 	// Show only the last part of the tag: "Unit.State.Wandering" -> "Wandering".
@@ -840,13 +910,9 @@ void ANomadsUnit::UpdateStateLabel()
 	{
 		UnitState.GetTagName().ToString().Split(TEXT("."), nullptr, &Text, ESearchCase::IgnoreCase, ESearchDir::FromEnd);
 	}
-	if (bShowStateLabel && bExhausted && !IsDown())
+	if (bShowStateLabel && !IsDown())
 	{
-		Text += TEXT(" (exhausted)");
-	}
-	else if (bShowStateLabel && IsTired() && !IsDown())
-	{
-		Text += TEXT(" (tired)");
+		Text += MoodSuffix(bExhausted, IsTired(), BoredUntil > 0.0f);
 	}
 	// While resting, say what comes after: a queued order (starts at its rest target), else ST_Nomad's arrows out of Resting.
 	if (UnitState == NomadsTags::Unit_State_Resting)
@@ -937,13 +1003,9 @@ FText ANomadsUnit::GetTaskText() const
 	{
 		Text = TEXT("Held"); // cheat: hold still
 	}
-	if (bExhausted && !IsDown())
+	if (!IsDown())
 	{
-		Text += TEXT(" (exhausted)");
-	}
-	else if (IsTired() && !IsDown())
-	{
-		Text += TEXT(" (tired)");
+		Text += MoodSuffix(bExhausted, IsTired(), BoredUntil > 0.0f);
 	}
 	if (bHeldStill || (Status && Status->IsFrozen()))
 	{
@@ -972,7 +1034,7 @@ void ANomadsUnit::SetUnitState(FGameplayTag NewState)
 	{
 		const ANomadsResource* Job = GatherTarget.Get();
 		ActivityLog->OnStateChanged(NewState, OldState, GetCarriedTotal() + (Survival ? Survival->GetSupplyTotal() : 0),
-			Job ? ANomadsResource::GetResourceTypeName(Job->GetResourceType()) : FString());
+			Job && !Job->IsWorkSite() ? ANomadsResource::GetResourceTypeName(Job->GetResourceType()) : FString());
 	}
 	// Explains a nomad that stops on its way to work (it walks on once rested). Exhaustion writes its own line.
 	if (NewState == NomadsTags::Unit_State_Resting && HasGatherTarget() && !bExhausted)
@@ -1089,7 +1151,8 @@ void ANomadsUnit::EndExhaustion()
 	QueuedOrderKind = ENomadsOrderKind::None;
 	if (Queued != ENomadsOrderKind::None)
 	{
-		AddLogEntry(FString::Printf(TEXT("Rested to %.0f%%"), MaxStamina > 0.0f ? 100.0f * Stamina / MaxStamina : 0.0f));
+		LogAction(NomadsTags::Unit_State_Resting, FString::Printf(TEXT("Rested to %.0f%%"), MaxStamina > 0.0f ? 100.0f * Stamina / MaxStamina : 0.0f),
+			TEXT(" by resting for"));
 		ResumeOrder(Queued); // its event interrupts Resting
 	}
 	// No queued order: the Rest task ends at the same target (RestUntilFraction).
@@ -1117,6 +1180,10 @@ bool ANomadsUnit::QueueIfMustRest(ENomadsOrderKind Kind, bool bWasAutonomous)
 		return false;
 	}
 	QueuedOrderKind = Kind; // the latest order wins
+	if (ActivityLog)
+	{
+		ActivityLog->CloseLine(StateForOrder(Kind)); // not started: the order's line gets no time
+	}
 	ActiveOrderKind = ENomadsOrderKind::None; // not carrying it out yet (GetActiveOrder must not report it while resting)
 	AddLogEntry(FString::Printf(TEXT("%s: %s waits until stamina is %.0f%%"), bExhausted ? TEXT("Exhausted") : TEXT("Tired"),
 		*DescribeOrder(Kind), Target * 100.0f));
@@ -1234,6 +1301,12 @@ void ANomadsUnit::SetHeldStill(bool bHeld)
 
 void ANomadsUnit::ReleaseHold()
 {
+	// Every order passes here. A new one ends "(bored)" (an order resumed after a rest is not new).
+	if (!bResumingOrder && BoredUntil > 0.0f)
+	{
+		BoredUntil = -BoredUntil; // negative: see Tick
+		UpdateStateLabel();
+	}
 	if (!bHeldStill)
 	{
 		return;
@@ -1299,7 +1372,13 @@ void ANomadsUnit::MoveToLocation(const FVector& Goal)
 	ClearGatherTarget(); // a move order replaces any gather job
 	ClearMeetTarget();
 	ClearDeliveryOrder();
-	AddLogEntry(FString::Printf(TEXT("%s: move to target (%.0f m away)"), OrderLogPrefix(), FVector::Dist2D(GetActorLocation(), Goal) / 100.0f));
+	LogAction(NomadsTags::Unit_State_Moving, FString::Printf(TEXT("%s: move to target (%.0f m away)"), OrderLogPrefix(), FVector::Dist2D(GetActorLocation(), Goal) / 100.0f),
+		TEXT(", took"), true);
+	if (!bResumingOrder)
+	{
+		RollActionBoredom(NomadsTags::Unit_State_Moving, ENomadsOrderKind::Move,
+			static_cast<float>(FVector::Dist2D(GetActorLocation(), Goal)) / FMath::Max(1.0f, GetCharacterMovement()->MaxWalkSpeed));
+	}
 	if (QueueIfMustRest(ENomadsOrderKind::Move, bWasAutonomous))
 	{
 		return; // starts when rested to the order's rest target
@@ -1443,8 +1522,12 @@ void ANomadsUnit::GetUp()
 {
 	bCollapsed = false;
 	CollapsedSeconds = 0.0f;
+	// A rescue already wrote the line ("Saved by ..."); leaving the state completes it.
+	if (!ActivityLog || !ActivityLog->HasOpenLine(NomadsTags::Unit_State_Collapsed))
+	{
+		LogAction(NomadsTags::Unit_State_Collapsed, TEXT("Back on its feet"), TEXT(" after"));
+	}
 	SetUnitState(NomadsTags::Unit_State_Idle);
-	AddLogEntry(TEXT("Back on its feet"));
 	StartBrain();
 }
 
@@ -1453,8 +1536,8 @@ void ANomadsUnit::Die()
 	const bool bThirst = Survival->GetNeedAmount(ENomadsResourceType::Water) >= Survival->GetCollapseThreshold();
 	bDead = true;
 	bCollapsed = false;
+	LogAction(NomadsTags::Unit_State_Collapsed, bThirst ? TEXT("Died of thirst") : TEXT("Died of hunger"), TEXT(" after"), true);
 	SetUnitState(NomadsTags::Unit_State_Dead);
-	AddLogEntry(bThirst ? TEXT("Died of thirst") : TEXT("Died of hunger"));
 
 	// From here the body is only scenery: not selected, no labels, no walking, no collision, no brain or crowd agent.
 	if (ANomadsRTSController* PlayerController = Cast<ANomadsRTSController>(UGameplayStatics::GetPlayerController(this, 0)))
@@ -1528,8 +1611,8 @@ void ANomadsUnit::RescueNomad(ANomadsUnit* Target)
 	RescueTarget = Target;
 	ClearMeetTarget();
 	ClearDeliveryOrder(); // the gather job is kept: it goes back to it afterwards
-	AddLogEntry(FString::Printf(TEXT("%s: rescue %s (%.0f m away)"), OrderLogPrefix(), *Target->GetNomadName().ToString(),
-		FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) / 100.0f));
+	LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("%s: rescue %s (%.0f m away)"), OrderLogPrefix(), *Target->GetNomadName().ToString(),
+		FVector::Dist2D(GetActorLocation(), Target->GetActorLocation()) / 100.0f), TEXT(", took"), true);
 	if (QueueIfMustRest(ENomadsOrderKind::Rescue, bWasAutonomous))
 	{
 		return; // starts when rested to the order's rest target
@@ -1626,7 +1709,7 @@ bool ANomadsUnit::TryChooseRescueTarget()
 		return false;
 	}
 	RescueTarget = Best;
-	AddLogEntry(FString::Printf(TEXT("Going to help %s"), *Best->GetNomadName().ToString()));
+	LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("Going to help %s"), *Best->GetNomadName().ToString()), TEXT(" for"), true);
 	return true;
 }
 
@@ -1779,8 +1862,13 @@ void ANomadsUnit::RollBoredom()
 	UnitsUntilBored = 0;
 	bBoredDelivers = false;
 	const ANomadsResource* Resource = GatherTarget.Get();
-	if (bJobForNeed || !HasGatherTarget() || Resource->IsWorkSite())
+	if (!HasGatherTarget())
 	{
+		return;
+	}
+	if (Resource->IsWorkSite())
+	{
+		RollActionBoredom(NomadsTags::Unit_State_Gathering, bGatherJobOrdered ? ENomadsOrderKind::Gather : ENomadsOrderKind::None, OtherBoredSeconds);
 		return;
 	}
 	const int32 Remaining = FMath::Min(CarryCapacity - GetCarriedTotal(), Resource->GetAmount());
@@ -1811,9 +1899,12 @@ bool ANomadsUnit::GetsBoredNow()
 		return false;
 	}
 	const ENomadsResourceType Type = Resource->GetResourceType();
-	if (bJobForNeed || (Survival && Survival->IsNeedy(Type)))
+	ENomadsActionSource Source;
+	ENomadsActionKind Kind;
+	GetActionTags(Source, Kind);
+	if (Kind == ENomadsActionKind::Survival)
 	{
-		return false; // it needs this one: never dropped
+		return false; // it needs this one right now: never dropped
 	}
 	bBoredDelivery = bBoredDelivers && GetCarriedTotal() > 0; // "Unit: Is Carry Full" passes, so the part load goes to a stockpile
 	BoredUntil = GetWorld()->GetTimeSeconds() + BoredPauseSeconds;
@@ -1825,9 +1916,132 @@ bool ANomadsUnit::GetsBoredNow()
 	return true;
 }
 
+void ANomadsUnit::GetActionTags(ENomadsActionSource& OutSource, ENomadsActionKind& OutKind) const
+{
+	// Who: ordered only while it does the very thing asked for. A meal, rest or delivery on the way there is its own.
+	const ENomadsOrderKind Order = GetActiveOrder();
+	// (StateForOrder has no gather entry on purpose: a gather job outlives its state, see SetUnitState.)
+	const FGameplayTag OrderedState = Order == ENomadsOrderKind::Gather ? FGameplayTag(NomadsTags::Unit_State_Gathering) : StateForOrder(Order);
+	OutSource = Order != ENomadsOrderKind::None && UnitState == OrderedState
+		? ENomadsActionSource::Ordered : ENomadsActionSource::Autonomous;
+
+	// Why: a need first (from ActThreshold), then an order, else it is free time.
+	auto Needs = [this](ENomadsResourceType Type) { return Survival && Survival->IsNeedy(Type); };
+	bool bSurvival = bGoingToLight || IsDown() || UnitState == NomadsTags::Unit_State_Resting
+		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing;
+	if (UnitState == NomadsTags::Unit_State_Gathering)
+	{
+		bSurvival |= HasGatherTarget() && !GatherTarget->IsWorkSite() && Needs(GatherTarget->GetResourceType());
+	}
+	else if (UnitState == NomadsTags::Unit_State_Delivering)
+	{
+		// An ordered delivery while needy ends in a meal at that stockpile (MS1 T3).
+		bSurvival |= Order == ENomadsOrderKind::Deliver && (Needs(ENomadsResourceType::Water) || Needs(ENomadsResourceType::Plants));
+	}
+	else if (UnitState == NomadsTags::Unit_State_Meeting)
+	{
+		// Meeting someone who can give what it needs.
+		const ANomadsUnit* Other = MeetTarget.Get();
+		const UNomadsSurvivalComponent* Theirs = Other ? Other->GetSurvival() : nullptr;
+		for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+		{
+			bSurvival |= Theirs && Needs(Type) && Theirs->CanSpare(Type);
+		}
+	}
+	const bool bForOrder = Order != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None;
+	OutKind = bSurvival ? ENomadsActionKind::Survival : bForOrder ? ENomadsActionKind::Forced : ENomadsActionKind::Enrichment;
+}
+
+ENomadsActionSource ANomadsUnit::GetActionSource() const
+{
+	ENomadsActionSource Source;
+	ENomadsActionKind Kind;
+	GetActionTags(Source, Kind);
+	return Source;
+}
+
+ENomadsActionKind ANomadsUnit::GetActionKind() const
+{
+	ENomadsActionSource Source;
+	ENomadsActionKind Kind;
+	GetActionTags(Source, Kind);
+	return Kind;
+}
+
+void ANomadsUnit::RollActionBoredom(FGameplayTag State, ENomadsOrderKind Order, float ExpectedSeconds)
+{
+	ActionBoredState = State;
+	ActionBoredOrder = Order;
+	ActionBoredIn = FMath::FRand() < PersonalChance(OtherBoredChance, BoredomFactor)
+		? ExpectedSeconds * FMath::FRandRange(0.1f, 0.9f) : -1.0f;
+}
+
+bool ANomadsUnit::GetsBoredOfAction(float DeltaSeconds)
+{
+	// Only the action that was rolled for: the time does not run during a rest or a meal in between.
+	if (ActionBoredIn < 0.0f || UnitState != ActionBoredState || GetActiveOrder() != ActionBoredOrder)
+	{
+		return false;
+	}
+	ActionBoredIn -= DeltaSeconds;
+	if (ActionBoredIn > 0.0f)
+	{
+		return false;
+	}
+	ActionBoredIn = -1.0f;
+	ENomadsActionSource Source;
+	ENomadsActionKind Kind;
+	GetActionTags(Source, Kind);
+	if (Kind == ENomadsActionKind::Survival || !GetWorld())
+	{
+		return false;
+	}
+
+	FString What = TEXT("walking there");
+	if (UnitState == NomadsTags::Unit_State_Delivering)
+	{
+		What = TEXT("delivering");
+	}
+	else if (UnitState == NomadsTags::Unit_State_Meeting && MeetTarget.IsValid())
+	{
+		What = TEXT("going to ") + MeetTarget->GetNomadName().ToString();
+	}
+	else if (UnitState == NomadsTags::Unit_State_Watching && WatchTarget.IsValid())
+	{
+		What = TEXT("watching ") + WatchTarget->GetNomadName().ToString();
+	}
+	else if (UnitState == NomadsTags::Unit_State_Gathering && HasGatherTarget())
+	{
+		What = TEXT("working at the ") + ANomadsResource::GetResourceTypeName(GatherTarget->GetResourceType());
+	}
+	BoredUntil = GetWorld()->GetTimeSeconds() + BoredPauseSeconds;
+	// The dropped action's line must not end in "took ...". Gathering and delivering keep theirs open: the state change
+	// turns "Heading to ..." into what happened.
+	if (ActivityLog && UnitState != NomadsTags::Unit_State_Gathering && UnitState != NomadsTags::Unit_State_Delivering)
+	{
+		ActivityLog->CloseLine(UnitState);
+	}
+	AddLogEntry(FString::Printf(TEXT("Got bored of %s: wandering off%s"), *What,
+		ActionBoredOrder != ENomadsOrderKind::None ? TEXT(" (dropped your order)") : TEXT("")));
+
+	// Drop it. The bag stays as it is; a kept gather job goes too, else it would walk straight back to work.
+	if (ActionBoredOrder != ENomadsOrderKind::None)
+	{
+		ActiveOrderKind = ENomadsOrderKind::None;
+	}
+	if (UnitState == NomadsTags::Unit_State_Gathering || UnitState == NomadsTags::Unit_State_Delivering)
+	{
+		ClearGatherTarget();
+		bGatherJobOrdered = false;
+	}
+	ClearMeetTarget();
+	ClearDeliveryOrder();
+	return true;
+}
+
 bool ANomadsUnit::IsBoredPause() const
 {
-	return GetWorld() && GetWorld()->GetTimeSeconds() < BoredUntil;
+	return GetWorld() && GetWorld()->GetTimeSeconds() < FMath::Abs(BoredUntil);
 }
 
 bool ANomadsUnit::PickSpaceSpot(FVector& OutSpot)
