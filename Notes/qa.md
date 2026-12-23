@@ -19,21 +19,27 @@ Then end your turn: QA's report wakes you. Fix the bugs, build, ask for a re-tes
 send the Producer the bug and what you tried; the Producer decides what happens next.
 
 ## Regression
-Last run: 2026-12-23, build 9 (06:00 UTC), `run_regression.sh all` (~38 min) plus the T12 + T13 script: lane B 152/152 (incl. 47 time-panel) - weather panel 39/39 - random morphs 13/14 (first headless run; the 14th is the old "skipped": PIE ignores the class-default flip, so `off_all_original` is by hand) - gather animation 32/32 - batch 3 24/24 - T3 + T4 (no soak) 64/64 - T5 + T6: night_large 11/11, roll 14/15, space 10/10, spacerest 5/5, other 5/5 - T12 + T13 37/37 (1 run). Results: `nomads_v1/Saved/QA/regression/` (`summary.txt`, one json per run). The one red check is the minor finding under Open bugs (roll at 100 %), seen in 3 of 3 runs, so not intermittent. None of the 3 old intermittent checks went red this time. Not covered: knowledge rates and the Gen Tool session (to port), the T3/T4 soak (green on build 6), T18 + T19 (hud-world-1's run on build 8), F12, real mouse/keys, looks.
+Last run: 2026-12-23, build 9 (06:00 UTC), `run_regression.sh all` (16 min) plus the T12 + T13 script: lane B 152/152 (incl. 47 time-panel) - weather panel 39/39 - random morphs 13/14 (first headless run; the 14th is the old "skipped": PIE ignores the class-default flip, so `off_all_original` is by hand) - gather animation 32/32 - batch 3 24/24 - T3 + T4 (no soak) 64/64 - T5 + T6: night_large 11/11, roll 14/15, space 10/10, spacerest 5/5, other 5/5 - T12 + T13 37/37 (1 run). Results: `nomads_v1/Saved/QA/regression/` (`summary.txt`, one json per run). The one red check is the minor finding under Open bugs (roll at 100 %), seen in 3 of 3 runs, so not intermittent. None of the 3 old intermittent checks went red this time. Not covered: knowledge rates and the Gen Tool session (to port), the T3/T4 soak (green on build 6), T18 + T19 (hud-world-1's run on build 8), F12, real mouse/keys, looks.
+
+**Two Editors trial (2026-12-23, build 9, `run_regression.sh all 2`):** 552 s wall for scripts that take 945 s with one Editor (1.7x faster); every script 0-10 % slower, batch3 +46 s (60 to 106 s). Free RAM fell from 19.3 GB to 6.6 GB at the lowest, CPU peak 100 %, typical 58 %; the 17 GB "private" peak is the sum of both Editors. Results in `regression-2/` (`load.csv` every 15 s). 2 of ~420 checks differ: `t6_roll_deliver_1` passed (known 0.999 miss, a 1-in-1000 roll) and `t6_space_spot_is_5_to_10_m_away` failed with a read of [577, 1057] cm (limit 1000), re-runs with one Editor still open (the Editor slot went to the Producer).
+
+**`t6_space_spot_is_5_to_10_m_away` (2026-12-23): test flaw, fixed.** The test measured the spot from S (where the nomad was put once); the game measures from the nomad's own position, and a nomad can stand off S (60 cm in 5 of 6 trial runs, 2000 cm in one). The check now measures from the nomad's position read just before `pick_space_spot()` and records the old distance and the max offset in `numbers`. 6 runs (3 with one Editor, 3 beside a gather_anim Editor): new distance [523..559, 1000] green every time; old distance from S went up to 1060 (60 cm off) and 2930 (2000 cm off). Two Editors play no part. Script: `Notes/qa-harness/space_trial.sh`.
+
+**Seen in the same 6 runs: `t6_space_neighbour_20m_away_never` red in 5 of 6** (1 and 2 Editors alike; green in both regression runs earlier). The value lists 1.0 for 1-11 nomads with a neighbour 20 m away and "setup not clean for" entries, so the test setup (neighbour not placed 20 m away, or other nomads closer than 10 m) is suspect, not yet proven. Not investigated.
 
 ## Regression plan for the MS1 review (written 2026-12-23; run on build 9, see above)
-Run: `bash Notes/qa-harness/run_regression.sh [fast|behaviour|t5t6|all]` (one editor.lock for the whole sequence, results copied to `nomads_v1/Saved/QA/regression/`, one line per run in `summary.txt`). The harness now reveals the whole map at PIE start (fog of war; `QA_FOG=1` or `start_pie(reveal=False)` keeps it, only for the fog's own test) and `start_pie(calm=True)` sets the 4 boredom chances to 0 (used by lane B and gather anim; boredom tests set their own).
+Run: `bash Notes/qa-harness/run_regression.sh [fast|behaviour|t5t6|all] [1|2]` (2 = two headless Editors side by side, the standard for `all`, 9 min: results in `regression-2/`, with a line per check that differs from the last one-Editor run; one editor.lock for the whole sequence, results copied to `nomads_v1/Saved/QA/regression/`, one line per run in `summary.txt`). The harness now reveals the whole map at PIE start (fog of war; `QA_FOG=1` or `start_pie(reveal=False)` keeps it, only for the fog's own test) and `start_pie(calm=True)` sets the 4 boredom chances to 0 (used by lane B and gather anim; boredom tests set their own).
 | Run | Minutes | Why it is in |
 |---|---|---|
 | lane B (+ time panel, flicker) | 2 | last green on build 5 |
-| weather panel | 1.5 | build 5; now reveals the fog |
-| random morphs (ported, first run) | 2 | new port |
+| weather panel | 0.75 | build 5; now reveals the fog |
+| random morphs (ported, first run) | 0.6 | new port |
 | gather animation | 3 | build 5; NomadsUnit changed since |
-| batch 3 (orders, rest, haul, watching) | 2 | build 5 |
-| T3 + T4 (no soak) | 7 | collapse states, T3 meal, death not re-run since build 5; NomadsUnit changed in builds 7 and 8 |
-| T5 + T6 parts night_large, roll, space, spacerest, other | 15 | not re-run since build 6; build 7 changed NomadsUnit + state tree |
+| batch 3 (orders, rest, haul, watching) | 1 | build 5 |
+| T3 + T4 (no soak) | 4 | collapse states, T3 meal, death not re-run since build 5; NomadsUnit changed in builds 7 and 8 |
+| T5 + T6 parts night_large, roll, space, spacerest, other | 4.5 | not re-run since build 6; build 7 changed NomadsUnit + state tree |
 | T12 + T13 | 5.5 | after build 9 (T12 fix round 2), instead of now |
-Total about 38 min Editor time (+ T12 on build 9). Skipped as unchanged and green: T5 needs/orders/jobs/nolight/night_small (build 7), T14 (build 7; the light code was not touched in build 8), T15-T17 (hud-world-1 runs its own), T18 + T19 (hud-world-1's), the T3/T4 soak (green on build 6).
+Total 16 min Editor time, measured on build 9 (+ 5 min for T12). Skipped as unchanged and green: T5 needs/orders/jobs/nolight/night_small (build 7), T14 (build 7; the light code was not touched in build 8), T15-T17 (hud-world-1 runs its own), T18 + T19 (hud-world-1's), the T3/T4 soak (green on build 6).
 Checked against MS1's changes: names are read through `get_nomad_name()` (no "Nomad N" text anywhere), the time-panel script is already the one-row version (`ts_` checks), the log checks use T12's wording, the seek range is not assumed anywhere (batch 3's 1500 cm "far" is a move order), boredom is 0 where exact order matters.
 Not covered: knowledge rates, Gen Tool session (still in Editor-tool steps); real mouse/keys, looks and motion (the "Left for the user" list); F12; the 3 intermittent checks listed under Regression.
 

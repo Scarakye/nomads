@@ -1,6 +1,8 @@
 # Nomad coat morphs
 
-**Visual proof · 21 December 2026** — One palette per nomad. Keep the shape of each inherited part and choose the colours together. This is a proposal for review. No Unreal assets, gameplay code or genetics have changed.
+**Visual proof · 21 December 2026** — One palette per nomad. Keep the shape of each inherited part and choose the colours together.
+
+**Status:** carried out in Unreal since: the pilot, random morphs at map start ([morph-pilot](morph-pilot.md)) and the Gen Tool controls ([plan](art-morph-gen-tool-plan.md)). Current behaviour is in `morph-pilot.md`; the text below is the original proposal. Inheritance (see "Genetics boundary") is not built.
 
 [Open the offline gallery](<F:/3D Modelling/Projects/Nomads/MorphStudies/Gallery.html>) · [Mixed trio](<F:/3D Modelling/Projects/Nomads/MorphStudies/Renders/01_Trio.png>) · [Editable Blender proof](<F:/3D Modelling/Projects/Nomads/MorphStudies/Nomad_Morphs.blend>) · [Measured checks](<F:/3D Modelling/Projects/Nomads/MorphStudies/Audit.json>)
 
@@ -74,7 +76,7 @@ For a future inheritance test, choose a parent’s entire palette ID once and op
 
 **Approximation.** The 55° camera uses an assumed 90° horizontal field of view. The clearing uses copies of project trees, grass and rock with a procedural floor, Blender lighting and a screen-space exterior ink pass. These stills do not measure the Unreal grade, outline jitter, occlusion, performance or player recognition.
 
-**Next pilot, pending approval**
+**Next pilot** (run; results in `morph-pilot.md`)
 
 1. Import copies of one complete mixed build plus a replacement arm. Validate the UV and lock transfer, colour conversion, original fallback and outline on/off. Confirm no new visible seams while swapping that arm mid-walk.
 2. Expand to all three kits and all 54 torso-to-part pairings. Check both arms, Rabbit toe flex, no tail, mixed tails, stand, the full walk and detail-level transitions. Deliberately remove a mask, profile and palette in turn. Verify the fallback order and recovery.

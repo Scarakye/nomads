@@ -1,20 +1,34 @@
-﻿# Nomads art Advisor handoff
+﻿# Nomads art Advisor handoff · 23 December 2026
 
-## Current state · 22 December 2026
+MS1 merged into main. Its five art specialists are settled and all four previews are reviewed. MS2 is a final target list in draft status. Wait for the designer's “go” through the Producer. No active specialist, Editor slot, build or implementation task to inherit. The outgoing Advisor gave its refresh reminder. Count the new thread independently.
 
-- Refresh requested at 172 items. The replacement uses its own count. Resolve the current Producer and Agent Manager through `Notes/agents/roster.md`. Follow the Producer skill, roles and locks. Coordinate art here and route builds and Editor slots through the lead.
-- Batch 3 awaits designer playtest feedback. Sitting passed in PIE on 12 nomads, with immediate exit to Walk or Stand. Packaged verification and Rabbit paw and seat contact are open. Evidence: `nomads_v1/Saved/Screenshots/WindowsEditor/SitRest00000.png`.
-- Time/weather night and local-light tests passed in the Gym. Night rain was faint. See `Notes/art-global-time-weather-plan.md` and `nomads_v1/Saved/NomadsLook/timeweather/batch3/`. Check current build status for the campfire flag and height fixes and the weather panel before repeating any tests. Designer: “Night look should be properly dark, so the map cannot be seen outside of proximity to sources of light.”
-- Gym vegetation saved with three clusters, 15 trees and 26 grass patches placed, 60 existing grass footprints doubled and three selectable campfires. Paths matched baseline. Physical selection, gathering and live stair traversal remain open. See `Notes/art-gym-vegetation-batch3.md` and `nomads_v1/Saved/NomadsLook/batch3_vegetation/`.
-- Optional anatomy and quadruped briefs are ready in `Notes/art-extra-bones-plan.md` and `Notes/art-quadruped-anatomy-plan.md`. Combined ears and horns, Bare selectable, rig supports future flight, random combinations of existing compatible parts. Limb length and inheritance are deferred. Designer: “Quadruped - go for A (Compact) first.” Start neither during refresh.
-- Terrain proof restored after capture. Narrower transitions helped edges; plainness, motion and GPU cost remain open. See `Notes/art-terrain-definition-plan.md`. For outline comparisons the designer said “The 5cm outline is much better.” Matched evidence in `nomads_v1/Saved/NomadsLook/20261221_181713_580349_standard/`.
-- Show in-game previews early and preserve direct HTML links to illustrated plans. In autonomous mode, proceed through authorised implementation with reasonable logged assumptions. Read `Notes/producer/batch3-feedback-2026-12-22.md` for the verbatim playtest brief.
+Read Notes/milestones/M2-second-milestone.md for the verbatim brief, agreed animation names and acceptance criteria. Resolve live roles through Notes/agents/roster.md. No open designer questions for lane C. The user chose one shared eating/drinking gesture and kept wings and Compact Cat last, accepting the extra time.
 
-## MS1 Advisor checkpoint
+## Lane C in execution order
 
-- Current Advisor reached 163 T3 items on 23 December 2026. Refresh reminder given. Finish active Editor-slot coordination at a safe point before replacing the Advisor.
-- T7/T8 imported and assigned in Build 1. Gather QA queued; collapse rescue waits for T4. Headless PIE evidence: `nomads_v1/Saved/MS1Anim/receipt.txt`.
-- T14/T15 share the first art Editor turn, activation pending Producer. Offline review pages: `nomads_v1/Saved/MS1Campfire/T14-Embers/Fire.html` and `nomads_v1/Saved/MS1Water/T15-QuietPond/Pond.html`. Lane B owns campfire intensity flicker. Report any pond map override.
-- T16/T17 approved for the next slot, activation pending Producer, T17 specialist holds one lock. Do T16 first, save map and copy it to `nomads_v1/Saved/MS1Rocks/Lvl_Gym_T16.umap` before terrain. Then T17 and any pond map override. Cover walkable ground only. Preserve status actors, labels, rates, collision and navigation. Leave unclear surfaces or incompatible rocks and report them.
-- T16/T17 review pages on Your Actions: `nomads_v1/Saved/MS1Rocks/index.html` and `nomads_v1/Saved/MS1Terrain/index.html`. Use current Producer from roster and existing specialists. Do not start an Editor turn before explicit activation.
-- T14 revision: campfire light radius scales with mesh width (small/medium/large ~585/950/1390 cm); brightness scales by width ratio squared. Keep base meshes at original scales and leave lighting to Lane B. Revised preview delivered to Your Actions.
+These are proposed claims and hands-on minutes before waits, builds and QA. Confirm current board ownership before edits. Shared clip work uses Nomads/Biped/Animations and assigned BP_NomadsUnit animation defaults. Lane A owns RTS/NomadsUnit.*, playback, order transitions and Appearance/ first. Lane B owns HUD, screen flicker, exposure and wind.
+
+| Priority | Target | Minutes | Scope and decisions |
+|---|---|---|---|
+| Must | T5 distress and death | 25–45 | Loop CollapsedAnimation with repeated weak head lift, reach and sink. Read at farthest zoom. Distinct held DeadAnimation. Lane A/B handle state and list. |
+| Must | T22 helping and calling | 30–50 | RescueAnimation bends over for 10 s. CallForHelpAnimation raises one arm with open torso, readable from every yaw. No icon. |
+| Must | T8 fog | 35–70 | Discovery/ drawing and fog material only. Soften the 50 cm visibility mask and map edge. Compare BeforeDOF with current pass for jitter, exposure, still and moving views. Keep sight and click logic. Full-screen flicker belongs to T1. |
+| Stretch | T23 stockpile | 25–45 | DropOffAnimation and TakeAnimation once, facing target. Confirm interruption handling with lane A. |
+| Stretch | T25 get up | 40–75 | GetUpAnimation after rescue and StandUpAnimation after rest. Match endpoints to avoid snapping. Lane A queues orders until upright. |
+| Stretch | T24 everyday | 90–150 | Shared ConsumeAnimation, BoredAnimation, GiveAnimation, LoadedWalkAnimation and TiredWalkAnimation. Check planted feet across Cat, Dog and Rabbit. |
+| Stretch | T13 stockpile art | 35–65 | Stockpile BP and Environment/Resources/Stockpile. Small pieces of plants, wood and rock form growing piles. One fixed open barrel with banded water. Draft settings are five bands and full at 50 units. Claim update code only if needed. |
+| Stretch | T17 pond | 15–30 | BP_Water and new Environment/Resources/Water material. Ripple in place. Keep the flowing look for rivers. |
+| Stretch | T16 markers | 30–55 | Lvl_Gym and Environment/Gym/MS2. Reeds for four pond cylinders, weathered posts on land. Preserve marker readability and collision. |
+| Stretch | T15 fire comparison | 35–70 | Environment/Campfire/MS2 and Lvl_Gym. Real wind-responsive particles next to current material-driven sprites. Keep existing fires. Get read-only wind from lane B. |
+| Last | T19 ears and horns | 60–120 | After Appearance/ transfer, Genetics/, DA_NomadGenetics, Gen Tool and meshes. One combined slot, Bare, repeatable compatible draws, clean swaps. Protect baked heads and old data. |
+| Last | T20 wings | 60–120 | Appearance/ and new pair of wing meshes and clips. Check fold/spread clearance against arms, tail and load. Rig for later flight. |
+| Last | T21 Compact Cat | 90–180 | Isolated four-legged rig, mesh, standing pose, walk, display BP and Lvl_Gym. Compare beside biped. Check proportions and paw contact on flat ground, then stop. |
+
+Estimated hands-on total 9 h 30 to 17 h 55. T19–21 account for 3 h 30 to 7 h. Keep inheritance, longer limbs, flight gameplay and a quadruped parts library outside this proof. Hidden traits wait until traits affect gameplay. Floating action icons, wider terrain overhaul and modular bodies of water are future work.
+
+## Coordination after go
+
+- Launch fresh specialists for assigned work. Use GPT-6.3 Astra for asset production. Give each the designer's words, claims, proof, stop point and current Advisor report address. First work is T5 using the shared biped rig. Prior Blender files are under F:/3D Modelling/Projects/Nomads/Biped/MS1_Clips/. MS1 proof is under nomads_v1/Saved/MS1Anim/.
+- Share useful previews early and label offline versus Unreal. Deliver each finished or revised HTML plan with dash.py deliver codex-advisor under Your Actions and link it directly. Use the RTS reference at 55 degrees and 2500 cm, plus zoom extremes, rotation and movement.
+- Producer assigns files, Editor slots and Lvl_Gym explicitly. Follow current lock rules. Send code ready with changed files for review and build. Route built work to QA, fix issues, report each target and proceed to the next available one. Producer commits. Report waits over 20 minutes to Producer with blocker and start time for Agent Manager escalation.
+- Fog references are Notes/look-dev.md (Jitter fix) and Notes/discovery-memory.md (Drawing). Anatomy references are Notes/art-extra-bones-plan.md and Notes/art-quadruped-anatomy-plan.md. MS1 fire and water implementation details are in Notes/art-ms1-fire-water.md.

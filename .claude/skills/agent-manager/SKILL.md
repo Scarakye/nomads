@@ -55,6 +55,8 @@ Refreshing yourself:
 3. Re-bind any scheduled task bound to you (only a thread can bind to itself: ask the successor to do it).
 4. Confirm with `t3_thread_read` that the successor wrote its roster row. Then give the user its `link` and settle yourself.
 
+**Before each milestone run** you do the "Fresh team" step in `Notes/producer/milestones.md`: settle finished threads, check the notes, refresh.
+
 Another standing agent due and safe: ask it to refresh by its own skill. If it is stuck, launch its successor from its note.
 
 ## Agent board

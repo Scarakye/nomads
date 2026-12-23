@@ -1,11 +1,11 @@
 # Unit state system
 
-Agreed 2026-12-19. Status: first version built and compiled; `ST_Nomad` created and assigned (read back). Not yet playtested. Builds on `Notes/unit-control-plan.md`.
+Agreed 2026-12-19. Status: built and in use. This is the first-version plan; the rules for needs, rest, orders and later states are in `Notes/nomad-behaviour.md`. Builds on `Notes/unit-control-plan.md`.
 
 ## Decisions (user)
 - **Tech:** StateTree, authored in the StateTree editor. C++ only adds new building blocks (tasks/conditions).
 - **First states (nomads):** Idle, Moving (ordered), Wandering, Resting.
-- **Orders vs autonomy:** a player order always wins and interrupts any state at once. No order queue yet.
+- **Orders vs autonomy:** a player order always wins and interrupts any state at once. No order queue yet. (Since then: a tired or exhausted nomad keeps one order waiting until it has rested, and a collapsed one ignores orders: `Notes/nomad-behaviour.md`.)
 - **Reuse:** animals, enemies/raiders and caravans/pack beasts will use the same system with their own trees.
 
 ## Architecture
@@ -15,7 +15,7 @@ Agreed 2026-12-19. Status: first version built and compiled; `ST_Nomad` created 
 - **Orders:** `ANomadsUnit::MoveToLocation(Goal)` stores the goal and sends the StateTree event `Unit.Order.Move`.
   The tree's root has "On Event Unit.Order.Move → Moving", so it interrupts any child state.
 - **Current state:** each state runs the task *Unit: Set State* with a tag (`Unit.State.*`). The unit stores it,
-  shows it on a text label above its head (`bShowStateLabel`) and fires the Blueprint hook `OnUnitStateChanged`.
+  can show it on a text label above its head (`bShowStateLabel`, unticked on `BP_NomadsUnit`: the HUD's overhead bars show the task instead) and fires the Blueprint hook `OnUnitStateChanged`.
 - **Stamina:** drains while the unit walks (`StaminaDrainPerSecond`), refills only in Resting (`StaminaRegenPerSecond`).
   Tired = stamina ≤ `TiredFraction` × `MaxStamina`.
 - Engine modules added: `StateTreeModule`, `GameplayStateTreeModule`, `GameplayTags` (approved 2026-12-19).
@@ -28,10 +28,14 @@ Work on any `ANomadsUnit` subclass, so every unit type can use them.
 | Unit: Move To Order | task | Walks to the last order goal; succeeds on arrival, fails if blocked |
 | Unit: Wander | task | Picks a random reachable NavMesh point (Min..Max radius) and walks there |
 | Unit: Rest | task | Refills stamina; succeeds when full |
-| Unit: Is Tired | condition | Stamina at or below the tired level (Invert option) |
+| Unit: Is Tired | condition | Stamina at or below the tired level (Invert option). No longer used by `ST_Nomad` (replaced by Unit: Should Rest) |
+
+Added since (see the feature notes): tasks Move To Resource, Harvest, Drop Off, Survive, Meet Nomad, Watch, Rescue; conditions Is Carry Full, Has Gather Job, Should Rest, Has Survival Need, Wants To Watch, Should Rescue, Should Go To Light.
 Engine blocks also usable: Delay Task, Move To, Debug Text, gameplay-tag conditions.
 
 ## ST_Nomad (`/Game/Nomads/AI/ST_Nomad`)
+First version (the tree now also has Gathering, Surviving, Meeting, Watching, Rescuing and more: `Notes/nomad-behaviour.md`; the Is Tired checks are now Should Rest):
+
 Root — transition: On Event `Unit.Order.Move` → Moving
 - **Idle** (first = start): Set State Idle + Delay 3 ± 1 s. On Succeeded → Wandering; On Tick if Is Tired → Resting
 - **Wandering**: Set State Wandering + Wander 300–800 cm. On Completed → Idle; On Tick if Is Tired → Resting
@@ -48,8 +52,8 @@ Root — transition: On Event `Unit.Order.Move` → Moving
 - `ST_Nomad` was built by Python script (StateTree editing API), not by hand. To rebuild/inspect it, see lessons in
   `Notes/unreal-mcp-lessons.md` section 3.
 - Root transition: On Event `Unit.Order.Move` → Moving. Idle's Delay = 3 ± 1 s. Wander 300–800 cm.
-- `BP_NomadsUnit` → Unit State Tree = `ST_Nomad`. Stamina defaults: max 100, drain 10/s, regen 25/s, tired at 25 %.
-  ≈ 7.5 s of walking makes a unit tired; a full rest takes ≈ 3 s.
+- `BP_NomadsUnit` → Unit State Tree = `ST_Nomad`. Stamina defaults: max 100, drain 10/s, regen 5/s, tired at 25 %.
+  ≈ 7.5 s of walking makes a unit tired; a full rest takes 20 s.
 
 ## Gathering (agreed 2026-12-19)
 **Terms:** "nomads" = the player's units (`ANomadsUnit`). "Resource" = a gatherable object on the map (`ANomadsResource`).
@@ -59,7 +63,7 @@ Decisions (user):
 - LMB click a resource = inspect (label shows its type; proof of concept). Clicking a resource deselects nomads.
 - RMB a resource with nomads selected = gather order. RMB ground = move (cancels the gather job).
 - Gathering: stand next to it, +1 unit every `GatherSecondsPerUnit`, drains stamina (`GatherStaminaDrainPerSecond`).
-- Carrying: **several types at once**, count per type, **no carry limit** yet. Label above the nomad: one line per type, `Rock: 3`.
+- Carrying: **several types at once**, count per type, shared limit `CarryCapacity` (10, see "Carry capacity and drop-off"). The HUD Character Panel shows "Hauling: ..." (the old label above the nomad is off with `bShowStateLabel`).
 - Tired while gathering → Resting → **back to the same resource** if it still exists, else Idle.
 - Wandering nomads gather any resource within `ResourceSightRadius` (default 500 cm), nearest first.
 
@@ -79,7 +83,7 @@ Level: 5 placeholder rocks (`Res_Rock_*`) near the spawn in `Lvl_Gym`.
 
 Status (2026-12-19): built and compiled; `ST_Nomad` updated (read back, compiles); `BP_NomadsResource` created;
 rocks `Res_Rock_1..5` placed (amounts 5/8/12/20/30, ~9–13 m from the PlayerStart), level saved. Not yet playtested.
-Gathering defaults on `BP_NomadsUnit`: 1 s per unit, 5 stamina/s, sight 500 cm, reach 60 cm.
+Gathering defaults on `BP_NomadsUnit`: 60 s per unit, 5 stamina/s, sight 500 cm, reach 60 cm.
 
 ## Resource Blueprints (2026-12-19)
 Children of `BP_NomadsResource`, in `/Game/Nomads/Blueprints/Resources`. Type, amount and size (actor scale) are tuneable per instance.
@@ -114,6 +118,7 @@ Design:
   Succeeded + Has Gather Job → Approach, else → Idle), **Approach** (Set State Gathering + Move To Resource),
   **Harvest** (Set State Gathering + Harvest; Completed + Is Carry Full → Deliver, else → Idle). Harvest stops when full.
 - New blocks: task *Unit: Drop Off*, condition *Unit: Is Carry Full*; tag `Unit.State.Delivering`.
+Stockpiles are also where nomads eat, drink and pick up supplies (`ANomadsResourcePatch::Withdraw`); the map now has two.
 Status (2026-12-19): built and compiled. `BP_ResourcePatch` (Pile Class = `BP_ResourcePile`) and `BP_ResourcePile` in
 `/Game/Nomads/Blueprints/Resources`; `Res_Patch_1` placed at (-4400, -650) beside the spawn, folder Gym/Resources.
 ST_Nomad Gathering restructured as above (read back, compiles); the Gathering parent no longer has its own Set State.

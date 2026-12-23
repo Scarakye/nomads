@@ -1,6 +1,6 @@
 # Unit sizing and multi-unit control
 
-Agreed 2026-12-19. Status: first playable version being built.
+Agreed 2026-12-19. Status: built and in use; later features added to it (orders, HUD, biped bodies: see their notes).
 
 ## Unit size (approved)
 | Setting | Value | Why |
@@ -19,12 +19,12 @@ C++ module `nomads_v1` (matches the existing `ActiveGameNameRedirects`). Engine 
 
 | Class | Role |
 |---|---|
-| `ANomadsUnit` (Character) | Placeholder cylinder + nose, selection ring, crowd movement. `MoveToLocation()` |
+| `ANomadsUnit` (Character) | The nomad: biped body (`Notes/biped.md`; cylinder + nose only without one), selection ring, crowd movement. `MoveToLocation()` |
 | `ANomadsUnitAIController` | Uses `UCrowdFollowingComponent` → Detour Crowd avoidance between units |
-| `ANomadsRTSController` (PlayerController) | LMB click/drag select (Shift adds), RMB move order |
+| `ANomadsRTSController` (PlayerController) | LMB click/drag select (Shift adds), LMB on a resource / stockpile / prop inspects it; RMB order (move, gather, stockpile, meet, rescue) |
 | `ANomadsCameraPawn` | Free RTS camera: WASD + screen-edge pan, wheel zoom, MMB-hold turn (left/right) and tilt (up/down, clamped −85°..−20°). MMB click (moved ≤ DragThreshold px) resets turn + tilt. Pan follows the turn |
-| `ANomadsHUD` | Draws the drag box |
-| `ANomadsGameMode` | Uses the classes above; spawns `NumTestUnits` units near the PlayerStart. Set only in `Lvl_Gym` World Settings |
+| `ANomadsHUD` | Draws the drag box and creates the UMG HUD (`UNomadsHudWidget`) |
+| `ANomadsGameMode` | Uses the classes above; spawns `NumTestUnits` units near the PlayerStart and gives each a random coat morph. Set only in `Lvl_Gym` World Settings |
 
 - **Selection:** screen projection of each unit (no collision traces). Click = nearest unit within a pixel radius; drag = units inside the box.
 - **Move order:** trace cursor to ground (Visibility) → snap to NavMesh → build formation slots → snap each slot to NavMesh → assign units to slots.
@@ -35,7 +35,7 @@ C++ module `nomads_v1` (matches the existing `ActiveGameNameRedirects`). Engine 
 
 ## Blueprints and hooks (header pass, 2026-12-19)
 C++ holds the systems; Blueprint children in `/Game/Nomads/Blueprints` hold values. Edit tuning there, not in code.
-- `BP_NomadsGameMode` (used by `Lvl_Gym`) → pawn `BP_NomadsCameraPawn`, controller `BP_NomadsRTSController`, test units `BP_NomadsUnit`, HUD = C++ `NomadsHUD`.
+- `BP_NomadsGameMode` (used by `Lvl_Gym`) → pawn `BP_NomadsCameraPawn`, controller `BP_NomadsRTSController`, test units `BP_NomadsUnit`, HUD = `/Game/Nomads/UI/BP_NomadsHUD` (widget `WBP_NomadsHud`).
 - **Unit hooks:** `OnSelectedChanged(bool)`, `OnMoveOrdered(Goal)`, `OnMoveFinished(bReachedGoal)`. Callable: `SetSelected`, `IsSelected`, `MoveToLocation`.
 - **Controller hooks:** `OnSelectionChanged(Selected)`, `OnMoveOrderIssued(Target, Units)`. Callable: `GetSelectedUnits`, `SelectUnit`, `ClearSelection`, `IssueMoveOrderTo` (also handy for scripted tests).
 - **Camera callable:** `Pan`, `Zoom`, `Rotate`, `ResetRotation`, `Elevate`, `GetHeightOffset`. E/Q move the camera straight up/down (keeps angle), within `MinHeightOffset`..`MaxHeightOffset` (−400..+2000 cm from start), speed `ElevateSpeed`.
@@ -50,10 +50,8 @@ C++ holds the systems; Blueprint children in `/Game/Nomads/Blueprints` hold valu
 - **Gotcha:** the level's `RecastNavMesh-Default` actor stores its own agent values, which override `DefaultEngine.ini`.
   They were 35 / 144; now set on the actor to 32 / 180. `AgentMaxHeight` has no per-actor setting (ini value 200 applies).
 - **UE 5.9 API note:** `UNavigationSystemV1::GetCurrent(World)` is not a template (the template one is `FNavigationSystem::GetCurrent<T>`).
-- Not yet playtested.
+- Playtested since.
 
 ## Later
-- Input Action assets so bindings are editable.
 - Terrain trace channel; NavMesh-island handling for wall tops (see environment-plan findings).
-- Order targets on POIs: point beside the resource, not its centre.
 - Water-walking ability via collision channel + nav query filter.

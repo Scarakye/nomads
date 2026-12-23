@@ -1,6 +1,6 @@
 # Time scale cheat (cheats menu "Time scale panel")
 
-Status: **compact panel (MS1 T10) built, QA 47/47 (2026-12-23); eye-check pending** (session hud-world-1, `Notes/hud-world.md`).
+Status: **compact panel (MS1 T10) built, QA 47/47, committed; the user's MS1 review (2026-12-23): "Good"** (session hud-world-1, `Notes/hud-world.md`).
 Terms: "nomads" = player units.
 
 ## User request (verbatim)

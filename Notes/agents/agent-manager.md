@@ -9,7 +9,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   Brightrock or Unity/Kaiju accounts, tools or rules.
 - **Code** `nomads_v1/Source/nomads_v1/` · **assets** `nomads_v1/Content/` (Editor only, Git LFS) · **knowledge** `Notes/`,
   one note per feature · **design docs** `I:\My Drive\GD Projects\Nomads` (local folder only).
-- **One of everything:** one working tree, one Unreal Editor, one build at a time. This is the main bottleneck, and why
+- **One of everything:** one working tree, one Editor slot, one build at a time. This is the main bottleneck, and why
   the Editor slot and `locks.md` exist.
 - **Git:** solo, straight to `main`, only the Producer commits, never push unless asked.
 
@@ -24,23 +24,31 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-23, morning)
-- **MS1 is in review.** All 19 targets built, tested and committed on `milestone/M1-first-milestone`. "Go" 2026-12-22 23:58 UTC, delivered 06:34 UTC,
-  about 6 h 35 min, 9 builds, no Codex handover, so that handover has still not been proven in a real run. Autonomous mode, batch mode and the stall check are off.
-- **Waiting on the user:** play build 9 and answer `Notes/milestones/M1-review.html` (batch 3 and the weather panel are linked in it). The answers go to
-  the Producer. The feature sessions stay open until then.
-- **After the review fixes:** the notes that `dash.py check` calls older than their code get read against it. Sessions do their own before they close;
-  notes without a live session get one read-through together. Not earlier: the fixes change the same code again.
+## State (2026-12-23, afternoon)
+- **MS1 is closed** and merged into `main` after the user's review (not pushed). 19 targets, 9 builds, about 6 h 35 min, no Codex handover, so that
+  handover has still not been proven in a real run. Autonomous mode, batch mode and the stall check are off.
+- **MS2** (`Notes/milestones/M2-second-milestone.md`): the list is final, 25 targets. The Producer does the go check, then the user says "go". Watch during the run:
+  is the board kept true (new rule in `milestones.md`, "Lanes")? What makes agents wait?
+- **Fresh team before MS2** (`milestones.md`, step 6): done on 2026-12-23. 12 threads settled, 15 notes corrected against the code (spot-checked), the
+  Producer, the Codex Advisor and the Agent Manager replaced. QA (1150+ items) and the Milestone watch (430) keep their threads and get `freshContext`.
+  The Designer is at 167 items: refresh it when the user has no design talk open.
+- **After MS2, notes that could go:** `art-morph-gen-tool-plan.md` (built; summary in `nomad-gen-tool.md`) · `unit-state-system-plan.md` and
+  `unit-control-plan.md` (carried out; first move the resource Blueprint table, the rock collision lesson, unit and NavMesh sizes). Two outdated code
+  comments for whoever works there next: `NomadsHUD.h` (status widget is top-right), `NomadsHudWidget.h` (cheat panel is top-left).
 - **Bible:** confirmed 2026-12-22. The user re-exports the GDD (`.md`, rough) as it grows, and wants the bible accurate and not too specific.
-- **Phone:** file links are plain text there, and the dashboard opens on this PC only. "Board" = show a snapshot in the chat. Live access waits for the
-  user's choice: Tailscale (personal account) or home Wi-Fi.
+- **Phone:** file links in a chat are plain text there, so point the user to the board on their phone (address below, "Dashboard"), or show content in the chat.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
 
 ## Dashboard (more changes coming)
+- **On the user's phone (since 2026-12-23):** http://onion.tail49fbb1.ts.net (short: http://onion), only for devices signed in to the user's personal
+  Tailscale account. `tailscale serve --bg --http=80 http://127.0.0.1:8765` passes requests to `serve.py`, which accepts the exact name Tailscale gives
+  this PC. Never `funnel` (that one is public). Off: `tailscale serve --http=80 off`. Needs the PC on and the user signed in to Windows.
+  Both devices must sign in to Tailscale again by 2027-06-21. On a small screen Your Actions comes first and the calendar starts folded.
+- **Starts by itself** at Windows sign-in: shortcut "Nomads agent board" in the user's Startup folder (user's yes, 2026-12-23).
 - **Open it:** the "Agent board" action of the Nomads project in T3 (runs `serve.py --quiet`, shows the page in T3's own browser), or
   double-click `Notes/agents/dashboard/Open dashboard.cmd` (opens the normal browser, runs until the PC restarts). Both use
-  `serve.py`, this PC only, port 8765. Opened as a plain file, ticks and Open buttons are off.
+  `serve.py`, which listens on this PC only, port 8765. Opened as a plain file, ticks and Open buttons are off.
 - **Model on each card:** the `model` text in `data.js`, set by `dash.py add` or `dash.py model`. The keeper corrects it from T3 on a full update.
 - **Parts:** `index.html` draws · `data.js` holds the data · `dash.py` is the only thing that changes it (usage at its top) ·
   `note.html` shows any `.md` as a page, read fresh, no copies made.
@@ -50,6 +58,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Editor flag:** read from `editor.lock`; `reserve` shows "kept for you" when no agent holds it. Set to the batch 3 playtest now.
 - **Your Actions:** transient docs for the user. A ticked item leaves at the next command by the agent that delivered it (or by
   the Agent Manager), which is told the file can go.
+- **Milestone** (user's yes, 2026-12-23): top of the board. `dash.py` reads the newest milestone file at each refresh; nobody reports progress twice.
 - **Design:** the living notes in the group "Design" (the Designer's pages), between Your Actions and Agent Notes (user's wish).
 - **Agent Notes:** the other living notes, a "Needs attention" list from `dash.py check` (code: `notecheck.py`) and "Kept for now"
   (`dash.py hold`). The check flags: docs nobody sorted, reviewed docs not deleted, links to missing files, notes older than the code
@@ -90,6 +99,11 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - 2026-12-22 · "if Claude is about to run out of session usage, it may hand over to codex to complete the task" (user, in the Producer's thread).
   In `milestones.md`, "When Claude runs out of usage", with pointers in `roles.md` and Codex's skill.
 
+- 2026-12-23 · Before each milestone run: settle finished threads, check the notes against the code, replace long threads. In `milestones.md`, "Fresh team".
+- 2026-12-23 · Up to two headless test Editors at once (`CLAUDE.md`, `locks.md`). Trial passed: full regression 552 s instead of 945 s, every check the same
+  apart from one known rare miss and one flaw in a test, now fixed. The two together take up to 13 GB of memory, so not while another Editor is open.
+  **Next, after MS2:** a slot each for two testing agents, and a separate test copy of the project so that builds needn't wait. Not right before a run.
+
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.
 2. One line in `CLAUDE.md` pointing every agent at the roster. Until then only agents that read the board see it.
@@ -103,7 +117,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Lessons
-- 2026-12-23 · MS1: most waiting was for tests, because everyone shares one Editor (QA rounds of 36 min to 1 h 40 min). What helped: an idle build session
+- 2026-12-23 · I told the user the full regression took 38 min; that was QA's estimate, the logs say 16. Measure from the logs before quoting a time.
+- 2026-12-23 · MS1: most waiting was for tests, because everyone shares one Editor (QA rounds of 36 min to 1 h 40 min). An Editor ran for 288 of 393 min (from the logs). What helped: an idle build session
   testing another session's work, and writing the test script before the build was ready. Both are now in `milestones.md`, step 3.
 - 2026-12-23 · MS1: QA released `editor.lock` between two runs, the Producer started a build, and QA opened its Editor again during it. `locks.md` only
   told an agent to check its own kind of lock. Now each lock also checks the other.

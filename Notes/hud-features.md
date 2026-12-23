@@ -1,6 +1,6 @@
 # HUD features (session hud-features)
 
-Started 2026-12-20. Status (see Batch 3 results below for the latest). Working proof, no polish.
+Started 2026-12-20. Status: everything below is built and committed; open checks are eye-checks. Working proof, no polish.
 Terms: "nomads" = player units, "resources" = gatherables.
 
 
@@ -26,14 +26,14 @@ Terms: "nomads" = player units, "resources" = gatherables.
 
 ## For other features (name generation tool etc.)
 On `ANomadsUnit` (all Blueprint-readable):
-- `GetNomadName()` is THE name getter (HUD reads only this). Set a real name with `SetNomadName(FText)` or the `NomadName` property. Empty = placeholder "Nomad N".
+- `GetNomadName()` is THE name getter (HUD reads only this). Set a real name with `SetNomadName(FText)` or the `NomadName` property. Empty = a random nature word from `NameWords` picked at level start (MS1 T13); "Nomad N" only if that list is empty too.
 - `NomadNumber` / `GetNomadNumber()`: 1, 2, 3... in BeginPlay order. Also the list order.
-- `PortraitTexture` (`GetPortraitTexture()`): set a texture and the status widget shows it. Else a coloured square: `PortraitColor` (alpha 0 = automatic colour from the number).
+- Portrait: the Character Panel shows a live 3D picture (`Notes/portrait.md`). Fallback: `PortraitTexture` (`GetPortraitTexture()`), else a coloured square: `PortraitColor` (alpha 0 = automatic colour from the number).
 - `GetTaskText()`: "Idle", "Resting", "Gathering (tired)"...
-Info-panel sections: unchanged interface `INomadsSidePanelSource`. Order is now **Knowledge 100, Genetics 200** (edited in both component headers).
+Info-panel sections: unchanged interface `INomadsSidePanelSource`. Order is **Knowledge 100, Genetics 200**; since MS1 T11 the panel has tabs Memories · Knowledge · Personality · Genetics (`Notes/hud-world.md`).
 
-## Inventory in the status widget (added 2026-12-20, code only, uncompiled)
-New optional widget `InventoryText` under the status effects: "Hauling: ..." and "Supply: ..." (from `ANomadsUnit::GetHauledText()` / `GetSupplyText()`, nomad-survival; "-" when empty). Header changed (new member): needs the next full rebuild.
+## Inventory in the status widget (added 2026-12-20, built)
+New optional widget `InventoryText` under the status effects: "Hauling: ..." and "Supply: ..." (from `ANomadsUnit::GetHauledText()` / `GetSupplyText()`, nomad-survival; "-" when empty).
 
 ## Restyling later
 Make `WBP_NomadsHud` (child of `UNomadsHudWidget`), add widgets named `NomadsButton`, `NomadListPanel`, `NomadListBox`, `InfoPanel`,
@@ -95,12 +95,12 @@ Plan:
 - To verify after build (user): bars above all nomads follow them; Stamina drops while walking; effect bars appear at >= MinShownAmount;
   panel layout swap; bars don't block clicks; the overhead bars vs the old debug text if still on (overlap).
 
-## Fixes 1 (2026-12-20) — code written, NOT compiled (gen-tool holds the Editor; Producer batches the rebuild)
+## Fixes 1 (2026-12-20) — built
 User feedback after the round 2 playtest. Plan:
 - Character Panel: each bar gets a "45%/100%" text at its end (`UNomadsBarsWidget::Setup(..., bShowPercent)`); text column widened by `PanelPercentWidth` (80 px).
 - Activity log: NEW UMG panel bottom-left in `UNomadsHudWidget` (`BuildLogPanel/RefreshLog`): scroll box (scroll bar), newest line at the BOTTOM,
   auto-follows the newest line unless the user scrolled up, "Activity log" toggle button. Reads `Unit->GetActivityLog()->GetLines()` (reversed). Size `LogWidth/LogHeight`.
-- Cheat panel centre-left with a "Cheats" toggle button: Min/Max Stamina, Min/Max Hungry, Min/Max Thirsty, "Bar labels: ON/OFF" (hides the "Stamina/Hungry" text in front of the OVERHEAD bars via `UNomadsBarsWidget::SetLabelsVisible`).
+- Cheat panel (top-left, right of the Nomads list) with a "Cheats" toggle button; F12 hides the whole cheat area. Buttons now: Min/Max Stamina, Min/Max Hungry, Min/Max Thirsty, Hold still, Freeze status, Random morph, "Bar labels: ON/OFF" (the "Stamina/Hungry" text in front of the OVERHEAD bars via `UNomadsBarsWidget::SetLabelsVisible`; starts OFF), Show whole map, Time scale panel, Time & weather panel.
 Decisions / assumptions:
 - "X%/Y%" read as current%/100% (e.g. "45%/100%"). Effect bars only show while active (>= MinShownAmount), so Min Hungry/Thirsty hides them.
 - Cheats apply to ALL selected nomads. Stamina uses `AddStamina(+-Max)` (clamps). Hungry/Thirsty use the existing `UNomadsStatusComponent::SetAmount(Effect, 0 or 100)`: no new behaviour setters needed.
@@ -110,12 +110,12 @@ Decisions / assumptions:
 - Header changes: `UI/NomadsHudWidget.h` (new members/functions, includes `Status/NomadsStatusTypes.h`), `UI/NomadsBarsWidget.h` (Setup param, SetLabelsVisible, FBarRow fields). Full rebuild.
 - To verify (user): percent labels, widened panel; log bottom-left newest at bottom + scroll + toggle; cheat buttons change bars; label toggle; buttons don't leak clicks to the world.
 
-## Fixes 2 (2026-12-20) — `.cpp`-only (Live Coding OK), NOT compiled
+## Fixes 2 (2026-12-20) — built
 - Activity log: now ALWAYS scrolls to the bottom on a new line. Cause of the old miss: `ScrollToEnd()` ran before the scroll box measured the new text. Now called on the new line and again on the next refresh (reuses `bLogScrollPending`). The "stay put if user scrolled up" rule is gone (user asked for always-down).
 - Cheat panel moved top-left, right of the Nomads list: x = `EdgeMargin + ListMinWidth + 28`. Fixed offset, so if a name makes the list wider than `ListMinWidth` they could touch (simplest option; a shared horizontal box would fix it).
 - To verify (user): log stays pinned to bottom as events arrive; both panels open = side by side, no overlap.
 
-### Fixes 2b — log width/font (`.cpp`-only, not compiled)
+### Fixes 2b — log width/font (replaced by 2c)
 User: log lines overran. Width now `max(LogWidth, 600)` (was 380); log font = `FontSize - 3` (min 8). Wrapping stays on, so longer lines wrap instead of overrunning.
 Chose not to add new UPROPERTYs (header = full rebuild): `LogWidth` already editable and works as a floor. Constants `LogMinWidth`/`LogFontShrink` are in `BuildLogPanel`; promote to UPROPERTYs at the next header batch.
 
@@ -124,14 +124,14 @@ Chose not to add new UPROPERTYs (header = full rebuild): `LogWidth` already edit
 
 ## Batch 3 (2026-12-22, hud-morph-2, away mode) — built + PIE script-checked (results below)
 Items from `Notes/producer/batch3-feedback-2026-12-22.md`: 9 (time bar), 11 (random morphs at map start), 12 (cheat button).
-- **9 Time bar:** the spin box is gone. Panel row is now `[<] [0.25x][0.5x][1x][1.5x][2x][4x][8x][16x] [>]`. Arrows move one step, the current step's cell is green, an arrow greys out at its end. Default 1x (`TimeScaleDefault` picks the nearest step). Pause, panel ON/OFF reset, camera real-time and session clock logic are untouched (`ApplyTimeScale` etc.). Steps are a list (`TimeScaleSteps`), so adding 3x later = one list entry; steps outside the engine's time-dilation range are dropped, an empty list falls back to just 1x. Named widgets for scripts: `SpeedBar`, `SpeedDownButton`, `SpeedUpButton`, `SpeedCell0..7`. Details: `Notes/timescale-cheat.md`.
+- **9 Time bar:** the spin box is gone; arrows step through `TimeScaleSteps` (compacted to one button plus arrows by MS1 T10). Current layout, widgets and settings: `Notes/timescale-cheat.md`.
 - **11 Random morphs on map start:** `ANomadsGameMode::RandomiseMorphs()` (after the test units spawn) gives EVERY `ANomadsUnit` in the world a random palette + marking via `UNomadBipedAppearanceComponent::RandomiseMorphFromStream`. Flag `bRandomMorphsOnStart` (default ON) and `MorphSeed` (0 = new mix each play, seed logged; other = repeatable) on the game mode ("Random Morphs"). Details: `Notes/morph-pilot.md` "Random morphs".
 - **12 Cheat button "Random morph":** in the cheat panel (above "Bar labels"). Calls `RandomiseMorph()` on every selected nomad (fresh seed each press). `SetMorph` redraws the body; the portrait notices the new record through its morph fingerprint on its next refresh (0.1 s).
 - Header changes (one rebuild): `UI/NomadsHudWidget.h` (removed `SpeedSpin` + `TimeScaleMin/Max/Step/SliderExponent` + `TimeSpinWidth`, all still at their defaults in `WBP_NomadsHud`, nothing to lose; new `TimeScaleSteps`, `TimeBarCellWidth`, bar members, `HandleSpeedDown/Up`, `HandleRandomMorph`), `Appearance/NomadMorphLibrary.h`, `Appearance/NomadBipedAppearanceComponent.h`, `RTS/NomadsGameMode.h`.
 - Test scripts (PIE, for the Editor slot): `Notes/timescale-tests/verify_timescale.py` (ported to the bar) and `Notes/hud-morph-tests/verify_random_morph.py`.
 - Assumptions: A1 the bar is arrows + a display strip (cells are not clickable; simplest). A2 old tuning values `TimeScaleMin/Max/Step/SliderExponent/TimeSpinWidth` removed instead of kept dead. A3 cheat acts on all selected nomads (like the other cheats).
 
-### Batch 3 extras for behaviour-2 (2026-12-22, hud-morph-2; UNBUILT)
+### Batch 3 extras for behaviour-2 (2026-12-22, hud-morph-2; built)
 - **Sit to rest (item 3):** `FNomadBipedRig::UpdateMotion(GroundSpeed, RestAnim = nullptr)` has a new motion state 2. The appearance component passes `Unit->GetRestingAnimation()` only while `Unit->IsSittingToRest()`. State 2 = that animation plays ONCE at 1x from frame 0 and holds its last frame (non-looping single-node play); leaving the state (walking, or no longer resting, or `GetRestingAnimation()` null) goes back to Walk / Stand. A different rest animation restarts it. Header change `Appearance/NomadBipedRig.h` (new defaulted param + `SittingAnim` member, GC-referenced). Applies to the torso leader, so all seven parts follow. Needs the rest anim to match the biped skeleton (Codex's job). Check: a resting nomad sits, stands when ordered to walk.
 - **Coloured info lines (item 7):** nothing to change: the info panel (`RefreshInfo`) already draws every `FNomadsPanelLine` in its own `Color` and includes the colour in its redraw signature, so a line turning green re-draws within 0.1 s.
 
@@ -166,7 +166,7 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 | Time scale bar: steps list, default step, cell width, panel position, starts open | HUD\|Time Scale → Time Scale Steps / Time Scale Default / Time Bar Cell Width / Time Panel Offset / Time Panel Starts Open (details: `Notes/timescale-cheat.md`) | 0.25, 0.5, 1, 1.5, 2, 4, 8, 16 / 1 / 52 px / (16, 0) / false |
 | Random morphs at map start: on/off, repeatable seed | `BP_NomadsGameMode` → Random Morphs → Random Morphs On Start / Morph Seed (chances: `DA_NomadGenetics` Morph pools, see `Notes/morph-pilot.md`) | on / 0 (random) |
 | Cheat "Random morph" button | code only: `BuildCheatPanel` in `NomadsHudWidget.cpp` | — |
-| Nomads list / log / cheat panels start open | HUD → List Starts Open; HUD\|Log → Log Starts Open; HUD\|Cheats → Cheats Start Open | true / true / true |
+| Nomads list / log panels start open; cheat area visible at start | HUD → List Starts Open; HUD\|Log → Log Starts Open; HUD\|Cheats → Cheats Start Open | true / true / true in the Editor, false in a packaged build |
 | Cheat panel position (right of Nomads list) | not a property: `BuildCheatPanel` in `NomadsHudWidget.cpp` (x = Edge Margin + List Min Width + 28) | — |
 | Effect bar colours | not a property: `EffectColor()` in `NomadsBarsWidget.cpp` | placeholders |
 | Camera glide time | `BP_NomadsRTSController` (or its class defaults) → Focus Duration | 0.5 s |

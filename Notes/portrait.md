@@ -1,9 +1,8 @@
 # Character panel portrait (session portrait-1)
 
 Started 2026-12-21 (batch 2, batch mode).
-Status: **built and verified in PIE** (2026-12-21, see Test log). No defaults changed, nothing saved. Ready for the
-user's eye-check and the Producer's commit. Portrait follows the panel's nomad = LAST selected (Producer, pending the user's
-call; switch to "first" = one line in `UNomadsHudWidget::GetActiveUnit`: `Selected.Last()` → `Selected[0]`).
+Status: **built, verified in PIE** (2026-12-21, see Test log) **and committed.** Waiting for the user's eye-check.
+Portrait follows the panel's nomad = LAST living nomad selected (user's decision, 2026-12-22).
 
 ## Brief
 When a nomad is selected, the Character Panel's portrait square shows a **live 3D head-and-shoulders shot of that nomad's own
@@ -26,8 +25,8 @@ When a nomad is selected, the Character Panel's portrait square shows a **live 3
   draws nothing there. The grade still applies, so colours match the game. Plain backdrop = silhouette already clear.
 - **Fixed exposure** in the capture (manual + `Exposure` tunable). Auto-exposure would pull any backdrop colour to mid-grey
   (same cause as the gen-tool preview blow-out, `Notes/biped.md`). Lumen is off in captures by engine default.
-- Re-assembles only when the shown nomad or its genes change (gene "fingerprint" text). Captures every frame while a nomad is
-  shown, paused when the panel is hidden.
+- Re-assembles only when the shown nomad, its genes or its coat morph change ("fingerprint" text; morphs: `Notes/morph-pilot.md`).
+  Captures every frame while a nomad or resource is shown, paused when the panel is hidden.
 - Fallback: a nomad without a biped body keeps the old colour square / `PortraitTexture`.
 
 ## Files (as written)
@@ -55,9 +54,8 @@ No new assets. No change to `NomadsUnit.*`, `Appearance/`, `Build.cs`. No hooks 
   `Color`, **confirmed in the Editor** 2026-12-21).
 
 ## Decisions / assumptions (for the user to review)
-- **A1 (QUESTION) which nomad:** spec says "first selected", but the panel (name, task, bars) shows the **last** selected
-  (`GetActiveUnit`). Portrait follows the panel so face and name always match. Want "first" instead? One line in
-  `GetActiveUnit` (moves the whole panel to the first).
+- **A1 which nomad (decided by the user, 2026-12-22: last):** the spec said "first selected", but the panel (name, task, bars)
+  shows the **last** living selected (`GetActiveUnit`), and the portrait follows it so face and name always match.
 - A2 Pose = held standing frame (the copy does not walk). Mirroring the nomad's walk would be a small change.
 - A3 No outline in the portrait (see above).
 - A4 The copy uses the lookup asset at the same fixed path as the gen tool (`NomadBiped::LookupPath` = `DA_NomadBipedLookup`,
@@ -85,6 +83,7 @@ No new assets. No change to `NomadsUnit.*`, `Appearance/`, `Build.cs`. No hooks 
 | Key light: direction (Yaw: 0 = from camera, negative = from picture-left; Pitch: up), brightness (cd), colour | Key Light | -45 / 35 / 12 / warm white |
 | Fill light: same | Fill Light | 60 / 5 / 4 / cool white |
 | Brightness of the whole picture (stops, + = brighter) | Exposure | -1 |
+| Share of the picture a selected resource fills | Resource Fill | 0.85 |
 | Backdrop material (needs a `Color` parameter; advanced) | Backdrop Material | engine `LevelColorationUnlitMaterial` |
 | Where the hidden studio sits (advanced) | Studio Location | (0, 0, 100000) |
 Portrait square size on screen: HUD|Layout → Portrait Size (96 px, existing).

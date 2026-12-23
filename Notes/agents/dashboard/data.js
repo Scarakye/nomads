@@ -86,9 +86,21 @@ window.dashData({
      "start": "2026-12-22T21:21:23Z",
      "min": null,
      "end": "2026-12-22T21:22:24Z"
+    },
+    {
+     "title": "Trial: full test with two Editors",
+     "start": "2026-12-23T14:32:11Z",
+     "min": 15,
+     "end": "2026-12-23T15:16:01Z"
+    },
+    {
+     "title": "Fresh team before MS2: notes, settling, new threads",
+     "start": "2026-12-23T15:16:01Z",
+     "min": null,
+     "end": "2026-12-23T15:21:32Z"
     }
    ],
-   "items": 247
+   "items": 22
   },
   {
    "id": "producer",
@@ -114,15 +126,22 @@ window.dashData({
      "start": "2026-12-22T21:43:21Z",
      "min": 15,
      "end": "2026-12-22T21:44:00Z"
+    },
+    {
+     "title": "MS1: run the milestone",
+     "start": "2026-12-22T23:58:11Z",
+     "min": null,
+     "end": "2026-12-23T14:43:07Z"
+    },
+    {
+     "title": "Screen test with the user",
+     "start": "2026-12-23T14:43:07Z",
+     "min": 10,
+     "end": "2026-12-23T15:04:15Z"
     }
    ],
-   "items": 45,
-   "current": {
-    "title": "MS1: run the milestone",
-    "start": "2026-12-22T23:58:11Z",
-    "min": null
-   },
-   "waiting": "your MS1 review"
+   "items": 16,
+   "waiting": "the user: \"go\" for MS2"
   },
   {
    "id": "build-manager",
@@ -145,7 +164,7 @@ window.dashData({
    "id": "codex-advisor",
    "name": "Codex Advisor",
    "group": "standing",
-   "model": "GPT-6.2 Sol",
+   "model": "GPT-6.3 Astra high",
    "reports": "Producer, you for art",
    "queue": [],
    "done": [
@@ -184,85 +203,15 @@ window.dashData({
      "start": "2026-12-23T04:46:07Z",
      "min": null,
      "end": "2026-12-23T04:47:45Z"
-    }
-   ],
-   "items": 21,
-   "waiting": "the review"
-  },
-  {
-   "id": "behaviour-2",
-   "name": "behaviour-2",
-   "group": "feature",
-   "model": "Opus 5.5",
-   "reports": "Producer",
-   "queue": [],
-   "done": [
-    {
-     "title": "Batch 3: haul, rest, watching, orders",
-     "start": "2026-12-22T14:26:01Z",
-     "end": "2026-12-22T15:02:41Z"
-    }
-   ],
-   "items": 193,
-   "waiting": "your batch 3 playtest feedback"
-  },
-  {
-   "id": "interact-2",
-   "name": "interact-2",
-   "group": "feature",
-   "model": "Sonnet 5.5",
-   "reports": "Producer",
-   "queue": [],
-   "done": [
-    {
-     "title": "Batch 3: hover/select, right-click, grass",
-     "start": "2026-12-22T14:26:10Z",
-     "end": "2026-12-22T15:07:06Z"
-    }
-   ],
-   "items": 190,
-   "waiting": "your batch 3 playtest feedback"
-  },
-  {
-   "id": "hud-morph-2",
-   "name": "hud-morph-2",
-   "group": "feature",
-   "model": "Sonnet 5.5",
-   "reports": "Producer",
-   "queue": [],
-   "done": [
-    {
-     "title": "Batch 3: time bar, random morph",
-     "start": "2026-12-22T14:26:16Z",
-     "end": "2026-12-22T15:10:24Z"
-    }
-   ],
-   "items": 204,
-   "waiting": "your batch 3 playtest feedback"
-  },
-  {
-   "id": "weather-panel-1",
-   "name": "weather-panel-1",
-   "group": "feature",
-   "model": "Sonnet 5.5",
-   "reports": "Producer",
-   "queue": [],
-   "done": [
-    {
-     "title": "Time & weather cheat panel: code",
-     "start": "2026-12-22T18:01:35Z",
-     "min": null,
-     "end": "2026-12-22T18:07:14Z"
     },
     {
-     "title": "Headless PIE test of weather panel",
-     "start": "2026-12-22T18:10:51Z",
+     "title": "Refresh Advisor before MS2",
+     "start": "2026-12-23T15:16:32Z",
      "min": null,
-     "end": "2026-12-22T18:18:49Z"
+     "end": "2026-12-23T15:18:15Z"
     }
    ],
-   "items": 113,
-   "waiting": "your eye-check of the panel, in the MS1 review"
+   "items": 16
   },
   {
    "id": "dashboard-keeper",
@@ -289,15 +238,11 @@ window.dashData({
    "reports": "The session that asked",
    "queue": [
     {
-     "title": "T12: re-test on build 9",
-     "min": null
-    },
-    {
-     "title": "Full regression for the MS1 review",
-     "min": null
-    },
-    {
      "title": "Port 5 old test scripts to headless (after your batch 3 playtest)",
+     "min": null
+    },
+    {
+     "title": "Fix the setup of the 20 m space check (often red, both ways of running)",
      "min": null
     }
    ],
@@ -441,7 +386,7 @@ window.dashData({
      "end": "2026-12-23T06:28:57Z"
     }
    ],
-   "items": 13
+   "items": 1164
   },
   {
    "id": "designer",
@@ -492,201 +437,30 @@ window.dashData({
      "start": "2026-12-23T00:54:23Z",
      "min": null,
      "end": "2026-12-23T00:54:24Z"
+    },
+    {
+     "title": "Record the rescue exception",
+     "start": "2026-12-23T14:33:49Z",
+     "min": null,
+     "end": "2026-12-23T14:33:50Z"
     }
    ],
-   "items": 14
+   "items": 167
   },
   {
-   "id": "behaviour-3",
-   "name": "behaviour-3",
-   "group": "feature",
-   "model": "Sonnet 5.6",
+   "id": "milestone-watch",
+   "name": "Milestone watch",
+   "group": "standing",
+   "model": "GPT-6.2 Sol",
    "reports": "Producer",
    "queue": [],
-   "done": [
-    {
-     "title": "T3 stockpile, clip settings",
-     "start": "2026-12-22T23:59:19Z",
-     "min": null,
-     "end": "2026-12-23T00:06:46Z"
-    },
-    {
-     "title": "T4 collapse and rescue",
-     "start": "2026-12-23T00:11:18Z",
-     "min": null,
-     "end": "2026-12-23T00:11:22Z"
-    },
-    {
-     "title": "MS1 T4 collapse and rescue",
-     "start": "2026-12-23T00:11:22Z",
-     "min": 30,
-     "end": "2026-12-23T00:22:40Z"
-    },
-    {
-     "title": "T3 + T4 to QA, then T5, T6",
-     "start": "2026-12-23T00:22:40Z",
-     "min": null,
-     "end": "2026-12-23T00:32:08Z"
-    },
-    {
-     "title": "T13 names, T12 log entries",
-     "start": "2026-12-23T00:33:29Z",
-     "min": null,
-     "end": "2026-12-23T00:38:29Z"
-    },
-    {
-     "title": "MS1 T13 names + T12 log lines",
-     "start": "2026-12-23T00:38:29Z",
-     "min": null,
-     "end": "2026-12-23T00:38:29Z"
-    },
-    {
-     "title": "T6: action tags and the new boredom rule",
-     "start": "2026-12-23T00:46:21Z",
-     "min": null,
-     "end": "2026-12-23T00:52:08Z"
-    },
-    {
-     "title": "T6: (bored) in the status text",
-     "start": "2026-12-23T00:54:19Z",
-     "min": null,
-     "end": "2026-12-23T00:55:43Z"
-    },
-    {
-     "title": "T4: fix round 1",
-     "start": "2026-12-23T01:48:25Z",
-     "min": null,
-     "end": "2026-12-23T01:53:09Z"
-    },
-    {
-     "title": "T5 + T6: fix round 1",
-     "start": "2026-12-23T03:33:00Z",
-     "min": null,
-     "end": "2026-12-23T03:34:53Z"
-    },
-    {
-     "title": "T12: one log line for gather and deliver",
-     "start": "2026-12-23T04:58:08Z",
-     "min": null,
-     "end": "2026-12-23T04:59:19Z"
-    },
-    {
-     "title": "T12: fix round 2",
-     "start": "2026-12-23T05:48:26Z",
-     "min": null,
-     "end": "2026-12-23T05:50:40Z"
-    }
-   ],
-   "waiting": "build 9 and QA's T12 re-test"
-  },
-  {
-   "id": "hud-world-1",
-   "name": "hud-world-1",
-   "group": "feature",
-   "model": "Sonnet 5.6",
-   "reports": "Producer",
-   "queue": [],
-   "done": [
-    {
-     "title": "T2 day length, light question, T9 resource panel",
-     "start": "2026-12-22T23:59:19Z",
-     "min": null,
-     "end": "2026-12-23T00:06:47Z"
-    },
-    {
-     "title": "T10 compact time panel",
-     "start": "2026-12-23T00:06:47Z",
-     "min": null,
-     "end": "2026-12-23T00:08:02Z"
-    },
-    {
-     "title": "MS1 T10 + T11 code",
-     "start": "2026-12-23T00:08:02Z",
-     "min": null,
-     "end": "2026-12-23T00:08:28Z"
-    },
-    {
-     "title": "T11 tabs",
-     "start": "2026-12-23T00:08:28Z",
-     "min": null,
-     "end": "2026-12-23T00:08:29Z"
-    },
-    {
-     "title": "T14: campfire light flicker",
-     "start": "2026-12-23T00:12:45Z",
-     "min": null,
-     "end": "2026-12-23T00:12:59Z"
-    },
-    {
-     "title": "T14: campfire light grows with the fire's size",
-     "start": "2026-12-23T00:29:02Z",
-     "min": null,
-     "end": "2026-12-23T00:29:22Z"
-    },
-    {
-     "title": "Testing T15-T17",
-     "start": "2026-12-23T03:33:01Z",
-     "min": null,
-     "end": "2026-12-23T03:35:53Z"
-    },
-    {
-     "title": "Testing MS1 T15-T17 (water, rocks, terrain)",
-     "start": "2026-12-23T03:35:53Z",
-     "min": 25,
-     "end": "2026-12-23T05:13:48Z"
-    },
-    {
-     "title": "Write the T18 + T19 test (fog, memory)",
-     "start": "2026-12-23T05:15:03Z",
-     "min": null,
-     "end": "2026-12-23T05:17:20Z"
-    },
-    {
-     "title": "T18 + T19: test on build 8",
-     "start": "2026-12-23T05:42:41Z",
-     "min": 10,
-     "end": "2026-12-23T05:59:35Z"
-    }
-   ]
-  },
-  {
-   "id": "discovery-1",
-   "name": "discovery-1",
-   "group": "feature",
-   "model": "Opus 5.6",
-   "reports": "Producer",
-   "queue": [],
-   "done": [
-    {
-     "title": "T18 discovery: plan and code",
-     "start": "2026-12-23T00:08:31Z",
-     "min": null,
-     "end": "2026-12-23T00:16:27Z"
-    },
-    {
-     "title": "Fix: Memories tab keeps the newest 30",
-     "start": "2026-12-23T05:17:21Z",
-     "min": null,
-     "end": "2026-12-23T05:17:57Z"
-    },
-    {
-     "title": "Fog material",
-     "start": "2026-12-23T05:35:47Z",
-     "min": null,
-     "end": "2026-12-23T05:40:11Z"
-    },
-    {
-     "title": "T18: fog material and play check",
-     "start": "2026-12-23T05:40:11Z",
-     "min": null,
-     "end": "2026-12-23T05:42:20Z"
-    }
-   ],
-   "waiting": "hud-world-1's T18 + T19 test"
+   "done": [],
+   "items": 430,
+   "waiting": "a milestone run (paused)"
   }
  ],
- "updated": "2026-12-23T13:59:50Z",
- "itemsAt": "2026-12-23T06:02:20Z",
+ "updated": "2026-12-23T15:23:31Z",
+ "itemsAt": "2026-12-23T15:22:32Z",
  "editor": null,
  "notes": [
   {
@@ -987,49 +761,9 @@ window.dashData({
    "group": "Agents and planning"
   }
  ],
- "actions": [
-  {
-   "path": "nomads_v1/Saved/MS1Water/T15-QuietPond/Pond.html",
-   "title": "MS1 animated pond preview",
-   "kind": "plan",
-   "by": "codex-advisor",
-   "at": "2026-12-23T00:15:07Z",
-   "ticked": true
-  },
-  {
-   "path": "nomads_v1/Saved/MS1Rocks/index.html",
-   "title": "MS1 Gym rock replacement plan",
-   "kind": "plan",
-   "by": "codex-advisor",
-   "at": "2026-12-23T00:16:50Z",
-   "ticked": true
-  },
-  {
-   "path": "nomads_v1/Saved/MS1Terrain/index.html",
-   "title": "MS1 Gym terrain plan",
-   "kind": "plan",
-   "by": "codex-advisor",
-   "at": "2026-12-23T00:19:45Z",
-   "ticked": true
-  },
-  {
-   "path": "nomads_v1/Saved/MS1Campfire/T14-Embers/Fire.html",
-   "title": "MS1 campfire VFX preview",
-   "kind": "plan",
-   "by": "codex-advisor",
-   "at": "2026-12-23T00:29:48Z",
-   "ticked": true
-  },
-  {
-   "path": "Notes/milestones/M1-review.html",
-   "title": "MS1 review: play build 9 and answer 12 questions",
-   "kind": "playtest",
-   "by": "producer",
-   "at": "2026-12-23T06:32:55Z"
-  }
- ],
+ "actions": [],
  "unsorted": [],
- "reserved": "MS1 review: open for you to play",
+ "reserved": "",
  "reviewed": [],
  "held": [
   {
@@ -1067,83 +801,182 @@ window.dashData({
   {
    "path": "Notes/art-ms1-gym.md",
    "until": "MS1 is approved and closed"
+  },
+  {
+   "path": "nomads_v1/Saved/MS1Water/T15-QuietPond/Pond.html",
+   "until": "MS2 closes (reference for T15, T16, T17)"
+  },
+  {
+   "path": "nomads_v1/Saved/MS1Rocks/index.html",
+   "until": "MS2 closes (reference for T15, T16, T17)"
+  },
+  {
+   "path": "nomads_v1/Saved/MS1Terrain/index.html",
+   "until": "MS2 closes (reference for T15, T16, T17)"
+  },
+  {
+   "path": "nomads_v1/Saved/MS1Campfire/T14-Embers/Fire.html",
+   "until": "MS2 closes (reference for T15, T16, T17)"
   }
  ],
- "attention": [
-  {
-   "path": "Notes/look-dev.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadBipedRig"
-  },
-  {
-   "path": "Notes/nomad-behaviour.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsActivityLogComponent, NomadsRTSController, NomadsUnit"
-  },
-  {
-   "path": "Notes/nomad-status.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsResource, NomadsStatusComponent, NomadsUnit"
-  },
-  {
-   "path": "Notes/nomad-knowledge.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsUnit"
-  },
-  {
-   "path": "Notes/biped.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsUnit, NomadsUnitStateTreeNodes"
-  },
-  {
-   "path": "Notes/morph-pilot.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsPortraitStudio, NomadsUnit"
-  },
-  {
-   "path": "Notes/portrait.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/hud-features.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget, NomadsRTSController, NomadsUnit"
-  },
-  {
-   "path": "Notes/timescale-cheat.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/unit-state-system-plan.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsResource, NomadsUnit"
-  },
-  {
-   "path": "Notes/art-morph-gen-tool-plan.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadGenSession, NomadGenToolWidget"
-  },
-  {
-   "path": "Notes/art-morph-implementation.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadBipedRig"
-  },
-  {
-   "path": "Notes/unit-control-plan.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsGameMode, NomadsHUD"
-  },
-  {
-   "path": "Notes/weather-panel.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/discovery-memory.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsUnit"
-  }
- ]
+ "attention": [],
+ "milestone": {
+  "name": "MS2",
+  "path": "Notes/milestones/M2-second-milestone.md",
+  "status": "draft",
+  "changed": "2026-12-23T15:16:09Z",
+  "targets": [
+   {
+    "id": "T1",
+    "title": "Screen flicker, blur and tearing",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T2",
+    "title": "Gathering next to the resource",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T3",
+    "title": "Needs when there is no food or water at hand",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T4",
+    "title": "Rescue",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T5",
+    "title": "\"In trouble\" animation and Dead pose",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T6",
+    "title": "Nobody in the fire",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T7",
+    "title": "Campfire light at dawn",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T8",
+    "title": "Softer fog",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T9",
+    "title": "Panel and log fixes",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T10",
+    "title": "Memories, grouped",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T11",
+    "title": "Resting near someone",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T12",
+    "title": "Personal hunger and thirst",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T13",
+    "title": "Stockpile piles",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T14",
+    "title": "Moonlight switch",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T15",
+    "title": "Particle campfire, as a test",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T16",
+    "title": "Art for the plain cylinders",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T17",
+    "title": "Still water for the pond",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T18",
+    "title": "Bars above nomads only when needed",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T19",
+    "title": "Ears and horns as their own body part",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T20",
+    "title": "Wings",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T21",
+    "title": "Four-legged nomad, as a test",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T22",
+    "title": "Rescue animations: helping and calling",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T23",
+    "title": "Stockpile animations: dropping off and taking",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T24",
+    "title": "Animations for everyday life",
+    "must": false,
+    "state": "open"
+   },
+   {
+    "id": "T25",
+    "title": "Getting up",
+    "must": false,
+    "state": "open"
+   }
+  ],
+  "last": ""
+ }
 });

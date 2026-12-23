@@ -1,5 +1,7 @@
 # Morphs in the Nomad Gen Tool
 
+**Status: built** (`Tools/NomadGenSession.*`, `NomadGenToolWidget.cpp`; summary in `Notes/nomad-gen-tool.md`). The text below is the plan it was built from. Random morphs for gameplay nomads are built in the game mode (`morph-pilot.md`); saving them across a reload is not, as there is no save system.
+
 Next implementation step after the [coat morph pilot](art-morph-implementation.md). Reuse its appearance resolver and its original-material and Plain fallbacks in the tool, gameplay and portrait.
 
 ## What the designer sees

@@ -11,10 +11,13 @@ Built and verified. This note is the source of truth for the biped: decisions, s
 ## Status
 | Step | State |
 |---|---|
-| 0. Art handoff | [FBX package and import instructions ready](biped-art-handoff.md). Blender round trip passed. Unreal import pending. |
-| 1. Join proof (checkpoint 1) | Ready for Producer to import and test the moving left-arm swap in Unreal |
-| 2. Generator + tool preview (code part) | Built OK (full rebuild, no errors). Assets made. Python-checked; preview NOT seen by a human eye |
-| 3. Map units + walk driver (code part) | Built OK. `BP_NomadsUnit` points at proof data. PIE run 2026-12-21 (see test log). Walk driver unverifiable until the real walk cycle exists |
+| 0. Art handoff | Done: [FBX package](biped-art-handoff.md), all 21 meshes, walk and stand imported |
+| 1. Join proof (checkpoint 1) | Done: the user said "join OK" (2026-12-21) |
+| 2. Generator + tool preview | Done |
+| 3. Map units + walk driver | Done: nomads are bipeds on the map |
+| Since | Coat morphs ([morph-pilot](morph-pilot.md)); gather and collapse animations (MS1, [art-ms1-animation](art-ms1-animation.md)) |
+
+Sections below are the build record of 2026-12-21; "Where to tune" is current.
 
 ## Implementation plan (biped-code-1, 2026-12-21): APPROVED, code written
 Scope: plan steps 2 + 3, everything that needs no art. ONE batch of header changes, ONE full rebuild.
@@ -42,14 +45,14 @@ Scope: plan steps 2 + 3, everything that needs no art. ONE batch of header chang
 - Rig settings live on the lookup asset so the tool and the map always agree. No gameplay collision on visual parts.
 - Unverifiable without art: walk driver, Leader Pose against the real skeleton, checkpoint 1.
 
-## What exists / what others can use (code written 2026-12-21, NOT compiled)
+## What exists / what others can use (built)
 | File | What |
 |---|---|
 | `Genetics/NomadGeneticsTypes.h` | `ENomadBodyPart::Torso` appended (Default group); range ends at Torso. |
 | `Genetics/NomadGeneticsConfig.*` | `PopulateProofData()` (button in the asset): Cat/Dog/Rabbit, 7 parts x 1 guaranteed slot. Fill `DA_NomadGeneticsProof` with it. |
 | `Appearance/NomadBipedLookup.*` | `UNomadBipedLookup` data asset (rows part+trait -> mesh, walk/standing anim, speeds, placement; button `PopulateProofRows`). `NomadBiped::Resolve(genes, lookup, choices, missing)` = THE translate function. `NomadBiped::GetParts()` = Torso, Head, L/R Arm, L/R Leg, Tail. |
-| `Appearance/NomadBipedRig.*` | `FNomadBipedRig`: 7 skeletal mesh components, `Apply(genes, OutMissing)` (assembly; Torso leads, others Leader Pose; unfilled parts set to null), `UpdateMotion(speed)` (walk driver). Used by tool + unit. |
-| `Appearance/NomadBipedAppearanceComponent.*` | On `ANomadsUnit` (`GetAppearance()`). Inactive until `Lookup` is set. Assembles on `OnGenesGenerated` and from genes already present; walk driver in Tick; logs missing meshes once per part/trait (`LogNomads`). `RefreshAppearance()` + `HasBipedBody()` are Blueprint-callable. |
+| `Appearance/NomadBipedRig.*` | `FNomadBipedRig`: 7 skeletal mesh components, `Apply(genes, OutMissing, Morph = {})` (assembly + coat; Torso leads, others Leader Pose; unfilled parts set to null), `UpdateMotion(speed, RestAnim = null, GatherAnim = null)` (walk driver; a rest / collapse animation plays once and is held, a gather animation loops). Used by tool + unit. |
+| `Appearance/NomadBipedAppearanceComponent.*` | On `ANomadsUnit` (`GetAppearance()`). Inactive until `Lookup` is set. Assembles on `OnGenesGenerated` and from genes already present; walk driver in Tick; logs missing meshes once per part/trait (`LogNomads`). `RefreshAppearance()` + `HasBipedBody()` are Blueprint-callable, as are the morph calls (`SetMorph`, `RandomiseMorph`, ...: `Notes/morph-pilot.md`). |
 | `RTS/NomadsUnit.*` | New `Appearance` component, `GetAppearance()`, `SetPlaceholderBodyVisible(bool)` (hides cylinder + nose). |
 | `nomads_v1Editor/Private/NomadGenToolWidget.cpp` | Preview = rig fed from `RefreshNomadPanels` (runs on `OnGenesChanged`). Loads proof config + lookup from fixed paths (`NomadBiped::ProofConfigPath` / `LookupPath` = `/Game/Nomads/Data/DA_NomadGeneticsProof`, `DA_NomadBipedLookup`). Missing meshes show in the message line. |
 | `Tools/NomadGenSession.cpp` | `GetSlotViews` now lists Default parts then Extra parts (Torso under Default). |
@@ -60,7 +63,7 @@ Scope: plan steps 2 + 3, everything that needs no art. ONE batch of header chang
 3. DONE: placeholder: torso rows = `SKM_Manny_Simple` (wiring only); other six parts report as missing by part + trait.
 4. Python part DONE; rest waits for the user: Python session roll x N (7 genes, all Cat/Dog/Rabbit, left/right differ sometimes); open tool, Randomise All; PIE spawn, labels/selection/nav still work. Ask before PIE.
 
-## Needs art (checkpoint 1)
+## Needs art (checkpoint 1) — delivered
 Shared skeleton, 21 meshes, walk cycle + standing frame. See plan "Minimum art handoff".
 
 ## Where to tune
@@ -71,10 +74,10 @@ Shared skeleton, 21 meshes, walk cycle + standing frame. See plan "Minimum art h
 | Authored walk speed (playback = speed / this) | `DA_NomadBipedLookup` > Rig > Authored Walk Speed | Set to **175 cm/s** on import. Existing placeholder 400 cm/s is the unit speed, not the clip speed. |
 | Standing below this speed | `DA_NomadBipedLookup` > Rig > Standing Speed Threshold | 10 cm/s |
 | Mesh offset / yaw vs capsule | `DA_NomadBipedLookup` > Rig > Mesh Offset, Mesh Yaw | 0 / -90 deg |
-| Which units get a biped | `BP_NomadsUnit` > Appearance > Lookup | not set yet |
+| Which units get a biped | `BP_NomadsUnit` > Appearance > Lookup | `DA_NomadBipedLookup` |
 | Which genes the units roll | `BP_NomadsUnit` > Genetics > Config | `DA_NomadGeneticsProof` (restored; the temporary `DA_NomadGeneticsCatTest` was deleted) |
 | Proof gene rules | `DA_NomadGeneticsProof` (or tool tabs) | 7 parts x 1 guaranteed slot, Cat/Dog/Rabbit weight 1 |
-| Species colour | `/Game/Nomads/Biped/MI_Nomad_Cat / _Dog / _Rabbit` > `Tint` | Cat (0.85,0.42,0.12), Dog (0.32,0.22,0.14) dark grey-brown (was 0.45,0.28,0.14), Rabbit (0.55,0.65,0.85) |
+| Species colour (Original look only; random morphs at map start paint over it, `Notes/morph-pilot.md`) | `/Game/Nomads/Biped/MI_Nomad_Cat / _Dog / _Rabbit` > `Tint` | Cat (0.85,0.42,0.12), Dog (0.32,0.22,0.14) dark grey-brown (was 0.45,0.28,0.14), Rabbit (0.55,0.65,0.85) |
 | Preview orbit speed | Console var `Nomads.Preview.OrbitSpeed` (live) | 0.3 deg per pixel |
 | Preview pan speed | `Nomads.Preview.PanSpeed` (live) | 0.002 x distance per pixel |
 | Preview exposure | `Nomads.Preview.ExposureEV100` (live) | 1.0 fixed (higher = darker) |
@@ -123,7 +126,7 @@ Seen by script (not by eye): 12 units, each with 7 genes and `HasBipedBody` true
 Gotcha: first PIE after loading Lvl_Gym from another level had NO NavMesh at the units (projection None, units idle / "no reachable spot"). After `RebuildNavigation` in the Editor world, PIE navigation worked. Probably a stale/unbuilt NavMesh in the level, not the biped code (it adds no collision and no nav effect), but I did not test a clean baseline. `Lvl_Gym.umap` was NOT saved by me.
 NOT seen: the pictures. Walk cycle (needs art).
 
-## ART NEEDED (checkpoint 1: swap only the left arm on a moving unit)
+## ART NEEDED (checkpoint 1: swap only the left arm on a moving unit) — delivered; kept as the spec for new parts
 1. ONE shared biped skeleton: identical bone names, hierarchy, joint positions, orientations, scale, rest pose for all pieces; tail root on the pelvis. Sized to the capsule (radius 30, height 180, feet at capsule bottom; forward direction known: set `Mesh Yaw` in the lookup, default -90).
 2. 21 skeletal meshes on that skeleton: Cat, Dog, Rabbit x Head, Torso, Left Arm, Right Arm, Left Leg, Right Leg, Tail. All in the same full-body coordinate system (not re-centred). Each torso includes the pelvis and owns the neck/shoulder/hip/tail joins; limbs overlap slightly into the torso; skin weights copied from the template at the joins.
 3. ONE looping walk-in-place animation (UAnimSequence) + its authored travel speed in cm/s (goes in `Authored Walk Speed`).

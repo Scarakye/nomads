@@ -1,11 +1,10 @@
 # Discovery and Memory (T18, T19 · session discovery-1, MS1 lane B)
 
-Status (2026-12-23): **in the game (build 8) and switched on: fog material made and saved. Own short check passed; test by hud-world-1 still to come.**
+Status (2026-12-23): **in the game and switched on; tested by hud-world-1 (build 8, passed, no bugs: `Notes/hud-world.md`); committed (`0378ebc`), closed with MS1.**
 Terms: "nomads" = player units, "resources" = gatherables.
 
 ## Progress
-- **Done:** plan; code; lines in `RTS/` and `UI/`; build 8; fog material `/Game/Nomads/Discovery/M_FogOfWar` (the only asset).
-- **Next:** hud-world-1 tests T18 and T19 → fix what it finds (max 2 rounds).
+- **Done:** plan; code; lines in `RTS/` and `UI/`; fog material `/Game/Nomads/Discovery/M_FogOfWar` (the only asset); T18 + T19 test.
 - **Files open:** none. This feature owns `Source/nomads_v1/Discovery/`, `Source/nomads_v1/Memory/`, `Content/Python/NomadsDiscovery/`,
   `Content/Nomads/Discovery/`.
 
@@ -30,8 +29,8 @@ Terms: "nomads" = player units, "resources" = gatherables.
    A remembered thing that no longer exists is removed once the nomad sees its place. A dead nomad's memories are wiped.
 6. **Points of interest:** resources, work sites, stockpiles, campfires, and status areas (the "terrain features" that exist now).
 
-**Cost** (estimate, to be measured): the pass is about 0.2 ms for 12 nomads and under 1 ms for 50, 10 times a second, plus a 48 KB picture
-upload while something fades. On the graphics card: one texture lookup per pixel.
+**Cost:** measured on 12 nomads: too small to see in the frame time (fog on 11.79 ms, off 11.74 ms at 1920x1080). On the graphics card:
+one texture lookup per pixel. A 48 KB picture is uploaded while something fades.
 **Replaceable:** the map size comes from the NavMesh bounds, so generated maps need no change. Another fog look = another material.
 
 ## Usable by others
@@ -119,7 +118,8 @@ rebuild the material, delete it in the Editor first. Without the material the wh
 - Start, 12 nomads: 20 of 141 resources visible, 23 or 24 memories each. `fog.png`: clear circles, black outside.
 - All nomads moved away: the 19 resources left behind were no longer seen but still visible. `fog_remembered.png`: dimmed and greyer.
 - Cheat on: everything visible; off: hidden again. Memories wiped: all 19 hidden. `fog_forgotten.png`: black.
-- Not checked: night radius, cursor hover, log and tab texts, death, frame cost.
+- Night radius, cursor hover, log and tab texts, death and frame cost: checked later by hud-world-1 (passed). Right-click can't be faked
+  headless; it uses the same pick as hover.
 
 ## Where to tune
 The actor `NomadsDiscovery` is spawned at play start: change it live in the Outliner. To keep a value: `Config/DefaultGame.ini`,

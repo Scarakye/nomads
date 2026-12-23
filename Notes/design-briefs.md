@@ -80,7 +80,7 @@ The user's corrections to the design bible, typed to the Designer:
 Answers to the design questions. These say what the game should do, not when it is built.
 | Topic | Decision | The user's words |
 |---|---|---|
-| What the player knows | In natural play, places and resources stay unknown until a nomad has seen them, and a nomad's traits until they were noticed in play. A cheat shows everything | "A for debug/cheats, B and C for natural gameplay" |
+| What the player knows | In natural play, places and resources stay unknown until a nomad has seen them, and a nomad's traits until they were noticed in play. A cheat shows everything. Hiding traits waits "until traits do something" (2026-12-23) | "A for debug/cheats, B and C for natural gameplay" |
 | Night | Nomads without an order stay near light. Orders still send them into the dark | "B, for now, though in future some nomads may be comfortable in the dark" |
 | 100 % hungry or thirsty | The nomad collapses. Another nomad can save it with food or water. If nobody does, it dies | "B, and in future there will be many more ways to die (or be saved)" |
 | Bars above nomads | Later: bars only for selected or hovered nomads and urgent needs, or no bars at all, with posture and animation instead. Now: as built | "A was implemented for testing purposes. The long-term goal is B or C" |
@@ -105,7 +105,7 @@ The user's list and answers, word for word: `Notes/milestones/M1-first-milestone
 |---|---|
 | Boredom (which actions: see "Action tags and boredom") | Nomads can get bored of orders too, "unless the order is directly addressing a need". "Boredom breaks the player's order, but this should be logged. Eventually there will be visual and audio feedback to reinforce what has happened" |
 | Night | A nomad with a gathering order keeps working in the dark. A very hungry or thirsty one goes into the dark if there is nothing in the light |
-| Rescue | Nearby nomads without an order help by themselves, or the player sends one. Without help, a collapsed nomad dies after 3 minutes |
+| Rescue | Nearby nomads help by themselves, or the player sends one. A rescue interrupts everything else, the player's order too, and the nomad resumes the order afterwards (MS1 review, 2026-12-23). Without help, a collapsed nomad dies after 3 minutes |
 | Death | The body stays on the map |
 | Names | Nature words, such as Reed or Ember |
 | Fog | A place goes fully dark again when no nomad is there, "unless the fog is in memory" |

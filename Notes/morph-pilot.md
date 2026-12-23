@@ -1,7 +1,7 @@
 # Morph pilot (coat palettes + markings in Unreal)
 
 Session morph-pilot-1 (Opus, batch mode). Source plan: `Notes/art-morph-implementation.md` (+ HTML). Art proof: `F:/3D Modelling/Projects/Nomads/MorphStudies`.
-Scope: the plan's visual PILOT in Unreal (import, data, material, resolver, fallback, verification). **Out:** genetics/inheritance, random rolls, Gen Tool morph UI (`Notes/art-morph-gen-tool-plan.md` waits for this pilot).
+Scope: the plan's visual PILOT in Unreal (import, data, material, resolver, fallback, verification). **Out of the pilot:** genetics/inheritance (still not built). Random rolls (see "Random morphs") and the Gen Tool morph UI (`Notes/art-morph-gen-tool-plan.md`) were added later.
 
 ## Status
 | Step | State |
@@ -10,7 +10,7 @@ Scope: the plan's visual PILOT in Unreal (import, data, material, resolver, fall
 | 1. Art export (Blender, scripted) | done + verified 2026-12-21 (see "Art export") |
 | 2. C++ (Appearance/ + D14 portrait lines) | built 2026-12-22 (Producer, batch-2b, 0 errors) |
 | 3. Editor: import, material, data asset | done + saved 2026-12-22 (built 2026-12-22, batch-2b) |
-| 4. Verification (script + PIE + stills) | **all 7 PASS** 2026-12-22 (see "Results"); uncommitted; waits for the Advisor / user eye-check |
+| 4. Verification (script + PIE + stills) | **all 7 PASS** 2026-12-22 (see "Results"); committed (`023fb73`) |
 
 ## Decisions (batch mode: logged, not asked)
 - **D1 Separate painted copies.** 21 new meshes `SK_Biped_<Kit>_<Part>_Morph` = the current art + UV2 `CoatUV` + UV3 lock code. Originals, `MI_Nomad_*`, `M_Nomad_VertexColor` untouched. **Original look = the original mesh + its own material** (exactly today).
@@ -23,9 +23,9 @@ Scope: the plan's visual PILOT in Unreal (import, data, material, resolver, fall
 - **D8 Data:** one data asset `DA_NomadMorphs` (`UNomadMorphLibrary`): palettes (ID, label, revision, 4 sRGB `FColor`s), markings (ID, label, atlas ID, mask), part profiles (part + trait, painted mesh, atlas, UV indices, lock version, supported markings, validated LOD count), ink/glint colours. Linked from `DA_NomadBipedLookup` > Morph Library (new field), so map, tool and portrait all find it.
 - **D9 Not in the pilot (plan marks them future):** seam IDs, required anchors, appearance seed. No save system exists: "reload" = re-apply from the stored record.
 - **D10 Shared instances:** one material instance per palette + marking (+ debug view), cached on the library, made once and never changed. Same combination = same instance on every nomad.
-- **D11 Explicit selection only (no roll):** per-unit record `Appearance > Morph` (default empty = Original), `SetMorph()` (Blueprint/Python), console `nomads.Morph.Set <Palette|Original> [Marking]` (selected nomads, or all when none selected).
+- **D11 Explicit selection only, no roll (pilot; random rolls added later, see "Random morphs"):** per-unit record `Appearance > Morph` (default empty = Original), `SetMorph()` (Blueprint/Python), console `nomads.Morph.Set <Palette|Original> [Marking]` (selected nomads, or all when none selected).
 - **D12 Walk phase kept** when the torso mesh swaps mid-walk (original <-> painted copy, or a torso re-roll): same skeleton and clip, so the rig re-plays the walk at the same position. Before, a torso change restarted the walk.
-- **D13 Gen Tool preview stays Original** (passes no record; `Tools/` is not mine). Tool parity is checked in the Gen Tool step.
+- **D13** (pilot only) The Gen Tool preview stayed Original; it now shows the session's morph.
 - **D14 Portrait** needs 4 lines in `UI/NomadsPortraitStudio.cpp` (owner portrait-1): pass the unit's record to `Rig.Apply` and add `Rig.GetMorphFingerprint()` to its gene fingerprint. Approved by the Producer 2026-12-21 (portrait-1 told); applied, UNBUILT.
 
 ## Runtime (Appearance/)

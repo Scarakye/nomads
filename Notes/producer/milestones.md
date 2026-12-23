@@ -41,14 +41,24 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
 3. **Design check:** compare the targets with `Notes/design-bible.md` once it is confirmed.
 4. **Clean start:** unapproved work that isn't committed gets the user's decision: approve it, or make it a target.
 5. **Plan the lanes** (section "Lanes"), and send the Codex Advisor its list, so that its questions come before the user leaves.
-6. **Go check.** Report each line as ✅ or ❌:
+6. **Fresh team** (user's rule, 2026-12-23). When the target list and the lanes are final and in the milestone file, tell the Agent Manager
+   "list final". The user holds their "go" until it is done. The Agent Manager, in this order:
+   1. settles the threads whose work is finished and committed: last milestone's feature sessions and Codex specialists. Open playtest feedback is no
+      reason to keep one, because fixes start fresh
+   2. has one helper (Sonnet) check every note that `dash.py check` calls older than its code, and correct it. First the notes, then
+      settling the sessions that wrote them
+   3. has every standing agent at 150 items or more replaced by a fresh thread, itself included, when it holds no lock and runs nothing. QA and the
+      Milestone watch can keep their thread and start with a fresh memory instead (`freshContext`)
+   4. updates the roster and the board, gives the user the new links, and tells the Producer "team is fresh"
+7. **Go check.** Report each line as ✅ or ❌:
+   - the Agent Manager said "team is fresh"
    - `usage_check.py` says "CLAUDE: OK" and gives a percentage for Codex
    - every lane has a first target that waits for nothing, and a next one; the Codex Advisor has no open question
    - every Must has "Done when", and no question is open
    - the user's Editor is closed (it blocks builds), and no lock is held
    - a build succeeds and one headless test runs
    - the PC doesn't go to sleep while plugged in, and no Windows restart is pending
-7. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
+8. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
 
 ## Lanes
 A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that no lane stands still while it could work; equal shares don't matter.
@@ -62,6 +72,9 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
   Producer, then start the next one without waiting." Codex has its own usage limit, so it can carry on
   while Claude waits for a reset. Tell it to read "When Claude runs out of usage" at "go".
 - Put each lane's targets on the agent board with `dash.py queue`.
+- **The user follows the run on their phone.** The board's "Milestone" section reads this milestone file: `Status:`, each target heading
+  (`### T1 · <name> · Must | <open, working, testing or closed>`, parked = `closed: parked: <why>`) and the last Timeline line. So change a target's state in the turn it
+  changes, and keep that format. At every build point, also clear what is no longer true on the board: `wait` lines, finished tasks, old queue entries.
 - **Before you end any turn, go through the lanes.** A lane that is idle and could start something: start it. Its next target is blocked: take
   another one that fits, then a Stretch. Nothing fits: write `<lane> idle: <why>` in the Timeline.
 
@@ -125,7 +138,7 @@ Codex: tell its stopped Claude session so before that session continues. Handed-
 
 ## 3. Finishing
 When every Must and Stretch is closed, or everything left needs the user:
-1. Final build, then a full regression by QA. New bugs go through the loop once more.
+1. Final build, then a full regression by QA (`run_regression.sh all 2`, two Editors at once, 9 min; the user's Editor must be closed). New bugs go through the loop once more.
 2. `Notes/milestones/M<n>-review.html`, short lines, delivered with `dash.py deliver --kind playtest`:
    what to try, target by target (steps, what to judge, a picture if it is about looks) · parked targets with their options ·
    assumptions with where to change them · bugs still open · time worked and time waited. No token costs.

@@ -29,7 +29,8 @@ Docs (paths from the project folder, e.g. Notes/biped.md):
 
 Something a command can't fix? Message the Dashboard Keeper: Notes/agents/dashboard-keeper.md says how.
 
-The Editor flag comes from Notes/producer/locks/editor.lock. sync and tick are for the page's server (serve.py).
+The Editor flag comes from Notes/producer/locks/editor.lock. The Milestone section comes from the newest Notes/milestones/M<n>-*.md: its
+"Status:" line, its target headings (`### T1 · <name> · Must | <state>`) and the last line of its Timeline. sync and tick are for the page's server (serve.py).
 
 Leave out --min when there is no basis for an estimate: the page then says "no estimate".
 """
@@ -112,10 +113,38 @@ def editor(data):
             "purpose": held.get("purpose", ""), "since": held.get("since")}
 
 
+def milestone():
+    """Progress of the newest milestone, read from its file, so nobody has to report it twice."""
+    folder = os.path.join(ROOT, "Notes", "milestones")
+    files = [(int(m[1]), f) for f in (os.listdir(folder) if os.path.isdir(folder) else []) if (m := re.match(r"M(\d+)-.*\.md$", f))]
+    if not files:
+        return None
+    number, name = max(files)
+    try:
+        with open(os.path.join(folder, name), encoding="utf-8-sig") as f:
+            text = f.read()
+        changed = datetime.fromtimestamp(os.path.getmtime(os.path.join(folder, name)), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except OSError:
+        return None
+    status, targets = re.search(r"^Status:\W*(\w+)", text, re.M), []
+    for id, rest in re.findall(r"^### (T\d+) · (.+)$", text, re.M):
+        title, _, state = rest.rpartition(" | ") if " | " in rest else (rest, "", "open")
+        title, _, level = title.rpartition(" · ") if re.search(r" · (Must|Stretch)\s*$", title) else (title, "", "")
+        word = (re.match(r"\W*(\w+)", state) or [0, "open"])[1].lower()
+        if word == "closed" and "parked" in state.lower():
+            word = "parked"
+        targets.append({"id": id, "title": title.strip(), "must": level.strip() == "Must", "state": word})
+    lines = re.findall(r"^- (.+(?:\n  .+)*)", text.partition("\n## Timeline")[2].partition("\n## ")[0], re.M)
+    last = re.sub(r"[`*]|\s*\n\s*", lambda m: " " if "\n" in m[0] else "", lines[-1]) if lines else ""
+    return {"name": f"MS{number}", "path": "Notes/milestones/" + name, "status": status[1].lower() if status else "", "changed": changed,
+            "targets": targets, "last": last if len(last) <= 180 else last[:180].rsplit(" ", 1)[0] + " …"}
+
+
 def refresh(data, quick=False):
     """The parts of the board that come from files rather than from commands. quick: the open page asks every 10 s, and
     checking every note that often would be wasteful, so it checks at most once a minute."""
     data["editor"] = editor(data)
+    data["milestone"] = milestone()
     for key in ("notes", "actions"):
         data[key] = [d for d in data.get(key, []) if os.path.isfile(full(d["path"]))]
     listed = {d["path"] for d in data["notes"] + data["actions"]}

@@ -1,7 +1,7 @@
 # Nomad knowledge
 
-Session away-c, started 2026-12-20. Status: built, compiled, self-tested in PIE (2026-12-20). Working proof; no polish.
-**Batch 2 (knowledge-1, 2026-12-21): see section "Batch 2" at the bottom (slower rates, watching, shared boost).**
+Session away-c, started 2026-12-20. Status: built, compiled, self-tested in PIE (2026-12-20), committed. Working proof; no polish.
+**Batch 2 (slower rates, shared boost) and Batch 3 (watching is a choice, green growing lines) at the bottom replace parts of the first version.**
 
 ## What the user asked
 Each nomad gains a **knowledge tag + % experience** when it works with a resource, a point of interest (yellow
@@ -11,35 +11,35 @@ One tag per resource type / per point of interest / per status effect, created t
 
 ## What exists (`Source/nomads_v1/Knowledge/`)
 - `UNomadKnowledgeComponent` (ActorComponent). Entries = `{Tag, Experience 0-100}`, in order of first contact.
-  - `AddExperienceTime(Tag, Seconds)`: **the one call any source uses** (gain = Seconds × rule's ExperiencePerSecond).
+  - `AddExperienceTime(Tag, Seconds, Multiplier = 1)`: **the one call any source uses** (gain = Seconds × rule's ExperiencePerSecond × multiplier).
   - `GetExperience`, `HasKnowledge`, `GetKnowledge`, `GetDisplayName`, `BuildDisplayLines(OutLines)` ("Gather Plants 14%").
   - `OnKnowledgeChanged(Tag, NewExperience, bNew)` event.
-  - Tuning (UPROPERTY, per Blueprint): `DefaultExperiencePerSecond` (2 = 50 s to 100 %), `Rules` map (per-tag speed + display name), `bLearnFromGathering`.
+  - Tuning (UPROPERTY, per Blueprint): `DefaultExperiencePerSecond` (1/60 = 1 % per minute), `Rules` map (per-tag speed + display name), `bLearnFromGathering` and more (see "Where to tune").
   - **Gathering is automatic**: each tick the component checks the owner unit: state `Unit.State.Gathering` + has target + in
     reach → adds time to the tag of the target's resource type. No change needed in StateTree tasks.
 - `NomadsKnowledgeTags.*`: native tags `Knowledge.Gather.{Plants,Wood,Water,Rock}`, `Knowledge.Status.{Tired,Hungry,Thirsty,Cold,Hot,Wet,Poisoned,Burned,Insane}`;
   `NomadsKnowledgeTags::ForResourceType(Type)`. Any other `Knowledge.*` tag added in Project Settings works too.
 
-- **Left-edge list:** the component implements `INomadsSidePanelSource` (order 200, title "Knowledge", one line per entry,
-  e.g. `Gather Plants 14%`). The HUD asks every selected nomad's components; no HUD edit.
+- **Panel list:** the component implements `INomadsSidePanelSource` (order 100, title "Knowledge", one line per entry,
+  e.g. `Gather Plants 14.0%`). The HUD shows it in the Knowledge tab of the info panel (bottom-right) for the last selected nomad.
 - **Status effects:** polled every tick: while `UNomadsStatusComponent::HasEffect(E)` (away-b) is true, time is added to
   `Knowledge.Status.<E>`; `Knowledge.Status.Tired` while `Unit->IsTired()`. `bLearnFromStatusEffects` turns it off.
   (Polling instead of event binding keeps it independent of away-b's event signatures.)
 
 ## For other features
 - To grant knowledge: `Unit->FindComponentByClass<UNomadKnowledgeComponent>()->AddExperienceTime(Tag, DeltaTime)` each frame the activity lasts.
-- No class includes the component yet except via the unit hook (pending).
+- Every nomad has the component (`Unit->GetKnowledge()`).
 
 ## To do (order)
-1. [ ] Compile data side with the unit hook batched (one rebuild).
-2. [x] (code written, uncompiled) Status effects; re-check against away-b's events (`Notes/nomad-status.md`), add time while an effect is active.
+1. [x] Compile data side with the unit hook batched (one rebuild).
+2. [x] Status effects; re-check against away-b's events (`Notes/nomad-status.md`), add time while an effect is active.
 3. [x] Points of interest: simplest option: work sites (`ANomadsResource::IsWorkSite`) give the shared tag `Knowledge.Poi.WorkSite` instead of the resource-type tag (NOT one tag per cylinder; follow-up if wanted).
 4. [x] HUD list via `INomadsSidePanelSource` (no HUD edit).
-5. [x] `NomadsUnit.*` hook: `Knowledge` default component + `GetKnowledge()` (written, uncompiled).
+5. [x] `NomadsUnit.*` hook: `Knowledge` default component + `GetKnowledge()`.
 6. [x] ONE rebuild + PIE self-test (see Test log).
 
 ## Assumptions / decisions
-- Default 2 %/s, chosen so a few seconds of play visibly moves the number; real values are the user's to tune.
+- First-version default 2 %/s, replaced by 1 % per 60 s (Batch 2); real values are the user's to tune.
 - Component creation lives in the unit (hook) so every nomad has one; other unit types can opt out.
 
 ## Test log (2026-12-20, PIE in Lvl_Gym, driven by Python)
@@ -53,7 +53,7 @@ One tag per resource type / per point of interest / per status effect, created t
 - Python tip: C++ out-array params come back as the return value (`k.build_display_lines()`), not as an argument.
 
 ## Assumptions / decisions to review
-- Status effects count as knowledge from the moment the effect shows (`HasEffect`), per second, 2 %/s for everything.
+- Status effects count as knowledge from the moment the effect shows (`HasEffect`), per second, at the default rate.
 - Work sites give `Knowledge.Poi.WorkSite` (one shared tag), not one tag per yellow cylinder.
 - Tired knowledge = stamina low (`IsTired`), since Tired is not in away-b's effects.
 
@@ -65,7 +65,8 @@ Not yet seen by a human: the one-decimal list on screen (manual playtest below).
 Only `Knowledge/` touched (`NomadsKnowledgeComponent.h/.cpp`); no hooks requested; nothing else in the code base reads the old 2 %/s rate.
 Shared (cosmetic): knowledge list lines now show one decimal ("Gather Plants 0.4%") in the left-edge panel (HUD / `UI/` readers).
 Spec (batch 2): own task 1 % per 60 s · watching: an idle/wandering nomad within 500 cm of a
-working nomad gains 20 % of the worker's exp, same tag · shared: 2+ nomads working the same resource actor gain x1.1 each (flat).
+working nomad gains 20 % of the worker's exp, same tag (**replaced in Batch 3**: only a nomad that chose to watch learns) ·
+shared: 2+ nomads working the same resource actor gain x1.1 each (flat).
 
 ## Decisions (tie-break: simpler option) — for review
 - **K1** `DefaultExperiencePerSecond` 2 → **1/60** (0.016667). New `Rules` rows start at the same rate. Checked by name
@@ -74,9 +75,9 @@ working nomad gains 20 % of the worker's exp, same tag · shared: 2+ nomads work
 - **K3** "Working" = unchanged definition: state `Unit.State.Gathering` + has a gather target + within gather reach
   (walking to it doesn't count). Work sites (yellow POIs) are resource actors too: they get the boost and can be watched.
 - **K4** Shared boost = x`SharedWorkExpMultiplier` when **at least one other** nomad is working the same actor. Task exp only, not status effects.
-- **K5** Watching: watcher state `Unit.State.Idle` or `Unit.State.Wandering`; worker is working (K3); distance ≤ `WatchRange`
+- **K5** (replaced by Batch 3: state `Unit.State.Watching`, the chosen worker only) Watching: watcher state `Unit.State.Idle` or `Unit.State.Wandering`; worker is working (K3); distance ≤ `WatchRange`
   (3D, actor to actor). Gain = `WatchExpFraction` x **the worker's current rate** (incl. its x1.1), on the worker's tag. Creates the entry if new.
-- **K6** Several workers in range: the watcher learns from the **nearest** only (no stacking; "watches another nomad" is singular).
+- **K6** (replaced by Batch 3) Several workers in range: the watcher learns from the **nearest** only (no stacking; "watches another nomad" is singular).
 - **K7** A worker already at 100 % still teaches (watcher uses the worker's rate, not its capped gain).
 - **K8** The list shows **one decimal** ("Gather Plants 0.4%"): whole numbers would sit at 0 % for a minute (5 min when
   watching), so the playtest couldn't see anything move. New `DisplayDecimals` (0 = old look). Rounded down, so 100 % means full.
@@ -93,11 +94,10 @@ working nomad gains 20 % of the worker's exp, same tag · shared: 2+ nomads work
 
 ## Dependency on behaviour-1 (FYI, no edit requested)
 behaviour-1 confirmed (2026-12-21, after the build): no state tags changed; forced rest = `Unit.State.Resting`; eating/drinking
-from a resource = `Unit.State.Consuming` (not Gathering, so no gather exp); `IsTired()` = stamina ≤ 30 % (so
-`Knowledge.Status.Tired` now starts at 30 %).
-Knowledge reads the unit state tags `Unit.State.Idle`, `Unit.State.Wandering`, `Unit.State.Gathering` via `GetUnitState()`.
-If batch 2 changes them (e.g. a Tired state that replaces Idle, or eating/drinking straight from a resource while in
-Gathering), watching or gather exp follow that change: tell knowledge-1.
+from a resource = `Unit.State.Consuming` (not Gathering, so no gather exp); `IsTired()` = stamina ≤ `TiredFraction` 25 % (so
+`Knowledge.Status.Tired` starts at 25 %).
+Knowledge reads the unit state tags `Unit.State.Gathering` and `Unit.State.Watching` via `GetUnitState()`.
+If those change, watching or gather exp follow that change.
 
 ## Files (all `Knowledge/`, one header batch)
 - `NomadsKnowledgeComponent.h`: new tunables `WatchRange`, `WatchExpFraction`, `SharedWorkExpMultiplier`, `DisplayDecimals`;
@@ -114,6 +114,7 @@ Gathering), watching or gather exp follow that change: tell knowledge-1.
 | Watch range | Knowledge → `Watch Range` | 500 cm |
 | Watch share of the worker's gain | Knowledge → `Watch Exp Fraction` | 0.2 (20 %; 0 = no watching) |
 | Shared-resource boost | Knowledge → `Shared Work Exp Multiplier` | 1.1 (flat for 2+ nomads) |
+| Colour of lines growing right now | Knowledge → `Active Line Color` | (110, 230, 110) |
 | Learn from gathering / status effects on/off | Knowledge → `Learn From Gathering` / `Learn From Status Effects` | on / on |
 | Decimals in the knowledge list | Knowledge → `Display Decimals` | 1 |
 | Update rate | Component Tick → `Tick Interval (secs)` | 0.2 s |
@@ -147,12 +148,12 @@ worker stops → its watcher 0 in 3 s. List text: "Gather Rock 25.0%". PIE stopp
 
 ## Manual playtest (user, at normal speed)
 - A gathering nomad's entry grows 0.1 % every ~6 s (1 % per minute).
-- An idle nomad standing next to a gatherer gets the gatherer's entry (e.g. "Gather Wood") and it grows 5x slower.
+- A nomad in the Watching state gets the watched gatherer's entry (e.g. "Gather Wood") and it grows 5x slower.
 - Two nomads on one resource learn ~10 % faster each (too small to see by eye; the script checks it).
 
 ---
 
-# Batch 3 (session behaviour-2, 2026-12-22) — UNBUILT
+# Batch 3 (session behaviour-2, 2026-12-22) — built
 - Watching is now a CHOICE: learning by watching only in `Unit.State.Watching`, from `ANomadsUnit::GetWatchTarget()`
   (while it works within `Watch Range`). Idle/wandering bystanders no longer learn. Behaviour side: `Notes/nomad-behaviour.md` "Batch 3, Item 7".
 - Panel: entries growing right now are green (`Active Line Color`) with `[Doing]`, `[Doing] (Bonus: Shared)`, `[Watching]`, `[Affected]`.

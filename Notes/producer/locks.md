@@ -6,6 +6,8 @@ Applies to ALL sessions, Claude and Codex. Lock files live in `Notes/producer/lo
 - Acquire: write `editor.lock` (JSON: holder thread id, name, since UTC, purpose) ONLY if neither `editor.lock` nor `build.lock` exists: an open Editor, headless too, makes a running build fail. Between two test runs, check again. Then confirm the Editor is really up (process UnrealEditor.exe and MCP port 8000). If it is down, relaunch under the batch permission and say so.
 - Release: save your own assets, delete `editor.lock`, then report.
 - Stale: if the holder's thread is not running or the file is >60 min old with no report, the Producer reclaims it.
+- **Two test Editors at once (since 2026-12-23, user's yes; trial passed):** use it for every full regression, 9 min instead of 16. Only through `run_regression.sh <group> 2`, under its one `editor.lock`. Both only test and
+  save nothing. Not while the user's own Editor is open: the two take up to 13 GB of the PC's 32 (the script checks). Everything else still uses one Editor per lock: an Editor that saves assets never runs next to another.
 - The board line "Editor slot" must match the file. The lock file wins.
 
 ## Build: `build.lock`

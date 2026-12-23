@@ -1,11 +1,12 @@
 # Nomad status effects
 
-Owner: away-b session. Started 2026-12-20. Status: built, compiled, self-tested in PIE (see "Status" at the bottom).
+Owner: away-b session. Started 2026-12-20. Status: built, compiled, self-tested in PIE (see "Status" at the bottom) and committed.
+**Since then:** Hungry and Thirsty drive behaviour (eating, drinking, collapse at 100 %, death: `Notes/nomad-behaviour.md`); the HUD shows effects as bars (`Notes/hud-features.md`; the debug text above the head is off on `BP_NomadsUnit`); a cheat can freeze all effects and stamina (`SetFrozen` / `IsFrozen` on the component).
 Terms: "nomads" = player units (`ANomadsUnit`); "resources" = gatherables (`ANomadsResource`).
 
 ## What the user asked for
 Each nomad can have Hungry, Thirsty, Cold, Hot, Wet, Poisoned, Burned, Insane (Tired already exists as stamina). Each is 0-100 %,
-shown in the debug text above the head. Labels and numbers only (no behaviour change yet).
+shown in the debug text above the head. Labels and numbers only (no behaviour change yet). (The first request; see "Since then" above.)
 - Applied when a nomad spends enough time in an area or on a task.
 - "Chance" = odds the effect STARTS when the time threshold is reached; then the amount builds while the nomad stays exposed.
 - Decay is optional per effect (flag on the effect's data, tunable rate). Hungry/Thirsty also rise slowly on their own.
@@ -56,7 +57,7 @@ Writing (cures, items): `AddAmount`, `SetAmount`. Other systems that expose noma
 Suggested knowledge hook: bind `OnStatusStarted` in the knowledge component's BeginPlay (`Unit->GetStatus()->OnStatusStarted.AddDynamic(...)`).
 
 ## Level setup (`Lvl_Gym`)
-- 8 `ANomadsStatusArea` actors, folder `Gym/StatusAreas`, one per effect, all near the spawn side of the field (Wet by the lake, Burned by the trees, Poisoned NE, Insane in the pit, Cold/Hot/Hungry/Thirsty near the spawn).
+- 8 `ANomadsStatusArea` actors, folder `Gym/StatusAreas`, one per effect, all near the spawn side of the field (Wet by the lake, Burned by the trees, Poisoned NE, Insane in the pit, Cold/Hot/Hungry/Thirsty near the spawn). Since MS1 T17 the Hot, Wet, Poisoned and Cold areas have their own ground (desert, wetlands, bog, snow); effect rates unchanged.
 - The 15 orange/cyan cylinders (`GYM_A_*`, `GYM_B_*`, `GYM_Pit_POI_A`) are now `BP_PointOfInterest` (`/Game/Nomads/Blueprints/Resources`, child of `ANomadsResource`, `bWorkSite` on). Same name, place, scale, material. LMB inspects, RMB orders nomads to work there (existing Gathering state). `GYM_Water_POI_*` discs were left alone (not the yellow cylinders).
 - POI boosts: B_Field Wet +40 % x2, A_Field_1 Burned +30 % x3, A_Field_2 Poisoned +30 % x2.5, Pit_POI_A Insane +30 % x3, B_NearPillars Poisoned +20 % x2 with "exposes on its own" (works outside any area). Other POIs have no boost.
 
@@ -75,4 +76,4 @@ Not tested: `TaskExposures` (code only, empty by default), `ReportExposure`, tie
 - POI = `ANomadsResource` with `bWorkSite` (reuses select/order/Gathering). Wanderers do not pick work sites unless `bWanderersWork`. Nomads ordered to work stay until tired, rest, and return (existing loop).
 - "Working at" = Gathering state AND within reach. A boost applies only to an effect already active from an area/task, unless `bExposesOnItsOwn`.
 - All numbers are dummy placeholders (short times so effects are easy to see). Hungry/Thirsty rise 0.05 / 0.08 %/s; a Hungry/Thirsty area speeds them 3 %/s.
-- Labels only; no behaviour changes. Tired is untouched.
+- Labels only in this first version (Hungry / Thirsty now drive behaviour, see the top). Tired is not one of these effects (it is stamina).

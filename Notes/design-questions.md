@@ -28,7 +28,7 @@ The user knows these: "Future development, planned." Ask about one when its feat
 - **Tribe:** what do history, customs and trauma change in play?
 - **Moving on:** which time-based challenges push the tribe to a new map? What happens to its stockpile and crafted objects? Can it go back?
 - **Campsite:** what makes one place better than another, and what does keeping stockpile and campfire together give the player?
-- **Genes and knowledge do nothing yet.** Traits should give strengths and weaknesses (GDD): in what way? What should knowledge change?
+- **Genes and knowledge do nothing yet.** Traits should give strengths and weaknesses (GDD): in what way? What should knowledge change? A nomad's traits get hidden from the player only once they do something (user, 2026-12-23): what reveals one?
 - **Wood and rock have no use.** Which objects can nomads craft from them?
 - **Weather doesn't touch nomads.** Should rain make them Wet, or snow Cold? In MS1 only terrain does (desert, wetland, bog, snow). The weather types (rain, snow, storm, sand) come from the art plan.
 - **Memory:** which decisions will nomads base on it, and how does a memory become tribal knowledge? (MS1 only stores and shows memories)

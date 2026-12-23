@@ -25,7 +25,7 @@ Starter rules — revise once I've tried working with Claude in Unreal.
 - I don't write or edit code. Claude writes all code; I read it when Claude points me to it, so explain what it does and why.
 - Reading anything is always fine, including logs in `Saved/Logs/`.
 - Editing text files on disk (C++, `.ini`, Python) is fine. Say when a change needs an Editor restart or recompile.
-- Rebuilding and running a headless Editor (no window) don't need my OK: take the lock first, one at a time. Ask before opening or closing my own Editor window, using Live Coding in it, or regenerating project files.
+- Rebuilding and running a headless Editor (no window) don't need my OK: take the lock first. One build at a time, never while an Editor is open. Up to two headless test Editors at once. Ask before opening or closing my own Editor window, using Live Coding in it, or regenerating project files.
 - Never edit, move, rename or delete `.uasset` / `.umap` files on disk. Those changes happen inside the Editor.
 
 ## Autonomous mode (Unreal)

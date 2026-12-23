@@ -1,6 +1,6 @@
 # Time & weather cheat panel (session weather-panel-1)
 
-Started 2026-12-22. Status: **built, QA 39/39 green (build 2026-12-22 21:43 UTC), no open bugs. Uncommitted; the user's eye-check is pending.**
+Started 2026-12-22. Status: **built, QA 39/39 green (build 2026-12-22 21:43 UTC), no open bugs. Committed (MS1 T1, `0eb38bd`); the user's eye-check is pending.**
 Terms: "nomads" = player units.
 
 User request (verbatim): "Add a cheat button that toggles a panel to test time and weather effects, the panel should contain all
@@ -51,7 +51,7 @@ Code-only: label width 130 px, value width 64 px (`BuildWeatherPanel`).
 - A2 Quick time buttons and the Hour slider do NOT hold the clock; press Hold clock to freeze. (Dragging Hour while the clock runs: the clock keeps moving.)
 - A3 Clicking a weather button keeps the current intensity (full if it was dragged to 0). Reset restores the start intensity.
 - A4 "Start sand funnel" switches to full sand if another weather is active (it only draws in sand). Spawns at the shown nomad, else under the camera pawn.
-- A5 Campfire sliders only affect lights the weather actor created itself; a campfire with its own authored light is not touched. Whether Lvl_Gym has any actor-made campfire light: unknown until the eye-check.
+- A5 Campfire sliders only affect lights the weather actor created itself; a campfire with its own authored light is not touched. Lvl_Gym has 3 such lights (test, 2026-12-22). The weather actor also flickers them (`Notes/hud-world.md`).
 - A6 Reset = values at the end of BeginPlay (Hour = StartHour, start weather, config values), including the campfire sliders.
 - A7 A slider under the mouse is not moved by the live refresh (so the clock cannot fight the player's drag).
 - A8 Closing the panel leaves every setting in place (nothing is reset on close).

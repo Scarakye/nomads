@@ -2,11 +2,11 @@
 
 Owner: look-dev-1. Taking over the `NomadsLook` Python prototype (ChatGPT advisor). **Tooling only: no art direction is decided.**
 
-## Status (2026-12-21)
-- Phase 1 done (no Editor): notes + code reviewed, 7/7 offline tests pass (`python -B nomads_v1/Content/Python/NomadsLook/test_offline.py`).
-- User approved (via Producer, 2026-12-21: "Yes, test the full pass including outlines"): PIE tests AND creating `M_NomadInk`. Lvl_Gym stays unsaved.
-- **Run order once I hold the slot:** (1) PIE stopped → `setup_ink.create(confirm=True)`, wait for shaders; (2) fresh PIE → `await look.capture("standard", width=2.5)` (one set only); (3) end PIE without saving; (4) send PNG paths to the ChatGPT Producer, report to the Producer.
-- Waiting for the Editor slot (queue: cheats-fixes-1 → me → biped-code-1 smoke test).
+## Status (now)
+- Nomads have the screen-space exterior band outline, the default through `DefaultEngine.ini` (see "Exterior screen-space band" and "Outline band refinement round"); the hull outline stays selectable.
+- The Gym preset (terrain palette, sun, sky, `LOOK_Grade`) is saved in `Lvl_Gym`. During play the time/weather actor now drives the sun and sky (`Notes/weather-panel.md`).
+- Offline tests of the tooling: `python -B nomads_v1/Content/Python/NomadsLook/test_offline.py`.
+- Sections below are the record of 2026-12-21; "Where to tune" is current.
 
 ## Live results (2026-12-21, Editor slot released after this)
 - `setup_ink.create(confirm=True)` OK: `/Game/Nomads/LookDev/M_NomadInk` saved (masked, two-sided, unlit; WPO/mask/emissive connected, verified by readback). Only asset saved; `Lvl_Gym` untouched.
@@ -77,7 +77,7 @@ Exact changes (script `gym_preset.apply(confirm=True)`, editor world, PIE stoppe
 - **Baseline kept:** `nomads.OutlineBand 0` (default) = today's hull (`nomads.Outline 1`, `MI_NomadInk`). Band on turns the hull OFF so the hull cannot pollute the mask.
 - **Per-instance tuning:** `MI_NomadBand` (`WidthPx` 3, `Bias` 20 cm, `Opacity`, `InkColor`). Environment later = another instance of `M_OutlineBand` with its own values and its own stencil filter (not built yet; needs a per-instance stencil range parameter).
 - **Files touched:** `Appearance/NomadBipedRig.cpp` only (CVars `nomads.OutlineBand`, `nomads.OutlineBandShared`; `SetRenderCustomDepth` + `SetCustomDepthStencilValue` in `SyncOutline`; hull wanted only when band off). **No header change, but C++ = full build with Editor closed.** New assets: `/Game/Nomads/LookDev/M_OutlineBand`, `MI_NomadBand` (`setup_band.create(confirm=True)`). No level change: for the prototype `setup_band.enable(...)` adds the instance to the PIE camera's post-process in memory.
-- **Project setting needed (not changed yet, shared file):** `r.CustomDepth` is 1 (depth only); stencil needs 3 (`Enabled with Stencil`) in `Config/DefaultEngine.ini` `[/Script/Engine.RendererSettings]`. The prototype sets it at runtime by console (`r.CustomDepth 3`) so no ini edit is needed to test. Keeping the band means asking the Producer for that ini line, plus deciding the permanent hookup (camera pawn C++ or the `LOOK_Grade` volume in Lvl_Gym).
+- **Project setting:** stencil needs `r.CustomDepth=3` (`Enabled with Stencil`): set in `Config/DefaultEngine.ini`. Permanent hookup = the `LOOK_Grade` volume in Lvl_Gym.
 - **Open risks to verify in Editor:** custom HLSL compiles (scene texture ids `PPI_*`, stencil read from `.r`, `View.BufferSizeAndInvSize`); stencil written by skeletal parts incl. Leader-Pose followers; cost of 48 taps at 3 px (GPU time via stats); width in px vs 2500 cm gameplay zoom (assess before choosing thickness); profile nose, stand/walk, overlapping units, terrain occlusion, no neighbour speckle.
 - **Plan after build:** (1) create assets, (2) PIE readback + own checks on matched shots (reuse `outline_review.py` with `enable()` instead of the hull) incl. shared vs per-unit with two touching nomads and a wall, (3) report to the Advisor.
 
@@ -96,7 +96,7 @@ Exact changes (script `gym_preset.apply(confirm=True)`, editor world, PIE stoppe
 - UV0 is now a triangle-chart layout; materials use vertex colours so they look the same (seen in the shots).
 - New meshes without UV1 must NOT use the `UseSmoothed` instance (they decode (0,0) to garbage): use a separate instance with the switch OFF.
 - `M_NomadInk` rebuilt in place (same path; `MI_NomadInk` Width 5 kept). Graph: UV1 -> Custom HLSL oct-decode ([0,1] -> [-1,1], `z = 1-|x|-|y|`, fold, normalize) -> Transform Tangent->World -> Normalize -> StaticSwitch `UseSmoothed` (True = this, False = `VertexNormalWS`) x `Width` -> WPO. Mask = back faces (unchanged), Ink = emissive (unchanged). Built by `setup_ink.upgrade(confirm=True)`.
-- **`UseSmoothed` is OFF** on `MI_NomadInk` (current meshes have no UV1). After the re-import: set it ON on that instance only (Details > Static Switch Parameters, or `lib.set_material_instance_static_switch_parameter_value`). Environment: make a new instance of `M_NomadInk` with its own Width/Ink and the switch ON only once those assets carry UV1.
+- **`UseSmoothed` is ON** on `MI_NomadInk` (all 21 meshes carry UV1 since the re-import). Environment: make a new instance of `M_NomadInk` with its own Width/Ink and the switch ON only once those assets carry UV1.
 - Checks done: shader compiled with the switch ON (no errors in log), switched back OFF + saved; PIE readback 84 / 0 / 84 for `nomads.Outline` on / off / on. Switch-ON look NOT seen (no mesh has UV1 yet).
 - **Import parity check (ready for when FBXs arrive):** per part after import: (1) UV channel count >= 2 (SkeletalMeshEditorSubsystem; search `dir()` for the uv-count call), (2) UV1 values survive: compare a few vertices vs the Advisor's Blender report (encoded pair, no V flip; decode in Python, |n| = 1 +/- 0.01), (3) UV0 unchanged, vertex colours still present, (4) mesh paths + material slot 0 unchanged so lookup rows resolve, (5) PIE: 84/84 overlays, `UseSmoothed` ON, then user eye-checks hard edges and walk/stand. A tangent-frame mismatch (outline pointing inward/skewed) is the likely failure: the doc says only Unreal can show it, so the user's eye-check is the real test.
 Plan:
@@ -109,7 +109,7 @@ Plan:
 
 ## What exists
 - `Content/Python/NomadsLook/__init__.py`: `zoom`, `apply`, `grey`, `outline`, `capture`. Importing changes nothing.
-- `setup_ink.py`: one-off creator for `/Game/Nomads/LookDev/M_NomadInk` (not run).
+- `setup_ink.py`: creator for `/Game/Nomads/LookDev/M_NomadInk` and `MI_NomadInk` (run).
 - `test_offline.py`: mock-based tests, no Editor.
 - Review page: `Notes/visual-review.html` (pick/drop PNGs, split slider, grey + small toggles).
 
@@ -137,8 +137,10 @@ Open `F:\UnrealProjects\Nomads\Notes\visual-review.html` in a browser, then load
 | Ground/scenery colours | `PALETTE` in `NomadsLook/__init__.py` (linear RGB) |
 | Zoom distances | `ZOOM` in `__init__.py` |
 | Sun / fill / softness / exposure | `look.apply(sun=, fill=, softness=, exposure=)` |
-| Outline width / colour (permanent) | `MI_NomadInk` > `Width` (cm, 5 = approved) / `Ink`. Not created yet |
-| Outline on/off | console `nomads.Outline 1|0`; or delete/clear the asset path |
+| Outline width / colour (band, in use) | `MI_NomadBand` (see "Outline band refinement round") |
+| Band or hull | console `nomads.OutlineBand 1|0` (1 in `DefaultEngine.ini`) |
+| Hull width / colour | `MI_NomadInk` > `Width` (cm, 5 = approved) / `Ink` |
+| Outline on/off | console `nomads.Outline 1|0` (hull) and `nomads.OutlineBand` (band) |
 | Outline width / colour (PIE experiment) | `look.outline(cm, (r,g,b))` |
 
 ## Outline band refinement round (2026-12-21)

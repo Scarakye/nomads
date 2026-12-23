@@ -34,9 +34,10 @@ The names are the user's "ideas for pillars" (GDD). The explanations are put tog
 
 ## Principles for every feature
 - Nomads can live without the player: with no order, they choose for themselves. (GDD; batch 3 feedback)
-- A player's order beats what a nomad chose for itself. (batch 3 feedback, ≈) Two exceptions: necessary rests and meals
-  come first, and "Boredom breaks the player's order". The player is always told about boredom: in the log now, later also by "visual and audio
-  feedback". (MS1 answers; action tags)
+- A player's order beats what a nomad chose for itself. (batch 3 feedback, ≈) Three exceptions:
+  - Necessary rests and meals come first. (action tags)
+  - "Boredom breaks the player's order". The player is always told: in the log now, later also by "visual and audio feedback". (MS1 answers)
+  - Rescuing a nomad "interrupts any of their other actions", the player's order too. The nomad resumes the order afterwards. (MS1 review)
 - Every action a nomad can perform has two tags: who started it (autonomous or ordered) and why (survival, enrichment or forced). A nomad "can
   only become bored if its action is enrichment or forced". New actions get their tags when they are designed. (action tags)
 - Nomads learn by themselves and from each other, and they help each other. (GDD; briefs: knowledge, survival)
@@ -76,7 +77,7 @@ the stable part. (review)
     Placeholder examples: Lazy, Altruistic, Fearful. (review)
 
 ## Sources
-GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, exported 2026-12-22, rough. Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = `Notes/producer/batch3-feedback-2026-12-22.md`. MS1 answers = "The user's answers" in `Notes/milestones/M1-first-milestone.md`. Action tags = "Action tags and boredom" in `Notes/design-briefs.md`.
+GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, exported 2026-12-22, rough. Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = `Notes/producer/batch3-feedback-2026-12-22.md`. MS1 answers = "The user's answers" in `Notes/milestones/M1-first-milestone.md`. Action tags = "Action tags and boredom" in `Notes/design-briefs.md`. MS1 review = "Briefs" in `Notes/milestones/M2-second-milestone.md`.
 The rest was typed by the user in T3 threads, 19–22 December 2026: first brief ("Character, Camera, Controls"), gathering brief ("Unit state
 system for nomads"), art chat ("Stylised creature art direction", "Producer | Chat GPT"), body parts chat ("Modular nomad body parts"),
 batch 2 brief ("Producer | Claude (2)"), batch 2 art brief ("Producer/Advisor | Codex"), night answer ("Lead Producer | Claude").

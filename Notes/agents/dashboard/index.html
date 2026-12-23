@@ -78,6 +78,12 @@ h3 { font: 700 13px var(--body); color: var(--muted); margin: 0 0 2px; }
 .groups { columns: 340px; column-gap: 28px; }
 .group { break-inside: avoid; margin-bottom: 14px; }
 .more { background: none; margin: 0; } .more summary { padding: 7px 10px; } .more .body { padding: 0 10px 8px; }
+.progress { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); margin-bottom: 8px; }
+.progress .closed { background: var(--accent); } .progress .testing { background: var(--wait); } .progress .working { background: var(--muted); } .progress .parked { background: var(--over); }
+.stage { padding: 5px 0; } .stage summary { padding: 3px 0; }
+.stage h3 { display: inline; color: var(--ink); }
+.stage ul { margin: 2px 0 4px; padding-left: 20px; font-size: 14px; overflow-wrap: anywhere; }
+details.stage { background: none; border-width: 1px 0 0; border-radius: 0; margin: 0; }
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 8px; }
 .agent { display: flex; flex-direction: column; text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; }
 .agent:hover, .agent[aria-current="true"] { border-color: var(--accent); }
@@ -96,6 +102,12 @@ h3 { font: 700 13px var(--body); color: var(--muted); margin: 0 0 2px; }
 .meter { flex: 1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--accent); }
 .meter.high i { background: var(--over); }
+@media (max-width: 600px) { /* phone: what the user has to do comes first */
+  body { display: flex; flex-direction: column; }
+  body > details { min-width: 0; order: 2; }
+  body > #milestone { order: 0; margin-bottom: 12px; }
+  body > #actions { order: 1; }
+}
 </style>
 </head>
 <body>
@@ -106,6 +118,11 @@ h3 { font: 700 13px var(--body); color: var(--muted); margin: 0 0 2px; }
 </header>
 <div class="banner" id="banner" hidden>Example data. None of this is real work.</div>
 <div class="banner" id="offline" hidden></div>
+
+<details id="milestone" open hidden>
+  <summary><h2>Milestone</h2><span class="muted num" id="milestone-sum"></span></summary>
+  <div class="body" id="milestone-body"></div>
+</details>
 
 <details id="calendar" open>
   <summary><h2>Calendar</h2><span class="muted" id="calendar-sum"></span></summary>
@@ -326,6 +343,29 @@ function drawActions(data) {
 
 /* The Designer's pages: living notes in the group "Design", kept out of Agent Notes so that the user finds them. */
 const DESIGN = "Design";
+/* Working and testing are open to read; long lists that rarely matter (open, done) start folded. */
+const STATES = [["working", "Working on it"], ["testing", "Being tested"], ["parked", "Parked, needs you"], ["open", "Not started"], ["closed", "Done"]];
+const RUN = { draft: 'waiting for your "go"', running: "running", review: "ready for your review", closed: "finished" };
+function drawMilestone(data) {
+  const m = data.milestone;
+  $("milestone").hidden = example || !m || !m.targets.length;
+  if (!m || !m.targets.length) return;
+  const of = s => m.targets.filter(t => t.state === s), done = of("closed"), musts = m.targets.filter(t => t.must);
+  $("milestone-sum").textContent = m.name + ": " + done.length + " of " + m.targets.length + " done"
+    + (musts.length ? ", musts " + musts.filter(t => t.state === "closed").length + " of " + musts.length : "") + " · " + (RUN[m.status] || m.status);
+  const bar = el("div", "progress", null, ["closed", "testing", "working", "parked"].map(s => { const b = el("span", s); b.style.width = 100 * of(s).length / m.targets.length + "%"; return b; }));
+  bar.setAttribute("aria-hidden", "true"); // the same numbers are in the heading
+  const known = new Set(STATES.map(s => s[0])), extra = [...new Set(m.targets.map(t => t.state))].filter(s => !known.has(s)).map(s => [s, s]);
+  const groups = [...STATES, ...extra].filter(([s]) => of(s).length).map(([s, name]) => {
+    const box = el("details", "stage", null, [el("summary", "", null, [el("h3", "", name + " (" + of(s).length + ")")]),
+      el("ul", "", null, of(s).map(t => el("li", "", t.id + " " + t.title + (t.must ? " · must" : ""))))]);
+    box.id = "ms-" + s;
+    box.open = $(box.id) ? $(box.id).open : s !== "open" && s !== "closed";
+    return box;
+  });
+  $("milestone-body").replaceChildren(bar, ...groups, doc("The whole plan", "Updated " + clock(m.changed) + (m.last ? " · " + m.last : ""), m.path));
+}
+
 function drawDesign(data) {
   const notes = (data.notes || []).filter(n => n.group === DESIGN), designer = data.agents.find(a => a.id === "designer");
   $("design-sum").textContent = designer?.current ? "Designer is working: " + designer.current.title : designer?.waiting ? "Designer is waiting for " + designer.waiting : notes.length + " pages";
@@ -360,6 +400,7 @@ function draw() {
   drawCards(data, agent?.id, now);
   drawEditor(data);
   for (const id of ["actions", "design", "notes"]) $(id).hidden = example;
+  if (real) drawMilestone(real);
   $("calendar-sum").textContent = count("working") + " in progress, " + data.agents.reduce((n, a) => n + (a.queue || []).length, 0) + " queued";
   $("agents-sum").textContent = [count("working") + " working", count("waiting") + " waiting", count("idle") + " idle", due && due + " due a refresh"].filter(Boolean).join(", ");
   $("fresh").textContent = example ? "" : "Updated " + clock(data.updated) + (data.itemsAt ? " · item counts from " + clock(data.itemsAt) : "");
@@ -369,7 +410,7 @@ function draw() {
 window.dashData = data => {
   const text = JSON.stringify(data);
   if (text === lastText) return;
-  lastText = text; real = data; draw(); drawActions(data); drawDesign(data); drawNotes(data);
+  lastText = text; real = data; draw(); drawMilestone(data); drawActions(data); drawDesign(data); drawNotes(data);
 };
 function offline() {
   $("offline").hidden = false;
@@ -401,9 +442,10 @@ function exampleData() {
 }
 
 /* Each section stays open or closed as you left it, in this browser. */
-for (const id of ["calendar", "agents", "actions", "design", "notes"]) {
+for (const id of ["milestone", "calendar", "agents", "actions", "design", "notes"]) {
   const v = saved.get(id);
   if (v) $(id).open = v === "open";
+  else if (id === "calendar" && innerWidth <= 600) $(id).open = false; // a phone shows it folded at first
   $(id).addEventListener("toggle", e => { if (e.target === $(id)) saved.set(id, $(id).open ? "open" : "closed"); });
 }
 $("finished").onclick = () => { showDone = !showDone; saved.set("finished", showDone ? "shown" : "hidden"); draw(); };

@@ -669,7 +669,7 @@ async def t6_space():
     fac = [round(float(u.get_editor_property("space_factor")), 3) for u in U]
     H.R["numbers"]["t6_space_factors"] = fac
     ok("t6_nomads_differ_in_need_for_space", len(set(fac)) >= 8 and max(fac) - min(fac) > 0.4, [min(fac), max(fac), len(set(fac))])
-    res = {"25": [], "0": [], "far": [], "1": []}; dist_all = []
+    res = {"25": [], "0": [], "far": [], "1": []}; dist_all = []; dist_old = []; off_s = []   # dist_all: from the nomad's own position (what the game measures); dist_old: from S; off_s: how far each nomad stood from S
     for i, u in enumerate(U):
         nb = U[(i + 1) % len(U)]
         await isolate(S, (u, nb))
@@ -684,14 +684,18 @@ async def t6_space():
             if (nbdist >= 1000 and others_min < 1000) or (nbdist < 1000 and abs(others_min - nbdist) > 150): res.setdefault("bad_setup", []).append([i, key, round(others_min)])
             n = 0
             for _ in range(N if key != "1" else 200):
+                me = pos(u); me = ue.Vector(me.x, me.y, me.z)   # read just before the call
                 okp, sp = parse_spot(u.pick_space_spot())
                 if okp:
                     n += 1
-                    if sp is not None: dist_all.append(d2(S, sp))
+                    if sp is not None:
+                        dist_all.append(d2(me, sp)); dist_old.append(d2(S, sp)); off_s.append(d2(me, S))
             res[key].append(round(n / (N if key != "1" else 200), 3))
     exp = [round(expect(0.25, f), 3) for f in fac]
     H.R["numbers"]["t6_space_table"] = dict(share_at_25=res["25"], expected=exp, at_0=res["0"], neighbour_20m_chance_1=res["far"], neighbour_2m_chance_1=res["1"],
-                                             spot_distance_cm_min_max=[round(min(dist_all)), round(max(dist_all))] if dist_all else None)
+                                             spot_distance_cm_min_max=[round(min(dist_all)), round(max(dist_all))] if dist_all else None,
+                                             spot_distance_from_S_cm_min_max=[round(min(dist_old)), round(max(dist_old))] if dist_old else None,
+                                             nomad_off_S_cm_max=round(max(off_s)) if off_s else None)
     bad = [(i, s, e) for i, (s, e) in enumerate(zip(res["25"], exp)) if abs(s - e) > 0.07]
     ok("t6_space_each_nomad_matches_25_percent_times_its_factor", not bad, bad or "12 nomads x %d tries, tolerance 0.07" % N)
     ok("t6_space_mean_is_about_the_setting", abs(sum(res["25"]) / 12.0 - 0.25) < 0.05, round(sum(res["25"]) / 12.0, 3))
