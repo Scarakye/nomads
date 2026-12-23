@@ -1,6 +1,6 @@
 # Milestone 3 (MS3)
 
-Status: draft · branch: none yet · written 2026-12-23. MS2 is approved. **The list is not final: the user has more to add** (2026-12-23).
+Status: draft · branch: none yet · written 2026-12-23. MS2 is approved. Map system and game flow added and answered 2026-12-23. **Waits for the user: "list final".**
 Rules: `Notes/producer/milestones.md`. The user's words, unchanged: "Review round 1" in `Notes/milestones/M2-second-milestone.md`, and "Briefs" below.
 Numbers marked * are proposals to tune. "Done when" is the Producer's draft for the user to correct.
 
@@ -45,16 +45,16 @@ Player sees: at a glance what is in sight, what is remembered, and what is moonl
 Done when: sight fades gradually (colour, then duller), remembered places are grey and dull, moonlight is weaker (brightness and reach) and can't be mistaken for memory.
 First: 2 or 3 looks as pictures, the user picks one. Then build it.
 
-### T10 · The particle campfire becomes the real one · Must | open
+### T10 · The particle campfire becomes the real one · Stretch | open
 Done when: Small, Medium and Large use it, with their light, reach and flicker, everything a campfire does today, and the lean in the wind. More wind effects: later.
 
-### T11 · Reeds are a resource · Must | open
+### T11 · Reeds are a resource · Stretch | open
 Done when: reeds give plants, and can be hovered, selected, gathered, remembered and eaten from, with the character panel, like every plant.
 
-### T12 · Pond without the odd lines · Must | open
+### T12 · Pond without the odd lines · Stretch | open
 Done when: the lines are gone and the ripples stay. The user judges a picture.
 
-### T13 · Ears and horns as a default slot · Must | open
+### T13 · Ears and horns as a default slot · Stretch | open
 Done when: the Gen Tool lists them under Default parts: 1 slot, 1 default.
 
 ### T14 · No free place at a resource · Stretch | open
@@ -77,35 +77,48 @@ Done when: the nomads' outline is dark at every hour. The likely fix changes the
 
 ### T20 · Generated maps · Must | open
 Player sees: every journey has different maps: ground, heights, ponds, trees, rocks, plants, places with effects.
-Done when: a map is built in the game from one seed (same seed = same map). Checked by script on 50 seeds: every resource can be reached, there is water and food, and a good place to start.
+Done when: 9 maps (3 x 3), each about the size of the Gym (128 x 96 m), with one campfire and one empty stockpile. A map is built in the game from one seed (same seed = same map). Checked by script on 50 seeds: every resource can be reached, there is water and food, and a good place to start.
 How: a small C++ generator on the 4 m grid of `Notes/environment-plan.md`, no new plugin. Needs NavMesh built while playing. Resources, fires and status areas are the existing Blueprints.
 
 ### T21 · A world of stitched maps · Must | open
 Done when: one world seed decides all maps and how they lie next to each other; the edges of neighbours match. One map is loaded at a time. No nomad ever leaves its map by itself.
 
 ### T22 · Moving the tribe · Must | open
-Player sees: they choose a neighbouring map, and the tribe goes there. The nomads arrive as the same individuals: looks, name, needs, knowledge, memories, what they carry.
+Player sees: they open a world map and pick a neighbouring map. The nomads first pack: they fill bag and supply from the stockpile, food and water first. Then all walk to that edge, and the next map loads.
+Nobody is left behind: the tribe leaves once everyone alive is at the edge; a collapsed nomad is saved first, or dies. The stockpile stays. Packing gets its own setting: later the player decides. The nomads arrive as the same individuals: looks, name, needs, knowledge, memories, what they carry.
 
 ### T23 · A map remembers · Must | open
-Player sees: coming back, the map is how they left it, changed by the time they were away.
+Player sees: coming back, the map is how they left it, changed by the time they were away: plants grow back quickly, trees slowly, rocks never; stored food slowly spoils; explored areas stay.
+Bodies become skeletons, then dust, also while the tribe is there. The art for this is approved ("Approve art creation as needed").
 Done when: going away and back is checked by script for each thing that is kept, after a short and a long absence.
 
 ### T24 · Main menu and Start Journey · Must | open
 Done when: the game starts in the main menu; "Start Journey" loads the first map with 6 random nomads. "Quit" too.
 
 ### T25 · Game over · Must | open
-Done when: the last nomad dies: a screen with a short summary of the journey, and a button back to the main menu. A new journey after that starts clean.
+Done when: the last nomad dies: a screen with a short summary of the journey, and a button back to the main menu. No saving in MS3: quitting ends the journey. A new journey after that starts clean.
+
+### T26 · Tested art goes into the maps · Must | open
+The user, 2026-12-23: "Any previously tested plans should now be implemented."
+Producer's reading, for them to confirm: the parts that passed the material test (`Notes/material-test.md`) and fit the generated maps: patterns for grass, forest and dirt ground, bands on cliffs, colour gradient on trees, damp shores.
+Not: two-tone shading on nomads (no pick yet, pictures first), rivers (own milestone, with modular water), the four-legged cat (user: "Keep it as a test"), longer limbs (put off by the user). Wings and ears are T16, T13, T17.
+
+### T27 · One .exe at the end · Must | open
+Done when: the Build Manager cooks one build that starts in the menu and plays a whole journey to game over. The user's yes: 2026-12-23.
 
 ## Lanes (draft)
 | Lane | Targets, in order | Waits for |
 |---|---|---|
-| A Behaviour (Claude) | T1, T2, T3, T4, T5, T6 (functions), T14, T15 | nothing |
-| B HUD and camera (Claude) | T7, T8, T6 (panel) | T6: lane A's functions |
-| C Art (Codex) | T19, T9, T10, T11, T12, T13, T16, T17, T18 | T9: the user's pick |
+| D World (Claude) | T20, T21, T22, T23 | nothing; T23: T22 |
+| A Behaviour (Claude) | T1, T2, T3, T4, T5, T6 (functions), T22 (packing), T14, T15 | nothing |
+| B HUD, camera and flow (Claude) | T24, T25, T7, T8, T6 (panel), T22 (world map screen) | T6: lane A's functions; T22: lane D |
+| C Art (Codex) | T26, T9, T23 (skeleton, dust), T19, T10, T11, T12, T13, T16, T17, T18 | T9: the user's pick |
 Each lane gives an estimate per target before "go".
 
 ## Assumptions
-- T20 to T25: questions asked 2026-12-23. The Gym stays as the test map, with 12 nomads; the menu never opens there.
+- The Gym stays as the test map, with 12 nomads; the menu never opens there.
+- T22: packing uses only what is in the stockpile. Gathering more first would hold the tribe up for 3 minutes per unit.
+- T23: skeleton after 2 days*, dust after 6*.
 - T21: day, time and weather carry on from map to map. All maps use the present art; biomes come later.
 - T25 shows: days survived, maps visited, resources gathered, and each nomad's name with how it died.
 - T3: with nothing useful to do, a helper goes back to its own work instead of standing around.
@@ -130,6 +143,18 @@ The user, 2026-12-23, added to MS3:
 > 1. Upon starting the .exe., the player lands on the main menu
 > 2. Clicking 'Start Journey' on the main menu loads them into the first map with a randomly-generated tribe of 6 nomads
 > 3. If all nomads die, show a game over screen with summarised stats and a button to return to the main menu
+
+The user, 2026-12-23, on the Producer's nine questions about maps and flow (questions and ★ below):
+> 3. Yes, and nomads should perform actions to carry as much as possible  before moving on (this will later be overridden by player decisions)
+> 4. Yes but also bodies decay into skeletons, then eventually biological dust. Approve art creation as needed.
+> 5. Yes
+> 6. Yes
+> 7. Yes
+> 8. Yes
+>
+> All looks good. Any previously tested plans should now be implemented. Let me know your concerns
+
+1 world map, pick a neighbour, walk to the edge · 2 nobody left behind · 3 only what they carry · 4 what changes while away · 5 nine maps · 6 one campfire and empty stockpile per map · 7 no saving yet · 8 one .exe · 9 the new targets and behaviour fixes first, most art Stretch.
 
 ## Timeline
 - Draft written from the MS2 review. MS2 approved. Waits for the rest of the user's targets.
