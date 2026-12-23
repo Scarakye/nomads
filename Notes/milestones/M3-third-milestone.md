@@ -1,0 +1,98 @@
+# Milestone 3 (MS3)
+
+Status: draft · branch: none yet · written 2026-12-23. Waits for the user: approve MS2, then "go".
+Rules: `Notes/producer/milestones.md`. The user's words, unchanged: "Review round 1" in `Notes/milestones/M2-second-milestone.md`, and "Briefs" below.
+Numbers marked * are proposals to tune. "Done when" is the Producer's draft for the user to correct.
+
+## Targets
+
+### T1 · Exhausted ends when the nomad has rested enough · Must | open
+Player sees: "exhausted" turns into "tired", and then goes away, while the nomad rests.
+Done when: the tag and the decisions both follow the stamina: exhausted ends above 5 %*, tired above 25 %. How long it rests stays the same.
+Cause: `EndExhaustion()` runs only at the rest target.
+
+### T2 · A bored nomad obeys a new order · Must | open
+Done when: every kind of order given to a bored nomad starts at once. It stays bored until something else ends that. An order it already had can still be broken by boredom (design bible).
+Likely cause: the boredom pause still blocks gathering (`IsBoredPause`).
+
+### T3 · A rescue that works · Must | open
+Player sees: helpers work out what the collapsed nomad needs, and bring it.
+Done when: whoever has the right thing gives it. Nobody has: the nearest helper fetches it from the nearest plant, water or stockpile (a quick grab, not a gather job).
+One nomad calls at most. The others don't join in: they do whatever helps the rescue, else they go on with their own work. The 3 minutes to live stop while someone hands over.
+Test: 6 nomads around one, all with empty hands, with and without a stockpile.
+
+### T4 · The new pace of work · Must | open
+Done when: 3 min of work, then 1 min of rest, 1 unit gathered in that time. A nomad that works a whole day (20 min) without meals gets 5 units.
+Values: work and walking drain 0.42/s*, rest 1.25/s, 180 s per unit, carries 3, one unit of food or water relieves 75 %, eats and drinks from 75 %* (now 50 %, or part of each unit is wasted).
+Test: a soak over 2 game days: units gathered, eaten and stored per nomad, collapses. Expected need: about 2 units a day each.
+
+### T5 · Every nomad at its own pace · Must | open
+Done when: 12 nomads with the same order drift apart by themselves. Each has its own rate for walking, gathering, resting, stamina, hunger and thirst (± 20 %*), and its own starting values.
+One list of settings, ready to be driven by traits, knowledge and personality later. Setting the variation to 0 makes everyone equal, for tests.
+
+### T6 · Cheats for actions and states · Must | open
+Done when: with a nomad selected, buttons for: kill, collapse, exhausted, tired, bored; eat, drink, call, help, give, take, drop off, rest, walk loaded, walk tired, get up. Lane A makes the functions, lane B the panel.
+
+### T7 · Memories, better written · Must | open
+Done when: each line reads `Burned area: Count: 3 Closest: 10 m`, as three clear fields.
+
+### T8 · Camera: slower, and never past the edge · Must | open
+Done when: all camera movement is 30 %* slower, with a speed slider in the cheats. On a full screen, at every zoom, turn and tilt, the edge of the map never comes into view.
+
+### T9 · Sight, memory and moonlight look different · Must | open
+Player sees: at a glance what is in sight, what is remembered, and what is moonlit.
+Done when: sight fades gradually (colour, then duller), remembered places are grey and dull, moonlight is weaker (brightness and reach) and can't be mistaken for memory.
+First: 2 or 3 looks as pictures, the user picks one. Then build it.
+
+### T10 · The particle campfire becomes the real one · Must | open
+Done when: Small, Medium and Large use it, with their light, reach and flicker, everything a campfire does today, and the lean in the wind. More wind effects: later.
+
+### T11 · Reeds are a resource · Must | open
+Done when: reeds give plants, and can be hovered, selected, gathered, remembered and eaten from, with the character panel, like every plant.
+
+### T12 · Pond without the odd lines · Must | open
+Done when: the lines are gone and the ripples stay. The user judges a picture.
+
+### T13 · Ears and horns as a default slot · Must | open
+Done when: the Gen Tool lists them under Default parts: 1 slot, 1 default.
+
+### T14 · No free place at a resource · Stretch | open
+Done when: a nomad ordered there waits, watches, or does something of its own choice, by a weight in the settings. (Watching felt natural to the user.)
+
+### T15 · Joining a nomad that sits apart · Stretch | open
+Done when: a nomad that wants to rest also sees one that moved away earlier, walks over and sits with it.
+
+### T16 · Wings as a real trait · Stretch | open
+Done when: wings are a genetic part with their own chance, have the outline, and go with every set of ears and horns. Looks only.
+
+### T17 · Each family's own version of the shared ears · Stretch | open
+Done when: a Cat, a Dog and a Rabbit with the same set can be told apart.
+
+### T18 · A livelier four-legged cat · Stretch | open
+Done when: tail, torso and head move clearly with the walk, and the left hind paw doesn't slide. It stays a test.
+
+### T19 · No white outline at 06:00 · Stretch | open
+Done when: the nomads' outline is dark at every hour. The likely fix changes the brightness of the whole picture, so do it before T9 and T10 are tuned.
+
+## Lanes (draft)
+| Lane | Targets, in order | Waits for |
+|---|---|---|
+| A Behaviour (Claude) | T1, T2, T3, T4, T5, T6 (functions), T14, T15 | nothing |
+| B HUD and camera (Claude) | T7, T8, T6 (panel) | T6: lane A's functions |
+| C Art (Codex) | T19, T9, T10, T11, T12, T13, T16, T17, T18 | T9: the user's pick |
+Each lane gives an estimate per target before "go".
+
+## Assumptions
+- T3: with nothing useful to do, a helper goes back to its own work instead of standing around.
+- T4: walking tires a nomad as little as gathering does.
+- T8: the camera stops at the edge; no scenery is built beyond the map.
+
+## Ideas for later
+- Wind and fire: more interaction. · Traits, knowledge and personality decide the rates (T5), the choice at a full resource (T14), and whether a hungry helper eats first.
+
+## Briefs
+The user, 2026-12-23: "All ★, the Editor is closed. Also implement camera movement change in the next milestone. Your plan, feedback: All good except call behaviour. If another nomad is already calling, other nomads don't need to join in. They'll prioritise any action that rescues the collapsed nomad."
+All ★ = one unit relieves 75 % · a nomad carries 3 · reeds give plants. "Your plan" = the plan in the Producer's message, now in the targets above.
+
+## Timeline
+- Draft written from the MS2 review. Waits for the user's approval of MS2 and their "go".

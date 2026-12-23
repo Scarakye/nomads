@@ -28,9 +28,9 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviour.md` (A), `Notes/hud-world.md` (B). A fix gets a fresh session.
 
 ## Next steps
-1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Waits for 3 answers, and for the user to close their Editor.
-2. **Then:** feedback goes to fresh fix sessions on the same branch. On approval: merge into `main`, `Status: closed` (`milestones.md`, "Finishing", 4 and 5).
-3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it when the user's Editor is closed.
+1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Answered. The changes are the draft of MS3 (`Notes/milestones/M3-third-milestone.md`). Waits for the user: MS2 approved, and MS3's list final. The user's Editor is closed. **The Agent Manager has the Editor and builds for its test copy trial**: start nothing until it says "trial over".
+2. **Then:** merge MS2 into `main`, `Status: closed` (`milestones.md`, "Finishing", 4 and 5). MS3: estimates from the lanes, T9's pictures from Codex (needs the Editor), "list final" to the Agent Manager, go check.
+3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it after "trial over", as a new request (`freshContext: true`).
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
    - **MS3 planning:** Codex's work took about a third of its lowest estimate. Plan by Editor and QA time, and estimate every Claude target before the start.
 4. MS1 leftovers: move the lasting parts of `M1-first-milestone.md` into the feature notes, then delete it; delete `refs/ms1/*`.
@@ -67,3 +67,4 @@ Format: date · what changed · who it affects. Batch 3's are built, passed on a
 - Working proof, then stop. Fewest changes. Numbers are placeholders to tune. Never use extra usage.
 - Every feature note keeps a "Where to tune" table; the Producer refreshes `Notes/tuning-values.md` before a feature commit.
 - Full package builds only when the user asks.
+- A new asset that fits an existing kind of thing (a resource, a campfire) gets all its behaviours: hover, select, character panel, gather (user, 2026-12-23).

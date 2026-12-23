@@ -439,7 +439,7 @@ What the code says (checked 2026-12-23, nothing changed yet):
 - Balance now: 100 to 25 % stamina in 15 s of gathering, rest back in 15 s, 60 s per unit. New: 75 % over 180 s (0.42/s), back in 60 s (1.25/s), 180 s per unit.
 - Food: hunger 0.05/s and thirst 0.08/s over a 1200 s day, 25 % per unit = 2.4 food + 3.8 water = 6.2 units a day per nomad. New gathering gives 5.
 
-Open questions, asked 2026-12-23: food per unit · how much a nomad carries · what reeds give.
+Answered 2026-12-23: all recommendations taken. All changes are targets in `Notes/milestones/M3-third-milestone.md`, which replaces the assumptions below where they differ.
 Assumptions unless the user objects:
 - Walking tires as little as gathering. All rates get a personal difference (± 20 %*), also the starting values of stamina, hunger and thirst.
 - Rescue: whoever has the right thing gives it. Nobody has: the nearest helper fetches it, a quick grab at a plant, water or stockpile. The others call.

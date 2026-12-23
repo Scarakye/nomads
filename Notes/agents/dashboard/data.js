@@ -102,7 +102,12 @@ window.dashData({
     }
    ],
    "log": "fbfd9c00-be43-4026-b296-f2c5f60191d5",
-   "tokens": 214816
+   "tokens": 227945,
+   "current": {
+    "title": "Trial of the test copy",
+    "start": "2026-12-23T23:07:31Z",
+    "min": null
+   }
   },
   {
    "id": "producer",
@@ -178,9 +183,9 @@ window.dashData({
      "end": "2026-12-23T19:48:01Z"
     }
    ],
-   "waiting": "3 answers on the review feedback",
+   "waiting": "your yes to MS2, and the MS3 list",
    "log": "ced9e025-a720-4c45-8643-26acba9a5910",
-   "tokens": 206355
+   "tokens": 214119
   },
   {
    "id": "build-manager",
@@ -832,7 +837,7 @@ window.dashData({
    "waiting": "a milestone run (off now)"
   }
  ],
- "updated": "2026-12-23T23:06:39Z",
+ "updated": "2026-12-23T23:09:07Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1253,6 +1258,13 @@ window.dashData({
    "path": "Notes/milestones/M2-second-milestone.md",
    "title": "MS2: target list (draft)",
    "group": "Agents and planning"
+  },
+  {
+   "checked": "2026-12-23T23:09:02Z",
+   "seen": {},
+   "path": "Notes/milestones/M3-third-milestone.md",
+   "title": "Milestone 3",
+   "group": "Milestones"
   }
  ],
  "actions": [
@@ -1261,7 +1273,8 @@ window.dashData({
    "title": "MS2 review",
    "kind": "playtest",
    "by": "producer",
-   "at": "2026-12-23T21:55:26Z"
+   "at": "2026-12-23T21:55:26Z",
+   "ticked": true
   }
  ],
  "unsorted": [],
@@ -1323,162 +1336,126 @@ window.dashData({
  ],
  "attention": [],
  "milestone": {
-  "name": "MS2",
-  "path": "Notes/milestones/M2-second-milestone.md",
-  "status": "review",
-  "changed": "2026-12-23T23:03:33Z",
+  "name": "MS3",
+  "path": "Notes/milestones/M3-third-milestone.md",
+  "status": "draft",
+  "changed": "2026-12-23T23:09:01Z",
   "targets": [
    {
     "id": "T1",
-    "title": "Screen flicker, blur and tearing",
+    "title": "Exhausted ends when the nomad has rested enough",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T2",
-    "title": "Gathering next to the resource",
+    "title": "A bored nomad obeys a new order",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T3",
-    "title": "Needs when there is no food or water at hand",
+    "title": "A rescue that works",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T4",
-    "title": "Rescue",
+    "title": "The new pace of work",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T5",
-    "title": "\"In trouble\" animation and Dead pose",
+    "title": "Every nomad at its own pace",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T6",
-    "title": "Nobody in the fire",
+    "title": "Cheats for actions and states",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T7",
-    "title": "Campfire light at dawn",
+    "title": "Memories, better written",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T8",
-    "title": "Softer fog",
+    "title": "Camera: slower, and never past the edge",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T9",
-    "title": "Panel and log fixes",
-    "must": false,
-    "state": "closed"
+    "title": "Sight, memory and moonlight look different",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T10",
-    "title": "Memories, grouped",
-    "must": false,
-    "state": "closed"
+    "title": "The particle campfire becomes the real one",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T11",
-    "title": "Resting near someone",
-    "must": false,
-    "state": "closed"
+    "title": "Reeds are a resource",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T12",
-    "title": "Personal hunger and thirst",
-    "must": false,
-    "state": "closed"
+    "title": "Pond without the odd lines",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T13",
-    "title": "Stockpile piles",
-    "must": false,
-    "state": "closed"
+    "title": "Ears and horns as a default slot",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T14",
-    "title": "Moonlight switch",
+    "title": "No free place at a resource",
     "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T15",
-    "title": "Particle campfire, as a test",
+    "title": "Joining a nomad that sits apart",
     "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T16",
-    "title": "Art for the plain cylinders",
+    "title": "Wings as a real trait",
     "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T17",
-    "title": "Still water for the pond",
+    "title": "Each family's own version of the shared ears",
     "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T18",
-    "title": "Bars above nomads only when needed",
+    "title": "A livelier four-legged cat",
     "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T19",
-    "title": "Ears and horns as their own body part",
+    "title": "No white outline at 06:00",
     "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T20",
-    "title": "Wings",
-    "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T21",
-    "title": "Four-legged nomad, as a test",
-    "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T22",
-    "title": "Rescue animations: helping and calling",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T23",
-    "title": "Stockpile animations: dropping off and taking",
-    "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T24",
-    "title": "Animations for everyday life",
-    "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T25",
-    "title": "Getting up",
-    "must": false,
-    "state": "closed"
+    "state": "open"
    }
   ],
-  "last": "21:53 UTC · QA final regression done: no red check needs a code or asset change. Flicker checks: the fire light follows the held exposure (GetCampfireExposureScale), the test …"
+  "last": "Draft written from the MS2 review. Waits for the user's approval of MS2 and their \"go\"."
  }
 });
