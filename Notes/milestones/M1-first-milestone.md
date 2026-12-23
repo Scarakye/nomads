@@ -1,6 +1,6 @@
 # MS1 · first milestone
 
-Status: review · branch: `milestone/M1-first-milestone` · started: 2026-12-22 23:58 UTC (the user: "Ok go")
+Status: closed · branch: `milestone/M1-first-milestone` · started: 2026-12-22 23:58 UTC (the user: "Ok go")
 Rules of a run: `Notes/producer/milestones.md`. Numbers marked (set) are first guesses and become settings in the Details panel.
 Also in this run: QA ports the 5 old test scripts first (`Notes/qa.md`); the batch 3 playtest (`Notes/playtest-batch.html`) goes into the
 review page.
@@ -304,8 +304,8 @@ Codex finishes the interrupted targets (user's rule, 2026-12-22, quoted above). 
 - Boredom: visual and audio feedback when a nomad drops an order (user: "eventually").
 
 ## After the run (2026-12-23 06:34 UTC)
-- Review page: `Notes/milestones/M1-review.html`. The user's answers come back as pasted text ("MS1 review").
-- Feedback goes to fresh fix sessions on this branch (`Notes/producer/milestones.md`, section 3, step 4). Include the open boredom bug (`Notes/qa.md`).
+- Closed 2026-12-23. The user: "Merge MS1 into main, then make all changes in MS2". Their review and the open boredom bug are in `Notes/milestones/M2-second-milestone.md`.
+- Still to do before this file is deleted: move its lasting parts into the feature notes (`Notes/producer/milestones.md`, section 3, step 4).
 - Builds: `Notes/producer/build.sh`; snapshots of each build are in `refs/ms1/build1` to `build9`. Delete them once MS1 is in `main`.
 - Not tested: "Getting dark" is logged again the next night for a nomad without a path to the light (QA can't strand one; the code reads right).
 - Codex's optional idea for T8: a wider arm reach, so the pose reads from every side.

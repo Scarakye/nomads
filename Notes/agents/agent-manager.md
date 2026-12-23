@@ -24,23 +24,16 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-22, evening)
-- The user is present; autonomous and batch mode are off. Process work comes first, then the game work continues.
-- Standing agents were all refreshed on 2026-12-22 (thread ids in the roster).
-- **Waiting on the user, in the Producer's thread:** the weather panel eye-check, their OK to close their Editor for a rebuild, and
-  batch 3 playtest feedback. behaviour-2, interact-2 and hud-morph-2 stay open until that feedback is in.
-- **QA** exists since 2026-12-22 (skill `qa`, note `Notes/qa.md`). First real test went well (weather panel, 39/39). The three gaps it
-  showed are fixed in its skill (checks undo their changes, one list of eye-checks, QA may edit the folder it tests). The five old test
-  scripts get ported at the start of MS1 (the Producer starts it).
-- **Milestone system:** designed and approved by the user on 2026-12-22: `Notes/producer/milestones.md`, `milestone-watch.md` (tested both ways:
-  no milestone, and a pretend stall). Switched on in `CLAUDE.md`, the Producer's and QA's skills and `Notes/qa.md`. No real run yet: watch the
-  first one, above all the restart after a usage limit.
-- **Designer** exists since 2026-12-22 (skill `designer`; pages: design bible, questions, briefs). First job: collect the decisions already made.
-  The rules that send other agents to the bible are in `CLAUDE.md` and the Producer's and QA's skills; live since the user confirmed
-  the bible on 2026-12-22. The user exported the GDD (`.md`, rough): top-level direction counts most, and they will re-export it as it grows. They want the bible
-  accurate and not too specific.
-- **MS1:** planned (`Notes/milestones/M1-first-milestone.md`), waits for the user's "go". Target 1 is the weather panel (QA 39/39 green, waits for the
-  user's eye-checks, uncommitted); batch 3 is playtested in MS1's review.
+## State (2026-12-23, morning)
+- **MS1 is in review.** All 19 targets built, tested and committed on `milestone/M1-first-milestone`. "Go" 2026-12-22 23:58 UTC, delivered 06:34 UTC,
+  about 6 h 35 min, 9 builds, no Codex handover, so that handover has still not been proven in a real run. Autonomous mode, batch mode and the stall check are off.
+- **Waiting on the user:** play build 9 and answer `Notes/milestones/M1-review.html` (batch 3 and the weather panel are linked in it). The answers go to
+  the Producer. The feature sessions stay open until then.
+- **After the review fixes:** the notes that `dash.py check` calls older than their code get read against it. Sessions do their own before they close;
+  notes without a live session get one read-through together. Not earlier: the fixes change the same code again.
+- **Bible:** confirmed 2026-12-22. The user re-exports the GDD (`.md`, rough) as it grows, and wants the bible accurate and not too specific.
+- **Phone:** file links are plain text there, and the dashboard opens on this PC only. "Board" = show a snapshot in the chat. Live access waits for the
+  user's choice: Tailscale (personal account) or home Wi-Fi.
 - **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
   `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
 
@@ -110,6 +103,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Lessons
+- 2026-12-23 · MS1: most waiting was for tests, because everyone shares one Editor (QA rounds of 36 min to 1 h 40 min). What helped: an idle build session
+  testing another session's work, and writing the test script before the build was ready. Both are now in `milestones.md`, step 3.
 - 2026-12-23 · MS1: QA released `editor.lock` between two runs, the Producer started a build, and QA opened its Editor again during it. `locks.md` only
   told an agent to check its own kind of lock. Now each lock also checks the other.
 - 2026-12-23 · MS1: QA refused three tests because the sessions had gone on to their next target, as `milestones.md` tells them to. Cause: two rules

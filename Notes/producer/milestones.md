@@ -75,6 +75,8 @@ Feature sessions write code side by side; building and testing take turns, becau
 3. **Test and write.** QA tests the built targets one after another. Meanwhile the sessions fix reported bugs or write the next targets.
    A session that waits for QA and has a next target starts on it. The QA request names the build that has the feature, so newer code doesn't
    stop the test.
+   Tests are the longest wait, because they share one Editor, so shorten the queue: test scripts are written before the build is ready, and
+   a build session with nothing left to write tests another session's work (never its own), with QA's harness.
 4. **Commit** each target QA has passed, one commit per target, so that the user can undo one without the others.
 5. Back to 2, until every target is closed. While something is open, always leave at least one agent running when your turn ends.
 

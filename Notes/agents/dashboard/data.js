@@ -685,7 +685,7 @@ window.dashData({
    "waiting": "hud-world-1's T18 + T19 test"
   }
  ],
- "updated": "2026-12-23T06:32:56Z",
+ "updated": "2026-12-23T13:59:50Z",
  "itemsAt": "2026-12-23T06:02:20Z",
  "editor": null,
  "notes": [
@@ -980,6 +980,11 @@ window.dashData({
    "path": "Notes/discovery-memory.md",
    "title": "Discovery and memory",
    "group": "Game features"
+  },
+  {
+   "path": "Notes/milestones/M2-second-milestone.md",
+   "title": "MS2: target list (draft)",
+   "group": "Agents and planning"
   }
  ],
  "actions": [
@@ -988,28 +993,32 @@ window.dashData({
    "title": "MS1 animated pond preview",
    "kind": "plan",
    "by": "codex-advisor",
-   "at": "2026-12-23T00:15:07Z"
+   "at": "2026-12-23T00:15:07Z",
+   "ticked": true
   },
   {
    "path": "nomads_v1/Saved/MS1Rocks/index.html",
    "title": "MS1 Gym rock replacement plan",
    "kind": "plan",
    "by": "codex-advisor",
-   "at": "2026-12-23T00:16:50Z"
+   "at": "2026-12-23T00:16:50Z",
+   "ticked": true
   },
   {
    "path": "nomads_v1/Saved/MS1Terrain/index.html",
    "title": "MS1 Gym terrain plan",
    "kind": "plan",
    "by": "codex-advisor",
-   "at": "2026-12-23T00:19:45Z"
+   "at": "2026-12-23T00:19:45Z",
+   "ticked": true
   },
   {
    "path": "nomads_v1/Saved/MS1Campfire/T14-Embers/Fire.html",
    "title": "MS1 campfire VFX preview",
    "kind": "plan",
    "by": "codex-advisor",
-   "at": "2026-12-23T00:29:48Z"
+   "at": "2026-12-23T00:29:48Z",
+   "ticked": true
   },
   {
    "path": "Notes/milestones/M1-review.html",

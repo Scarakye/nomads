@@ -8,8 +8,8 @@ manages the project's task work: scheduling, this board, Editor slot, builds, co
 Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/roster.md`.
 
 ## State
-- **MS1 is in review** (all 19 targets built, tested and committed) on branch `milestone/M1-first-milestone`. Waits for the user's answers from
-  `Notes/milestones/M1-review.html`. The run is over: autonomous and batch mode OFF, stall check OFF. Everything about it: `Notes/milestones/M1-first-milestone.md`.
+- **MS1 is closed** and merged into `main` (2026-12-23, not pushed). Autonomous and batch mode OFF, stall check OFF.
+- **MS2 is a draft**, `Notes/milestones/M2-second-milestone.md`: the list is being agreed with the user. No work and no branch yet.
 - **Build 9** is the current build (2026-12-23 06:00 UTC, snapshot `refs/ms1/build9`): build 8 plus T12 fix round 2. All Musts passed.
 - **Open playtests** (batch 3, weather panel) are linked from the MS1 review page. They cleared Your Actions (2026-12-22); that approved neither batch 3
   nor the weather panel.
@@ -31,10 +31,11 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 Idle until the MS1 review, no claims: weather-panel-1, behaviour-2, interact-2, hud-morph-2. Fix rounds start in new sessions.
 
 ## Next steps
-0. **The user:** play build 9 with the review page (the Editor is open for them).
-1. Their feedback goes to fresh fix sessions, together with the open boredom bug. If the weather panel needs fixes: weather-panel-1's brief names an old Producer id.
+0. **The user:** agree on the MS2 list. No session starts before their "go".
+1. Before "go": the Designer adds the rescue exception to the bible (MS2 T4). Then lanes and the go check. If the weather panel needs fixes: weather-panel-1's brief names an old Producer id.
 2. Between features: QA ports the 2 "Needs porting" scripts left (knowledge rates, Gen Tool session).
-3. When they approve: merge into `main`, close MS1 (`Notes/producer/milestones.md`, section 3).
+   - After the fixes: each session updates its notes that are older than the code (`dash.py check`); send the Agent Manager the list of notes without a live session.
+3. MS1 leftovers: move the lasting parts of `M1-first-milestone.md` into the feature notes, then delete it; delete `refs/ms1/*`.
 
 ## Areas (hand out as claims)
 - **HUD:** `UI/`, `Content/Nomads/UI/`, `RTS/NomadsHUD.*`, `RTS/NomadsCameraPawn.*`, `SidePanel/`, `BP_NomadsGameMode`
@@ -46,12 +47,8 @@ Idle until the MS1 review, no claims: weather-panel-1, behaviour-2, interact-2, 
 - **Hot, one owner at a time:** `RTS/NomadsUnit.*`, `RTS/NomadsGameMode.*`, `nomads_v1.Build.cs`, `Lvl_Gym`, `BP_NomadsUnit`
 
 ## Planned, not started (only when the user briefs it)
-- Decided by the user, not in MS1 (`Notes/design-briefs.md`): hidden traits · bars above nomads only when selected, hovered or urgent
-  (later) · ears/horns as their own body part.
-- Ears/horns and wings: `Notes/art-extra-bones-plan.md`. User's decisions: ears + horns are combined sets, Bare selectable,
-  winged rig ready for future flight, extra limb length dropped, no inheritance rules (prove random combinations of
-  existing parts).
-- Quadruped: `Notes/art-quadruped-anatomy-plan.md`. User's decision: A · Compact first.
+- Hidden traits: open question in the MS2 draft. Bars above nomads, ears and horns, wings, four-legged test: MS2 T18 to T21.
+- Their own milestone, planned first: nicer terrain materials, and a modular water system (MS2 draft, "Not in MS2").
 
 ## Open items
 - `CarryCapacity` and `GatherSecondsPerUnit` have no Details category in the tuning doc; cheat panel position and effect bar
