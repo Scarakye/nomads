@@ -99,15 +99,16 @@ window.dashData({
      "start": "2026-12-23T15:16:01Z",
      "min": null,
      "end": "2026-12-23T15:21:32Z"
+    },
+    {
+     "title": "Trial of the test copy",
+     "start": "2026-12-23T23:07:31Z",
+     "min": null,
+     "end": "2026-12-23T23:25:40Z"
     }
    ],
    "log": "fbfd9c00-be43-4026-b296-f2c5f60191d5",
-   "tokens": 232906,
-   "current": {
-    "title": "Trial of the test copy",
-    "start": "2026-12-23T23:07:31Z",
-    "min": null
-   }
+   "tokens": 270578
   },
   {
    "id": "producer",
@@ -183,9 +184,9 @@ window.dashData({
      "end": "2026-12-23T19:48:01Z"
     }
    ],
-   "waiting": "more targets for MS3",
+   "waiting": "the fresh team, then your \"go\"",
    "log": "ced9e025-a720-4c45-8643-26acba9a5910",
-   "tokens": 222964
+   "tokens": 281738
   },
   {
    "id": "build-manager",
@@ -837,7 +838,7 @@ window.dashData({
    "waiting": "a milestone run (off now)"
   }
  ],
- "updated": "2026-12-23T23:17:53Z",
+ "updated": "2026-12-23T23:47:49Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1267,7 +1268,15 @@ window.dashData({
    "group": "Agents and planning"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "path": "Notes/open-decisions.html",
+   "title": "Left out of MS3: your decisions",
+   "kind": "other",
+   "by": "producer",
+   "at": "2026-12-23T23:47:48Z"
+  }
+ ],
  "unsorted": [],
  "reserved": "MS2 review",
  "reviewed": [
@@ -1342,7 +1351,7 @@ window.dashData({
   "name": "MS3",
   "path": "Notes/milestones/M3-third-milestone.md",
   "status": "draft",
-  "changed": "2026-12-23T23:17:53Z",
+  "changed": "2026-12-23T23:47:48Z",
   "targets": [
    {
     "id": "T1",
@@ -1401,25 +1410,25 @@ window.dashData({
    {
     "id": "T10",
     "title": "The particle campfire becomes the real one",
-    "must": true,
+    "must": false,
     "state": "open"
    },
    {
     "id": "T11",
     "title": "Reeds are a resource",
-    "must": true,
+    "must": false,
     "state": "open"
    },
    {
     "id": "T12",
     "title": "Pond without the odd lines",
-    "must": true,
+    "must": false,
     "state": "open"
    },
    {
     "id": "T13",
     "title": "Ears and horns as a default slot",
-    "must": true,
+    "must": false,
     "state": "open"
    },
    {
@@ -1457,8 +1466,56 @@ window.dashData({
     "title": "No white outline at 06:00",
     "must": false,
     "state": "open"
+   },
+   {
+    "id": "T20",
+    "title": "Generated maps",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T21",
+    "title": "A world of stitched maps",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T22",
+    "title": "Moving the tribe",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T23",
+    "title": "A map remembers",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T24",
+    "title": "Main menu and Start Journey",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T25",
+    "title": "Game over",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T26",
+    "title": "Tested art goes into the maps",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T27",
+    "title": "One .exe at the end",
+    "must": true,
+    "state": "open"
    }
   ],
-  "last": "Draft written from the MS2 review. MS2 approved. Waits for the rest of the user's targets."
+  "last": "Draft written from the MS2 review. List final. Before \"go\": fresh team, estimates, T9's pictures and the user's pick, go check."
  }
 });

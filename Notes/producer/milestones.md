@@ -120,14 +120,14 @@ it, and carry on with the others.
 **The PC restarted:** Windows did this on its own on 2026-12-04 (update) and 2026-12-19 03:00 (cause unknown). Work since the last commit is
 still on disk, but every agent has stopped. Delete lock files whose Editor is gone, note the lost time in the Timeline, continue from this file.
 
-**Only a PC restart helps** (user's yes, 2026-12-23). **NOT ACTIVE until the Agent Manager has tested it with the user and removes this sentence; until then, ask the user.**
+**Only a PC restart helps** (user's yes, 2026-12-23). Tested with the user the same day: signed in and T3 Code running within a minute, behind the lock screen.
 Only the Producer does it, once per run, when all of these are true:
 - the run is on, a dead process blocks the work (say which one, and what you tried), and no other target can go on
 - the user's own Editor is closed, and no other agent is running, building or testing
 - everything is saved on disk; the Timeline says `PC restart by the Producer: <why>` and what to do next
 
 Then: `shutdown /g /t 300 /c "Nomads agents restart this PC in 5 minutes. To cancel: Windows key + R, type shutdown /a"`. Use `/g`, not `/r`: only `/g` is meant to sign the user in again.
-It force-closes every program, so unsaved work in the user's other programs is lost: if they are at the PC, ask them instead. If they cancel it, don't try again.
+It force-closes every program, so unsaved work in the user's other programs is lost, and the last seconds of a message they are typing in T3 Code: if they are at the PC, ask them instead. If they cancel it, don't try again.
 Afterwards the stall check wakes you; continue as in "The PC restarted". Needed a second time in one run: park the targets it blocks and tell the user.
 
 **Refresh during a run** (user's yes, 2026-12-23):

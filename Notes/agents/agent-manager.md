@@ -35,10 +35,11 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **To do when MS2 is finished** (the Producer delivers the review first):
   1. Done 2026-12-23, user's yes to all: refresh limit by real size (Claude 250k, Codex 160k) and the three drift fixes ("Dashboard"; one home per fact: Producer's skill, table at the top).
      Left: the Producer trims `board.md` to its limit (its next refresh reads the new rule).
-  2. **Sleep test** (user, 2026-12-23: "sleep test can wait until MS2 is finished"): they test waking the PC from their phone, with their Tailscale thread. Tell them when it is clear: no test,
-     build or agent running. They must be at home on Wi-Fi, near the power button.
-  3. **Bring the user proposals for:** what agents may do when only a PC restart helps · a test of T3's phone alert before they leave · a separate test copy of the project · testing the lane
-     that waited longest first · a PC restart as part of the go check · a board group "Passed, waiting to be saved" (offered 2026-12-23, no answer yet).
+  2. **Sleep test done 2026-12-23, failed:** waking from the phone over home Wi-Fi (Turn Off PC, "WOL Local") did nothing; the user used the power button. Windows' log: real sleep (S3) from 23:45:01, woken at 23:46:41 by the
+     power button only. The Ethernet card may wake the PC and "Wake on Magic Packet" is on. So the wake signal didn't reach the PC, or the BIOS ignores it. Not checked: BIOS (MSI: "Resume By PCI-E Device" on, "ErP Ready" off),
+     Tailscale on the phone catching the signal, the phone on another network than the PC. The user's own Tailscale thread has the background; ask the user before writing to it.
+  3. **Bring the user proposals for:** a test of T3's phone alert before they leave · testing the lane
+     that waited longest first · a board group "Passed, waiting to be saved" (offered 2026-12-23, no answer yet).
 - **After MS2, notes that could go:** `art-morph-gen-tool-plan.md` (built; summary in `nomad-gen-tool.md`) · `unit-state-system-plan.md` and
   `unit-control-plan.md` (carried out; first move the resource Blueprint table, the rock collision lesson, unit and NavMesh sizes). Two outdated code
   comments for whoever works there next: `NomadsHUD.h` (status widget is top-right), `NomadsHudWidget.h` (cheat panel is top-left).
@@ -134,12 +135,21 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Next talk with the user: optimisations (their wish, 2026-12-23)
-**Decided 2026-12-23:** the test copy and one trial, once the user says their MS2 playtest is done ("yes to the test copy and one trial after my playtest"). The `CLAUDE.md` line is asked again after the trial.
-On the table: a separate test copy of the project (gains most: builds and saving needn't stop the tests; two Editors ran together for only 25 of 374 min) · what agents may do when only a PC
-restart helps, and a restart as part of the go check (cost 97 min in MS2) · peak memory per test run in `run_headless.ps1` · a test of T3's phone alert · a "Passed, waiting to be saved" group on the board.
+**Next step (nothing else is waiting):** ask the user for a yes to the `CLAUDE.md` line: "One build at a time, never while an Editor is open" becomes "... never while an Editor is open on the same copy of the project". Then do "Left to do" below, and tell the Producer and QA. Until then nobody uses the copy.
+**Decided 2026-12-23:** the test copy and one trial ("yes to the test copy and one trial after my playtest"), done the same day.
+On the table:
+peak memory per test run in `run_headless.ps1` · a test of T3's phone alert · a "Passed, waiting to be saved" group on the board.
 No third test Editor (answered 2026-12-23).
 
-**Test copy, checked 2026-12-23 (read only, nothing tried yet):**
+**Test copy: trial passed, 2026-12-23 23:07 to 23:25 UTC.** `F:/UnrealProjects/Nomads-test`, made in 4 s (0.3 GB) by `Notes/qa-harness/sync_test_copy.py`.
+- All of the real project's code compiled and linked in 56 s (Result: Succeeded) while a test Editor ran in the copy. No test wrote into the real project.
+- Regression group `fast`, alone in the copy 514 s, next to the build 532 s. Lowest free memory 18.6 and 16.8 GB. The build overlapped only with `lane_b` (152/152) and the start of `weather` (39/39).
+- Red in one of the two rounds only: `gather_anim` `exit_held_still`, `exit_move_order`, `stress_same_order_12x`, `lane_b` `ts_walk_arrives_16x`. The three of `gather_anim` ran without a build beside them, so the build isn't
+  the cause. For QA to look at.
+- **Left to do:** the user's yes to the `CLAUDE.md` line · `locks.md` (a lock per folder) · `build.sh` (it waits for every Editor, should skip the copy's) · `qa.md` and the QA skill (test in the copy) · the refresh after each
+  build · two Editors in all stays the limit.
+
+**Checked beforehand (from the source and a dry run):**
 - **How:** a second folder on F: (227 GB free), filled by a script with the finished build, the assets and the tests; not `.git`, `Intermediate` or `Saved`: about 0.3 GB (dry run). Refreshed after each good build, only while no Editor is saving.
 - **Not a git worktree:** that holds only committed work, and a build is committed after QA passes it, so it would lack the build under test. A plain copy doesn't touch Git LFS at all.
 - **Building while the copy's Editor runs:** should work. The game DLL is locked per folder, and Unreal's own block (Live Coding, `HotReload.cs` and `LiveCodingModule.cpp`) goes by Editor program: tests run
@@ -149,12 +159,11 @@ No third test Editor (answered 2026-12-23).
 - **Limits:** the processor has 8 cores, so tests run slower beside a build and speed measurements still run alone. At most two Editors in all. Builds took about 5 min each in MS2, so the larger gain is testing while another
   agent places and saves assets.
 
-**PC restart, user's yes 2026-12-23 ("yes to the PC restart and both refresh rules"):** the rule is in `milestones.md`, "Only a PC restart helps", switched off until it is tested with the user at home (with the
-sleep test). After a passed test, remove its "NOT ACTIVE" sentence. Test: does the PC sign in, does T3 Code start behind the locked screen, does the scheduled check run, can a headless Editor start.
+**PC restart, user's yes 2026-12-23 ("yes to the PC restart and both refresh rules"):** the rule is in `milestones.md`, "Only a PC restart helps", and is on since the test.
+- **Restart test passed, 2026-12-23 (`shutdown /g`, 5 min warning):** boot 23:34:07 UTC, signed in 23:34:18 behind the lock screen, T3 Code, agent board and Tailscale up by 23:35:03. The scheduled check ran at 23:40 by itself; a headless Editor passed 39/39 while the screen was locked. The rule is on. T3 Code keeps an unsent draft on disk, up to the last seconds. The Producer got "tests over" at 23:46.
 - **The test copy comes first:** the dead processes of MS2 came from test runs. In a copy they would lock the copy's DLL, not the one a build needs. They'd still keep about 3 GB of memory each.
 - **An agent can restart the PC so that it signs in again:** `shutdown /g`, no admin rights needed. A plain `shutdown /r` stays at the sign-in screen (2026-12-19: boot 03:07, sign-in 14:40). After restarts from the
   Start menu the sign-in came 10 to 14 s after boot (2026-12-19 18:33, 2026-12-23 18:14), so automatic sign-in seems to be on; Microsoft's pages disagree on the default. T3 Code and the agent board start at sign-in.
-  Not tried: whether T3 Code starts behind the locked screen, and whether the stall check then wakes the Producer.
 - **Windows Update may restart the PC from 18:00 to 24:00** (active hours are 00:00 to 18:00); the update restart of 2026-12-04 was at 18:41. Only the user changes this. Proposed: 14:00 to 08:00.
 - **A restart as part of the go check:** advised against. MS2's dead processes appeared during the run.
 - What restarted the PC on 2026-12-19 at 03:00 is still unknown (`shutdown.exe`, run by the system account).

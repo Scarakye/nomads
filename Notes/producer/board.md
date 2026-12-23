@@ -8,8 +8,8 @@ manages the project's task work: scheduling, this board, Editor slot, builds, co
 Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/roster.md`.
 
 ## State
-- **MS1 is closed** and merged into `main` (2026-12-23, not pushed).
-- **MS2 is closed**, approved and merged into `main` (2026-12-23, not pushed). **MS3 is a draft:** `Notes/milestones/M3-third-milestone.md`; the user has more to add.
+- **MS1 is closed** and merged into `main` (pushed 2026-12-23).
+- **MS2 is closed**, approved, merged into `main` and pushed (2026-12-23). **MS3: the target list is final**, `Notes/milestones/M3-third-milestone.md`. It waits for the steps below, then the user's "go".
 - **MS2 build 3** is the current build (2026-12-23 19:46 UTC, smoke check 19/19), plus the assets of T19 to T21 and T1's outline fix. Approved by the user 2026-12-23.
 - **Open playtests** (batch 3, weather panel) are `Notes/playtest-batch.html` and `Notes/weather-panel-check.html`. They cleared Your Actions (2026-12-22); that approved neither batch 3
   nor the weather panel.
@@ -28,9 +28,10 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviour.md` (A), `Notes/hud-world.md` (B). A fix gets a fresh session.
 
 ## Next steps
-1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Answered. The changes are the draft of MS3 (`Notes/milestones/M3-third-milestone.md`). Waits for the user: more targets, then "list final". The user's Editor is closed. **Hold: no build, Editor or QA run until the Agent Manager says "tests over"** (PC restart and sleep test with the user; the test copy trial passed, all code rebuilt 23:18 UTC).
-2. **Then,** MS3: estimates from the lanes, T9's pictures from Codex (needs the Editor), "list final" to the Agent Manager, go check.
-3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it after "tests over", as a new request (`freshContext: true`).
+1. **Fresh team:** "list final" sent to the Agent Manager 2026-12-23. It replaces the Producer too (over its context limit).
+2. **Before "go", new Producer:** T9 first: Codex makes 2 or 3 looks for sight, memory and moonlight as pictures (needs the Editor, after QA), delivered on Your Actions for the user's pick. An estimate per target from each lane, in the MS3 file. Go check (`milestones.md`, section 1, 7). Then tell the user "ready for go".
+   - Left-out items wait for the user on Your Actions: `Notes/open-decisions.html`. An empty answer = the ★. They don't hold up MS3.
+3. **QA runs** the 4 corrected MS1 tests and the new `ms2` group (asked 2026-12-23, headless). Bugs it finds go into MS3.
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
    - **MS3 planning:** Codex's work took about a third of its lowest estimate. Plan by Editor and QA time, and estimate every Claude target before the start.
 4. MS1 and MS2 leftovers: move the lasting parts of `M1-first-milestone.md` and `M2-second-milestone.md` (its "Review round 1" is quoted by MS3) into the feature notes, then delete them; delete `refs/ms1/*`.

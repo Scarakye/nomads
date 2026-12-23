@@ -1,6 +1,6 @@
 # Milestone 3 (MS3)
 
-Status: draft · branch: none yet · written 2026-12-23. MS2 is approved. Map system and game flow added and answered 2026-12-23. **Waits for the user: "list final".**
+Status: draft · branch: none yet · written 2026-12-23. MS2 is approved. Map system and game flow added and answered 2026-12-23. **The target list is final** (user, 2026-12-23: "take your recs and put outstanding items on the dashboard for me to review"). Left-out items: `Notes/open-decisions.html`.
 Rules: `Notes/producer/milestones.md`. The user's words, unchanged: "Review round 1" in `Notes/milestones/M2-second-milestone.md`, and "Briefs" below.
 Numbers marked * are proposals to tune. "Done when" is the Producer's draft for the user to correct.
 
@@ -100,7 +100,7 @@ Done when: the last nomad dies: a screen with a short summary of the journey, an
 
 ### T26 · Tested art goes into the maps · Must | open
 The user, 2026-12-23: "Any previously tested plans should now be implemented."
-Producer's reading, for them to confirm: the parts that passed the material test (`Notes/material-test.md`) and fit the generated maps: patterns for grass, forest and dirt ground, bands on cliffs, colour gradient on trees, damp shores.
+Producer's reading, confirmed by "take your recs": the parts that passed the material test (`Notes/material-test.md`) and fit the generated maps: patterns for grass, forest and dirt ground, bands on cliffs, colour gradient on trees, damp shores.
 Not: two-tone shading on nomads (no pick yet, pictures first), rivers (own milestone, with modular water), the four-legged cat (user: "Keep it as a test"), longer limbs (put off by the user). Wings and ears are T16, T13, T17.
 
 ### T27 · One .exe at the end · Must | open
@@ -157,4 +157,4 @@ The user, 2026-12-23, on the Producer's nine questions about maps and flow (ques
 1 world map, pick a neighbour, walk to the edge · 2 nobody left behind · 3 only what they carry · 4 what changes while away · 5 nine maps · 6 one campfire and empty stockpile per map · 7 no saving yet · 8 one .exe · 9 the new targets and behaviour fixes first, most art Stretch.
 
 ## Timeline
-- Draft written from the MS2 review. MS2 approved. Waits for the rest of the user's targets.
+- Draft written from the MS2 review. List final. Before "go": fresh team, estimates, T9's pictures and the user's pick, go check.

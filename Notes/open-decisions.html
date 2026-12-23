@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Left out of MS3: your decisions</title>
+<style>
+:root{--bg:#f6f5f1;--fg:#222;--card:#fff;--line:#ddd;--acc:#2f6f4f;--mut:#666}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1d1f;--fg:#eee;--card:#26282b;--line:#3a3d41;--acc:#7cc79d;--mut:#aaa}}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;margin:0 auto;padding:16px 16px 90px;max-width:900px}
+h1{font-size:1.5rem;margin:.2em 0}h2{font-size:1.1rem;margin:0 0 .3em}p{margin:.3em 0}.mut{color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:12px 0}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:8px 0}
+figure{margin:0}img{width:100%;border-radius:8px;display:block}figcaption{color:var(--mut);font-size:.9rem}
+.card label{display:flex;gap:8px;align-items:center;min-height:32px}input[type=radio]{width:18px;height:18px;flex:none}
+input[type=text]{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px;margin-top:4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;text-align:center}
+button{font:inherit;font-weight:600;padding:8px 16px;border-radius:8px;border:0;background:var(--acc);color:var(--bg);cursor:pointer}
+</style></head><body>
+<h1>Left out of MS3: your decisions</h1>
+<p>None of these hold up MS3. Leave one empty and I take my recommendation (★). At the end, press <b>Copy answers</b> and paste them to the Producer.</p>
+<main id="items"></main>
+<div class="bar"><button id="copy">Copy answers</button></div>
+<script>
+const S = "../nomads_v1/Saved/NomadsLook/", M = S + "material_tests/20261221_232942/", O = S + "open_decisions/";
+const items = [
+ ["Shading on nomads", "How light falls on a nomad. Tested in the Gym on 21 December. From the normal camera the three look almost the same.", ["★ Keep the present look until an artist works on the style", "Soft", "Two-tone"],
+  [[M + "nomad__close__0_current.png", "Present"], [M + "nomad__close__A_wrap.png", "Soft"], [M + "nomad__close__B_twotone.png", "Two-tone"]]],
+ ["Painted shapes on the ground", "A picture study, never tried in the game. MS3 uses the simpler ground patterns that did pass a test.", ["★ Try it after MS3, on a generated map", "Drop it"],
+  [[O + "Play_A.png", "Plain"], [O + "Play_B.png", "Painted shapes"]]],
+ ["Rivers, and water in any shape", "Only the pond is in the game. A flowing water look and one bend of a river exist already.", ["★ Its own milestone, once generated maps work", "The next milestone after MS3", "Not needed"]],
+ ["Better ground for snow, desert, bog and wetland", "You agreed to plan this as its own milestone. It fits together with different biomes per map.", ["★ Together with biomes, after MS3", "The next milestone after MS3"]],
+ ["Longer limbs", "You put this off, because the extra length didn't look good.", ["★ Leave it off", "Try again with newly made limbs"]],
+ ["Four-legged cat", "It stays in the Gym as a test. MS3 makes its body livelier, if there is time.", ["★ Decide when you plan body types", "Plan four-legged nomads next", "Drop it"]],
+ ["Two old playtests", "Batch 3 and the weather panel were never approved. You have played with both since, in the MS1 and MS2 reviews.", ["★ Count them as approved", "I want to check them first"]]
+];
+const KEY = "open-decisions-1"; let data = {};
+try { data = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+items.forEach(([t, x, opts, pics], i) => {
+  const c = el("div", { className: "card" }, el("h2", {}, `${i + 1}. ${t}`), el("p", {}, x));
+  if (pics) c.append(el("div", { className: "pics" }, ...pics.map(([src, cap]) => el("figure", {}, el("a", { href: src, target: "_blank" }, el("img", { src, alt: `${t}: ${cap}` })), el("figcaption", {}, cap)))));
+  opts.forEach(o => { const r = el("input", { type: "radio", name: "q" + i, checked: data["q" + i] === o }); r.onchange = () => { data["q" + i] = o; save(); }; c.append(el("label", {}, r, o)); });
+  const n = el("input", { type: "text", placeholder: "Note (optional)", value: data["n" + i] || "" }); n.setAttribute("aria-label", "Note: " + t);
+  n.oninput = () => { data["n" + i] = n.value; save(); }; c.append(n); document.getElementById("items").append(c);
+});
+document.getElementById("copy").onclick = async e => {
+  const text = ["Left out of MS3"].concat(items.map((q, i) => `${i + 1} ${q[0]}: ${data["q" + i] || "your recommendation: " + q[2][0]}${data["n" + i] ? " - " + data["n" + i] : ""}`)).join("\n"), b = e.target;
+  try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy answers", 1500); }
+  catch (err) { const t = el("textarea", { value: text, rows: 10 }); t.style.width = "100%"; document.getElementById("items").after(t); t.select(); }
+};
+</script></body></html>
