@@ -47,6 +47,10 @@ summary{cursor:pointer;font-weight:600}
 <p class="mut">"Now" is how the game works today. Leave one empty and I take my recommendation (★).</p>
 <div class="card" id="questions"></div>
 
+<h2>Anything else you noticed</h2>
+<div class="card"><p class="mut">Anything that isn't on this page. One thing per line: what you saw, where, and the time of day in the game.</p>
+<textarea id="extra" rows="6" aria-label="Anything else you noticed"></textarea></div>
+
 <details class="card"><summary>Choices I made, and where to change them</summary>
 <p class="mut">On <b>BP_NomadsUnit</b> in the Details panel, unless noted. Every number: <a href="../tuning-values.md">tuning-values.md</a>.</p>
 <ul>
@@ -147,11 +151,14 @@ stops.forEach(([name, checks]) => {
   document.getElementById("stops").append(el("h2", {}, name), card);
 });
 questions.forEach(([t, o], i) => document.getElementById("questions").append(row("q" + i, `${i + 1}`, t, o)));
+const extra = document.getElementById("extra"); extra.value = data.extra || "";
+extra.oninput = () => { data.extra = extra.value; save(); };
 count();
 document.getElementById("copy").onclick = async e => {
   const out = ["MS2 review"]; let i = 0;
   stops.forEach(s => s[1].forEach(c => { const id = "c" + i++, n = data[id + "n"]; out.push(`${c[0]}: ${data[id] || "not checked"}${n ? " - " + n : ""}`); }));
   questions.forEach((q, j) => { const id = "q" + j, n = data[id + "n"]; out.push(`Q${j + 1}: ${data[id] || "your recommendation: " + q[1].find(o => o.startsWith("★"))}${n ? " - " + n : ""}`); });
+  if ((data.extra || "").trim()) out.push("", "Anything else:", data.extra.trim());
   const text = out.join("\n"), b = e.target;
   try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy answers", 1500); }
   catch (err) { const t = el("textarea", { value: text, rows: 12 }); document.querySelector("#questions").after(t); t.select(); t.scrollIntoView(); }

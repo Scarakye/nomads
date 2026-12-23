@@ -382,3 +382,69 @@ The user, 2026-12-23, on the animation list and lane C's questions, unchanged:
 1-5 = eating and drinking, walking with a heavy load, being bored, handing over, walking while tired. 2 = the "in trouble" gesture · 3 = the call · 4 = the cylinders.
 
 The user, 2026-12-23: "One shared movement, target list is final, my editor is closed".
+
+## Review round 1 (the user, 2026-12-23)
+Their words, unchanged:
+> T1 flicker: Good - No more flickers at any point during camera movement. Let me know what the issue was.
+> T1 tearing and blur: Change - Dark bands and tears are gone. There's some natural blur from the moving camera. Would lowering the camera panning speed help? Maybe lowering all camera movement speeds?
+> T1 name click: Good
+> T5 in trouble: Good
+> T4 rescue: Change - All nomads gathered round to help, but nobody could. Nomads need to figure out what the collapsed nomad needs, and go and get it (from the nearest resource or stockpile).
+> T22 helping and calling: Change - All good, but can we add cheats to perform a specific action for each nomad?
+> T25 getting up: Good
+> T5 dead: Change - Good, add a cheat to kill the nomad.
+> T2 gathering: Good - Note: Extra units (those that arrived last and couldn't fit) chose to watch the nomads gathering. that felt natural and expected from a player-given order.
+> T3 nothing at hand: Good
+> T13 stockpile: Good
+> T23 dropping off and taking: Good
+> T24 everyday moves: Change - Hard to make happen. Add cheats to perform different states mentioned.
+> T9 panel and log: Good
+> T10 memories: Change - Good but improve formatting: The memory itself is followed by a colon, e.g. "Burned area:". The next field is "Count: [Number]". The last field is "Closest: [Distance]".
+> T18 bars: Good
+> T6 fires: Good
+> T14 moonlight: Change - I like moonlight on, but it's too powerful. It reads the same as remembered areas. Remembered areas should be in grayscale and duller, maybe blurry? Moonlight vision should be weaker in potency, perhaps radius and exposure
+> T15 particle fire: Good - I like the mechanic of wind interacting with the fire. Let's keep it, implement as a real fire with the same behaviours and develop the wind interaction in future.
+> T7 fires at dawn: Good
+> T7 the light at 04:00: Good
+> T8 edge of sight: Change - Your implementation was fine, but I still want a more gradual effect between "within vision" and "out of vision". Perhaps there needs to be desaturation or blur as vision area approaches the edges? Perhaps the fog of war visuals are too simplistic and harsh?
+> T8 beyond the map: Change - Yes, but it's weird because the end of the map can be seen. On a full screen, the player should never be able to see past the edge of the map.
+> T16 and T17 pond: Change - Ripples are nice, the lines still look weird. Reeds are nice, but from now on when we place a new asset that fits an existing paradigm (resource) then it should have all the same behaviours as other resources, e.g. selectable, character panel, gatherable
+> T19 ears and horns: Good
+> T19 Gen Tool: Change - Ears/Horns becomes a Default Parts slot (1 slots, 1 default).
+> T20 wings: Good
+> T21 four-legged cat: Change - Legs are good, but other body parts don't move as much, which makes it look robotic. Try more exaggerated animations in the tail, torso, head.
+> T11 resting near someone: Change - Not sure if nomads know that they can join another nomad that moved off for its own space. They appear to only sit down next to each other if they were already both next to the gather site.
+> T12 personal hunger: Change - Still some issues with nomads doing the same thing at same time (i.e. gathering/resting). We should implement tuneable rates for all nomad actions, in the future these will be tied into each nomad's traits, knowledge, personality etc.
+> Q1: ★ A little moonlight - See my note above
+> Q2: ★ The particle fire: build all three sizes, with light
+> Q3: ★ One barrel per 50 (now)
+> Q4: your recommendation: ★ When I ordered it, it waits for a free place - Nomad either waits, watches or does something else (e.g. idle, wander, any other own choice). There's a tuneable weight to that decision.
+> Q5: ★ They stop while someone helps
+> Q6: ★ Everyone (now) - Those who have something to give should be giving it. Those with nothing to give will call for help.
+> Q7: ★ Yes (now) - In future, this decision is weighted depending on the nomad's traits/knowledge/personality
+> Q8: ★ Give each family its own version of the shared ears
+> Q9: ★ Fix both when wings become a real trait - Do the work required for wings to become a real trait.
+> Q10: ★ Fix it with the next light work
+> Q11: ★ Keep it as a test, and decide when you plan body types
+> Additional feedback:
+> - Observed a nomad retaining its "exhausted" tag and possibly exhausted state (for making decisions) even after it hard rested enough to reach "tired" range, and so on
+> - If the game is started naturally and many nomads are given the same order, they'll keep doing the exact same thing at the exact same timings. There needs to be more randomness in how nomads' statuses drain and how much resources they can gather, eventually tied to their traits/knowledge/personality etc.
+> - Balancing: Nomads rest too often. They should work for 3 mins before needing to rest, which takes 1 min. In that time, they should acquire 1 unit of resource. Thus if a nomad worked non-stop for a whole day (20 mins) without taking meals, they'd acquire 5 units of resource in that time.
+> - Observed a bored nomad ignoring a player order, even though it was made after the nomad was already bored. Instead, the nomad should respect the order, although it will still remain bored until other mechanics release that state.
+
+What the code says (checked 2026-12-23, nothing changed yet):
+- Exhausted: `EndExhaustion()` runs only at the rest target (50 or 100 %), so the tag stays on all the way up. Real bug.
+- Rescue: `FindRescueSupply` looks in supply, bag and stockpile, never at a plant or lake (assumption A1 in `Notes/nomad-behaviour.md`). Real gap.
+- Bored: an order hides the word, but the pause keeps running, and the gather condition in `NomadsUnitStateTreeNodes.cpp` (about line 111) refuses while it runs. Likely cause, not proven.
+- Balance now: 100 to 25 % stamina in 15 s of gathering, rest back in 15 s, 60 s per unit. New: 75 % over 180 s (0.42/s), back in 60 s (1.25/s), 180 s per unit.
+- Food: hunger 0.05/s and thirst 0.08/s over a 1200 s day, 25 % per unit = 2.4 food + 3.8 water = 6.2 units a day per nomad. New gathering gives 5.
+
+Open questions, asked 2026-12-23: food per unit · how much a nomad carries · what reeds give.
+Assumptions unless the user objects:
+- Walking tires as little as gathering. All rates get a personal difference (± 20 %*), also the starting values of stamina, hunger and thirst.
+- Rescue: whoever has the right thing gives it. Nobody has: the nearest helper fetches it, a quick grab at a plant, water or stockpile. The others call.
+- Exhausted ends as soon as stamina is back in the tired range (above 5 %*); how long it rests stays the same.
+- Camera: movement 30 %* slower, with a slider in the cheats. It stops before the map's edge comes into view.
+- Sight and memory: Codex shows 2 or 3 looks as pictures (colour, then fading colour, then grey memory), the user picks one before it is built.
+- Wings: a normal genetic part with its own chance, looks only. They go together with ears and horns, and get the outline.
+- Cheats, for the selected nomad: kill, collapse, exhausted, tired, bored, and each action (eat, drink, call, help, give, take, drop off, rest, walk loaded).

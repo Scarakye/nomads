@@ -28,7 +28,7 @@ Advisor covers art and tech art (`roles.md`). Current thread ids: `Notes/agents/
 Lanes A and B are closed: their files are free. Knowledge: `Notes/nomad-behaviour.md` (A), `Notes/hud-world.md` (B). A fix gets a fresh session.
 
 ## Next steps
-1. **The user:** plays the MS2 review and pastes the answers. The Editor is open for them.
+1. **Review round 1 is in** (2026-12-23): words, causes, questions and assumptions in the MS2 file, "Review round 1". Waits for 3 answers, and for the user to close their Editor.
 2. **Then:** feedback goes to fresh fix sessions on the same branch. On approval: merge into `main`, `Status: closed` (`milestones.md`, "Finishing", 4 and 5).
 3. **QA waits for a "go":** 4 corrected MS1 tests and the new `ms2` group in `run_regression.sh` are written, not run yet. Send it when the user's Editor is closed.
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
