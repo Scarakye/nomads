@@ -21,9 +21,12 @@ Last checked against T3: 2026-12-22 18:38 UTC. Item counts: see the agent board.
 | behaviour-2 | `mcp:b210d076-93cc-4c3c-92ff-e2c911c51b41` | Opus 5.5 | `Notes/nomad-behaviour.md` | Idle |
 | interact-2 | `mcp:56434705-dfa9-42e0-a291-3a6f9dd241f9` | Sonnet 5.5 | `Notes/interact-env.md` | Idle |
 | hud-morph-2 | `mcp:9808da13-6496-4e9d-aa65-715715338c3b` | Sonnet 5.5 | `Notes/hud-features.md` | Idle |
-| weather-panel-1 | `mcp:f2218ef2-f8a6-4809-9cb0-bae4531de157` | Sonnet 5.5 | `Notes/weather-panel.md` | Idle: headless test 30/31, one fix on disk, waits for a rebuild |
+| weather-panel-1 | `mcp:f2218ef2-f8a6-4809-9cb0-bae4531de157` | Sonnet 5.5 | `Notes/weather-panel.md` | Idle: QA passed, waits for the MS1 review |
+| behaviour-3 | `mcp:launch:1a4b17e577827093f6cc4e904aad8137ab304f8b992d0f3272b6c44bac17b40b` | Sonnet 5.6 | `Notes/nomad-behaviour.md` | MS1 lane A |
+| hud-world-1 | `mcp:launch:ecb2c543c98f9aa1419a17b79f381a15633d7a19ca154701dc5d60b1437e7b50` | Sonnet 5.6 | `Notes/hud-world.md` | MS1 lane B |
+| discovery-1 | `mcp:launch:de897c1d1a331b34fd05cb9410b963cc67c6fdb13df0e2224deb2bb58b539fec` | Opus 5.6 | `Notes/discovery-memory.md` | MS1 lane B |
 
 ## Scheduled tasks
 | Task | Id | Bound to | State |
 |---|---|---|---|
-| Milestone stall check (every 15 min) | `scheduled-task:4d165519-c7c2-4277-9319-7175c20415cc` | Milestone watch | Paused; the Producer turns it on for a milestone run |
+| Milestone stall check (every 15 min) | `scheduled-task:4d165519-c7c2-4277-9319-7175c20415cc` | Milestone watch | ON for MS1 since 2026-12-22; the Producer turns it off after the run |

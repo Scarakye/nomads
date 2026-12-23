@@ -146,10 +146,40 @@ window.dashData({
    "group": "standing",
    "model": "GPT-6.2 Sol",
    "reports": "Producer, you for art",
-   "queue": [],
-   "done": [],
+   "queue": [
+    {
+     "title": "T15 water",
+     "min": null
+    },
+    {
+     "title": "T16 rocks",
+     "min": null
+    },
+    {
+     "title": "T17 terrain types",
+     "min": null
+    }
+   ],
+   "done": [
+    {
+     "title": "T8 collapse pose",
+     "start": "2026-12-22T23:59:22Z",
+     "min": null,
+     "end": "2026-12-23T00:06:47Z"
+    },
+    {
+     "title": "T7 grab animation",
+     "start": "2026-12-23T00:06:48Z",
+     "min": null,
+     "end": "2026-12-23T00:09:37Z"
+    }
+   ],
    "items": 21,
-   "waiting": "your go for MS1"
+   "current": {
+    "title": "T14 campfire effects",
+    "start": "2026-12-23T00:09:38Z",
+    "min": null
+   }
   },
   {
    "id": "behaviour-2",
@@ -263,7 +293,12 @@ window.dashData({
      "end": "2026-12-22T21:46:28Z"
     }
    ],
-   "items": 13
+   "items": 13,
+   "current": {
+    "title": "port 5 old test scripts to headless",
+    "start": "2026-12-23T00:00:01Z",
+    "min": null
+   }
   },
   {
    "id": "designer",
@@ -305,11 +340,106 @@ window.dashData({
     }
    ],
    "items": 14
+  },
+  {
+   "id": "behaviour-3",
+   "name": "behaviour-3",
+   "group": "feature",
+   "model": "Sonnet 5.6",
+   "reports": "Producer",
+   "queue": [
+    {
+     "title": "T5 night light",
+     "min": null
+    },
+    {
+     "title": "T6 boredom",
+     "min": null
+    }
+   ],
+   "done": [
+    {
+     "title": "T3 stockpile, clip settings",
+     "start": "2026-12-22T23:59:19Z",
+     "min": null,
+     "end": "2026-12-23T00:06:46Z"
+    },
+    {
+     "title": "T4 collapse and rescue",
+     "start": "2026-12-23T00:11:18Z",
+     "min": null,
+     "end": "2026-12-23T00:11:22Z"
+    }
+   ],
+   "current": {
+    "title": "MS1 T4 collapse and rescue",
+    "start": "2026-12-23T00:11:22Z",
+    "min": 30
+   }
+  },
+  {
+   "id": "hud-world-1",
+   "name": "hud-world-1",
+   "group": "feature",
+   "model": "Sonnet 5.6",
+   "reports": "Producer",
+   "queue": [],
+   "done": [
+    {
+     "title": "T2 day length, light question, T9 resource panel",
+     "start": "2026-12-22T23:59:19Z",
+     "min": null,
+     "end": "2026-12-23T00:06:47Z"
+    },
+    {
+     "title": "T10 compact time panel",
+     "start": "2026-12-23T00:06:47Z",
+     "min": null,
+     "end": "2026-12-23T00:08:02Z"
+    },
+    {
+     "title": "MS1 T10 + T11 code",
+     "start": "2026-12-23T00:08:02Z",
+     "min": null,
+     "end": "2026-12-23T00:08:28Z"
+    },
+    {
+     "title": "T11 tabs",
+     "start": "2026-12-23T00:08:28Z",
+     "min": null,
+     "end": "2026-12-23T00:08:29Z"
+    }
+   ],
+   "waiting": "QA (T2, light, T9) and build 2"
+  },
+  {
+   "id": "discovery-1",
+   "name": "discovery-1",
+   "group": "feature",
+   "model": "Opus 5.6",
+   "reports": "Producer",
+   "queue": [
+    {
+     "title": "T19 memory",
+     "min": null
+    }
+   ],
+   "done": [],
+   "current": {
+    "title": "T18 discovery: plan and code",
+    "start": "2026-12-23T00:08:31Z",
+    "min": null
+   }
   }
  ],
- "updated": "2026-12-22T23:58:11Z",
+ "updated": "2026-12-23T00:11:23Z",
  "itemsAt": "2026-12-22T21:22:25Z",
- "editor": null,
+ "editor": {
+  "agent": "qa",
+  "name": "QA",
+  "purpose": "batch3 headless run 2 on build 00:06",
+  "since": "2026-12-23T00:10:59Z"
+ },
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -590,10 +720,17 @@ window.dashData({
    "path": "Notes/milestones/M1-first-milestone.md",
    "title": "MS1: targets and plan",
    "group": "Agents and planning"
+  },
+  {
+   "path": "Notes/hud-world.md",
+   "title": "HUD and world (MS1 lane B)",
+   "group": "Game features"
   }
  ],
  "actions": [],
- "unsorted": [],
+ "unsorted": [
+  "Notes/art-ms1-animation.md"
+ ],
  "reserved": "",
  "reviewed": [],
  "held": [
@@ -616,13 +753,42 @@ window.dashData({
   {
    "path": "Notes/weather-panel-check.html",
    "until": "the weather panel is approved"
+  },
+  {
+   "path": "Notes/ms1-behaviour-plan.md",
+   "until": "T4-T6 are closed"
   }
  ],
  "attention": [
   {
-   "path": "Notes/nomad-survival.md",
+   "path": "Notes/art-ms1-animation.md",
+   "kind": "unsorted",
+   "why": "Nobody has decided if this is living or transient"
+  },
+  {
+   "path": "Notes/agents/roster.md",
+   "kind": "links",
+   "why": "Points to missing files: Notes/discovery-memory.md"
+  },
+  {
+   "path": "Notes/producer/board.md",
+   "kind": "links",
+   "why": "Points to missing files: Notes/discovery-memory.md"
+  },
+  {
+   "path": "Notes/look-dev.md",
    "kind": "older",
-   "why": "Older than the code it describes: NomadsResourcePatch, NomadsSurvivalComponent"
+   "why": "Older than the code it describes: NomadBipedRig"
+  },
+  {
+   "path": "Notes/art-global-time-weather-plan.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsTimeWeather"
+  },
+  {
+   "path": "Notes/nomad-behaviour.md",
+   "kind": "links",
+   "why": "Points to missing files: Notes/behaviour-tests/st_edit_ms1.py"
   },
   {
    "path": "Notes/nomad-status.md",
@@ -630,9 +796,19 @@ window.dashData({
    "why": "Older than the code it describes: NomadsResource, NomadsStatusComponent, NomadsUnit"
   },
   {
-   "path": "Notes/morph-pilot.md",
+   "path": "Notes/nomad-knowledge.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsUnit"
+  },
+  {
+   "path": "Notes/biped.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsUnit, NomadsUnitStateTreeNodes"
+  },
+  {
+   "path": "Notes/morph-pilot.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadBipedAppearanceComponent, NomadBipedRig, NomadsPortraitStudio, NomadsUnit"
   },
   {
    "path": "Notes/portrait.md",
@@ -640,19 +816,14 @@ window.dashData({
    "why": "Older than the code it describes: NomadsHudWidget"
   },
   {
-   "path": "Notes/hud-features.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/timescale-cheat.md",
-   "kind": "older",
-   "why": "Older than the code it describes: NomadsHudWidget"
-  },
-  {
    "path": "Notes/unit-state-system-plan.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsResource, NomadsUnit"
+  },
+  {
+   "path": "Notes/tuning-values.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
   },
   {
    "path": "Notes/art-morph-gen-tool-plan.md",
@@ -668,6 +839,11 @@ window.dashData({
    "path": "Notes/unit-control-plan.md",
    "kind": "older",
    "why": "Older than the code it describes: NomadsGameMode, NomadsHUD"
+  },
+  {
+   "path": "Notes/weather-panel.md",
+   "kind": "older",
+   "why": "Older than the code it describes: NomadsHudWidget"
   }
  ]
 });

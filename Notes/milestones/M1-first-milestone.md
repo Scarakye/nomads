@@ -63,18 +63,19 @@ Two more things rule before 'go':
 ## Targets
 "Player sees" is in the user's list above; "Done when" is the Producer's draft for the user to correct. Q = open question below.
 
-### T1 · Weather panel · Must | working
+### T1 · Weather panel · Must | closed
 Done when: built, QA green (39/39 on 2026-12-22). Commit it first on the milestone branch.
 Your eye: `Notes/weather-panel-check.html`.
+Result: needs your eye. Commit `0eb38bd`.
 
-### T2 · Day length · Must | open
+### T2 · Day length · Must | testing
 Done when: at 1x a full 24 h takes 1200 s; the weather panel's Day length and Reset show the same. Don't: change how fast needs rise.
 
-### T3 · Stockpile: deliver, then eat or drink · Must | open
+### T3 · Stockpile: deliver, then eat or drink · Must | testing
 Done when: RMB with a loaded bag → the bag is empty first, then it eats or drinks if a need is at 50 % or more (set), then goes back to its job.
 Empty bag: as today. Don't: change eating from a plant.
 
-### T4 · Collapse and rescue · Must | open (Q3, Q4, Q5)
+### T4 · Collapse and rescue · Must | working (Q3, Q4, Q5)
 Brief (draft): need at 100 % is dangerous, and nomads look after each other. At 100 % Hungry or Thirsty the nomad drops whatever it does, orders
 too, and can't be ordered. A helper brings the missing thing (own supply → its bag → stockpile) and gives 1 unit: the nomad gets up. Nobody comes in
 time: it dies for good, and its body stays on the map. It must not become a chore: nomads help without being told.
@@ -97,25 +98,25 @@ Done when: over many tries each of the three happens about as often as its setti
 An order that addresses a need is never dropped.
 Your eye: natural, or annoying? Don't: hide it when an order is dropped; the log says so.
 
-### T7 · Gather animation · Must | open (Q12)
+### T7 · Gather animation · Must | testing (Q12)
 Done when: a gathering nomad plays a looping grab with its hands on every body family and for all four resource types, not while walking there,
 and stops cleanly when it stops for any reason (full bag, new order, resource gone).
 Don't: exact hand contact with each object; that is for later.
 Your eye: does it read as grabbing from the normal camera height?
 
-### T8 · Collapse pose · Must | open (Q7)
+### T8 · Collapse pose · Must | working (Q7)
 Done when: a collapsed nomad plays the pose, and stands or walks normally once saved, also after a second collapse; no pose gets stuck. T4 starts with the sit pose as a placeholder.
 Your eye: do you see at a glance that it needs help?
 
-### T9 · Resource in the character panel · Must | open
+### T9 · Resource in the character panel · Must | testing
 Done when: selecting a resource or work site shows its live portrait, type, amount left (it counts down) and the knowledge it gives with its rate
 ("Gathering Wood: 1 % per minute"). Selecting a nomad brings the nomad back.
 
-### T10 · Compact time panel · Stretch | open
+### T10 · Compact time panel · Stretch | working
 Done when: only ◀, the current speed, ▶, the session time and the in-game clock show; both arrows work and grey out at the ends; the clock
 matches the weather panel's hour.
 
-### T11 · Tabs: Memories, Knowledge, Personality, Genetics · Stretch | open
+### T11 · Tabs: Memories, Knowledge, Personality, Genetics · Stretch | working
 Done when: one tab shows at a time; Knowledge and Genetics have the same content as now; Personality says "Nothing here yet"; the open tab stays open
 when another nomad is selected.
 
@@ -125,7 +126,7 @@ Done when: one line "Rested to 100% by resting for X s"; the same for other pair
 ### T13 · Nomad names · Stretch | open (Q8)
 Done when: 12 different nature words (Reed, Ember) as names at every start, the same name in the list, panel, label and log.
 
-### T14 · Campfire effects · Stretch | open
+### T14 · Campfire effects · Stretch | working
 Done when: moving flames, sparks and glow on all three sizes; the light flickers and keeps its radius.
 
 ### T15 · Water · Stretch | open
@@ -140,14 +141,14 @@ snow, each with its own look and its status effect. Not a map generator, and the
 Done when: standing in each terrain builds up its effect; paths and stairs work as before; the agreed Gym surfaces have the approved materials, and
 there is a walkable piece of each new terrain.
 
-### T18 · Discovery · Stretch | open (Q9)
+### T18 · Discovery · Stretch | working (Q9)
 Brief (draft): the player discovers the world as the nomads do. Everything starts covered. Each nomad uncovers a circle around it: 15 m by day, 4 m at
 night outside light, 15 m inside light (all set). A place goes fully dark again
 when no nomad is there, unless a living nomad remembers it (T19): then it stays visible but dimmed, as last seen. Hidden things can't be hovered, selected or ordered; you
 can send nomads into the unknown. A cheat button shows everything. Not included: hidden traits, clouds or rain changing vision.
 Done when: a resource outside every circle can't be seen or clicked until a nomad gets near, and is hidden again when it leaves; the night radius changes; the cheat works both ways.
 
-### T19 · Memory · Stretch | open
+### T19 · Memory · Stretch | working
 Brief (draft): the start of nomads who decide from what they know. Each nomad remembers what it saw itself: what, where, when, and how much was left.
 Seeing it again updates the memory; seeing that it is gone removes it. Memories change nothing it does yet, and aren't shared. They do
 keep remembered places visible (dimmed) in the fog of T18; when the nomad dies, its memories go too. After T11 and T18.
@@ -173,8 +174,8 @@ the remembered place stays dimmed in the fog instead of dark.
 ## Lanes
 | Lane | Targets, in order | Files | Waits for |
 |---|---|---|---|
-| A Behaviour (Claude) | T3, T4, T5, T6 → T13, T12, T19 (data) | `Survival/`, `AI/`, `Status/`, `Log/`, `RTS/NomadsUnit.*`, `RTS/NomadsRTSController.*`, `RTS/NomadsGameMode.*`, `ST_Nomad` | T5: light question from lane B |
-| B HUD and world (Claude) | T1 commit, T2 + "is it dark, where is light" for T5, T9 → T10, T11, T18, T19 (tab) | `UI/`, `SidePanel/`, `Environment/`, new `Discovery/` | T18: `NomadsRTSController` after lane A |
+| A Behaviour (Claude) | T3, T4, T5, T6 → T13, T12 | `Survival/`, `AI/`, `Status/`, `Log/`, `RTS/NomadsUnit.*`, `RTS/NomadsRTSController.*`, `RTS/NomadsGameMode.*`, `ST_Nomad` | T5: light question from lane B |
+| B HUD and world (Claude) | T1 commit, T2 + "is it dark, where is light" for T5, T9 → T10, T11 (hud-world-1); T18, T19 (discovery-1) | `UI/`, `SidePanel/`, `Environment/`; new `Discovery/`, `Memory/` | T18: a few lines in lane A's `RTS/` files |
 | C Art (Codex) | T8, T7 → T14, T15, T16, T17 | animations, campfire, water, rock and terrain assets; `Lvl_Gym` when assigned | Editor turns after QA; the animation settings on the nomad come from lane A |
 
 **How the lanes share**
@@ -184,7 +185,7 @@ the remembered place stays dimmed in the fog instead of dark.
 - Order of the first build point: T1 (built already), T2, T3, the light question for T5, T9, and the clip settings for T8 and T7.
 
 **Agreed between the lanes, so that nobody waits** (names are fixed; whoever owns the file writes them)
-- Lane B, `ANomadsTimeWeather`: `bool IsDark() const` · `bool IsLit(const FVector& Location) const` · `bool FindNearestLight(const FVector& From,
+- Lane B, `ANomadsTimeWeather`: `bool IsDark() const` · `bool IsLit(const FVector& Location) const` · `bool FindNearestLight(const FVector& Origin,
   FVector& OutLocation, float& OutRadius) const` (false when the map has no light), all callable from Blueprint and Python.
 - Lane A, `ANomadsUnit` ("Unit|Animation", like `RestingAnimation`): `CollapsedAnimation`, `GatherAnimation` · `bool IsCollapsed() const` ·
   `bool IsDead() const`. Lane B leaves dead nomads out of the HUD list and selection panel with `IsDead()`.
@@ -206,6 +207,11 @@ the remembered place stays dimmed in the fog instead of dark.
 - T18: the circle that stays dimmed around a remembered place is 5 m (set).
 - T11: Knowledge is the tab that is open at the start.
 - T14: the wood and stones under the flames stay a mesh. T15: the pond keeps its shape ("Water is good", batch 3).
+- T4: helpers bring units from their supply, their bag or the stockpile, not straight from a lake or plant (setting: none, `FindRescueSupply`) · a
+  nomad's own supply doesn't save it · each unit restarts the 3 minutes · what the dead carried is lost.
+- T5: a nomad you send into the dark walks back once it has arrived (`ShouldGoToLight`) · its own jobs in the dark are paused until morning.
+- T6: "addresses a need" = that nomad's own need is 50 % or more (Survival `ActThreshold`) · 1 in 4 is split evenly between wandering off and
+  delivering early · moving away before a rest: also 1 in 4 (`Unit|Boredom`) · a bored nomad takes no new job by itself for 60 s.
 - T4: when the last nomad dies, only a log line says so. A new tribe is a future feature.
 
 ## Go check (2026-12-22)
@@ -220,6 +226,18 @@ Codex finishes the interrupted targets (user's rule, 2026-12-22, quoted above). 
 
 ## Timeline
 - 2026-12-22 23:58 UTC · go. Lanes A, B, C started; QA ports the old test scripts.
+- 2026-12-23 00:06 UTC · build 1 OK (second try; first failed on one parameter name, fixed by the Producer): T2, T3, T9, light question, clip
+  settings. 1 min waiting for QA's Editor. QA's ports paused after the first one, so that feature tests come first.
+  The source as built is kept in git as `refs/ms1/build1`: hud-world-1 goes on in the same UI files, so commit T2, T3 and T9 from there
+  (`git restore --source=refs/ms1/build1 --staged -- <files>`), one commit per target.
+- 00:11 UTC · plan for T4, T5, T6 ready (`Notes/ms1-behaviour-plan.md`); behaviour-3 builds T4 in build 2, then T5 and T6 are `.cpp` only.
+- 00:09 UTC · Codex imported both clips and assigned them on `BP_NomadsUnit` (`A_Biped_Collapse`, `A_Biped_Gather`; proof:
+  `nomads_v1/Saved/MS1Anim/receipt.txt`). T8 is played by the game from T4 on. Codex goes on with T14.
+- 00:08 UTC · T10, T11 written, not built. T18 and T19 go to one new session, discovery-1 (they depend on each other). Next build when QA is done with
+  build 1 and T4 is written.
+
+## Watch
+- T4 balance: nomads look for food only within 15 m, so deaths could be frequent. QA counts them over 2 days at 16x; report the number to the user.
 
 ## Ideas
 - Boredom: visual and audio feedback when a nomad drops an order (user: "eventually").
