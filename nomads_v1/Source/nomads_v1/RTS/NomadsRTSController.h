@@ -47,6 +47,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Selection")
 	void ClearSelection();
 
+	/** Takes a unit out of the selection (it died) and tells the HUD. */
+	void DropFromSelection(ANomadsUnit* Unit);
+
 	/** Select only this unit (like a click on it) and glide the camera to it. Used by the Nomads list. */
 	UFUNCTION(BlueprintCallable, Category = "Selection")
 	void SelectAndFocusUnit(ANomadsUnit* Unit);

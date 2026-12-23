@@ -7,6 +7,7 @@ namespace NomadsTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Consume, "Unit.Order.Consume", "Player ordered the unit to eat or drink at a stockpile (StateTree event).");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Meet, "Unit.Order.Meet", "Player ordered the unit to go to another nomad and trade what either needs (StateTree event).");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Deliver, "Unit.Order.Deliver", "Player ordered the unit to carry its hauling bag to a stockpile (StateTree event).");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Rescue, "Unit.Order.Rescue", "Player ordered the unit to help a collapsed nomad (StateTree event).");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Idle, "Unit.State.Idle", "Standing around, waiting.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Moving, "Unit.State.Moving", "Walking to a player order.");
@@ -17,4 +18,7 @@ namespace NomadsTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Consuming, "Unit.State.Consuming", "Eating or drinking (own supply, stockpile or a gift).");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Meeting, "Unit.State.Meeting", "Walking to another nomad (player order) to trade water / plants.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Watching, "Unit.State.Watching", "Standing near a gathering nomad, watching (and learning) how it works.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Collapsed, "Unit.State.Collapsed", "Helpless: Thirsty or Hungry at 100 %.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Dead, "Unit.State.Dead", "Died while collapsed; the body stays.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Rescuing, "Unit.State.Rescuing", "Bringing water / plants to a collapsed nomad.");
 }

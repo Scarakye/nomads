@@ -4,6 +4,7 @@
 #include "NomadsResourcePatch.h"
 #include "Status/NomadsStatusComponent.h"
 #include "Log/NomadsActivityLogComponent.h"
+#include "NomadsGameplayTags.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
 
@@ -149,8 +150,20 @@ bool UNomadsSurvivalComponent::ConsumeFromSupply(ENomadsResourceType Type)
 	return true;
 }
 
+bool UNomadsSurvivalComponent::IsNeedy(ENomadsResourceType Type) const
+{
+	const ANomadsUnit* Unit = GetUnit();
+	return !(Unit && Unit->IsDown()) && IsSupplyType(Type) && GetNeedAmount(Type) >= ActThreshold;
+}
+
 bool UNomadsSurvivalComponent::CanSpare(ENomadsResourceType Type) const
 {
+	// Not while helpless, and not while the unit it holds is meant for a collapsed nomad.
+	const ANomadsUnit* Unit = GetUnit();
+	if (Unit && (Unit->IsDown() || Unit->GetUnitState() == NomadsTags::Unit_State_Rescuing))
+	{
+		return false;
+	}
 	const int32 Held = GetSupply(Type);
 	return Held >= 2 || (Held == 1 && !IsNeedy(Type));
 }
@@ -179,10 +192,70 @@ bool UNomadsSurvivalComponent::IsOnCooldown() const
 }
 
 // ---------------------------------------------------------------------------
+// Collapse and rescue (MS1 T4)
+// ---------------------------------------------------------------------------
+
+bool UNomadsSurvivalComponent::IsAtCollapse() const
+{
+	return GetNeedAmount(ENomadsResourceType::Water) >= CollapseThreshold || GetNeedAmount(ENomadsResourceType::Plants) >= CollapseThreshold;
+}
+
+bool UNomadsSurvivalComponent::FindRescueSupply(const ANomadsUnit* Target, ENomadsResourceType& OutType, ANomadsResourcePatch*& OutPatch) const
+{
+	OutPatch = nullptr;
+	const ANomadsUnit* Unit = GetUnit();
+	const UNomadsSurvivalComponent* Other = IsValid(Target) ? Target->GetSurvival() : nullptr;
+	if (!Unit || !Other)
+	{
+		return false;
+	}
+	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+	{
+		if (Other->GetNeedAmount(Type) < Other->CollapseThreshold)
+		{
+			continue;
+		}
+		// Own supply or bag (its last unit too: a life comes first), else any stockpile.
+		if (GetSupply(Type) > 0 || Unit->GetCarriedAmount(Type) > 0)
+		{
+			OutType = Type;
+			return true;
+		}
+		float Gap = 0.0f;
+		OutPatch = FindStockpileWith(Type, 1.0e9f, Gap);
+		if (OutPatch)
+		{
+			OutType = Type;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool UNomadsSurvivalComponent::GiveRescueUnit(ANomadsUnit* Target, ENomadsResourceType Type)
+{
+	ANomadsUnit* Unit = GetUnit();
+	UNomadsSurvivalComponent* Receiver = IsValid(Target) ? Target->GetSurvival() : nullptr;
+	if (!Unit || !Receiver || GetSupply(Type) <= 0)
+	{
+		return false;
+	}
+	--Supplies.FindOrAdd(Type);
+	OnDisplayChanged.Broadcast();
+	Receiver->ApplyRestore(Type);
+	Target->ResetCollapseTimer();
+	const FString TypeName = ANomadsResource::GetResourceTypeName(Type);
+	Unit->AddLogEntry(FString::Printf(TEXT("Rescued %s with 1 %s"), *Target->GetNomadName().ToString(), *TypeName));
+	Target->AddLogEntry(FString::Printf(TEXT("Saved by %s (1 %s)"), *Unit->GetNomadName().ToString(), *TypeName));
+	return true;
+}
+
+// ---------------------------------------------------------------------------
 // Choosing
 // ---------------------------------------------------------------------------
 
-ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap) const
+// bLitOnly: MS1 T5, used from build 2.
+ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly) const
 {
 	const ANomadsUnit* Unit = GetUnit();
 	ANomadsResourcePatch* Best = nullptr;
@@ -205,7 +278,7 @@ ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourc
 	return Best;
 }
 
-ANomadsResource* UNomadsSurvivalComponent::FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap) const
+ANomadsResource* UNomadsSurvivalComponent::FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly) const
 {
 	const FVector Here = GetUnit()->GetActorLocation();
 	ANomadsResource* Best = nullptr;
@@ -574,6 +647,14 @@ void UNomadsSurvivalComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
+	const ANomadsUnit* Owner = GetUnit();
+	if (Owner && Owner->IsDown())
+	{
+		GiveTarget = nullptr; // a collapsed nomad hands nothing over
+		SetActivity(FString());
+		return;
+	}
+
 	if (GiveTarget.IsValid())
 	{
 		// Handing over: re-check at the end (the receiver may have walked off, or the supply was used).
@@ -584,7 +665,7 @@ void UNomadsSurvivalComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 			const ANomadsUnit* Unit = GetUnit();
 			UNomadsSurvivalComponent* Receiver = Target ? Target->GetSurvival() : nullptr;
 			GiveTarget = nullptr;
-			if (Receiver && GetSupply(GiveType) > 0
+			if (Receiver && !Target->IsDown() && GetSupply(GiveType) > 0
 				&& FVector::Dist2D(Unit->GetActorLocation(), Target->GetActorLocation()) <= HelpRadius * 1.5f
 				&& Receiver->AddSupply(GiveType, 1) > 0)
 			{

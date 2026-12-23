@@ -171,7 +171,16 @@ void UNomadBipedAppearanceComponent::TickComponent(float DeltaTime, ELevelTick T
 		// Movement supplies all travel; the animation only plays at a rate matching it (no root motion).
 		// Resting still: the unit's rest animation plays once and holds its last frame (none set = stays standing).
 		const ANomadsUnit* Unit = Cast<ANomadsUnit>(GetOwner());
-		UAnimSequence* RestAnim = (Unit && Unit->IsSittingToRest()) ? Unit->GetRestingAnimation() : nullptr;
+		// Collapsed or dead: the collapse pose, played the same way (once, held).
+		UAnimSequence* RestAnim = nullptr;
+		if (Unit && Unit->IsDown())
+		{
+			RestAnim = Unit->GetCollapsedAnimation();
+		}
+		else if (Unit && Unit->IsSittingToRest())
+		{
+			RestAnim = Unit->GetRestingAnimation();
+		}
 		// Really gathering: the unit's gather animation loops (none set = stays standing).
 		UAnimSequence* GatherAnim = (Unit && Unit->IsGatheringInPlace()) ? Unit->GetGatherAnimation() : nullptr;
 		Rig.UpdateMotion(GetOwner()->GetVelocity().Size2D(), RestAnim, GatherAnim);

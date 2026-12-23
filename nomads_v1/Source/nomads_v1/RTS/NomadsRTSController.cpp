@@ -203,7 +203,7 @@ void ANomadsRTSController::SelectInScreenRect(const FVector2D& A, const FVector2
 	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
 	{
 		FVector2D Screen;
-		if (ProjectWorldLocationToScreen(It->GetActorLocation(), Screen, /*bPlayerViewportRelative*/ true)
+		if (!It->IsDead() && ProjectWorldLocationToScreen(It->GetActorLocation(), Screen, /*bPlayerViewportRelative*/ true)
 			&& Rect.IsInside(Screen))
 		{
 			AddToSelection(*It);
@@ -219,7 +219,7 @@ ANomadsUnit* ANomadsRTSController::GetUnitNearCursor(const FVector2D& Cursor) co
 	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
 	{
 		FVector2D Screen;
-		if (ProjectWorldLocationToScreen(It->GetActorLocation(), Screen, true))
+		if (!It->IsDead() && ProjectWorldLocationToScreen(It->GetActorLocation(), Screen, true)) // a body can't be picked
 		{
 			const float DistSq = FVector2D::DistSquared(Screen, Cursor);
 			if (DistSq < BestDistSq)
@@ -462,9 +462,19 @@ void ANomadsRTSController::ClearSelection()
 	BroadcastSelectionIfChanged();
 }
 
+void ANomadsRTSController::DropFromSelection(ANomadsUnit* Unit)
+{
+	if (Unit && SelectedUnits.Remove(Unit) > 0)
+	{
+		Unit->SetSelected(false);
+		bSelectionDirty = true;
+		BroadcastSelectionIfChanged();
+	}
+}
+
 void ANomadsRTSController::SelectAndFocusUnit(ANomadsUnit* Unit)
 {
-	if (!IsValid(Unit))
+	if (!IsValid(Unit) || Unit->IsDead())
 	{
 		return;
 	}
@@ -491,7 +501,7 @@ void ANomadsRTSController::ClearSelectionSilently()
 
 void ANomadsRTSController::AddToSelection(ANomadsUnit* Unit)
 {
-	if (Unit && !Unit->IsSelected())
+	if (Unit && !Unit->IsDead() && !Unit->IsSelected())
 	{
 		// Selecting a nomad lets go of a selected resource / stockpile / prop (and its outline).
 		InspectResource(nullptr);
@@ -569,7 +579,7 @@ bool ANomadsRTSController::IssueGatherOrder(ANomadsResource* Resource)
 
 bool ANomadsRTSController::IssueMeetOrder(ANomadsUnit* Target)
 {
-	if (!IsValid(Target))
+	if (!IsValid(Target) || Target->IsDead())
 	{
 		return false;
 	}

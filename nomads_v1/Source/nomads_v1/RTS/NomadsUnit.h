@@ -20,6 +20,7 @@ class UNomadKnowledgeComponent;
 class UNomadsSurvivalComponent;
 class UNomadsActivityLogComponent;
 class UAnimSequence;
+class ANomadsTimeWeather;
 struct FPathFollowingResult;
 
 /** Kinds of player order. Lets a unit that ran out of stamina queue the order and start it again later (Notes/nomad-behaviour.md, Batch 2). */
@@ -31,7 +32,8 @@ enum class ENomadsOrderKind : uint8
 	Gather,  // gather a resource (ordered gather job)
 	Consume, // eat / drink at a stockpile
 	Meet,    // walk to another nomad and trade
-	Deliver  // carry the hauling bag to a stockpile (batch 3)
+	Deliver, // carry the hauling bag to a stockpile (batch 3)
+	Rescue   // bring water / plants to a collapsed nomad (MS1 T4). Keep new kinds at the end.
 };
 
 /** One step of the haul slowdown: up to this bag fullness the unit walks at this share of its normal speed (Notes/nomad-behaviour.md, Batch 3). */
@@ -187,13 +189,89 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Animation")
 	UAnimSequence* GetCollapsedAnimation() const;
 
-	// --- Collapse and death (MS1 T4; always false until then) ---
+	// --- Collapse, rescue and death (MS1 T4) ---
 
+	/** Lying helpless (a need at 100 %) but still alive: ignores orders until another nomad gives it water / plants. */
 	UFUNCTION(BlueprintPure, Category = "Unit|State")
-	bool IsCollapsed() const { return false; }
+	bool IsCollapsed() const { return bCollapsed && !bDead; }
 
+	/** Died while collapsed. The body stays in the world; it is no longer a nomad in any other way. */
 	UFUNCTION(BlueprintPure, Category = "Unit|State")
-	bool IsDead() const { return false; }
+	bool IsDead() const { return bDead; }
+
+	/** Collapsed or dead. */
+	bool IsDown() const { return bCollapsed || bDead; }
+
+	/** Seconds left before a collapsed nomad dies; -1 = not collapsed. */
+	UFUNCTION(BlueprintPure, Category = "Unit|State")
+	float GetSecondsUntilDeath() const;
+
+	/** A unit of water / plants arrived: the death timer starts over (matters while the other need is still at 100 %). */
+	void ResetCollapseTimer() { CollapsedSeconds = 0.0f; }
+
+	/** Order: take water / plants to a collapsed nomad. Keeps the gather job. Nothing to bring = only logs. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Orders")
+	void RescueNomad(ANomadsUnit* Target);
+
+	ANomadsUnit* GetRescueTarget() const { return RescueTarget.Get(); }
+
+	/** True while this nomad is on its way to help Target. This is its "claim": no one else goes by itself. */
+	bool IsRescuing(const ANomadsUnit* Target) const;
+
+	/** How long this nomad would need to help Target by its own choice; -1 = it can't (ordered, exhausted, eating, too far, nothing to bring...). */
+	float GetRescueSeconds(const ANomadsUnit* Target) const;
+
+	/** Once per second: is this nomad the fastest free helper for a collapsed nomad? Read by "Unit: Should Rescue". */
+	bool TryChooseRescueTarget();
+
+	/** A rescue failed: don't choose another one for the Survival component's RetryCooldown. */
+	void DelayRescue();
+
+	// --- Night light (MS1 T5: bodies are stubs until build 2) ---
+
+	/** Acting on its own, it is dark and the map has a light. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Night")
+	bool MustStayInLight() const;
+
+	UFUNCTION(BlueprintPure, Category = "Unit|Night")
+	bool ShouldGoToLight() const;
+
+	/** Is the nearest part of Target inside the light closest to it? */
+	bool IsTargetLit(const AActor* Target) const;
+
+	/** It has a gather job it may work on now (at night: the resource, or with a full bag the stockpile, is lit). */
+	bool CanDoGatherJob() const;
+
+	/** The light closest to the nomad. False = no light on the map. */
+	bool FindLightToGoTo(FVector& OutLocation, float& OutRadius) const;
+
+	float GetLightRoamFraction() const { return LightRoamFraction; }
+
+	void BeginLightWalk();
+	void EndLightWalk();
+
+	// --- Boredom and personal space (MS1 T6: bodies are stubs until build 3) ---
+
+	/** Decides for a new job (or a new bag) whether, and after how many units, this nomad gets bored of it. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Boredom")
+	void RollBoredom();
+
+	/** 0 = it won't get bored of this job. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Boredom")
+	int32 GetUnitsUntilBored() const { return UnitsUntilBored; }
+
+	/** Called after each gathered unit. True = it just got bored and dropped the job. */
+	bool GetsBoredNow();
+
+	/** True while a part load is being delivered because of boredom. */
+	bool IsBoredDelivery() const { return bBoredDelivery; }
+
+	/** True while a bored nomad takes no job by itself. */
+	bool IsBoredPause() const;
+
+	/** A spot further from other nomads to rest at, if it wants one now. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Boredom")
+	bool PickSpaceSpot(FVector& OutSpot);
 
 	// --- Gathering ---
 
@@ -210,7 +288,7 @@ public:
 	void SetGatherTarget(ANomadsResource* Resource);
 
 	UFUNCTION(BlueprintCallable, Category = "Unit|Gathering")
-	void ClearGatherTarget() { GatherTarget = nullptr; bHasStandPoint = false; GatherProgress = 0.0f; }
+	void ClearGatherTarget() { GatherTarget = nullptr; bHasStandPoint = false; GatherProgress = 0.0f; UnitsUntilBored = 0; bBoredDelivers = false; }
 
 	/** Seconds worked towards the next unit of the current gather job. Kept through rests and meals; reset when the job changes. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
@@ -269,7 +347,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Orders")
 	bool IsDeliveryOrdered() const { return bDeliveryOrdered; }
 
-	void ClearDeliveryOrder() { bDeliveryOrdered = false; }
+	void ClearDeliveryOrder() { bDeliveryOrdered = false; bBoredDelivery = false; }
 
 	/**
 	 * Called by "Unit: Drop Off" after an ORDERED delivery: if a need is high enough and there is something to satisfy it,
@@ -600,9 +678,53 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
 	TSoftObjectPtr<UAnimSequence> GatherAnimation;
 
-	/** Optional pose while collapsed (MS1 T4). Empty = not used. */
+	/** Pose while collapsed or dead (played once, last frame held). Empty = the resting animation. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
 	TSoftObjectPtr<UAnimSequence> CollapsedAnimation;
+
+	// --- Night light (MS1 T5) ---
+
+	/** A nomad strolling at night stays within this share of the lit radius. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Night", meta = (ClampMin = 0.1, ClampMax = 1))
+	float LightRoamFraction = 0.8f;
+
+	// --- Boredom and personal space (MS1 T6) ---
+
+	/** Chance per gather job to get bored and wander off before the bag is full. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
+	float WanderOffChance = 0.125f;
+
+	/** Chance per gather job to get bored and deliver a partly filled bag. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
+	float DeliverPartChance = 0.125f;
+
+	/** Chance to move away from others before resting. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
+	float SpaceBeforeRestChance = 0.25f;
+
+	/** After getting bored it takes no job by itself for this long. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, Units = "s"))
+	float BoredPauseSeconds = 60.0f;
+
+	/** Another nomad this close can make it want space. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, Units = "cm"))
+	float SpaceMinDistance = 500.0f;
+
+	/** Furthest it walks to find space. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, Units = "cm"))
+	float SpaceMaxDistance = 1000.0f;
+
+	/** How much nomads differ: each one's factor is 1 plus or minus this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Boredom", meta = (ClampMin = 0, ClampMax = 1))
+	float PersonalityVariation = 0.5f;
+
+	/** This nomad's own multiplier on the boredom chances (rolled at BeginPlay, not shown in the game). */
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Unit|Boredom")
+	float BoredomFactor = 1.0f;
+
+	/** This nomad's own multiplier on the personal space chance. */
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Unit|Boredom")
+	float SpaceFactor = 1.0f;
 
 	// --- Watching (batch 3; learning from it: Knowledge component) ---
 
@@ -773,6 +895,39 @@ private:
 
 	/** The unit's StateTree component if its tree is running, else null. */
 	UStateTreeAIComponent* GetRunningBrain() const;
+	/** (Re)starts the StateTree after "hold still" or a collapse stopped it. */
+	void StartBrain();
+
+	// --- Collapse and rescue (MS1 T4) ---
+
+	bool bCollapsed = false;
+	bool bDead = false;
+	float CollapsedSeconds = 0.0f;
+	float NextRescueCheckTime = 0.0f;
+	float RescueRetryTime = 0.0f;
+	TWeakObjectPtr<ANomadsUnit> RescueTarget;
+
+	void UpdateCollapse(float DeltaSeconds);
+	void Collapse();
+	void GetUp();
+	void Die();
+	/** First line of every order: a collapsed or dead nomad ignores it. */
+	bool RefuseOrderIfDown() const;
+
+	// --- Night light (MS1 T5) ---
+
+	mutable TWeakObjectPtr<ANomadsTimeWeather> TimeWeather;
+	bool bGoingToLight = false;
+	float LightRetryTime = 0.0f;
+	ANomadsTimeWeather* GetTimeWeather() const;
+
+	// --- Boredom (MS1 T6) ---
+
+	int32 UnitsUntilBored = 0;
+	bool bBoredDelivers = false;
+	bool bBoredDelivery = false;
+	bool bJobForNeed = false;
+	float BoredUntil = 0.0f;
 
 	void FitPlaceholderToCapsule();
 	void ApplyColor(UStaticMeshComponent* Visual, const FLinearColor& Color);

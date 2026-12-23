@@ -137,6 +137,9 @@ struct FNomadsRestTaskData
 
 	UPROPERTY(EditAnywhere, Category = Context)
 	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** The walk to a spot with more space before resting (MS1 T6, build 3). */
+	FAIRequestID MoveId;
 };
 
 /** Stands still and refills stamina (unit's StaminaRegenPerSecond). Succeeds at the unit's rest-until level (RestUntilFraction).
@@ -151,6 +154,7 @@ struct FNomadsRestTask : public FStateTreeAITaskBase
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
 	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -555,6 +559,103 @@ struct FNomadsWatchTask : public FStateTreeAITaskBase
 	GENERATED_BODY()
 
 	using FInstanceDataType = FNomadsWatchTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Should Rescue + Unit: Should Go To Light (conditions, MS1)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsShouldRescueConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when this nomad is the fastest free helper for a collapsed nomad (it stores who). Root: On Tick > Rescuing. */
+USTRUCT(meta = (DisplayName = "Unit: Should Rescue", Category = "Nomads|Unit"))
+struct FNomadsShouldRescueCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsShouldRescueConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+USTRUCT()
+struct FNomadsShouldGoToLightConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when a nomad without an order stands in the dark (MS1 T5). Root: On Tick > Wandering. */
+USTRUCT(meta = (DisplayName = "Unit: Should Go To Light", Category = "Nomads|Unit"))
+struct FNomadsShouldGoToLightCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsShouldGoToLightConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Rescue (MS1 T4)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsRescueTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Close enough to hand over when the gap between the two nomads' capsules is at most this (cm). */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, Units = "cm"))
+	float GiveReach = 120.0f;
+
+	/** Where on a stockpile to aim, as a share of its radius from the centre. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, ClampMax = 1))
+	float AimFraction = 0.8f;
+
+	TWeakObjectPtr<ANomadsResourcePatch> Patch;
+	ENomadsResourceType Type = ENomadsResourceType::Water;
+	FAIRequestID MoveId;
+	uint8 Phase = 0;
+	float Timer = 0.0f;
+	int32 Retries = 0;
+};
+
+/** Takes one unit of water / plants to the unit's rescue target: from its supply or bag, else via a stockpile. A second
+ *  trip if the other need is still at 100 %. Succeeds when the target is up or gone; fails if nothing can be brought. */
+USTRUCT(meta = (DisplayName = "Unit: Rescue", Category = "Nomads|Unit"))
+struct FNomadsRescueTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsRescueTaskData;
 
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;

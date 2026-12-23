@@ -75,6 +75,29 @@ public:
 	/** True while the need is still worth satisfying (at or above StopBelow). */
 	bool NeedsMore(ENomadsResourceType Type) const { return GetNeedAmount(Type) >= StopBelow; }
 
+	// --- Collapse and rescue (MS1 T4) ---
+
+	/** Thirsty or Hungry is at CollapseThreshold. */
+	bool IsAtCollapse() const;
+
+	/**
+	 * What could THIS nomad bring Target? Water first: from its supply or bag (OutPatch null), else from a stockpile.
+	 * False = nothing to bring.
+	 */
+	bool FindRescueSupply(const ANomadsUnit* Target, ENomadsResourceType& OutType, ANomadsResourcePatch*& OutPatch) const;
+
+	/** Gives one unit from the supply straight into Target's need. */
+	bool GiveRescueUnit(ANomadsUnit* Target, ENomadsResourceType Type);
+
+	/** The need is high enough to act on (at or above ActThreshold). Never for a collapsed or dead nomad. */
+	bool IsNeedy(ENomadsResourceType Type) const;
+
+	float GetCollapseThreshold() const { return CollapseThreshold; }
+	float GetCollapseSecondsToDeath() const { return CollapseSecondsToDeath; }
+	float GetRescueRange() const { return RescueRange; }
+	float GetGiveSeconds() const { return GiveSeconds; }
+	float GetRetryCooldown() const { return RetryCooldown; }
+
 	// --- Choosing what to do (used by the StateTree condition and task) ---
 
 	/**
@@ -183,13 +206,14 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Supply", meta = (ClampMin = 0, ClampMax = 1))
 	float PickUpChance = 0.5f;
 
-	/** A needy nomad goes to a stockpile only if it is within this distance (cm); otherwise it asks a carrier. */
+	/** A needy nomad goes to a stockpile only if it is within this distance (cm); otherwise it asks a carrier.
+	 *  100 m: was 15 m, and nomads at the plants (60 m from the only lake) never drank and died (MS1 T4). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Help", meta = (ClampMin = 0, Units = "cm"))
-	float StockpileSeekRadius = 1500.0f;
+	float StockpileSeekRadius = 10000.0f;
 
 	/** A needy nomad drinks / eats straight from a Water / Plants resource within this distance (cm) of its edge, when it is nearer than a stockpile. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Help", meta = (ClampMin = 0, Units = "cm"))
-	float ResourceSeekRadius = 1500.0f;
+	float ResourceSeekRadius = 10000.0f;
 
 	/** "Nearby" for giving and requesting (cm). 500 = 5 m. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Help", meta = (ClampMin = 0, Units = "cm"))
@@ -211,6 +235,18 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, Units = "s"))
 	float RetryCooldown = 5.0f;
 
+	/** A nomad collapses when Thirsty or Hungry reaches this percent. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 1, ClampMax = 100))
+	float CollapseThreshold = 100.0f;
+
+	/** A collapsed nomad dies after this long without help. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 1, Units = "s"))
+	float CollapseSecondsToDeath = 180.0f;
+
+	/** Nomads acting on their own help a collapsed nomad within this distance. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival|Collapse", meta = (ClampMin = 0, Units = "cm"))
+	float RescueRange = 3000.0f;
+
 	/** Log pick-ups, gifts and requests to LogNomads (for testing). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival")
 	bool bLogEvents = false;
@@ -223,14 +259,12 @@ private:
 	ANomadsUnit* GetUnit() const;
 	/** One line into the unit's activity log (no-op if there is none). */
 	void LogEvent(const FString& Text) const;
-	/** The need is high enough to act on (at or above ActThreshold). */
-	bool IsNeedy(ENomadsResourceType Type) const { return IsSupplyType(Type) && GetNeedAmount(Type) >= ActThreshold; }
 	/** Can hand one unit of Type to someone: holds 2+, or holds 1 and is not itself needy for it. */
 	bool CanSpare(ENomadsResourceType Type) const;
 	/** Nearest stockpile holding Type within Radius of its edge, or null. OutGap = distance (cm) to its edge. */
-	ANomadsResourcePatch* FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap) const;
+	ANomadsResourcePatch* FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly = false) const;
 	/** Nearest Water / Plants resource of Type (not a work site) within Radius of its edge, or null. OutGap = distance (cm) to its edge. */
-	ANomadsResource* FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap) const;
+	ANomadsResource* FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly = false) const;
 	ANomadsUnit* FindCarrierFor(ENomadsResourceType Type) const;
 	bool ChooseSourceFor(ENomadsResourceType Type, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier,
 		ANomadsResource*& OutResource) const;

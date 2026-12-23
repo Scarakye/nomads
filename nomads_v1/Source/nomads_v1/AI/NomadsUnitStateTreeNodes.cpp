@@ -57,7 +57,8 @@ FNomadsSetUnitStateTask::FNomadsSetUnitStateTask()
 EStateTreeRunStatus FNomadsSetUnitStateTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
 	FInstanceDataType& Data = Context.GetInstanceData(*this);
-	if (ANomadsUnit* Unit = GetUnit(Data.AIController))
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (Unit && Data.StateTag.IsValid()) // an unset tag changes nothing (ST_Nomad "Rescuing": see the Rescue task)
 	{
 		Unit->SetUnitState(Data.StateTag);
 	}
@@ -193,6 +194,12 @@ EStateTreeRunStatus FNomadsRestTask::Tick(FStateTreeExecutionContext& Context, c
 		return EStateTreeRunStatus::Succeeded;
 	}
 	return EStateTreeRunStatus::Running;
+}
+
+void FNomadsRestTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	StopIfStillMoving(GetUnit(Data.AIController), Data.MoveId);
 }
 
 // --- Unit: Move To Resource --------------------------------------------------------------------------------------
@@ -1035,7 +1042,7 @@ EStateTreeRunStatus FNomadsMeetNomadTask::EnterState(FStateTreeExecutionContext&
 	Data.Timer = 0.0f;
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	ANomadsUnit* Target = Unit ? Unit->GetMeetTarget() : nullptr;
-	if (!Unit || !IsValid(Target))
+	if (!Unit || !IsValid(Target) || Target->IsDead())
 	{
 		return EStateTreeRunStatus::Failed;
 	}
@@ -1066,7 +1073,7 @@ EStateTreeRunStatus FNomadsMeetNomadTask::Tick(FStateTreeExecutionContext& Conte
 	{
 		return EStateTreeRunStatus::Failed;
 	}
-	if (!IsValid(Target))
+	if (!IsValid(Target) || Target->IsDead())
 	{
 		Unit->ClearMeetTarget();
 		return EStateTreeRunStatus::Failed;
@@ -1168,5 +1175,223 @@ void FNomadsWatchTask::ExitState(FStateTreeExecutionContext& Context, const FSta
 	if (ANomadsUnit* Unit = GetUnit(Data.AIController))
 	{
 		Unit->ClearWatchTarget();
+	}
+}
+
+// --- Unit: Should Rescue / Unit: Should Go To Light (MS1) ---------------------------------------------------------
+
+bool FNomadsShouldRescueCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const bool bRescue = Unit && Unit->TryChooseRescueTarget();
+	return bRescue != Data.bInvert;
+}
+
+bool FNomadsShouldGoToLightCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	const ANomadsUnit* Unit = GetUnit(Data.AIController);
+	const bool bGo = Unit && Unit->ShouldGoToLight();
+	return bGo != Data.bInvert;
+}
+
+// --- Unit: Rescue (MS1 T4) ----------------------------------------------------------------------------------------
+
+namespace
+{
+	// Phases of FNomadsRescueTaskData::Phase.
+	constexpr uint8 RescueToStockpile = 0;
+	constexpr uint8 RescueToTarget = 1;
+	constexpr uint8 RescueGiving = 2;
+	constexpr int32 RescueMaxRetries = 3;
+
+	/** Gave up: this nomad waits a moment before it chooses another rescue (else the root check loops). */
+	EStateTreeRunStatus FailRescue(ANomadsUnit* Unit)
+	{
+		Unit->DelayRescue();
+		return EStateTreeRunStatus::Failed;
+	}
+
+	/** Nothing left to do for this target (dead, or someone else got it up). */
+	bool RescueIsOver(const ANomadsUnit* Unit, const ANomadsUnit* Target)
+	{
+		if (!IsValid(Target))
+		{
+			return true;
+		}
+		if (Target->IsDead())
+		{
+			Unit->AddLogEntry(FString::Printf(TEXT("%s died before help came"), *Target->GetNomadName().ToString()));
+			return true;
+		}
+		if (!Target->IsCollapsed())
+		{
+			Unit->AddLogEntry(FString::Printf(TEXT("%s is already up"), *Target->GetNomadName().ToString()));
+			return true;
+		}
+		return false;
+	}
+
+	EStateTreeRunStatus WalkToRescueTarget(ANomadsUnit* Unit, const ANomadsUnit* Target, FNomadsRescueTaskData& Data)
+	{
+		Data.Phase = RescueToTarget;
+		Data.MoveId = Unit->StartMove(Target->GetActorLocation());
+		return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : FailRescue(Unit);
+	}
+
+	/** At the stockpile: fill the supply, then carry it to the target. */
+	EStateTreeRunStatus FetchAndCarry(ANomadsUnit* Unit, const ANomadsUnit* Target, FNomadsRescueTaskData& Data)
+	{
+		UNomadsSurvivalComponent* Survival = Unit->GetSurvival();
+		Survival->TryPickUpSupplies(Data.Patch.Get());
+		if (Survival->GetSupply(Data.Type) <= 0)
+		{
+			return FailRescue(Unit); // someone emptied it on the way
+		}
+		return WalkToRescueTarget(Unit, Target, Data);
+	}
+
+	EStateTreeRunStatus StartRescueTrip(ANomadsUnit* Unit, const ANomadsUnit* Target, FNomadsRescueTaskData& Data)
+	{
+		UNomadsSurvivalComponent* Survival = Unit->GetSurvival();
+		ANomadsResourcePatch* Patch = nullptr;
+		Unit->ClearStandPoint();
+		Data.Retries = 0;
+		Data.Timer = 0.0f;
+		if (!Survival->FindRescueSupply(Target, Data.Type, Patch))
+		{
+			Unit->AddLogEntry(FString::Printf(TEXT("Can't rescue %s: no Water or Plants to bring"), *Target->GetNomadName().ToString()));
+			return FailRescue(Unit);
+		}
+		Data.Patch = Patch;
+		Survival->SetActivity(FString::Printf(TEXT("bringing %s to %s"), *ANomadsResource::GetResourceTypeName(Data.Type),
+			*Target->GetNomadName().ToString()));
+		Survival->MoveBagToSupply(); // water / plants in the bag go into the supply, which is what gets handed over
+		if (!Patch)
+		{
+			return WalkToRescueTarget(Unit, Target, Data);
+		}
+		if (Unit->IsInDropOffReach(Patch))
+		{
+			return FetchAndCarry(Unit, Target, Data);
+		}
+		Data.Phase = RescueToStockpile;
+		Data.MoveId = StartMoveToPatch(Unit, Patch, Data.AimFraction);
+		return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : FailRescue(Unit);
+	}
+}
+
+EStateTreeRunStatus FNomadsRescueTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.MoveId = FAIRequestID::InvalidRequest;
+	Data.Patch = nullptr;
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (Unit)
+	{
+		// Set here: the tag on the tree's "Set State" task is empty, so nothing else said "Rescuing" (QA T4 round 1).
+		// "Only one goes", the end of a rescue order and the night / rest exceptions all read this state.
+		Unit->SetUnitState(NomadsTags::Unit_State_Rescuing);
+	}
+	const ANomadsUnit* Target = Unit ? Unit->GetRescueTarget() : nullptr;
+	if (!Target || !Unit->GetSurvival())
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	if (RescueIsOver(Unit, Target))
+	{
+		return EStateTreeRunStatus::Succeeded;
+	}
+	return StartRescueTrip(Unit, Target, Data);
+}
+
+EStateTreeRunStatus FNomadsRescueTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
+{
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	UNomadsSurvivalComponent* Survival = Unit ? Unit->GetSurvival() : nullptr;
+	if (!Survival)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	ANomadsUnit* Target = Unit->GetRescueTarget();
+	if (RescueIsOver(Unit, Target))
+	{
+		return EStateTreeRunStatus::Succeeded;
+	}
+
+	bool bSucceeded = false;
+	if (Data.Phase == RescueToStockpile)
+	{
+		ANomadsResourcePatch* Patch = Data.Patch.Get();
+		if (!Patch)
+		{
+			return FailRescue(Unit);
+		}
+		if (Unit->IsInDropOffReach(Patch))
+		{
+			Unit->StopMove();
+			return FetchAndCarry(Unit, Target, Data);
+		}
+		if (Unit->HasMoveFinished(Data.MoveId, bSucceeded))
+		{
+			if (++Data.Retries > RescueMaxRetries)
+			{
+				Unit->AddLogEntry(TEXT("Couldn't reach the stockpile"));
+				return FailRescue(Unit);
+			}
+			Data.MoveId = StartMoveToPatch(Unit, Patch, Data.AimFraction);
+		}
+		return EStateTreeRunStatus::Running;
+	}
+
+	if (Data.Phase == RescueToTarget)
+	{
+		if (MeetGap(Unit, Target) <= Data.GiveReach)
+		{
+			Unit->StopMove();
+			const FVector ToTarget = (Target->GetActorLocation() - Unit->GetActorLocation()).GetSafeNormal2D();
+			if (!ToTarget.IsNearlyZero())
+			{
+				Unit->SetActorRotation(ToTarget.Rotation());
+			}
+			Data.Phase = RescueGiving;
+			Data.Timer = 0.0f;
+		}
+		else if (Unit->HasMoveFinished(Data.MoveId, bSucceeded))
+		{
+			if (++Data.Retries > RescueMaxRetries)
+			{
+				Unit->AddLogEntry(FString::Printf(TEXT("Couldn't reach %s"), *Target->GetNomadName().ToString()));
+				return FailRescue(Unit);
+			}
+			return WalkToRescueTarget(Unit, Target, Data);
+		}
+		return EStateTreeRunStatus::Running;
+	}
+
+	// RescueGiving
+	Data.Timer += DeltaTime;
+	if (Data.Timer < Survival->GetGiveSeconds())
+	{
+		return EStateTreeRunStatus::Running;
+	}
+	if (!Survival->GiveRescueUnit(Target, Data.Type))
+	{
+		return FailRescue(Unit);
+	}
+	// The other need may still be at 100 %: one more trip.
+	return Target->GetSurvival()->IsAtCollapse() ? StartRescueTrip(Unit, Target, Data) : EStateTreeRunStatus::Succeeded;
+}
+
+void FNomadsRescueTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	StopIfStillMoving(Unit, Data.MoveId);
+	if (Unit && Unit->GetSurvival())
+	{
+		Unit->GetSurvival()->SetActivity(FString()); // also when interrupted by an order, a rest or a collapse
 	}
 }
