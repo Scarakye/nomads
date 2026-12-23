@@ -19,8 +19,6 @@
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
-#include "Components/GridPanel.h"
-#include "Components/GridSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
@@ -604,26 +602,21 @@ void UNomadsHudWidget::HandleLabelsToggle()
 // passes per real hour, so nomads, needs, AI, animation and timers are effectively still.
 static constexpr float PausedTimeScale = 0.0001f;
 
+// Also used by the time & weather panel, so both clocks always read the same.
+namespace
+{
+	FString FormatHour(float Hour)
+	{
+		const int32 Minutes = FMath::FloorToInt32(FMath::Fmod(FMath::Max(0.0f, Hour), 24.0f) * 60.0f + 0.5f) % (24 * 60);
+		return FString::Printf(TEXT("%02d:%02d"), Minutes / 60, Minutes % 60);
+	}
+}
+
 void UNomadsHudWidget::BuildTimePanel(UCanvasPanel* Canvas)
 {
 	UBorder* Border = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), TEXT("TimeScalePanel"));
 	Border->SetBrushColor(PanelColor);
 	Border->SetPadding(FMargin(6.0f));
-
-	// Grid: "Speed scale" label + spin bar on one row; title, Pause and session time span both columns.
-	UGridPanel* Grid = WidgetTree->ConstructWidget<UGridPanel>(UGridPanel::StaticClass(), TEXT("TimeScaleGrid"));
-	auto Place = [Grid](UWidget* Widget, int32 Row, int32 Column, int32 ColumnSpan)
-	{
-		if (UGridSlot* GridSlot = Grid->AddChildToGrid(Widget, Row, Column))
-		{
-			GridSlot->SetColumnSpan(ColumnSpan);
-			GridSlot->SetPadding(FMargin(0.0f, 2.0f, Column == 0 && ColumnSpan == 1 ? 8.0f : 0.0f, 2.0f));
-			GridSlot->SetHorizontalAlignment(HAlign_Fill);
-			GridSlot->SetVerticalAlignment(VAlign_Center);
-		}
-	};
-
-	Place(MakeText(TEXT("TimeScaleTitle"), TEXT("Time scale"), SectionTitleColor), 0, 0, 2);
 
 	// Speed bar: [<] [0.25x][0.5x][1x][1.5x][2x][4x][8x][16x] [>]. The arrows move one step; the current step is highlighted.
 	// Speeds the engine will not accept (World Settings -> Min/Max Global Time Dilation, 0.0001..20 by default) are dropped.
@@ -646,53 +639,44 @@ void UNomadsHudWidget::BuildTimePanel(UCanvasPanel* Canvas)
 	SpeedIndex = NearestSpeedIndex(TimeScaleDefault);
 	SpeedValue = SpeedSteps[SpeedIndex];
 
+	// One row: [<] [1x] [>]   Session 3:05   12:00. Clicking the speed pauses and resumes.
 	UHorizontalBox* Bar = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("SpeedBar"));
-	auto AddArrow = [this, Bar](const TCHAR* ButtonName, const TCHAR* Caption) -> UButton*
+	auto Add = [Bar](UWidget* Widget, float LeftGap)
 	{
-		UButton* Arrow = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), ButtonName);
-		Arrow->AddChild(MakeText(TEXT(""), Caption, FColor::White));
-		if (UHorizontalBoxSlot* S = Bar->AddChildToHorizontalBox(Arrow))
+		if (UHorizontalBoxSlot* S = Bar->AddChildToHorizontalBox(Widget))
 		{
-			S->SetPadding(FMargin(2.0f, 0.0f));
-			S->SetVerticalAlignment(VAlign_Fill);
+			S->SetPadding(FMargin(LeftGap, 0.0f, 0.0f, 0.0f));
+			S->SetVerticalAlignment(VAlign_Center);
 		}
-		return Arrow;
 	};
-	SpeedDownButton = AddArrow(TEXT("SpeedDownButton"), TEXT("<"));
-	SpeedDownButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleSpeedDown);
-	SpeedCells.Reset();
-	for (int32 i = 0; i < SpeedSteps.Num(); ++i)
+	auto MakeButton = [this](const TCHAR* ButtonName, const TCHAR* Caption) -> UButton*
 	{
-		USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
-		Box->SetWidthOverride(TimeBarCellWidth);
-		UBorder* Cell = WidgetTree->ConstructWidget<UBorder>(UBorder::StaticClass(), *FString::Printf(TEXT("SpeedCell%d"), i));
-		Cell->SetPadding(FMargin(2.0f, 3.0f));
-		Cell->SetHorizontalAlignment(HAlign_Center);
-		Cell->SetVerticalAlignment(VAlign_Center);
-		Cell->SetContent(MakeText(TEXT(""), FString::SanitizeFloat(SpeedSteps[i], 0) + TEXT("x"), FColor::White));
-		Box->AddChild(Cell);
-		if (UHorizontalBoxSlot* S = Bar->AddChildToHorizontalBox(Box))
-		{
-			S->SetPadding(FMargin(1.0f, 0.0f));
-		}
-		SpeedCells.Add(Cell);
-	}
-	SpeedUpButton = AddArrow(TEXT("SpeedUpButton"), TEXT(">"));
-	SpeedUpButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleSpeedUp);
-	StyleSpeedBar();
-	Place(MakeText(TEXT("SpeedLabel"), TEXT("Speed scale"), FColor::White), 1, 0, 1);
-	Place(Bar, 1, 1, 1);
+		UButton* Button = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), ButtonName);
+		Button->AddChild(MakeText(TEXT(""), Caption, FColor::White));
+		return Button;
+	};
+	SpeedDownButton = MakeButton(TEXT("SpeedDownButton"), TEXT("<"));
+	SpeedDownButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleSpeedDown);
+	Add(SpeedDownButton, 0.0f);
 
-	PauseButton = WidgetTree->ConstructWidget<UButton>(UButton::StaticClass(), TEXT("PauseButton"));
-	PauseButton->AddChild(MakeText(TEXT(""), TEXT("Pause: OFF"), FColor::White));
+	PauseButton = MakeButton(TEXT("PauseButton"), TEXT("1x"));
 	PauseButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandlePauseToggle);
-	StyleToggleButton(PauseButton, TEXT("Pause"), false);
-	Place(PauseButton, 2, 0, 2);
+	USizeBox* SpeedBox = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
+	SpeedBox->SetMinDesiredWidth(TimeBarCellWidth * 2.0f); // wide enough for "0.25x II", so the arrows don't move
+	SpeedBox->AddChild(PauseButton);
+	Add(SpeedBox, 4.0f);
 
-	SessionTimeText = MakeText(TEXT("SessionTimeText"), TEXT("Session time: 0:00"), FColor::White);
-	Place(SessionTimeText, 3, 0, 2);
+	SpeedUpButton = MakeButton(TEXT("SpeedUpButton"), TEXT(">"));
+	SpeedUpButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleSpeedUp);
+	Add(SpeedUpButton, 4.0f);
 
-	Border->SetContent(Grid);
+	SessionTimeText = MakeText(TEXT("SessionTimeText"), TEXT("Session 0:00"), FColor::White);
+	Add(SessionTimeText, 14.0f);
+	ClockText = MakeText(TEXT("ClockText"), TEXT(""), SectionTitleColor);
+	Add(ClockText, 14.0f);
+	StyleSpeedBar();
+
+	Border->SetContent(Bar);
 	TimePanel = Border;
 	Border->SetVisibility(bTimePanelOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 
@@ -740,7 +724,7 @@ void UNomadsHudWidget::ApplyTimeScale()
 		WS->SetTimeDilation(!bTimePanelOpen ? 1.0f : (bTimePaused ? PausedTimeScale : SpeedValue));
 	}
 	KeepPlayerRealTime(bTimePanelOpen);
-	StyleToggleButton(PauseButton, TEXT("Pause"), bTimePaused);
+	StyleSpeedBar();
 }
 
 void UNomadsHudWidget::KeepPlayerRealTime(bool bOn)
@@ -778,8 +762,10 @@ void UNomadsHudWidget::RefreshTimePanel()
 		const FString Clock = Total >= 3600
 			? FString::Printf(TEXT("%d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60)
 			: FString::Printf(TEXT("%d:%02d"), Total / 60, Total % 60);
-		SetTextIfChanged(SessionTimeText, FText::FromString(TEXT("Session time: ") + Clock));
+		SetTextIfChanged(SessionTimeText, FText::FromString(TEXT("Session ") + Clock));
 	}
+	const ANomadsTimeWeather* TW = GetTimeWeather(); // no time/weather in the level = no in-game clock
+	SetTextIfChanged(ClockText, FText::FromString(TW ? FormatHour(TW->Hour) : FString()));
 }
 
 void UNomadsHudWidget::HandlePauseToggle()
@@ -818,14 +804,12 @@ void UNomadsHudWidget::SetSpeedIndex(int32 NewIndex)
 
 void UNomadsHudWidget::StyleSpeedBar()
 {
-	static const FLinearColor CellOff(0.12f, 0.12f, 0.12f, 0.9f);
-	static const FLinearColor CellOn(0.10f, 0.55f, 0.15f, 1.0f); // same green as an ON toggle
-	for (int32 i = 0; i < SpeedCells.Num(); ++i)
+	if (PauseButton && SpeedSteps.IsValidIndex(SpeedIndex))
 	{
-		if (SpeedCells[i])
-		{
-			SpeedCells[i]->SetBrushColor(i == SpeedIndex ? CellOn : CellOff);
-		}
+		// The speed, green while running, red with a pause mark while paused.
+		PauseButton->SetBackgroundColor(bTimePaused ? ToggleOffColor : ToggleOnColor);
+		SetTextIfChanged(Cast<UTextBlock>(PauseButton->GetChildAt(0)), FText::FromString(
+			FString::SanitizeFloat(SpeedSteps[SpeedIndex], 0) + (bTimePaused ? TEXT("x  II") : TEXT("x"))));
 	}
 	if (SpeedDownButton)
 	{
@@ -859,12 +843,6 @@ namespace
 	bool bSyncingWeatherSliders = false;
 
 	const TCHAR* const WeatherNames[5] = { TEXT("Clear"), TEXT("Rain"), TEXT("Snow"), TEXT("Storm"), TEXT("Sand") };
-
-	FString FormatHour(float Hour)
-	{
-		const int32 Minutes = FMath::FloorToInt32(FMath::Fmod(FMath::Max(0.0f, Hour), 24.0f) * 60.0f + 0.5f) % (24 * 60);
-		return FString::Printf(TEXT("%02d:%02d"), Minutes / 60, Minutes % 60);
-	}
 
 	// The text shown next to a slider.
 	FString FormatWeatherValue(int32 Id, float V)

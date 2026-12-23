@@ -198,7 +198,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = "0.01"))
 	float TimeScaleDefault = 1.0f;
 
-	/** The speeds on the bar, left to right (x normal). The arrows move one step. The engine caps game speed at 20 (World Settings -> Max Global Time Dilation). */
+	/** The speeds the arrows step through, slowest first (x normal). The arrows move one step. The engine caps game speed at 20 (World Settings -> Max Global Time Dilation). */
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
 	TArray<float> TimeScaleSteps = { 0.25f, 0.5f, 1.0f, 1.5f, 2.0f, 4.0f, 8.0f, 16.0f };
 
@@ -206,7 +206,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale")
 	FVector2D TimePanelOffset = FVector2D(16.0f, 0.0f);
 
-	/** Width of each speed cell on the bar (px). */
+	/** Half the smallest width of the speed button (px). */
 	UPROPERTY(EditAnywhere, Category = "HUD|Time Scale", meta = (ClampMin = 24))
 	float TimeBarCellWidth = 52.0f;
 
@@ -338,7 +338,7 @@ private:
 	UFUNCTION() void HandleSpeedUp();
 	/** Moves the bar to a step (clamped), highlights it and, unless paused, applies it. */
 	void SetSpeedIndex(int32 NewIndex);
-	/** Highlights the current cell and greys the arrow that has nowhere to go. */
+	/** Writes the speed on its button (red while paused) and greys the arrow that has nowhere to go. */
 	void StyleSpeedBar();
 	/** Index of the step nearest to Speed (0 when there are no steps). */
 	int32 NearestSpeedIndex(float Speed) const;
@@ -439,7 +439,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UButton> SpeedUpButton;
 	UPROPERTY()
-	TArray<TObjectPtr<UBorder>> SpeedCells; // one per step, left to right (the current one is highlighted)
+	TObjectPtr<UTextBlock> ClockText; // in-game clock, as on the weather panel
 	TArray<float> SpeedSteps;                // sanitised copy of TimeScaleSteps, built with the panel
 	int32 SpeedIndex = 0;
 	UPROPERTY()
