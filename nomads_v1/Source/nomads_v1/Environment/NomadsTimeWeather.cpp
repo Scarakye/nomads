@@ -91,6 +91,33 @@ T* ResolveRigActor(UWorld* World, T* Authored, bool& bAmbiguous)
 	return Count == 1 ? Single : nullptr;
 }
 
+// Widest side of a campfire mesh at a given scale (cm).
+float CampfireWidth(const UStaticMesh& Mesh, const FVector& Scale)
+{
+	const FVector Extent = Mesh.GetBounds().BoxExtent * Scale.GetAbs();
+	return 2.0f * static_cast<float>(FMath::Max(Extent.X, Extent.Y));
+}
+
+// Size of a fire compared to the Medium campfire (1 = Medium, or no campfire mesh), and the world box of its campfire
+// meshes. Static meshes only: particle effects on the actor would inflate its bounds.
+float MeasureCampfire(const AActor& Fire, FBox& OutBounds)
+{
+	float Width = 0;
+	TInlineComponentArray<UStaticMeshComponent*> Meshes(&Fire);
+	for (const UStaticMeshComponent* Component : Meshes)
+	{
+		const UStaticMesh* Mesh = Component->GetStaticMesh();
+		if (Mesh && Mesh->GetName().StartsWith(TEXT("SM_Campfire_")))
+		{
+			Width = FMath::Max(Width, CampfireWidth(*Mesh, Component->GetComponentScale()));
+			OutBounds += Component->Bounds.GetBox();
+		}
+	}
+	const UStaticMesh* Medium = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Nomads/Environment/Campfire/SM_Campfire_Medium.SM_Campfire_Medium"));
+	const float MediumWidth = Medium ? CampfireWidth(*Medium, FVector::OneVector) : 182.0f;
+	return (Width > 0 && MediumWidth > 0) ? Width / MediumWidth : 1.0f;
+}
+
 // Warm or cold haze blends by optical contribution so Clear can have zero added density.
 FWeatherProfile EvaluateWeather(const float* Weights)
 {
@@ -349,11 +376,11 @@ void ANomadsTimeWeather::BindRig()
 void ANomadsTimeWeather::EndPlay(const EEndPlayReason::Type Reason)
 {
 	FWorldDelegates::LevelAddedToWorld.Remove(LevelAddedHandle);
-	for (const TWeakObjectPtr<UPointLightComponent>& Light : CampfireLights)
+	for (const FCampfireLight& Fire : CampfireLights)
 	{
-		if (Light.IsValid())
+		if (Fire.Light.IsValid())
 		{
-			Light->DestroyComponent();
+			Fire.Light->DestroyComponent();
 		}
 	}
 	if (Reason == EEndPlayReason::Destroyed)
@@ -456,12 +483,12 @@ void ANomadsTimeWeather::SetWeatherInstant(ENomadsWeather Target, float Intensit
 
 void ANomadsTimeWeather::ApplyCampfireSettings()
 {
-	for (const TWeakObjectPtr<UPointLightComponent>& Weak : CampfireLights)
+	for (const FCampfireLight& Fire : CampfireLights)
 	{
-		if (UPointLightComponent* Light = Weak.Get())
+		if (UPointLightComponent* Light = Fire.Light.Get())
 		{
-			Light->SetIntensity(CampfireIntensity);
-			Light->SetAttenuationRadius(CampfireRadius);
+			Light->SetIntensity(CampfireIntensity * FMath::Square(Fire.Size));
+			Light->SetAttenuationRadius(CampfireRadius * Fire.Size);
 		}
 	}
 }
@@ -525,9 +552,9 @@ void ANomadsTimeWeather::UpdateCampfireFlicker()
 	// Real time, not game time: at 16x speed the flames would strobe.
 	const double Time = GetWorld()->GetRealTimeSeconds();
 	const float Amount = bReducedEffects ? 0.0f : CampfireFlicker;
-	for (const TWeakObjectPtr<UPointLightComponent>& Weak : CampfireLights)
+	for (const FCampfireLight& Fire : CampfireLights)
 	{
-		UPointLightComponent* Light = Weak.Get();
+		UPointLightComponent* Light = Fire.Light.Get();
 		if (!Light || !Light->GetOwner())
 		{
 			continue;
@@ -536,7 +563,7 @@ void ANomadsTimeWeather::UpdateCampfireFlicker()
 		const double Phase = (GetTypeHash(Light->GetOwner()->GetFName()) % 1000) * (UE_DOUBLE_TWO_PI / 1000.0);
 		const double Wave = 0.055 * FMath::Sin(11.0 * Time + Phase) + 0.025 * FMath::Sin(19.0 * Time + Phase);
 		// Always from the setting, never from the last frame's value, so it can't drift.
-		Light->SetIntensity(FMath::Max(0.0f, CampfireIntensity * static_cast<float>(1.0 + Amount * Wave)));
+		Light->SetIntensity(FMath::Max(0.0f, CampfireIntensity * FMath::Square(Fire.Size) * static_cast<float>(1.0 + Amount * Wave)));
 	}
 }
 
@@ -738,7 +765,12 @@ void ANomadsTimeWeather::RegisterCampfire(AActor* Fire)
 	}
 
 	// Place the source above the campfire mesh so larger fires do not shadow their own light.
-	const FBox FireBounds = Fire->GetComponentsBoundingBox(true);
+	FBox FireBounds(ForceInit);
+	const float Size = MeasureCampfire(*Fire, FireBounds);
+	if (!FireBounds.IsValid)
+	{
+		FireBounds = Fire->GetComponentsBoundingBox(true);
+	}
 	FVector LightPosition = Fire->GetActorLocation() + FVector(0, 0, 80);
 	if (FireBounds.IsValid)
 	{
@@ -749,12 +781,12 @@ void ANomadsTimeWeather::RegisterCampfire(AActor* Fire)
 	Light->SetMobility(EComponentMobility::Movable);
 	Light->SetRelativeLocation(Fire->GetRootComponent()->GetComponentTransform().InverseTransformPosition(LightPosition));
 	Light->SetIntensityUnits(ELightUnits::Lumens);
-	Light->SetIntensity(CampfireIntensity);
-	Light->SetAttenuationRadius(CampfireRadius);
+	Light->SetIntensity(CampfireIntensity * FMath::Square(Size));
+	Light->SetAttenuationRadius(CampfireRadius * Size);
 	Light->SetLightColor(FLinearColor(1.0f, 0.38f, 0.10f));
 	Light->SetCastShadows(true);
 	Light->RegisterComponent();
-	CampfireLights.Add(Light);
+	CampfireLights.Add({ Light, Size });
 }
 
 void ANomadsTimeWeather::ForEachLight(TFunctionRef<void(const FVector&, float)> Visit) const

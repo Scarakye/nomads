@@ -89,8 +89,10 @@ public:
 	UPROPERTY(EditAnywhere, Category="Weather")
 	TObjectPtr<UMaterialParameterCollection> SurfaceParameters;
 
+	/** Light radius of a MEDIUM campfire. Other sizes scale with the width of their mesh (Small ~0.6x, Large ~1.5x). */
 	UPROPERTY(EditAnywhere, Config, Category="Campfire", meta=(ClampMin="0"))
 	float CampfireRadius = 950;
+	/** Brightness of a MEDIUM campfire. Other sizes get it x size squared, so a bigger circle is lit to its edge too. */
 	UPROPERTY(EditAnywhere, Config, Category="Campfire", meta=(ClampMin="0"))
 	float CampfireIntensity = 1250;
 	/** Strength of the flame flicker on campfire lights: 1 = brightness moves between 92 % and 108 %, 0 = steady.
@@ -138,7 +140,7 @@ public:
 private:
 	/** Calls Visit(ground point, lit radius) for every light of a registered campfire that is switched on. */
 	void ForEachLight(TFunctionRef<void(const FVector&, float)> Visit) const;
-	/** Every tick: campfire light brightness = CampfireIntensity x a small wave on real time. */
+	/** Every tick: campfire light brightness = its size-scaled CampfireIntensity x a small wave on real time. */
 	void UpdateCampfireFlicker();
 	void BindRig();
 	void UpdateEnvironment();
@@ -173,7 +175,13 @@ private:
 	float AppliedWetness = -1;
 	float AppliedSnow = -1;
 	FDelegateHandle LevelAddedHandle;
-	TArray<TWeakObjectPtr<class UPointLightComponent>> CampfireLights;
+	/** A light made by this class, with its fire's size compared to a Medium campfire (1 = Medium). */
+	struct FCampfireLight
+	{
+		TWeakObjectPtr<class UPointLightComponent> Light;
+		float Size = 1;
+	};
+	TArray<FCampfireLight> CampfireLights;
 	TArray<TWeakObjectPtr<AActor>> Campfires;
 
 	// What the panel's Reset restores: a copy of the settings taken at the end of BeginPlay.

@@ -1044,8 +1044,8 @@ void UNomadsHudWidget::BuildWeatherPanel(UCanvasPanel* Canvas)
 
 	// ---- Campfire ----
 	AddHeader(TEXT("Campfire"));
-	AddSlider(WS_CampRadius, TEXT("Light radius"), CampfireRadiusRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPCampRadius);
-	AddSlider(WS_CampIntensity, TEXT("Light intensity"), CampfireIntensityRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPCampIntensity);
+	AddSlider(WS_CampRadius, TEXT("Medium radius"), CampfireRadiusRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPCampRadius);
+	AddSlider(WS_CampIntensity, TEXT("Medium intensity"), CampfireIntensityRange)->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleWPCampIntensity);
 
 	{
 		UButton* Reset = MakeCheatButton(C, TEXT("Reset to level start"));
