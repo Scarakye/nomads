@@ -91,6 +91,7 @@ def create(*, confirm=False):
         mat = tools.create_asset(name, folder, ue.Material, ue.MaterialFactoryNew())
         mat.set_editor_property("material_domain", ue.MaterialDomain.MD_POST_PROCESS)
         mat.set_editor_property("blendable_location", ue.BlendableLocation.BL_SCENE_COLOR_BEFORE_DOF)
+        mat.set_editor_property("disable_pre_exposure_scale", True)  # see patch_exposure()
 
         def node(kind, x, y, **props):
             e = lib.create_material_expression(mat, kind, x, y)
@@ -124,6 +125,22 @@ def create(*, confirm=False):
         ue.EditorAssetLibrary.save_loaded_asset(mi, only_if_is_dirty=False)
         done.append(HIGHLIGHT_INSTANCE)
     return done or "Already exist, unchanged"
+
+
+def patch_exposure(*, confirm=False):
+    """Tick "Disable Pre Exposure Scale" on M_ResourceHighlight. The HLSL reads and returns the picture with the exposure already in it;
+    without the tick the engine multiplies it in a second time, and the whole picture flashes whenever something is outlined. Idempotent."""
+    if not confirm:
+        raise ValueError("Explicit confirm=True required")
+    _no_pie()
+    mat = ue.load_asset(HIGHLIGHT)
+    if mat.get_editor_property("disable_pre_exposure_scale"):
+        return "already patched"
+    mat.set_editor_property("disable_pre_exposure_scale", True)
+    ue.MaterialEditingLibrary.recompile_material(mat)
+    if not ue.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False):
+        raise RuntimeError("Save failed")
+    return "patched"
 
 
 _A1 = "int stencilP = (int)(SceneTextureLookup(uv, PPI_CustomStencil, false).r + 0.5);"
@@ -160,6 +177,8 @@ def check():
     lib = ue.MaterialEditingLibrary
     out = {"material": ue.EditorAssetLibrary.does_asset_exist(HIGHLIGHT),
            "instance": ue.EditorAssetLibrary.does_asset_exist(HIGHLIGHT_INSTANCE)}
+    if out["material"]:
+        out["exposure_patched"] = ue.load_asset(HIGHLIGHT).get_editor_property("disable_pre_exposure_scale")
     if out["instance"]:
         mi = ue.load_asset(HIGHLIGHT_INSTANCE)
         out["parent"] = mi.get_editor_property("parent").get_path_name()
