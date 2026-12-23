@@ -19,6 +19,7 @@ class UNomadsStatusComponent;
 class UNomadKnowledgeComponent;
 class UNomadsSurvivalComponent;
 class UNomadsActivityLogComponent;
+class UNomadsMemoryComponent;
 class UAnimSequence;
 class ANomadsTimeWeather;
 struct FPathFollowingResult;
@@ -499,6 +500,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Log")
 	UNomadsActivityLogComponent* GetActivityLog() const { return ActivityLog; }
 
+	/** The places and resources this nomad has seen itself (see Notes/discovery-memory.md). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Memory")
+	UNomadsMemoryComponent* GetMemory() const { return Memory; }
+
 	/**
 	 * Player order: eat / drink at this stockpile (the needier of Water -> Thirsty, Plants -> Hungry).
 	 * Stores the patch and sends the event Unit.Order.Consume; the tree's Surviving state walks there and uses it.
@@ -633,6 +638,10 @@ protected:
 	/** What happened to this nomad, newest first (see Notes/nomad-behaviour.md). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Log")
 	TObjectPtr<UNomadsActivityLogComponent> ActivityLog;
+
+	/** What this nomad remembers seeing (Notes/discovery-memory.md). Filled by ANomadsDiscovery. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Memory")
+	TObjectPtr<UNomadsMemoryComponent> Memory;
 
 	/** Nature words the names are picked from at level start, no two nomads alike (MS1 T13). Empty the list for "Nomad N". */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Identity")

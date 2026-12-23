@@ -315,6 +315,7 @@ private:
 	UFUNCTION() void HandleThirstyMin();
 	UFUNCTION() void HandleThirstyMax();
 	UFUNCTION() void HandleLabelsToggle();
+	UFUNCTION() void HandleRevealToggle();
 	/** Hold still / Freeze status: toggle for all selected nomads (new value = opposite of the last selected nomad's). */
 	void ToggleHeldForSelected();
 	void ToggleFrozenForSelected();

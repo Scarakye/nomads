@@ -13,6 +13,7 @@
 #include "Appearance/NomadBipedAppearanceComponent.h"
 #include "Log/NomadsActivityLogComponent.h"
 #include "Environment/NomadsTimeWeather.h"
+#include "Discovery/NomadsDiscovery.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -71,6 +72,8 @@ static void RefreshToggleButtons(UWidgetTree* Tree, const ANomadsUnit* Active)
 	const bool bFrozen = Active && Active->GetStatus() && Active->GetStatus()->IsFrozen();
 	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("HoldStillButton")), TEXT("Hold still"), bHeld);
 	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("FreezeStatusButton")), TEXT("Freeze status"), bFrozen);
+	const ANomadsDiscovery* Discovery = ANomadsDiscovery::Get(Tree);
+	StyleToggleButton(Tree->FindWidget<UButton>(TEXT("RevealMapButton")), TEXT("Show whole map"), !Discovery || Discovery->IsRevealAll());
 }
 
 UNomadsHudWidget::UNomadsHudWidget(const FObjectInitializer& ObjectInitializer)
@@ -391,6 +394,9 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 	UButton* LabelsButton = MakeCheatButton(Buttons, TEXT("Bar labels: OFF"));
 	LabelsButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleLabelsToggle);
 	LabelsToggleText = Cast<UTextBlock>(LabelsButton->GetChildAt(0));
+	UButton* RevealButton = MakeCheatButton(Buttons, TEXT("Show whole map: OFF"));
+	RevealButton->Rename(TEXT("RevealMapButton"), WidgetTree); // named so RefreshToggleButtons and scripts can find it
+	RevealButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleRevealToggle);
 	TimePanelToggleButton = MakeCheatButton(Buttons, TEXT("Time scale panel: OFF"));
 	TimePanelToggleButton->Rename(TEXT("TimePanelToggleButton"), WidgetTree); // named for scripts
 	TimePanelToggleButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleTimePanelToggle);
@@ -609,6 +615,14 @@ void UNomadsHudWidget::HandleRandomMorph() { RandomMorphForSelected(); }
 
 void UNomadsHudWidget::HandleHoldToggle() { ToggleHeldForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
 void UNomadsHudWidget::HandleFreezeToggle() { ToggleFrozenForSelected(); RefreshToggleButtons(WidgetTree, GetActiveUnit()); }
+
+void UNomadsHudWidget::HandleRevealToggle()
+{
+	if (ANomadsDiscovery* Discovery = ANomadsDiscovery::Get(this))
+	{
+		Discovery->SetRevealAll(!Discovery->IsRevealAll());
+	}
+}
 
 void UNomadsHudWidget::HandleLabelsToggle()
 {

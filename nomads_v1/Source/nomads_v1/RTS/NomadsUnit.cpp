@@ -18,6 +18,7 @@
 #include "Knowledge/NomadsKnowledgeComponent.h"
 #include "Survival/NomadsSurvivalComponent.h"
 #include "Log/NomadsActivityLogComponent.h"
+#include "Memory/NomadsMemoryComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -115,6 +116,7 @@ ANomadsUnit::ANomadsUnit()
 	// --- Survival (own component; eating, drinking, personal supply, giving and requesting) ---
 	Survival = CreateDefaultSubobject<UNomadsSurvivalComponent>(TEXT("Survival"));
 	ActivityLog = CreateDefaultSubobject<UNomadsActivityLogComponent>(TEXT("ActivityLog"));
+	Memory = CreateDefaultSubobject<UNomadsMemoryComponent>(TEXT("Memory"));
 
 	FitPlaceholderToCapsule();
 }

@@ -1,4 +1,5 @@
 #include "NomadsRTSController.h"
+#include "Discovery/NomadsDiscovery.h"
 #include "nomads_v1.h"
 #include "NomadsCameraPawn.h"
 #include "NomadsHUD.h"
@@ -290,6 +291,13 @@ void ANomadsRTSController::RefreshHighlight(AActor* Actor)
 
 void ANomadsRTSController::UpdateHover()
 {
+	// A selected object that went dark lets go (its last witness died).
+	if (SelectedEnvActor.IsValid() && !ANomadsDiscovery::CanSeeActor(this, SelectedEnvActor.Get()))
+	{
+		InspectResource(nullptr);
+		SelectEnvironmentActor(nullptr);
+	}
+
 	const bool bEnabled = CVarNomadsHighlight.GetValueOnGameThread() != 0;
 
 	// Hover = the environment object under the cursor. A nomad under the cursor wins (nomads are not outlined here),
@@ -417,10 +425,12 @@ AActor* ANomadsRTSController::PickEnvActorUnderCursor() const
 {
 	// Units ignore the Visibility channel, so these traces pass through them and hit what is behind.
 	FHitResult Hit;
+	// Fog of war: what the player can't see can't be hovered, selected or ordered (Notes/discovery-memory.md).
+	auto Visible = [this, &Hit](AActor* Found) { return Found && ANomadsDiscovery::CanSeePoint(this, Hit.ImpactPoint) ? Found : nullptr; };
 	if (bPickWithComplexCollision && GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ true, Hit))
 	{
 		// Real triangles: finds a tree's leaves and campfires (no simple collision).
-		if (AActor* Found = ResolveEnvTarget(Hit.GetActor()))
+		if (AActor* Found = Visible(ResolveEnvTarget(Hit.GetActor())))
 		{
 			return Found;
 		}
@@ -428,7 +438,7 @@ AActor* ANomadsRTSController::PickEnvActorUnderCursor() const
 	// Simple collision (what every pick used before): a tree's trunk, grass, stockpile disc.
 	if (GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ false, Hit))
 	{
-		return ResolveEnvTarget(Hit.GetActor());
+		return Visible(ResolveEnvTarget(Hit.GetActor()));
 	}
 	return nullptr;
 }
