@@ -110,6 +110,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Lessons
+- 2026-12-23 · MS1: QA refused three tests because the sessions had gone on to their next target, as `milestones.md` tells them to. Cause: two rules
+  written apart. Now the request names the build. Walk a new rule through the whole loop before a run.
 - 2026-12-22 · Claude's remaining usage can't be read, only a stop (`Notes/producer/usage_check.py`, from the logs). So the milestone watch runs on Codex.
   GPT-6 Luna low stopped halfway through a check; GPT-6.2 Sol medium did both test cases right. Test a watch on its final model.
 - 2026-12-22 · The Codex Advisor didn't put plans on the board: its skills said "send a direct link" and the board rule was only in `CLAUDE.md`.

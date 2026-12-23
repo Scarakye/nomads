@@ -73,7 +73,8 @@ Feature sessions write code side by side; building and testing take turns, becau
 2. **Build point.** Wait until every session that is writing code, Codex included, has reported "code ready", so that no half-written file gets built. Have
    Codex's code reviewed. Then one build for all of it.
 3. **Test and write.** QA tests the built targets one after another. Meanwhile the sessions fix reported bugs or write the next targets.
-   A session that waits for QA and has a next target starts on it.
+   A session that waits for QA and has a next target starts on it. The QA request names the build that has the feature, so newer code doesn't
+   stop the test.
 4. **Commit** each target QA has passed, one commit per target, so that the user can undo one without the others.
 5. Back to 2, until every target is closed. While something is open, always leave at least one agent running when your turn ends.
 

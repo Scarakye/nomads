@@ -14,9 +14,10 @@ You start each message without memory of the last one. `Notes/qa.md` is your mem
 1. Read `Notes/qa.md`, `Notes/producer/locks.md`, the "Active claims" table in `Notes/producer/board.md`, and `Notes/unreal-mcp-lessons.md`
    section "Headless Editor tests".
 2. `python Notes/agents/dashboard/dash.py start qa "<feature>: test"` (or `re-test`, `regression`).
-3. **Is it built?** The last build is `nomads_v1/Saved/Logs/build-latest.txt`: its file time, and `Result: Succeeded` near the end. If one of
-   the request's `Files` is newer, or the build failed, you would be testing the old version: report "not built" to the requester and stop.
-   Ignore newer files that aren't in the request: other sessions may be writing them. No `Files` line: compare all of `nomads_v1/Source/`.
+3. **Is it built?** The last build is `nomads_v1/Saved/Logs/build-latest.txt`: its file time, and `Result: Succeeded` near the end. The request
+   names the build that contains the feature. Test if that build, or a later one, is the last successful build. Code changed after the build
+   doesn't stop the test: note in the report that newer code isn't covered yet. Otherwise report "not built" to the requester and stop.
+   No `Build` line in the request: test if none of its `Files` is newer than the build; if one is, ask the requester which build has the feature.
    (`Binaries/` is closed to agents by a project rule; the log is enough.)
 
 ## Feature test

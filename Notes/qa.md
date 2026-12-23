@@ -10,6 +10,7 @@ Read .claude/skills/qa/SKILL.md and follow it.
 from: <your role> · thread: <your thread id> · request: test | re-test | regression
 Feature: <name> · note: Notes/<feature>.md · what changed: <one line>
 The user asked for: "<their words>"
+Build: <time of the first build that contains this feature, or this fix>
 Files: <the source files this feature changed>
 Bugs fixed (re-test only): <names from QA's report>
 ```
