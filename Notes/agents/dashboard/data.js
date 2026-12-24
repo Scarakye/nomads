@@ -182,16 +182,88 @@ window.dashData({
      "start": "2026-12-23T19:41:38Z",
      "min": null,
      "end": "2026-12-23T19:48:01Z"
+    },
+    {
+     "title": "MS3: prepare the go (plans, pictures, go check)",
+     "start": "2026-12-23T23:50:13Z",
+     "min": null,
+     "end": "2026-12-24T01:21:21Z"
+    },
+    {
+     "title": "MS3: run the milestone",
+     "start": "2026-12-24T01:21:21Z",
+     "min": null,
+     "end": "2026-12-24T01:21:56Z"
+    },
+    {
+     "title": "MS3: build 1 (wait for code ready from D, A, B)",
+     "start": "2026-12-24T01:21:56Z",
+     "min": null,
+     "end": "2026-12-24T01:34:50Z"
+    },
+    {
+     "title": "MS3: build 2 (waits for lanes A and B)",
+     "start": "2026-12-24T01:34:51Z",
+     "min": null,
+     "end": "2026-12-24T01:38:14Z"
+    },
+    {
+     "title": "MS3: build 3 (lanes A and D: moving the tribe, generated maps)",
+     "start": "2026-12-24T01:38:14Z",
+     "min": null,
+     "end": "2026-12-24T01:48:25Z"
+    },
+    {
+     "title": "MS3: build 4 (generated maps, T13)",
+     "start": "2026-12-24T01:48:26Z",
+     "min": null,
+     "end": "2026-12-24T01:49:02Z"
+    },
+    {
+     "title": "MS3 run: builds, reviews, commits",
+     "start": "2026-12-24T01:49:02Z",
+     "min": null,
+     "end": "2026-12-24T02:15:39Z"
+    },
+    {
+     "title": "MS3 run: hand-over to a fresh thread",
+     "start": "2026-12-24T02:15:39Z",
+     "min": null,
+     "end": "2026-12-24T02:16:53Z"
+    },
+    {
+     "title": "Leading the MS3 run",
+     "start": "2026-12-24T02:16:53Z",
+     "min": null,
+     "end": "2026-12-24T04:34:06Z"
+    },
+    {
+     "title": "MS3 build 10",
+     "start": "2026-12-24T04:34:06Z",
+     "min": 8,
+     "end": "2026-12-24T04:35:06Z"
+    },
+    {
+     "title": "MS3 build 11",
+     "start": "2026-12-24T04:40:27Z",
+     "min": null,
+     "end": "2026-12-24T04:41:38Z"
+    },
+    {
+     "title": "MS3: waits for QA's round on the generated maps, then final check, .exe and review page",
+     "start": "2026-12-24T05:45:00Z",
+     "min": null,
+     "end": "2026-12-24T06:44:35Z"
+    },
+    {
+     "title": "MS3: last .exe and review page, after the final check",
+     "start": "2026-12-24T06:44:35Z",
+     "min": null,
+     "end": "2026-12-24T08:34:44Z"
     }
    ],
-   "log": "70cdb560-f04c-4277-be1e-ce645f478165",
-   "tokens": 262010,
-   "current": {
-    "title": "MS3: prepare the go (plans, pictures, go check)",
-    "start": "2026-12-23T23:50:13Z",
-    "min": null
-   },
-   "waiting": "your pick of a look, then your go"
+   "log": "58ce2cd3-4538-4629-b6d3-1796a04a88d9",
+   "tokens": 239067
   },
   {
    "id": "build-manager",
@@ -206,6 +278,24 @@ window.dashData({
      "start": "2026-12-22T18:07:46Z",
      "min": 10,
      "end": "2026-12-22T18:10:37Z"
+    },
+    {
+     "title": "T27: prepare the .exe with 3 maps (no cooking yet)",
+     "start": "2026-12-24T04:23:44Z",
+     "min": null,
+     "end": "2026-12-24T04:27:09Z"
+    },
+    {
+     "title": "T27: test the .exe without clicking",
+     "start": "2026-12-24T04:27:10Z",
+     "min": null,
+     "end": "2026-12-24T04:27:46Z"
+    },
+    {
+     "title": "T27: make the MS3 .exe and let it play a journey",
+     "start": "2026-12-24T04:54:11Z",
+     "min": 25,
+     "end": "2026-12-24T05:05:19Z"
     }
    ],
    "items": 15
@@ -216,85 +306,8 @@ window.dashData({
    "group": "standing",
    "model": "GPT-6.3 Astra high",
    "reports": "Producer, you for art",
-   "queue": [
-    {
-     "title": "MS3 T26 Map materials",
-     "min": 20
-    },
-    {
-     "title": "MS3 T23 Skeleton and dust art",
-     "min": 15
-    },
-    {
-     "title": "MS3 T19 Dawn outlines",
-     "min": 13
-    },
-    {
-     "title": "MS3 T10 Particle fires in three sizes",
-     "min": 13
-    },
-    {
-     "title": "MS3 T11 Gatherable reeds",
-     "min": 12
-    },
-    {
-     "title": "MS3 T12 Pond lines",
-     "min": 10
-    },
-    {
-     "title": "MS3 T13 Default ears and horns slot",
-     "min": 16
-    },
-    {
-     "title": "MS3 T16 Genetic wings and outline",
-     "min": 29
-    },
-    {
-     "title": "MS3 T17 Family ear variants",
-     "min": 19
-    },
-    {
-     "title": "MS3 T18 Compact Cat walk",
-     "min": 20
-    }
-   ],
+   "queue": [],
    "done": [
-    {
-     "title": "T8 collapse pose",
-     "start": "2026-12-22T23:59:22Z",
-     "min": null,
-     "end": "2026-12-23T00:06:47Z"
-    },
-    {
-     "title": "T7 grab animation",
-     "start": "2026-12-23T00:06:48Z",
-     "min": null,
-     "end": "2026-12-23T00:09:37Z"
-    },
-    {
-     "title": "T14 campfire effects",
-     "start": "2026-12-23T00:09:38Z",
-     "min": null,
-     "end": "2026-12-23T00:50:31Z"
-    },
-    {
-     "title": "T14 + T15 in the Editor",
-     "start": "2026-12-23T00:50:31Z",
-     "min": 10,
-     "end": "2026-12-23T00:58:08Z"
-    },
-    {
-     "title": "T16 + T17 in the level",
-     "start": "2026-12-23T01:48:50Z",
-     "min": 20,
-     "end": "2026-12-23T01:56:49Z"
-    },
-    {
-     "title": "T8 collapse pose: check",
-     "start": "2026-12-23T04:46:07Z",
-     "min": null,
-     "end": "2026-12-23T04:47:45Z"
-    },
     {
      "title": "Refresh Advisor before MS2",
      "start": "2026-12-23T15:16:32Z",
@@ -498,16 +511,168 @@ window.dashData({
      "start": "2026-12-23T23:50:26Z",
      "min": null,
      "end": "2026-12-24T00:14:59Z"
+    },
+    {
+     "title": "MS3 T9 Sight, memory and moonlight",
+     "start": "2026-12-24T00:15:24Z",
+     "min": 23,
+     "end": "2026-12-24T01:22:25Z"
+    },
+    {
+     "title": "MS3 T26 Map materials",
+     "start": "2026-12-24T01:22:25Z",
+     "min": 20,
+     "end": "2026-12-24T01:29:26Z"
+    },
+    {
+     "title": "MS3 T19 Dawn outlines",
+     "start": "2026-12-24T01:29:26Z",
+     "min": 13,
+     "end": "2026-12-24T01:33:49Z"
+    },
+    {
+     "title": "MS3 T9 Charcoal implementation",
+     "start": "2026-12-24T01:33:49Z",
+     "min": 15,
+     "end": "2026-12-24T01:34:32Z"
+    },
+    {
+     "title": "MS3 T19 Offline outline proof",
+     "start": "2026-12-24T01:34:32Z",
+     "min": 5,
+     "end": "2026-12-24T01:35:11Z"
+    },
+    {
+     "title": "MS3 T10 Particle fires in three sizes",
+     "start": "2026-12-24T01:35:11Z",
+     "min": 8,
+     "end": "2026-12-24T01:39:29Z"
+    },
+    {
+     "title": "MS3 T26 Map materials install",
+     "start": "2026-12-24T01:39:29Z",
+     "min": 7,
+     "end": "2026-12-24T01:40:46Z"
+    },
+    {
+     "title": "MS3 T23 Remains reload",
+     "start": "2026-12-24T01:40:46Z",
+     "min": 4,
+     "end": "2026-12-24T01:42:32Z"
+    },
+    {
+     "title": "MS3 T19 Dawn outline checks and save",
+     "start": "2026-12-24T01:42:32Z",
+     "min": 6,
+     "end": "2026-12-24T01:47:18Z"
+    },
+    {
+     "title": "MS3 T12 Pond lines",
+     "start": "2026-12-24T01:47:18Z",
+     "min": 5,
+     "end": "2026-12-24T01:48:23Z"
+    },
+    {
+     "title": "MS3 T19 Final ink reload",
+     "start": "2026-12-24T01:48:23Z",
+     "min": 1,
+     "end": "2026-12-24T01:50:01Z"
+    },
+    {
+     "title": "MS3 T9 Charcoal material after build 2",
+     "start": "2026-12-24T01:50:01Z",
+     "min": 8,
+     "end": "2026-12-24T01:53:05Z"
+    },
+    {
+     "title": "MS3 T13 Default ears and horns slot",
+     "start": "2026-12-24T01:53:05Z",
+     "min": 5,
+     "end": "2026-12-24T01:54:31Z"
+    },
+    {
+     "title": "MS3 T10 Campfire install",
+     "start": "2026-12-24T01:54:31Z",
+     "min": 5,
+     "end": "2026-12-24T02:00:35Z"
+    },
+    {
+     "title": "MS3 T11 Gatherable reeds",
+     "start": "2026-12-24T02:00:35Z",
+     "min": 5,
+     "end": "2026-12-24T02:03:13Z"
+    },
+    {
+     "title": "MS3 T12 Pond material and pictures",
+     "start": "2026-12-24T02:03:13Z",
+     "min": 5,
+     "end": "2026-12-24T02:09:31Z"
+    },
+    {
+     "title": "MS3 T17 Family ear variants",
+     "start": "2026-12-24T02:09:31Z",
+     "min": 13,
+     "end": "2026-12-24T02:13:43Z"
+    },
+    {
+     "title": "MS3 T18 Compact Cat walk",
+     "start": "2026-12-24T02:13:43Z",
+     "min": 14,
+     "end": "2026-12-24T02:15:27Z"
+    },
+    {
+     "title": "MS3 T12 Pond second trial and save",
+     "start": "2026-12-24T02:15:27Z",
+     "min": 5,
+     "end": "2026-12-24T02:19:26Z"
+    },
+    {
+     "title": "MS3 T16 Genetic wings and outline",
+     "start": "2026-12-24T02:19:26Z",
+     "min": 9,
+     "end": "2026-12-24T02:22:55Z"
+    },
+    {
+     "title": "MS3 T17 Save family ears",
+     "start": "2026-12-24T02:23:46Z",
+     "min": 6,
+     "end": "2026-12-24T02:27:27Z"
+    },
+    {
+     "title": "MS3 T18 Save and test Compact Cat walk",
+     "start": "2026-12-24T02:27:27Z",
+     "min": 6,
+     "end": "2026-12-24T02:32:58Z"
+    },
+    {
+     "title": "MS3 T23 Map memory handover",
+     "start": "2026-12-24T02:36:32Z",
+     "min": 10,
+     "end": "2026-12-24T02:41:30Z"
+    },
+    {
+     "title": "MS3 T9 isolated moving frame time",
+     "start": "2026-12-24T04:00:48Z",
+     "min": 10,
+     "end": "2026-12-24T04:04:26Z"
+    },
+    {
+     "title": "T10: campfires lean more in the wind (fix 1)",
+     "start": "2026-12-24T04:23:43Z",
+     "min": null,
+     "end": "2026-12-24T04:23:54Z"
+    },
+    {
+     "title": "MS3 T10 Wind lean fix round 1",
+     "start": "2026-12-24T04:23:54Z",
+     "min": null,
+     "end": "2026-12-24T04:35:15Z"
     }
    ],
-   "log": "codex:01a2a4d3-1135-79b0-b5e5-a29c579e13dd",
-   "tokens": 125578,
-   "limit": 160000,
-   "current": {
-    "title": "MS3 T9 Sight, memory and moonlight",
-    "start": "2026-12-24T00:15:24Z",
-    "min": 23
-   }
+   "log": "codex:01a2a5d0-4f5b-70b0-8d76-2ee195a941ac",
+   "tokens": 176235,
+   "waiting": "QA on generated maps and older wing setups, plus pond choice",
+   "limit": 160000
   },
   {
    "id": "dashboard-keeper",
@@ -827,10 +992,64 @@ window.dashData({
      "start": "2026-12-23T23:48:06Z",
      "min": null,
      "end": "2026-12-24T00:16:06Z"
+    },
+    {
+     "title": "MS3 A T1,T5,T6: test",
+     "start": "2026-12-24T01:36:30Z",
+     "min": null,
+     "end": "2026-12-24T01:36:43Z"
+    },
+    {
+     "title": "MS3 T26 terrain + T23 remains art: test",
+     "start": "2026-12-24T01:43:20Z",
+     "min": null,
+     "end": "2026-12-24T01:43:29Z"
+    },
+    {
+     "title": "MS3 T19+T9: test",
+     "start": "2026-12-24T01:53:42Z",
+     "min": null,
+     "end": "2026-12-24T01:53:50Z"
+    },
+    {
+     "title": "MS3 T13 Gen Tool Ears/Horns slot: test",
+     "start": "2026-12-24T01:54:26Z",
+     "min": null,
+     "end": "2026-12-24T01:54:31Z"
+    },
+    {
+     "title": "MS3 T10 particle campfires: test",
+     "start": "2026-12-24T02:05:24Z",
+     "min": null,
+     "end": "2026-12-24T02:05:39Z"
+    },
+    {
+     "title": "MS3 T11 reeds: test (pending)",
+     "start": "2026-12-24T02:06:18Z",
+     "min": null,
+     "end": "2026-12-24T02:06:19Z"
+    },
+    {
+     "title": "Art checks, batch 1 of 2",
+     "start": "2026-12-24T04:05:15Z",
+     "min": null,
+     "end": "2026-12-24T04:51:50Z"
+    },
+    {
+     "title": "MS3 D world maps T20-T23 + art on generated maps: test",
+     "start": "2026-12-24T04:51:50Z",
+     "min": null,
+     "end": "2026-12-24T06:38:13Z"
+    },
+    {
+     "title": "MS3 final regression",
+     "start": "2026-12-24T06:40:40Z",
+     "min": null,
+     "end": "2026-12-24T08:01:41Z"
     }
    ],
-   "log": "4cc967e8-05dc-48fd-a3be-5111c71c422d",
-   "tokens": 159011
+   "log": "a3d67e48-de58-4619-8fa5-6550e4b4eb2f",
+   "tokens": 289099
   },
   {
    "id": "designer",
@@ -898,8 +1117,7 @@ window.dashData({
    "model": "GPT-6.2 Sol",
    "reports": "Producer",
    "queue": [],
-   "done": [],
-   "waiting": "a milestone run (off now)"
+   "done": []
   },
   {
    "id": "ms3-d",
@@ -907,119 +1125,186 @@ window.dashData({
    "group": "feature",
    "model": "Opus 5.6",
    "reports": "Producer",
-   "queue": [
+   "queue": [],
+   "done": [
     {
-     "title": "Interface for all lanes + proof: swap the map under the tribe",
-     "min": 13
+     "title": "Build 1: interface, stand-ins and proof code",
+     "start": "2026-12-24T01:21:05Z",
+     "min": 5,
+     "end": "2026-12-24T01:33:02Z"
     },
     {
-     "title": "T20 Generated maps",
-     "min": 25
+     "title": "T23: a map remembers (code), tests on build 3",
+     "start": "2026-12-24T01:50:38Z",
+     "min": null,
+     "end": "2026-12-24T02:01:17Z"
     },
     {
-     "title": "T21 A world of stitched maps",
-     "min": 6
+     "title": "Tests on build 6: remember, check_seeds, proof, swap_busy",
+     "start": "2026-12-24T02:23:51Z",
+     "min": null,
+     "end": "2026-12-24T04:08:32Z"
     },
     {
-     "title": "T22 Moving the tribe",
-     "min": 18
+     "title": "Test build 8: seeds, proof, walk to the edge",
+     "start": "2026-12-24T04:08:32Z",
+     "min": null,
+     "end": "2026-12-24T04:10:52Z"
     },
     {
-     "title": "T23 A map remembers",
-     "min": 18
+     "title": "World map tests on build 8",
+     "start": "2026-12-24T04:10:52Z",
+     "min": 20,
+     "end": "2026-12-24T04:18:28Z"
+    },
+    {
+     "title": "Fix: order to a rock on a plateau (T20)",
+     "start": "2026-12-24T04:18:56Z",
+     "min": null,
+     "end": "2026-12-24T04:22:18Z"
+    },
+    {
+     "title": "Rock fix: re-test on build 9",
+     "start": "2026-12-24T04:22:18Z",
+     "min": 8,
+     "end": "2026-12-24T04:30:22Z"
+    },
+    {
+     "title": "T27: self-test command for the .exe",
+     "start": "2026-12-24T04:30:53Z",
+     "min": null,
+     "end": "2026-12-24T04:34:06Z"
+    },
+    {
+     "title": "Test build 10: ponds from a plateau, self-test",
+     "start": "2026-12-24T04:35:07Z",
+     "min": 10,
+     "end": "2026-12-24T04:39:57Z"
+    },
+    {
+     "title": "Self-played journey on build 11 (goal 5/5)",
+     "start": "2026-12-24T04:41:51Z",
+     "min": null,
+     "end": "2026-12-24T04:53:25Z"
+    },
+    {
+     "title": "Journey self-test on build 11: 5/5",
+     "start": "2026-12-24T04:53:25Z",
+     "min": null,
+     "end": "2026-12-24T04:53:26Z"
     }
    ],
-   "done": [],
-   "log": "6735b6a7-5526-4604-864f-93449c8500da",
-   "tokens": 254857,
-   "waiting": "the user's go on MS3"
+   "log": "44f4f08d-9d9f-42da-b28a-78f5f9f5cf71",
+   "tokens": 142037
   },
   {
    "id": "ms3-b",
    "name": "MS3 B HUD and flow",
    "group": "feature",
-   "model": "Opus 5.6",
+   "model": "Sonnet 5.6 medium",
    "reports": "Producer",
-   "queue": [
+   "queue": [],
+   "done": [
     {
-     "title": "MS3 T24 Main menu and Start Journey",
-     "min": 9
+     "title": "Build 1 headers + T8 camera (code ready)",
+     "start": "2026-12-24T01:27:11Z",
+     "min": null,
+     "end": "2026-12-24T02:16:44Z"
     },
     {
-     "title": "MS3 T25 Game over",
-     "min": 10
+     "title": "Flow test on build 8 (T24, T25, T22, T7)",
+     "start": "2026-12-24T04:18:56Z",
+     "min": 4,
+     "end": "2026-12-24T04:21:16Z"
     },
     {
-     "title": "MS3 T7 Memory lines",
-     "min": 4
+     "title": "Test the behaviour work (T2, T3, T4, T14, T15, T22)",
+     "start": "2026-12-24T04:39:40Z",
+     "min": null,
+     "end": "2026-12-24T05:39:16Z"
     },
     {
-     "title": "MS3 T8 Camera",
-     "min": 17
-    },
-    {
-     "title": "MS3 T6 Cheat panel for actions",
-     "min": 7
-    },
-    {
-     "title": "MS3 T22 World map screen",
-     "min": 15
+     "title": "Draft the MS3 review page",
+     "start": "2026-12-24T05:39:16Z",
+     "min": null,
+     "end": "2026-12-24T05:40:50Z"
     }
-   ],
-   "done": [],
-   "waiting": "the user's go for MS3"
+   ]
   },
   {
    "id": "ms3-a",
    "name": "MS3 A Behaviour",
    "group": "feature",
-   "model": "Opus 5.6",
+   "model": "Sonnet 5.6 medium",
    "reports": "Producer",
-   "queue": [
+   "queue": [],
+   "done": [
     {
-     "title": "MS3 T1 Exhausted ends when rested enough",
-     "min": 2
+     "title": "Build 1 done on my side: test script and ST_Nomad script (T22)",
+     "start": "2026-12-24T01:25:52Z",
+     "min": 25,
+     "end": "2026-12-24T01:36:27Z"
     },
     {
-     "title": "MS3 T2 A bored nomad obeys",
-     "min": 3
+     "title": "T3 written for build 2; waiting: build 2, Editor for ST_Nomad",
+     "start": "2026-12-24T01:36:27Z",
+     "min": null,
+     "end": "2026-12-24T01:41:29Z"
     },
     {
-     "title": "MS3 T3 A rescue that works",
-     "min": 11
+     "title": "MS3 T22 packing + T2-T4 tests",
+     "start": "2026-12-24T01:41:29Z",
+     "min": 20,
+     "end": "2026-12-24T01:43:22Z"
     },
     {
-     "title": "MS3 T4 New pace of work",
-     "min": 12
+     "title": "MS3 behaviour tests in the test copy",
+     "start": "2026-12-24T01:43:22Z",
+     "min": 15,
+     "end": "2026-12-24T01:46:46Z"
     },
     {
-     "title": "MS3 T5 Own pace per nomad",
-     "min": 6
+     "title": "T22 review fixes: code ready for build 3",
+     "start": "2026-12-24T01:46:46Z",
+     "min": null,
+     "end": "2026-12-24T01:46:46Z"
     },
     {
-     "title": "MS3 T6 Cheat functions",
-     "min": 8
+     "title": "Test build 6: packing (T22), T2, T3, T14, T15",
+     "start": "2026-12-24T02:16:51Z",
+     "min": null,
+     "end": "2026-12-24T04:05:15Z"
     },
     {
-     "title": "MS3 T22 Packing and walk to the edge",
-     "min": 13
+     "title": "Test build 8: packing (T22), bored and rescue (T2, T3)",
+     "start": "2026-12-24T04:05:15Z",
+     "min": null,
+     "end": "2026-12-24T04:08:31Z"
     },
     {
-     "title": "MS3 T14 No free place (Stretch)",
-     "min": 9
+     "title": "T4: soak over 2 game days",
+     "start": "2026-12-24T04:21:34Z",
+     "min": null,
+     "end": "2026-12-24T04:30:53Z"
     },
     {
-     "title": "MS3 T15 Joining a nomad that sits apart (Stretch)",
-     "min": 4
+     "title": "T4: 2-day soak on build 9",
+     "start": "2026-12-24T04:30:53Z",
+     "min": 10,
+     "end": "2026-12-24T04:39:15Z"
+    },
+    {
+     "title": "Test the screens and camera (T24, T25, T6, T7, T8, T22)",
+     "start": "2026-12-24T04:40:27Z",
+     "min": null,
+     "end": "2026-12-24T08:30:07Z"
     }
    ],
-   "done": [],
-   "log": "3c11858b-054e-4805-8cd8-08e052e6b69e",
-   "tokens": 345496,
-   "waiting": "the user's go for MS3"
+   "log": "279165d1-2cc9-44d3-8d05-af6f3fe85988",
+   "tokens": 220741
   }
  ],
- "updated": "2026-12-24T01:20:29Z",
+ "updated": "2026-12-24T08:35:07Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1105,8 +1390,10 @@ window.dashData({
    "group": "Art",
    "seen": {
     "NomadBipedAnimInstance": "c0a863ac9c",
-    "NomadBipedRig": "1b08f88cd4"
-   }
+    "NomadBipedRig": "495d47e067"
+   },
+   "checked": "2026-12-24T02:28:51Z",
+   "checkedBy": "codex-advisor"
   },
   {
    "path": "Notes/art-global-time-weather-plan.md",
@@ -1348,8 +1635,11 @@ window.dashData({
    "title": "Plan: ears, horns and part combinations",
    "group": "Art",
    "seen": {
-    "NomadBipedRig": "1b08f88cd4"
-   }
+    "NomadBipedLookup": "9721ccced5",
+    "NomadBipedRig": "495d47e067"
+   },
+   "checked": "2026-12-24T02:28:52Z",
+   "checkedBy": "codex-advisor"
   },
   {
    "path": "Notes/art-quadruped-anatomy-plan.md",
@@ -1449,16 +1739,44 @@ window.dashData({
    "group": "Agents and planning"
   },
   {
-   "checked": "2026-12-23T23:58:24Z",
+   "checked": "2026-12-24T04:53:27Z",
    "seen": {
-    "NomadsMemoryComponent": "bc6dee2581",
-    "NomadsUnit": "f6d403f756",
-    "NomadsUnitStateTreeNodes": "7732a43177"
+    "NomadsGameMode": "13f16927e9",
+    "NomadsJourneySelfTest": "0efee0ccd2",
+    "NomadsJourneySubsystem": "d7f4ec5de3",
+    "NomadsMap": "66a00fb3ff",
+    "NomadsMapGenerator": "092e441906",
+    "NomadsMapStatusArea": "d5725c188c",
+    "NomadsMemoryComponent": "9216fb44a6",
+    "NomadsResource": "09de85aa4c",
+    "NomadsTimeWeather": "27fd76cd0b",
+    "NomadsUnit": "f0f0458980",
+    "NomadsUnitStateTreeNodes": "cb65ec35e0",
+    "NomadsWorldData": "bc4b6e794f",
+    "NomadsWorldGameMode": "c14eb89bce"
    },
    "path": "Notes/world-maps.md",
    "title": "World maps",
    "group": "Game features",
    "checkedBy": "ms3-d"
+  },
+  {
+   "checked": "2026-12-24T02:28:52Z",
+   "seen": {
+    "NomadBipedLookup": "9721ccced5",
+    "NomadGenToolWidget": "98d0c6c868"
+   },
+   "path": "Notes/art-ms3.md",
+   "title": "MS3 art",
+   "group": "Art",
+   "checkedBy": "codex-advisor"
+  },
+  {
+   "checked": "2026-12-24T05:38:39Z",
+   "seen": {},
+   "path": "Notes/ms3-behaviour-tests/QA-lane-a.md",
+   "title": "MS3 lane A: independent test",
+   "group": "Testing"
   }
  ],
  "actions": [
@@ -1468,10 +1786,27 @@ window.dashData({
    "kind": "other",
    "by": "codex-advisor",
    "at": "2026-12-24T00:14:51Z"
+  },
+  {
+   "path": "nomads_v1/Saved/MS3Pond/review.html",
+   "title": "MS3 pond ripples",
+   "kind": "other",
+   "by": "codex-advisor",
+   "at": "2026-12-24T02:19:34Z"
+  },
+  {
+   "path": "Notes/milestones/M3-review.html",
+   "title": "MS3 review",
+   "kind": "playtest",
+   "by": "producer",
+   "at": "2026-12-24T08:34:45Z"
   }
  ],
- "unsorted": [],
- "reserved": "",
+ "unsorted": [
+  "Notes/build-tests/README.md",
+  "Notes/ms3-hud-tests/QA-lane-b.md"
+ ],
+ "reserved": "MS3 review: open for the user",
  "reviewed": [
   {
    "path": "Notes/open-decisions.html",
@@ -1527,196 +1862,296 @@ window.dashData({
  ],
  "attention": [
   {
+   "path": "Notes/build-tests/README.md",
+   "kind": "unsorted",
+   "why": "Nobody has decided if this is living or transient"
+  },
+  {
+   "path": "Notes/ms3-hud-tests/QA-lane-b.md",
+   "kind": "unsorted",
+   "why": "Nobody has decided if this is living or transient"
+  },
+  {
    "path": "Notes/open-decisions.html",
    "kind": "reviewed",
    "why": "You ticked this, but producer has not deleted it"
   },
   {
-   "path": "Notes/nomad-behaviour.md",
-   "kind": "links",
-   "why": "Points to missing files: NomadsPace.h, RTS/NomadsCheats.h, RTS/NomadsPace.h, RTS/NomadsUnitCheats.cpp"
+   "path": "Notes/art-global-time-weather-plan.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsTimeWeather"
   },
   {
-   "path": "Notes/hud-world.md",
+   "path": "Notes/nomad-behaviour.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadBipedRig, NomadsCheats, NomadsGameplayTags, NomadsPace, NomadsResource, NomadsStatusComponent, NomadsSurvivalComponent, NomadsUnit, NomadsUnitStateTreeNodes"
+  },
+  {
+   "path": "Notes/nomad-survival.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsSurvivalComponent"
+  },
+  {
+   "path": "Notes/nomad-status.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsResource, NomadsStatusComponent, NomadsUnit"
+  },
+  {
+   "path": "Notes/nomad-knowledge.md",
    "kind": "older",
    "why": "Its code changed since the note was last checked: NomadsUnit"
   },
   {
-   "path": "Notes/milestones/M3-third-milestone.md",
-   "kind": "links",
-   "why": "Points to missing files: RTS/NomadsCheats.h, RTS/NomadsPace.h"
+   "path": "Notes/nomad-genetics.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadGeneticsGenerator, NomadGeneticsTypes"
+  },
+  {
+   "path": "Notes/nomad-gen-tool.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadGenSession"
+  },
+  {
+   "path": "Notes/biped.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadBipedRig"
+  },
+  {
+   "path": "Notes/morph-pilot.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadBipedRig, NomadsGameMode"
+  },
+  {
+   "path": "Notes/hud-features.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsHudWidget"
+  },
+  {
+   "path": "Notes/interact-env.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsResource"
+  },
+  {
+   "path": "Notes/timescale-cheat.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsHudWidget"
+  },
+  {
+   "path": "Notes/unit-state-system-plan.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsResource, NomadsUnit"
+  },
+  {
+   "path": "Notes/tuning-values.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsDiscovery, NomadsHudWidget, NomadsTimeWeather"
+  },
+  {
+   "path": "Notes/art-morph-gen-tool-plan.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadBipedRig, NomadGenSession, NomadGenToolWidget"
+  },
+  {
+   "path": "Notes/env-import.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsResource"
+  },
+  {
+   "path": "Notes/unit-control-plan.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsGameMode"
+  },
+  {
+   "path": "Notes/weather-panel.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsHudWidget, NomadsTimeWeather"
+  },
+  {
+   "path": "Notes/hud-world.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsCameraPawn, NomadsFlowWidgets, NomadsHudWidget, NomadsIdButton, NomadsMemoryComponent, NomadsMenuGameMode, NomadsSidePanelSource, NomadsTimeWeather, NomadsUnit, NomadsWorldMapWidget"
+  },
+  {
+   "path": "Notes/discovery-memory.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsDiscovery"
+  },
+  {
+   "path": "Notes/world-maps.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsJourneySubsystem, NomadsUnit, NomadsUnitStateTreeNodes"
   }
  ],
  "milestone": {
   "name": "MS3",
   "path": "Notes/milestones/M3-third-milestone.md",
-  "status": "draft",
-  "changed": "2026-12-24T00:00:37Z",
+  "status": "review",
+  "changed": "2026-12-24T08:34:42Z",
   "targets": [
    {
     "id": "T1",
     "title": "Exhausted ends when the nomad has rested enough",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T2",
     "title": "A bored nomad obeys a new order",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T3",
     "title": "A rescue that works",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T4",
     "title": "The new pace of work",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T5",
     "title": "Every nomad at its own pace",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T6",
     "title": "Cheats for actions and states",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T7",
     "title": "Memories, better written",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T8",
     "title": "Camera: slower, and never past the edge",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T9",
     "title": "Sight, memory and moonlight look different",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T10",
     "title": "The particle campfire becomes the real one",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T11",
     "title": "Reeds are a resource",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T12",
     "title": "Pond without the odd lines",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T13",
     "title": "Ears and horns as a default slot",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T14",
     "title": "No free place at a resource",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T15",
     "title": "Joining a nomad that sits apart",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T16",
     "title": "Wings as a real trait",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T17",
     "title": "Each family's own version of the shared ears",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T18",
     "title": "A livelier four-legged cat",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T19",
     "title": "No white outline at 06:00",
     "must": false,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T20",
     "title": "Generated maps",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T21",
     "title": "A world of stitched maps",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T22",
     "title": "Moving the tribe",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T23",
     "title": "A map remembers",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T24",
     "title": "Main menu and Start Journey",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T25",
     "title": "Game over",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T26",
     "title": "Tested art goes into the maps",
     "must": true,
-    "state": "open"
+    "state": "closed"
    },
    {
     "id": "T27",
     "title": "One .exe at the end",
     "must": true,
-    "state": "open"
+    "state": "closed"
    }
   ],
-  "last": "Draft written from the MS2 review. List final. Before \"go\": fresh team, estimates, T9's pictures and the user's pick, go check."
+  "last": "08:35 UTC · The last .exe (T27) works: build 14, its own journey 5/5, no errors. All 27 targets closed. Review page delivered."
  },
  "coming": []
 });

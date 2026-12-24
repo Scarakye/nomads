@@ -1,6 +1,6 @@
 # Milestone 3 (MS3)
 
-Status: running · branch `milestone/M3-third-milestone` · started 2026-12-24 01:20 UTC · written 2026-12-23. MS2 is approved. Map system and game flow added and answered 2026-12-23. **The target list is final** (user, 2026-12-23: "take your recs and put outstanding items on the dashboard for me to review"). Left-out items: answered, `Notes/design-briefs.md`, "Left out of MS3".
+Status: review · branch `milestone/M3-third-milestone` · started 2026-12-24 01:20 UTC · written 2026-12-23. MS2 is approved. Map system and game flow added and answered 2026-12-23. **The target list is final** (user, 2026-12-23: "take your recs and put outstanding items on the dashboard for me to review"). Left-out items: answered, `Notes/design-briefs.md`, "Left out of MS3".
 Rules: `Notes/producer/milestones.md`. The user's words, unchanged: "Review round 1" in `Notes/milestones/M2-second-milestone.md`, and "Briefs" below.
 Numbers marked * are proposals to tune. "Done when" is the Producer's draft for the user to correct.
 
@@ -103,7 +103,7 @@ The user, 2026-12-23: "Any previously tested plans should now be implemented."
 Producer's reading, confirmed by "take your recs": the parts that passed the material test (`Notes/material-test.md`) and fit the generated maps: patterns for grass, forest and dirt ground, bands on cliffs, colour gradient on trees, damp shores.
 Not: two-tone shading on nomads (user: keep the present look until an artist works on the style), rivers (own milestone, with modular water), the four-legged cat (user: "Keep it as a test"), longer limbs (put off by the user). Wings and ears are T16, T13, T17.
 
-### T27 · One .exe at the end · Must | testing
+### T27 · One .exe at the end · Must | closed
 Done when: the Build Manager cooks one build that starts in the menu and plays a whole journey to game over. The user's yes: 2026-12-23.
 
 ## Lanes (draft)
@@ -248,3 +248,4 @@ The user, 2026-12-24, on T9's looks A Clear, B Haze, C Charcoal, and to start: "
 - 06:40 UTC · QA's round on the generated maps is done: T16, T20 to T23 and T26 closed. One bug, fixed in build 13 (38 s, one line, by the Producer): skeletons and dust floated 90 cm above the ground; QA's check is green, 9/9. Committed: world group with T9 and T26, ears and wings group. The final regression runs in the test copy. Lanes A, B, D and the Codex Advisor idle: nothing left to build.
 - 08:02 UTC · Final regression done (80 min instead of 35): 991 of 1035 old checks green, 37 of the reds are on purpose (new MS3 rules), MS3's own scripts green except two. Three small bugs, all in lane A's code: job forgotten after a delivery when standing on the stockpile, an order lost in a crowd (T14), a helper that comes from too far (T3). Lane A fixes them for build 14, then the last .exe.
 - 08:30 UTC · Build 14 (08:08, 43 s): lane A's three bugs are closed. The job after a delivery and the order in a crowd are fixed; the helper from 43 m was right (it had walked within 14 m first), so the test was corrected. Lane A's re-tests are green and the fixes are committed. The last .exe (T27) is being made from build 14.
+- 08:35 UTC · The last .exe (T27) works: build 14, its own journey 5/5, no errors. All 27 targets closed. Review page delivered.

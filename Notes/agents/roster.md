@@ -12,7 +12,7 @@ Last checked against T3: 2026-12-24 00:15 UTC. Item counts: see the agent board.
 | Codex Advisor (art, tech art) | `mcp:launch:c0790ef1d453b8a00c5bd510d20dc65ce6d5a27712a850ce2e74e53c9d465711` | GPT-6.3 Astra | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Live |
 | Designer | `mcp:launch:4d64b52ed6bc718602b80b43ed074399410e2a475e029d12eb1dd840229fdab7` | Opus 5.6 high | `designer` · `Notes/design-bible.md`, `Notes/design-questions.md` | User | Live |
 | QA | `mcp:7c1563f0-fb45-49cd-8bbc-89d0fa3a0bbb` | Sonnet 5.5 medium | `qa` · `Notes/qa.md` (says how to ask for a test) | The session that asked | Wakes on messages only |
-| Milestone watch | `mcp:7c0e085c-85de-4a08-b185-4d673e8b419c` | GPT-6.2 Sol medium | none · `Notes/agents/milestone-watch.md` | Producer when work has stopped; Codex Advisor at a Claude limit | On (MS3 running) |
+| Milestone watch | `mcp:7c0e085c-85de-4a08-b185-4d673e8b419c` | GPT-6.2 Sol medium | none · `Notes/agents/milestone-watch.md` | Producer when work has stopped; Codex Advisor at a Claude limit | Off (MS3 in review) |
 | Dashboard Keeper | `thread:delegated-task:command%3Amcp%3A50ae26fe-b9d5-4de9-a652-ec367eab512c%3Adelegate-task%3Ad415f560-98fe-4f3f-a765-70001cf452ab` | Haiku 5.5 medium | none · `Notes/agents/dashboard-keeper.md` (says how to message it) | Agent Manager (its sub agent) | Wakes on messages only |
 
 ## Feature sessions (the Producer's)
@@ -32,4 +32,4 @@ Not agents of this team: leave them alone unless the user asks.
 ## Scheduled tasks
 | Task | Id | Bound to | State |
 |---|---|---|---|
-| Milestone stall check (every 15 min) | `scheduled-task:4d165519-c7c2-4277-9319-7175c20415cc` | Milestone watch | On since 2026-12-24, MS3 "go" |
+| Milestone stall check (every 15 min) | `scheduled-task:4d165519-c7c2-4277-9319-7175c20415cc` | Milestone watch | Off since 2026-12-24, MS3 in review |
