@@ -54,7 +54,7 @@ public:
 
 	/**
 	 * Biped proof data: traits Cat/Dog/Rabbit (exclusive, equal weight); Head, Torso, both arms, both legs and Tail each
-	 * get ONE guaranteed slot with that pool. No other body part has rules. Used by the gen tool and the map test units.
+	 * get ONE guaranteed slot with that pool. Wings get one optional Fan slot.
 	 */
 	UFUNCTION(CallInEditor, Category = "Genetics")
 	void PopulateProofData();

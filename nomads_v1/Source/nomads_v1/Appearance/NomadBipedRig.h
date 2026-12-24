@@ -65,7 +65,7 @@ public:
 	virtual FString GetReferencerName() const override { return TEXT("FNomadBipedRig"); }
 
 private:
-	void ApplyDogFan(const TArray<FNomadBipedChoice>& Choices);
+	void ApplyWings(const TArray<FNomadBipedChoice>& Choices, TArray<FString>& OutMissing);
 
 	// The paired rig follows Chest by attachment and evaluates its own skeleton.
 	TObjectPtr<USkeletalMeshComponent> DogFan;

@@ -1,4 +1,5 @@
 #include "NomadBipedLookup.h"
+#include "NomadMorphLibrary.h"
 #include "Engine/SkeletalMesh.h"
 #include "Math/RandomStream.h"
 
@@ -91,6 +92,17 @@ namespace NomadBiped
 				Head.Mesh = Clean;
 				Head.TraitId = BareHeadProfile(Head.TraitId);
 				Set.TraitId = Requested;
+				// The gene stays shared. Each fitted set doubles as its painted mesh.
+				// Older lookups still use the shared profile, even with an updated library.
+				if (Lookup->MorphLibrary && (Requested == CrescentHeadSet || Requested == LeafCrescentHeadSet))
+				{
+					const FName FamilyProfile(*(Genes[HeadIndex].TraitId.ToString() + TEXT("_") + Requested.ToString()));
+					const FNomadMorphMeshProfile* Profile = Lookup->MorphLibrary->FindProfile(Set.Part, FamilyProfile);
+					if (Profile && Profile->Mesh.Get() == Set.Mesh)
+					{
+						Set.TraitId = FamilyProfile;
+					}
+				}
 			}
 			else
 			{

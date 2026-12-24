@@ -79,6 +79,18 @@ void UNomadGeneticsConfig::PopulateProofData()
 		}
 		BodyParts.Add(Rules);
 	}
+
+	// Add Fan after building the animal pools so a wing can never replace a base part.
+	FNomadTraitDef& Fan = Traits.AddDefaulted_GetRef();
+	Fan.Id = TEXT("Fan");
+	Fan.DisplayName = FText::FromName(Fan.Id);
+	Fan.Kind = ENomadTraitKind::Exclusive;
+	FNomadBodyPartRules& Wings = BodyParts.AddDefaulted_GetRef();
+	Wings.BodyPart = ENomadBodyPart::Wings;
+	Wings.SlotCount = 1;
+	Wings.DefaultSlots = 0;
+	Wings.ExtraChanceTiers.AddDefaulted_GetRef().ChancePercent = 20.0f;
+	Wings.Pool.AddDefaulted_GetRef().TraitId = Fan.Id;
 }
 
 void UNomadGeneticsConfig::PopulateDummyData()

@@ -427,38 +427,6 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildNomadTab()
 				[
 					BuildMorphPanel()
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
-				[
-					SNew(SComboButton)
-					.IsEnabled_Lambda([this]() { return Session && !Session->GetHeadSetOptions().IsEmpty(); })
-					.ButtonContent()
-					[
-						SNew(STextBlock).Text_Lambda([this]()
-						{
-							return FText::FromString(FString(TEXT("Ears / horns: ")) +
-								(Session ? Session->GetHeadSetStatus() : FString()));
-						})
-					]
-					.OnGetMenuContent_Lambda([this]() -> TSharedRef<SWidget>
-					{
-						FMenuBuilder Menu(true, nullptr);
-						if (Session)
-						{
-							for (const FName Id : Session->GetHeadSetOptions())
-							{
-								const FText Name = FText::FromString(Id.IsNone() ? FString(TEXT("Legacy")) : Id.ToString());
-								Menu.AddMenuEntry(Name, FText::GetEmpty(), FSlateIcon(), FUIAction(FExecuteAction::CreateLambda([this, Id]()
-								{
-									if (Session)
-									{
-										Session->SetHeadSet(Id);
-									}
-								})));
-							}
-						}
-						return Menu.MakeWidget();
-					})
-				]
 				// Config edits (kind, slot counts) can make the nomad break the rules: say so, don't change it.
 				+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
 				[
@@ -689,7 +657,7 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildSlotsPanel()
 			const int32 Default = Session->GetDefaultCount(View.BodyPart);
 			List->AddSlot().AutoHeight().Padding(0, bFirst ? 0 : 8, 0, 2)
 			[
-				Label(FString::Printf(TEXT("%s  (%d slots, %d default)"), *PartLabel(View.BodyPart), Total, Default), FLinearColor(0.9f, 0.9f, 0.5f))
+				Label(FString::Printf(TEXT("%s  (%d %s, %d default)"), *PartLabel(View.BodyPart), Total, Total == 1 ? TEXT("slot") : TEXT("slots"), Default), FLinearColor(0.9f, 0.9f, 0.5f))
 			];
 			bFirst = false;
 			LastPart = View.BodyPart;
@@ -701,7 +669,11 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildSlotsPanel()
 
 		TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
 		Row->AddSlot().AutoWidth()[Label(Prefix, DimColor)];
-		if (View.bFilled)
+		if (View.BodyPart == ENomadBodyPart::HeadAccessory)
+		{
+			Row->AddSlot().AutoWidth()[Label(Session->GetHeadSetStatus(), View.bFilled ? ExclusiveColor : DimColor)];
+		}
+		else if (View.bFilled)
 		{
 			const FString Name = Session->GetConfig() ? Session->GetConfig()->GetTraitDisplayName(View.TraitId).ToString() : View.TraitId.ToString();
 			Row->AddSlot().AutoWidth()[Label(Name + TEXT(" [") + KindLabel(View.Kind) + TEXT("]"), KindColor(View.Kind))];
@@ -741,6 +713,13 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildPoolPanel()
 		return SNew(SScrollBox) + SScrollBox::Slot()[List];
 	}
 
+	const bool bHeadSet = SelectedPart == ENomadBodyPart::HeadAccessory;
+	const TArray<FNomadGenPoolView> Pool = Session->GetPoolViews(SelectedPart, SelectedSlot);
+	if (bHeadSet && Pool.IsEmpty())
+	{
+		List->AddSlot().AutoHeight()[Label(TEXT("Choose a head first"), DimColor)];
+		return SNew(SScrollBox) + SScrollBox::Slot()[List];
+	}
 	const bool bDefault = SelectedSlot < Session->GetDefaultCount(SelectedPart);
 	List->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 	[
@@ -748,19 +727,23 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildPoolPanel()
 	];
 	List->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 	[
-		SNew(SButton).Text(FText::FromString(TEXT("Clear this slot")))
+		SNew(SButton).Text(FText::FromString(bHeadSet ? TEXT("Reset to Legacy") : TEXT("Clear this slot")))
 		.OnClicked_Lambda([this]() { if (Session) { Session->ClearSlot(SelectedPart, SelectedSlot); } return FReply::Handled(); })
 	];
 
-	for (const FNomadGenPoolView& View : Session->GetPoolViews(SelectedPart, SelectedSlot))
+	for (const FNomadGenPoolView& View : Pool)
 	{
-		FString Text = FString::Printf(TEXT("%s%s [%s]  weight %g"), View.bSelected ? TEXT("> ") : TEXT(""), *View.DisplayName, *KindLabel(View.Kind), View.Weight);
+		FString Text = FString::Printf(TEXT("%s%s"), View.bSelected ? TEXT("> ") : TEXT(""), *View.DisplayName);
+		if (!bHeadSet)
+		{
+			Text += FString::Printf(TEXT(" [%s]  weight %g"), *KindLabel(View.Kind), View.Weight);
+		}
 		if (!View.bAllowed)
 		{
 			Text += TEXT("   BLOCKED: ") + View.BlockedReason;
 		}
 		const FName TraitId = View.TraitId;
-		const FLinearColor Color = View.bAllowed ? KindColor(View.Kind) : KindColor(View.Kind) * 0.45f;
+		const FLinearColor Color = bHeadSet ? FLinearColor::White : KindColor(View.Kind) * (View.bAllowed ? 1.0f : 0.45f);
 		List->AddSlot().AutoHeight().Padding(0, 1)
 		[
 			SNew(SButton)
@@ -918,6 +901,18 @@ TSharedRef<SWidget> UNomadGenToolWidget::BuildProbabilityPanel()
 			}
 			List->AddSlot().AutoHeight().Padding(0, 1)[Row];
 		}
+	}
+
+	if (Session->GetSlotCount(ENomadBodyPart::HeadAccessory))
+	{
+		DefaultList->AddSlot().AutoHeight().Padding(0, 8, 0, 2)
+		[
+			Label(TEXT("Ears / horns  (1 slot, 1 default)"), FLinearColor(0.9f, 0.9f, 0.5f))
+		];
+		DefaultList->AddSlot().AutoHeight().Padding(16, 0, 0, 0)
+		[
+			Label(TEXT("Fixed [D]    One complete set fits the head."), DimColor)
+		];
 	}
 
 	return SNew(SVerticalBox)

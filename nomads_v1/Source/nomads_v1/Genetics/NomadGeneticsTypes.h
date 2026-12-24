@@ -19,12 +19,12 @@ enum class ENomadBodyPart : uint8
 	ExtraLimbs UMETA(DisplayName = "Extra Limbs"),
 	/** Appended last so saved values of the others stay valid. Default part (see GetPartGroup). */
 	Torso      UMETA(DisplayName = "Torso"),
-	// Render/profile key only. Deliberately outside the gameplay gene iteration range.
+	// The Gen Tool exposes one fixed slot stored on Head. Never roll it as a second body gene.
 	HeadAccessory UMETA(DisplayName = "Ears / horns"),
 };
 ENUM_RANGE_BY_FIRST_AND_LAST(ENomadBodyPart, ENomadBodyPart::Head, ENomadBodyPart::Torso);
 
-/** Default parts every nomad has (Head + 4 limbs); Extra parts are optional additions. Fixed in code, not in the asset. */
+/** The part group is fixed in code, independently of slot counts. */
 UENUM(BlueprintType)
 enum class ENomadPartGroup : uint8
 {
@@ -37,6 +37,7 @@ inline ENomadPartGroup GetPartGroup(ENomadBodyPart Part)
 	switch (Part)
 	{
 	case ENomadBodyPart::Head:
+	case ENomadBodyPart::HeadAccessory:
 	case ENomadBodyPart::LeftArm:
 	case ENomadBodyPart::RightArm:
 	case ENomadBodyPart::LeftLeg:

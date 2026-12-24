@@ -106,7 +106,7 @@ void FNomadBipedRig::Build(UObject* Outer, const UNomadBipedLookup* InLookup, co
 	}
 
 	AppliedDogFanDemo = ENomadDogFanDemo::Disabled;
-	if (InLookup && InLookup->DogFan.Demo != ENomadDogFanDemo::Disabled)
+	if (InLookup && (!InLookup->WingSets.IsEmpty() || InLookup->DogFan.Demo != ENomadDogFanDemo::Disabled))
 	{
 		DogFan = NewObject<USkeletalMeshComponent>(Outer, NAME_None, RF_Transient);
 		DogFan->SetCollisionProfileName(UCollisionProfile::NoCollision_ProfileName);
@@ -122,6 +122,10 @@ void FNomadBipedRig::Build(UObject* Outer, const UNomadBipedLookup* InLookup, co
 
 USkeletalMeshComponent* FNomadBipedRig::GetComponent(ENomadBodyPart Part) const
 {
+	if (Part == ENomadBodyPart::Wings)
+	{
+		return DogFan.Get();
+	}
 	const int32 Index = Part == ENomadBodyPart::HeadAccessory
 		? NomadBiped::GetParts().Num() : NomadBiped::GetParts().IndexOfByKey(Part);
 	return Parts.IsValidIndex(Index) ? Parts[Index].Get() : nullptr;
@@ -207,13 +211,23 @@ void FNomadBipedRig::Apply(const TArray<FNomadGene>& Genes, TArray<FString>& Out
 			UpdateMotion(0.0f);
 		}
 	}
-	ApplyDogFan(Choices);
+	ApplyWings(Choices, OutMissing);
 }
 
-void FNomadBipedRig::ApplyDogFan(const TArray<FNomadBipedChoice>& Choices)
+void FNomadBipedRig::ApplyWings(const TArray<FNomadBipedChoice>& Choices, TArray<FString>& OutMissing)
 {
+	const int32 Wing = NomadBiped::FindPrimaryGeneIndex(LastGenes, ENomadBodyPart::Wings);
+	const bool bStudy = Lookup && Lookup->DogFan.Demo != ENomadDogFanDemo::Disabled;
+	auto ReportMissing = [&]()
+	{
+		if (!bStudy && Wing != INDEX_NONE)
+		{
+			OutMissing.Add(FString::Printf(TEXT("Wings / %s on %s"), *LastGenes[Wing].TraitId.ToString(), *Choices[0].TraitId.ToString()));
+		}
+	};
 	if (!DogFan)
 	{
+		ReportMissing();
 		return;
 	}
 
@@ -224,7 +238,22 @@ void FNomadBipedRig::ApplyDogFan(const TArray<FNomadBipedChoice>& Choices)
 		FName(TEXT("Dog")), FName(TEXT("Dog")), FName(TEXT("Rabbit"))
 	}; // NomadBiped::GetParts() order; a T19 clean head resolves to a different profile ID.
 
-	const FNomadDogFanFit& Fit = Lookup->DogFan;
+	// The opt-in MS2 study retains its exact seven-part check. A genetic pair
+	// depends only on its torso fit, independent of head sets and the coat.
+	FNomadDogFanFit Fit = Lookup->DogFan;
+	if (!bStudy && Wing != INDEX_NONE)
+	{
+		const FNomadWingSet* Set = Lookup->WingSets.Find(LastGenes[Wing].TraitId);
+		const FTransform* Mount = Set ? Set->ChestMounts.Find(Choices[0].TraitId) : nullptr;
+		if (Mount && Mount->IsValid())
+		{
+			Fit.Demo = ENomadDogFanDemo::Folded;
+			Fit.HostTorso = Choices[0].Mesh;
+			Fit.PairMesh = Set->PairMesh;
+			Fit.FoldSpreadAnimation = Set->FoldSpreadAnimation;
+			Fit.ChestRelativeTransform = *Mount;
+		}
+	}
 	USkeletalMeshComponent* Host = Parts[0];
 	USkeletalMesh* HostMesh = Host->GetSkeletalMeshAsset();
 	USkeletalMesh* PairMesh = Fit.PairMesh.Get();
@@ -237,7 +266,7 @@ void FNomadBipedRig::ApplyDogFan(const TArray<FNomadBipedChoice>& Choices)
 		&& PairMesh->GetRefSkeleton().FindBoneIndex(WingMount) == 0
 		&& Clip && Clip->GetSkeleton() == PairMesh->GetSkeleton() && Clip->GetPlayLength() >= 0.4f;
 
-	for (int32 Index = 0; bFits && Index < UE_ARRAY_COUNT(StudyTraits); ++Index)
+	for (int32 Index = 0; bStudy && bFits && Index < UE_ARRAY_COUNT(StudyTraits); ++Index)
 	{
 		bFits = Choices.IsValidIndex(Index) && Choices[Index].Mesh && Choices[Index].TraitId == StudyTraits[Index];
 	}
@@ -249,12 +278,14 @@ void FNomadBipedRig::ApplyDogFan(const TArray<FNomadBipedChoice>& Choices)
 
 	if (!bFits)
 	{
+		ReportMissing();
 		DogFan->SetVisibility(false);
 		if (DogFan->GetSkeletalMeshAsset())
 		{
 			DogFan->Stop();
 			DogFan->SetAnimation(nullptr);
 			DogFan->SetSkeletalMeshAsset(nullptr);
+			SyncOutline(DogFan, false);
 		}
 		DogFan->SetComponentTickEnabled(false);
 		AppliedDogFanDemo = ENomadDogFanDemo::Disabled;
@@ -281,6 +312,10 @@ void FNomadBipedRig::ApplyDogFan(const TArray<FNomadBipedChoice>& Choices)
 	}
 	DogFan->SetComponentTickEnabled(true);
 	DogFan->SetVisibility(true);
+	if (!bStudy)
+	{
+		SyncOutline(DogFan, true);
+	}
 }
 
 FString FNomadBipedRig::GetMorphFingerprint(const FNomadMorphAppearance& Morph) const
@@ -312,6 +347,10 @@ void FNomadBipedRig::UpdateMotion(float GroundSpeed, UAnimSequence* PoseAnim, bo
 	for (USkeletalMeshComponent* Comp : Parts)
 	{
 		SyncOutline(Comp, false);
+	}
+	if (DogFan && Lookup && Lookup->DogFan.Demo == ENomadDogFanDemo::Disabled && DogFan->GetSkeletalMeshAsset())
+	{
+		SyncOutline(DogFan, false);
 	}
 	if (!IsBuilt() || !Parts[0]->GetSkeletalMeshAsset())
 	{

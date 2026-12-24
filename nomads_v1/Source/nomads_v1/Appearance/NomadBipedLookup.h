@@ -79,6 +79,23 @@ struct FNomadDogFanFit
 	FTransform ChestRelativeTransform = FTransform::Identity;
 };
 
+/** A genetic pair has its own joints. Each supported torso supplies a local Chest mount. */
+USTRUCT(BlueprintType)
+struct FNomadWingSet
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Wings")
+	TObjectPtr<USkeletalMesh> PairMesh;
+
+	/** Held at its first frame (folded). */
+	UPROPERTY(EditAnywhere, Category = "Wings")
+	TObjectPtr<UAnimSequence> FoldSpreadAnimation;
+
+	UPROPERTY(EditAnywhere, Category = "Wings")
+	TMap<FName, FTransform> ChestMounts;
+};
+
 /** What the assembler decided for one body part. */
 struct FNomadBipedChoice
 {
@@ -114,6 +131,10 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Dog Fan")
 	FNomadDogFanFit DogFan;
+
+	/** Wings trait ID to paired mesh and supported mounts. Empty in older lookups. */
+	UPROPERTY(EditAnywhere, Category = "Wings")
+	TMap<FName, FNomadWingSet> WingSets;
 
 	/** Looping walk-in-place. Played on the Torso (the leader); the other six parts copy its pose. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rig")

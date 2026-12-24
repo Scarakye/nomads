@@ -343,6 +343,15 @@ bool UNomadGenSession::TryPickTrait(ENomadBodyPart Part, int32 SlotIndex, FName 
 		OutReason = TEXT("That slot does not exist.");
 		return false;
 	}
+	if (Part == ENomadBodyPart::HeadAccessory)
+	{
+		if (SetHeadSet(TraitId == FName(TEXT("Legacy")) ? NAME_None : TraitId))
+		{
+			return true;
+		}
+		OutReason = TEXT("Choose a head and a compatible set first.");
+		return false;
+	}
 	const bool bDefault = SlotIndex < GetDefaultCount(Part);
 	FText Reason;
 	if (!NomadGeneticsGenerator::CanPlaceTrait(*Config, Genes, Part, SlotIndex, bDefault, TraitId, Reason))
@@ -375,6 +384,11 @@ bool UNomadGenSession::TryPickTrait(ENomadBodyPart Part, int32 SlotIndex, FName 
 
 void UNomadGenSession::ClearSlot(ENomadBodyPart Part, int32 SlotIndex)
 {
+	if (Part == ENomadBodyPart::HeadAccessory && SlotIndex == 0)
+	{
+		SetHeadSet(NAME_None); // Legacy keeps the original head. Bare is an explicit choice.
+		return;
+	}
 	if (Genes.RemoveAll([&](const FNomadGene& G) { return G.BodyPart == Part && G.SlotIndex == SlotIndex; }) > 0)
 	{
 		OnGenesChanged.Broadcast();
@@ -385,12 +399,21 @@ void UNomadGenSession::ClearSlot(ENomadBodyPart Part, int32 SlotIndex)
 
 int32 UNomadGenSession::GetSlotCount(ENomadBodyPart Part) const
 {
+	if (Part == ENomadBodyPart::HeadAccessory)
+	{
+		// A biped has one set fitted to its primary head. The dummy config lacks a torso.
+		return Config && Config->FindRules(ENomadBodyPart::Head) && Config->FindRules(ENomadBodyPart::Torso) ? 1 : 0;
+	}
 	const FNomadBodyPartRules* Rules = Config ? Config->FindRules(Part) : nullptr;
 	return Rules ? FMath::Max(0, Rules->SlotCount) : 0;
 }
 
 int32 UNomadGenSession::GetDefaultCount(ENomadBodyPart Part) const
 {
+	if (Part == ENomadBodyPart::HeadAccessory)
+	{
+		return GetSlotCount(Part);
+	}
 	const FNomadBodyPartRules* Rules = Config ? Config->FindRules(Part) : nullptr;
 	return Rules ? FMath::Clamp(Rules->DefaultSlots, 0, GetSlotCount(Part)) : 0;
 }
@@ -435,6 +458,22 @@ TArray<FNomadGenSlotView> UNomadGenSession::GetSlotViews() const
 			}
 			Result.Add(View);
 		}
+		if (Part == ENomadBodyPart::Head && GetSlotCount(ENomadBodyPart::HeadAccessory))
+		{
+			FNomadGenSlotView& Set = Result.AddDefaulted_GetRef();
+			Set.BodyPart = ENomadBodyPart::HeadAccessory;
+			Set.bDefault = true;
+			const int32 Head = NomadBiped::FindPrimaryGeneIndex(Genes, Part);
+			if (Head != INDEX_NONE)
+			{
+				Set.bFilled = true;
+				Set.TraitId = Genes[Head].HeadAccessoryId;
+				if (Set.TraitId.IsNone())
+				{
+					Set.TraitId = FName(TEXT("Legacy"));
+				}
+			}
+		}
 	}
 	return Result;
 }
@@ -442,6 +481,23 @@ TArray<FNomadGenSlotView> UNomadGenSession::GetSlotViews() const
 TArray<FNomadGenPoolView> UNomadGenSession::GetPoolViews(ENomadBodyPart Part, int32 SlotIndex) const
 {
 	TArray<FNomadGenPoolView> Result;
+	if (Part == ENomadBodyPart::HeadAccessory)
+	{
+		const int32 Head = NomadBiped::FindPrimaryGeneIndex(Genes, ENomadBodyPart::Head);
+		if (Head != INDEX_NONE && SlotIndex == 0 && GetSlotCount(Part))
+		{
+			const FName CurrentSet = Genes[Head].HeadAccessoryId;
+			for (FName Id : GetHeadSetOptions())
+			{
+				FNomadGenPoolView& Set = Result.AddDefaulted_GetRef();
+				Set.TraitId = Id.IsNone() ? FName(TEXT("Legacy")) : Id;
+				Set.DisplayName = Set.TraitId.ToString();
+				Set.Weight = Id.IsNone() ? 0.0f : 1.0f;
+				Set.bSelected = CurrentSet == Id || CurrentSet == Set.TraitId;
+			}
+		}
+		return Result;
+	}
 	const FNomadBodyPartRules* Rules = Config ? Config->FindRules(Part) : nullptr;
 	if (!Rules)
 	{
@@ -622,6 +678,10 @@ FNomadBodyPartRules* UNomadGenSession::FindRulesMutable(ENomadBodyPart Part) con
 
 bool UNomadGenSession::SetSlotCounts(ENomadBodyPart Part, int32 TotalSlots, int32 DefaultSlots)
 {
+	if (Part == ENomadBodyPart::HeadAccessory)
+	{
+		return false;
+	}
 	FNomadBodyPartRules* Rules = FindRulesMutable(Part);
 	if (!Rules)
 	{

@@ -29,6 +29,13 @@ void NomadGeneticsGenerator::GenerateGenes(const UNomadGeneticsConfig& Config, T
 		return Hooks.GetExtraChancePercent ? Hooks.GetExtraChancePercent(Part, ExtraSlot) : UNomadGeneticsConfig::GetExtraChancePercent(Rules, ExtraSlot);
 	};
 
+	// Wings precede Torso in the serialized enum. Isolate their draws so adding a wing
+	// rule or changing its chance never shifts the seeded torso (or subsequent rolls).
+	FRandomStream WingStream;
+	if (Hooks.Random)
+	{
+		WingStream.Initialize(static_cast<int32>(static_cast<uint32>(Hooks.Random->GetCurrentSeed()) ^ 0x57313601u));
+	}
 	for (const ENomadBodyPart Part : TEnumRange<ENomadBodyPart>())
 	{
 		const FNomadBodyPartRules* Rules = Config.FindRules(Part);
@@ -37,6 +44,7 @@ void NomadGeneticsGenerator::GenerateGenes(const UNomadGeneticsConfig& Config, T
 			continue;
 		}
 
+		FRandomStream* Random = Part == ENomadBodyPart::Wings && Hooks.Random ? &WingStream : Hooks.Random;
 		const int32 SlotCount = SlotCountOf(Part, *Rules);
 		const int32 Default = DefaultOf(Part, *Rules, SlotCount);
 		TSet<FName> Used;           // a trait never appears twice on one body part
@@ -48,13 +56,13 @@ void NomadGeneticsGenerator::GenerateGenes(const UNomadGeneticsConfig& Config, T
 			if (!bDefault)
 			{
 				// Extra slot: roll against its tier's chance. FRand is [0,1), so 100 % always fills and 0 % never does.
-				if (Rand01(Hooks.Random) * 100.0f >= ChanceOf(Part, *Rules, Slot - Default))
+				if (Rand01(Random) * 100.0f >= ChanceOf(Part, *Rules, Slot - Default))
 				{
 					continue;
 				}
 			}
 
-			const FName Picked = PickTrait(*Rules, Config, Used, bHasExclusive, bDefault, Hooks.Random);
+			const FName Picked = PickTrait(*Rules, Config, Used, bHasExclusive, bDefault, Random);
 			if (Picked.IsNone())
 			{
 				continue; // pool ran dry: slot stays empty
