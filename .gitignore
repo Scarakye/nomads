@@ -4,6 +4,8 @@ Intermediate/
 Saved/
 DerivedDataCache/
 Build/
+# The packaging scripts are ours, not build output
+!/Tools/Build/
 .vs/
 .vscode/
 .idea/
