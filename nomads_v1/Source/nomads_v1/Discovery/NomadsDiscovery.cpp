@@ -15,6 +15,7 @@
 #include "NomadsGameMode.h"
 #include "NomadsUnit.h"
 #include "nomads_v1.h"
+#include "World/NomadsJourneySubsystem.h"
 #include "RHI.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -71,6 +72,20 @@ void ANomadsDiscovery::BeginPlay()
 		return;
 	}
 	CreatePicture();
+	// The subsystem exists at BeginPlay. Bind before the first map is ready, even while loading.
+	if (UNomadsJourneySubsystem* Journey = GetWorld()->GetSubsystem<UNomadsJourneySubsystem>())
+	{
+		Journey->OnMapReady.AddUniqueDynamic(this, &ANomadsDiscovery::ClearMapPicture);
+	}
+}
+
+void ANomadsDiscovery::ClearMapPicture(FIntPoint /*Map*/)
+{
+	// A journey reuses the same world coordinates. Never fade old terrain over the new map.
+	Wanted.Init(FVector3f::ZeroVector, Cells.X * Cells.Y);
+	Shown.Init(FVector3f::ZeroVector, Cells.X * Cells.Y);
+	UploadPicture();
+	SecondsToNextLook = 0.0f;
 }
 
 void ANomadsDiscovery::Tick(float DeltaSeconds)
@@ -208,10 +223,10 @@ void ANomadsDiscovery::CreatePicture()
 	Cells.X = FMath::Clamp(FMath::CeilToInt32(Size.X / UsedCellSize), 1, NomadsDiscoveryPrivate::MaxCells);
 	Cells.Y = FMath::Clamp(FMath::CeilToInt32(Size.Y / UsedCellSize), 1, NomadsDiscoveryPrivate::MaxCells);
 	MapMin = FVector2D(Map.Min);
-	Wanted.Init(0.0f, Cells.X * Cells.Y);
-	Shown.Init(0.0f, Cells.X * Cells.Y);
+	Wanted.Init(FVector3f::ZeroVector, Cells.X * Cells.Y);
+	Shown.Init(FVector3f::ZeroVector, Cells.X * Cells.Y);
 
-	Picture = UTexture2D::CreateTransient(Cells.X, Cells.Y, PF_G8, TEXT("NomadsFogPicture"));
+	Picture = UTexture2D::CreateTransient(Cells.X, Cells.Y, PF_B8G8R8A8, TEXT("NomadsFogPicture"));
 	Picture->SRGB = false;
 	Picture->Filter = TF_Bilinear;
 	Picture->AddressX = TA_Clamp; // beyond the map: as the nearest edge
@@ -230,25 +245,25 @@ void ANomadsDiscovery::CreatePicture()
 
 void ANomadsDiscovery::PaintPicture()
 {
-	for (float& Cell : Wanted)
-	{
-		Cell = bRevealAll ? 1.0f : 0.0f;
-	}
+	Wanted.Init(bRevealAll ? FVector3f(1, 1, 0) : FVector3f::ZeroVector, Cells.X * Cells.Y);
 	if (bRevealAll)
 	{
 		return;
 	}
 	for (const FNomadsFogCircle& Circle : Remembered)
 	{
-		PaintCircle(Circle, RememberedBrightness);
+		PaintCircle(Circle, true, 0.0f);
 	}
+	const ANomadsTimeWeather* Sky = TimeWeather.Get();
+	const float MoonFade = Sky && Sky->IsDark() ? Sky->GetMoonlightFade() : 0.0f;
 	for (const FNomadsFogCircle& Circle : Seen)
 	{
-		PaintCircle(Circle, 1.0f);
+		const bool bMoonlit = MoonFade > 0.0f && !Sky->IsLit(FVector(Circle.Centre, 0.0));
+		PaintCircle(Circle, false, bMoonlit ? MoonFade : 0.0f);
 	}
 }
 
-void ANomadsDiscovery::PaintCircle(const FNomadsFogCircle& Circle, float Brightness)
+void ANomadsDiscovery::PaintCircle(const FNomadsFogCircle& Circle, bool bMemory, float MoonFade)
 {
 	if (Wanted.IsEmpty() || Circle.Radius <= 0.0f)
 	{
@@ -260,6 +275,9 @@ void ANomadsDiscovery::PaintCircle(const FNomadsFogCircle& Circle, float Brightn
 	// Keep a clear centre even for the much smaller night and memory circles.
 	const double Soft = FMath::Min(FMath::Max(static_cast<double>(EdgeSoftness / UsedCellSize), 0.01), Radius * 0.6);
 
+	// All radii below concern drawing only. Keep the true circles for exploration and clicks.
+	const double MoonRadius = FMath::Clamp(static_cast<double>(MoonColourRadius / UsedCellSize), 0.0, Radius);
+	const double MoonSoft = FMath::Max(0.01, MoonRadius * 0.66);
 	const int32 MinX = FMath::Max(FMath::FloorToInt32(Centre.X - Radius), 0);
 	const int32 MaxX = FMath::Min(FMath::CeilToInt32(Centre.X + Radius), Cells.X - 1);
 	const int32 MinY = FMath::Max(FMath::FloorToInt32(Centre.Y - Radius), 0);
@@ -270,9 +288,19 @@ void ANomadsDiscovery::PaintCircle(const FNomadsFogCircle& Circle, float Brightn
 		{
 			const double Distance = FVector2D::Distance(Centre, FVector2D(X, Y));
 			// A smooth slope at both ends avoids a visible ring where the fade begins.
-			const float Value = Brightness * static_cast<float>(FMath::SmoothStep(0.0, Soft, Radius - Distance));
-			float& Cell = Wanted[Y * Cells.X + X];
-			Cell = FMath::Max(Cell, Value); // overlapping circles: the brightest wins
+			const float Cover = static_cast<float>(FMath::SmoothStep(0.0, Soft, Radius - Distance));
+			// 0.35 is the original mask level for full memory. Its display brightness is separate.
+			FVector3f& Cell = Wanted[Y * Cells.X + X];
+			Cell.X = FMath::Max(Cell.X, bMemory ? 0.35f * Cover : Cover);
+			if (!bMemory)
+			{
+				Cell.Y = FMath::Max(Cell.Y, (1.0f - MoonFade) * Cover);
+				if (MoonFade > 0.0f)
+				{
+					const float Moon = static_cast<float>(FMath::SmoothStep(0.0, MoonSoft, MoonRadius - Distance));
+					Cell.Z = FMath::Max(Cell.Z, MoonFade * Moon);
+				}
+			}
 		}
 	}
 }
@@ -283,10 +311,11 @@ void ANomadsDiscovery::FadePicture(float Seconds)
 	bool bChanged = false;
 	for (int32 i = 0; i < Shown.Num(); ++i)
 	{
-		const float Difference = Wanted[i] - Shown[i];
-		if (Difference != 0.0f)
+		if (Wanted[i] != Shown[i])
 		{
-			Shown[i] = FMath::Abs(Difference) <= Step ? Wanted[i] : Shown[i] + FMath::Sign(Difference) * Step;
+			const FVector3f Difference = Wanted[i] - Shown[i];
+			Shown[i] = Difference.GetAbsMax() <= Step ? Wanted[i]
+				: Shown[i] + Difference.ComponentMax(FVector3f(-Step)).ComponentMin(FVector3f(Step));
 			bChanged = true;
 		}
 	}
@@ -303,13 +332,14 @@ void ANomadsDiscovery::UploadPicture()
 		return;
 	}
 	// The render thread copies this later, so it gets its own copy and frees it when done.
-	uint8* Pixels = static_cast<uint8*>(FMemory::Malloc(Shown.Num()));
+	constexpr uint32 BytesPerPixel = sizeof(FColor);
+	FColor* Pixels = static_cast<FColor*>(FMemory::Malloc(Shown.Num() * BytesPerPixel));
 	for (int32 i = 0; i < Shown.Num(); ++i)
 	{
-		Pixels[i] = static_cast<uint8>(FMath::RoundToInt32(FMath::Clamp(Shown[i], 0.0f, 1.0f) * 255.0f));
+		Pixels[i] = FLinearColor(Shown[i].X, Shown[i].Y, Shown[i].Z).ToFColor(false);
 	}
 	FUpdateTextureRegion2D* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, Cells.X, Cells.Y);
-	Picture->UpdateTextureRegions(0, 1, Region, /*SrcPitch*/ Cells.X, /*SrcBpp*/ 1, Pixels,
+	Picture->UpdateTextureRegions(0, 1, Region, Cells.X * BytesPerPixel, BytesPerPixel, reinterpret_cast<uint8*>(Pixels),
 		[](uint8* Data, const FUpdateTextureRegion2D* Regions)
 		{
 			FMemory::Free(Data);
@@ -323,6 +353,7 @@ void ANomadsDiscovery::AttachToCamera()
 	{
 		return;
 	}
+	FogMID->SetScalarParameterValue(TEXT("RememberedBrightness"), RememberedBrightness);
 	FogMID->SetScalarParameterValue(TEXT("RememberedGrey"), RememberedGrey); // every tick: can be tuned while playing
 
 	// On the camera, not in the world: the character panel's portraits have their own camera and must stay clear of the fog.

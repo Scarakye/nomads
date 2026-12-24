@@ -21,6 +21,14 @@ public:
 	virtual void StartPlay() override;
 
 protected:
+	/** Puts the tribe on the map at the start. A journey (ANomadsWorldGameMode) builds its map first. */
+	virtual void StartTribe();
+
+	/** Spawns Count nomads in a square block around Centre, feet on the NavMesh. Returns how many there are. */
+	int32 SpawnNomads(int32 Count, const FVector& Centre);
+
+	void RandomiseMorphs();
+
 	UPROPERTY(EditAnywhere, Category = "Test Units")
 	TSubclassOf<ANomadsUnit> TestUnitClass;
 
@@ -51,8 +59,4 @@ protected:
 	/** 0 = a new random mix every play (the seed used is logged). Any other number = the same mix every play. */
 	UPROPERTY(EditAnywhere, Category = "Random Morphs")
 	int32 MorphSeed = 0;
-
-private:
-	void SpawnTestUnits();
-	void RandomiseMorphs();
 };

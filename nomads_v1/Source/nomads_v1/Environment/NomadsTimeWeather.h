@@ -68,10 +68,10 @@ public:
 	TMap<ENomadsWeather, float> WeatherEV100;
 	/** Moonlight at night on / off (cheat button "Moonlight"). Off = black outside the campfires. Not part of the panel's Reset. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock")
-	bool bMoonlight = false;
+	bool bMoonlight = true;
 	/** Moonlight brightness, as a share of the noon sun. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock", meta=(ClampMin="0"))
-	float MoonStrength = 0.4f;
+	float MoonStrength = 0.15f;
 	/** How steeply moonlight falls (degrees, -90 = straight down). The night's own sun angle is too flat to light the ground. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category="Clock", meta=(ClampMin="-89", ClampMax="-3"))
 	float MoonPitch = -50;
@@ -125,6 +125,10 @@ public:
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category="Weather") float SettledSnow = 0;
 
 	UFUNCTION(BlueprintCallable, Category="Clock") void SetHour(float NewHour);
+	/** Days on the game clock since the level started: 1.5 = a day and a half. Setting the hour moves it along, forward or back. */
+	UFUNCTION(BlueprintPure, Category="Clock") float GetDaysElapsed() const { return static_cast<float>(FMath::Max(0.0, HoursElapsed) / 24.0); }
+	/** Lets this many days pass at once, for tests and cheats. The hour changes by the part of a day only. */
+	UFUNCTION(BlueprintCallable, Category="Clock") void SkipDays(float Days);
 	UFUNCTION(BlueprintCallable, Category="Weather")
 	void SetWeather(ENomadsWeather Target, float Intensity = 1, float BlendSeconds = -1);
 	UFUNCTION(BlueprintCallable, Category="Weather")
@@ -133,6 +137,8 @@ public:
 	void RegisterCampfire(AActor* Fire);
 
 	// ---- The light question (night behaviour, Notes/hud-world.md). Uses the registered campfires' lights. ----
+	/** Share of the moon effect at this hour. Affects the light and its colour fade in fog only. */
+	float GetMoonlightFade() const;
 	/** True when daylight is below DarkDaylight. */
 	UFUNCTION(BlueprintPure, Category="Light") bool IsDark() const { return Daylight < DarkDaylight; }
 	/** True when Location is inside a light (measured flat, height ignored). Says nothing about daylight. */
@@ -228,6 +234,7 @@ private:
 	};
 	FStartSettings StartSettings;
 	bool bStartSettingsSaved = false;
+	double HoursElapsed = 0; // on the game clock, since the level started
 	ENomadsWeather TargetWeather = ENomadsWeather::Clear;
 	float TargetIntensity = 1;
 

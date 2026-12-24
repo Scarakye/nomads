@@ -20,7 +20,18 @@ ANomadsGameMode::ANomadsGameMode()
 void ANomadsGameMode::StartPlay()
 {
 	Super::StartPlay();
-	SpawnTestUnits();
+	StartTribe();
+}
+
+void ANomadsGameMode::StartTribe()
+{
+	FVector Centre = FVector::ZeroVector;
+	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+	{
+		Centre = It->GetActorLocation() + TestUnitOffset;
+		break;
+	}
+	SpawnNomads(NumTestUnits, Centre);
 	RandomiseMorphs();
 }
 
@@ -67,27 +78,20 @@ void ANomadsGameMode::RandomiseMorphs()
 	UE_LOG(LogNomads, Log, TEXT("Random morphs: %d nomads, seed %d%s"), Count, Seed, MorphSeed == 0 ? TEXT(" (random; set Morph Seed to repeat)") : TEXT(""));
 }
 
-void ANomadsGameMode::SpawnTestUnits()
+int32 ANomadsGameMode::SpawnNomads(int32 Count, const FVector& Centre)
 {
-	if (NumTestUnits <= 0 || !TestUnitClass)
+	if (Count <= 0 || !TestUnitClass)
 	{
-		return;
-	}
-
-	FVector Centre = FVector::ZeroVector;
-	for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
-	{
-		Centre = It->GetActorLocation() + TestUnitOffset;
-		break;
+		return 0;
 	}
 
 	UNavigationSystemV1* NavSys = UNavigationSystemV1::GetCurrent(GetWorld());
 	const float HalfHeight = GetDefault<ANomadsUnit>(TestUnitClass)->GetSimpleCollisionHalfHeight();
 
 	// Square block of units around Centre.
-	const int32 Columns = FMath::CeilToInt(FMath::Sqrt(static_cast<float>(NumTestUnits)));
+	const int32 Columns = FMath::CeilToInt(FMath::Sqrt(static_cast<float>(Count)));
 	int32 Spawned = 0;
-	for (int32 i = 0; i < NumTestUnits; ++i)
+	for (int32 i = 0; i < Count; ++i)
 	{
 		const int32 Row = i / Columns;
 		const int32 Col = i % Columns;
@@ -108,5 +112,6 @@ void ANomadsGameMode::SpawnTestUnits()
 			++Spawned;
 		}
 	}
-	UE_LOG(LogNomads, Log, TEXT("Spawned %d/%d test units around %s"), Spawned, NumTestUnits, *Centre.ToString());
+	UE_LOG(LogNomads, Log, TEXT("Spawned %d/%d test units around %s"), Spawned, Count, *Centre.ToString());
+	return Spawned;
 }

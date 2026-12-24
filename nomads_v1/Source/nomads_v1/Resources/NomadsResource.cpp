@@ -271,6 +271,11 @@ float ANomadsResource::GetFootprintRadius() const
 	return FMath::Max(Bounds.BoxExtent.X, Bounds.BoxExtent.Y);
 }
 
+float ANomadsResource::GetGroundZ() const
+{
+	return Mesh ? Mesh->Bounds.Origin.Z - Mesh->Bounds.BoxExtent.Z : GetActorLocation().Z;
+}
+
 int32 ANomadsResource::TakeUnits(int32 Count)
 {
 	const int32 Taken = FMath::Clamp(Count, 0, Amount);
@@ -290,4 +295,16 @@ int32 ANomadsResource::TakeUnits(int32 Count)
 		Destroy();
 	}
 	return Taken;
+}
+
+void ANomadsResource::SetAmountLeft(int32 NewAmount)
+{
+	Amount = FMath::Clamp(NewAmount, 0, FMath::Max(StartAmount, 1));
+	if (Amount <= 0)
+	{
+		Destroy();
+		return;
+	}
+	UpdateLabel();
+	UpdateDepletionLook();
 }

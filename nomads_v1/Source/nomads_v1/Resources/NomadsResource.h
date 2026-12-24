@@ -52,6 +52,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Resource")
 	int32 TakeUnits(int32 Count);
 
+	/** Units at full size: what it had when it appeared on the map. */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	int32 GetFullAmount() const { return StartAmount; }
+
+	/**
+	 * Sets what is left, from 0 to the full amount, and the size that goes with it. For a map the tribe comes back to (MS3 T23):
+	 * nobody took or gave anything, so there are no events. 0 = the resource disappears.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Resource")
+	void SetAmountLeft(int32 NewAmount);
+
 	/** Shows or hides the inspect label, then calls OnInspectedChanged. */
 	UFUNCTION(BlueprintCallable, Category = "Resource")
 	void SetInspected(bool bNewInspected);
@@ -62,6 +73,10 @@ public:
 	/** Rough radius (cm) of the resource on the ground, from its mesh bounds. */
 	UFUNCTION(BlueprintPure, Category = "Resource")
 	float GetFootprintRadius() const;
+
+	/** Height (cm) of the resource's underside: the ground a rock, tree or plant stands on. A pond's is below its shore. */
+	UFUNCTION(BlueprintPure, Category = "Resource")
+	float GetGroundZ() const;
 
 	/**
 	 * The point on the resource's edge closest to Point (from its collision shape; falls back to its bounding box).

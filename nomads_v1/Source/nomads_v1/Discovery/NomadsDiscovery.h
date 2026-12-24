@@ -22,7 +22,7 @@ struct FNomadsFogCircle
 /**
  * Fog of war. The map is dark except around living nomads (seen now) and around places a living nomad remembers (dimmed).
  *   - The list of circles (Seen, Remembered) is the truth: the picture AND the mouse use it, so what you can see you can click.
- *   - The picture: the circles are painted into a small brightness texture of the map, and the material M_FogOfWar on the
+ *   - The picture: the circles are painted into a small visibility texture of the map, and the material M_FogOfWar on the
  *     player's camera darkens every pixel with it. No material = no fog (everything visible, one warning).
  *   - It also gives each nomad its look around (UNomadsMemoryComponent::Look).
  * Spawned at play start by UNomadsDiscoverySubsystem on maps with the Nomads game mode. Notes: Notes/discovery-memory.md.
@@ -83,15 +83,19 @@ protected:
 
 	/** Brightness of remembered places (0 = black, 1 = as if seen). */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 0, ClampMax = 1))
-	float RememberedBrightness = 0.35f;
+	float RememberedBrightness = 0.28f;
 
 	/** How much colour dimmed places lose (0 = none, 1 = grey). */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 0, ClampMax = 1))
-	float RememberedGrey = 0.6f;
+	float RememberedGrey = 1.0f;
 
 	/** Width of the fade inside a sight or memory circle, capped at 60% of its radius. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 1, Units = "cm"))
-	float EdgeSoftness = 500.0f;
+	float EdgeSoftness = 710.0f;
+
+	/** Where moonlit colour finishes fading. Cannot extend a nomad's actual vision. */
+	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 0, Units = "cm"))
+	float MoonColourRadius = 300.0f;
 
 	/** Seconds (real time) to go from dark to bright or back. */
 	UPROPERTY(EditAnywhere, Config, BlueprintReadWrite, Category = "Fog", meta = (ClampMin = 0, Units = "s"))
@@ -113,7 +117,9 @@ private:
 	void CreatePicture();
 	void LookAround();
 	void PaintPicture();
-	void PaintCircle(const FNomadsFogCircle& Circle, float Brightness);
+	void PaintCircle(const FNomadsFogCircle& Circle, bool bMemory, float MoonFade);
+	UFUNCTION()
+	void ClearMapPicture(FIntPoint Map);
 	void FadePicture(float Seconds);
 	void UploadPicture();
 	void AttachToCamera();
@@ -123,12 +129,13 @@ private:
 	float SecondsToNextLook = 0.0f;
 	mutable TWeakObjectPtr<ANomadsTimeWeather> TimeWeather;
 
-	// The picture: brightness 0..1 per cell. Wanted is repainted at every look; Shown fades towards it and is what's uploaded.
+	// R = original visibility (also used by the map edge), G = ordinary sight, B = moonlit colour.
+	// Rebuilt from the living nomads at each look. Only the fade between looks is retained.
 	FVector2D MapMin = FVector2D::ZeroVector;
 	FIntPoint Cells = FIntPoint::ZeroValue;
 	float UsedCellSize = 50.0f;
-	TArray<float> Wanted;
-	TArray<float> Shown;
+	TArray<FVector3f> Wanted;
+	TArray<FVector3f> Shown;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> Picture;

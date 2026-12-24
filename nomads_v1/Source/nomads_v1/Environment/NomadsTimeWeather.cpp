@@ -296,6 +296,7 @@ void ANomadsTimeWeather::BeginPlay()
 	}
 	LevelAddedHandle = FWorldDelegates::LevelAddedToWorld.AddUObject(this, &ThisClass::RegisterLevelArt);
 	SetHour(StartHour);
+	HoursElapsed = 0;
 	SetWeather(StartWeather, StartWeatherIntensity, 0);
 
 	// Remember the start values so the cheat panel's Reset can restore them.
@@ -465,7 +466,19 @@ void ANomadsTimeWeather::SetHour(float NewHour)
 {
 	if (FMath::IsFinite(NewHour))
 	{
+		const float OldHour = Hour;
 		Hour = WrapHour(NewHour);
+		HoursElapsed += Hour - OldHour; // stays the same day
+		UpdateEnvironment();
+	}
+}
+
+void ANomadsTimeWeather::SkipDays(float Days)
+{
+	if (FMath::IsFinite(Days) && Days > 0)
+	{
+		HoursElapsed += Days * 24.0;
+		Hour = WrapHour(Hour + FMath::Fmod(Days * 24.0f, 24.0f));
 		UpdateEnvironment();
 	}
 }
@@ -540,7 +553,9 @@ void ANomadsTimeWeather::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	if (!bHoldClock && DaySeconds > 0 && FMath::IsFinite(DaySeconds) && FMath::IsFinite(ClockRate))
 	{
-		Hour = WrapHour(Hour + FMath::Fmod(24.0 * DeltaSeconds * ClockRate / DaySeconds, 24.0));
+		const double Hours = 24.0 * DeltaSeconds * ClockRate / DaySeconds;
+		Hour = WrapHour(Hour + FMath::Fmod(Hours, 24.0));
+		HoursElapsed += Hours;
 	}
 	if (BlendDuration > 0 && BlendElapsed < BlendDuration)
 	{
@@ -595,6 +610,11 @@ void ANomadsTimeWeather::UpdateCampfireFlicker()
 	}
 }
 
+float ANomadsTimeWeather::GetMoonlightFade() const
+{
+	return bMoonlight && MoonStrength > 0.0f ? 1.0f - Ease(Daylight / 0.35f) : 0.0f;
+}
+
 void ANomadsTimeWeather::UpdateEnvironment()
 {
 	if (!bRigBound || ClockKeys.IsEmpty())
@@ -621,7 +641,7 @@ void ANomadsTimeWeather::UpdateEnvironment()
 		Rotation.Pitch = FMath::Clamp(Rotation.Pitch + FMath::Lerp(A.PitchOffset, B.PitchOffset, Alpha), -89.0f, -3.0f);
 		Rotation.Yaw += A.YawOffset + FMath::FindDeltaAngleDegrees(A.YawOffset, B.YawOffset) * Alpha;
 		// Moonlight is the same light, dim, blue and steeper. It fades out as daylight comes, and doesn't count as daylight.
-		const float Moon = bMoonlight ? MoonStrength * (1 - Ease(Daylight / 0.35f)) : 0.0f;
+		const float Moon = MoonStrength * GetMoonlightFade();
 		const float MoonShare = Moon / FMath::Max(SunScale + Moon, UE_SMALL_NUMBER);
 		Rotation.Pitch = FMath::Lerp(Rotation.Pitch, static_cast<double>(MoonPitch), static_cast<double>(MoonShare));
 		Sun->SetActorRotation(Rotation);
