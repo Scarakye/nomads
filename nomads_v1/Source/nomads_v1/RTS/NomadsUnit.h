@@ -305,6 +305,8 @@ public:
 	/** Rolls what to do when every place at its resource is taken, by the three weights. */
 	ENomadsNoRoom ChooseNoRoom() const;
 	float GetNoRoomRetrySeconds() const { return NoRoomRetrySeconds; }
+	/** It found every place at this resource taken: left out of its own choices for NoRoomAvoidSeconds (orders still work). */
+	void NoteNoRoom(const ANomadsResource* Resource);
 
 	// --- Collapse, rescue and death (MS1 T4) ---
 
@@ -865,6 +867,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering|No Room", meta = (ClampMin = 0.5, Units = "s"))
 	float NoRoomRetrySeconds = 5.0f;
 
+	/** After finding a resource full, it doesn't pick that one by itself for this long. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering|No Room", meta = (ClampMin = 0, Units = "s"))
+	float NoRoomAvoidSeconds = 30.0f;
+
 	/** UNUSED since batch 3 (tired = TiredFraction now decides resting). Kept so saved values aren't lost. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Unused", meta = (ClampMin = 0, ClampMax = 1))
 	float RestBelowFraction = 0.10f;
@@ -1250,6 +1256,8 @@ private:
 	bool bLeaving = false;
 	bool bPacked = false;
 	TArray<TWeakObjectPtr<const AActor>> FailedRescueSources;
+	TWeakObjectPtr<const ANomadsResource> NoRoomResource;
+	float NoRoomUntil = 0.0f;
 	/** The order it was waiting on (a rest) when a rescue paused it: it goes back to waiting (MS3 T1). */
 	bool bSuspendedWasWaiting = false;
 

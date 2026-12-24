@@ -350,6 +350,20 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	{
 		return;
 	}
+	// A full bag unloads by itself the moment a nomad stands on the pile, so a "deliver" click can find the bag empty
+	// while the load is still going down. It still means deliver (MS1 T3): a meal if one is due, then back to the job.
+	if (!bResumingOrder && UnitState == NomadsTags::Unit_State_Delivering && HasGatherTarget() && GetCarriedTotal() == 0
+		&& IsInDropOffReach(Patch))
+	{
+		ClearMeetTarget();
+		SuspendedOrderKind = QueuedOrderKind = ENomadsOrderKind::None;
+		DeliverPatch = Patch;
+		bDeliveryOrdered = true; // the Drop Off task reads this when the load is down
+		ActiveOrderKind = ENomadsOrderKind::Deliver;
+		LogAction(NomadsTags::Unit_State_Delivering, FString::Printf(TEXT("%s: deliver to the stockpile (already unloading)"), OrderLogPrefix()),
+			TEXT(", took"), true);
+		return;
+	}
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
 	OrderPatch = Patch;
@@ -679,6 +693,12 @@ bool ANomadsUnit::TryChooseWatchTarget()
 	return true;
 }
 
+void ANomadsUnit::NoteNoRoom(const ANomadsResource* Resource)
+{
+	NoRoomResource = Resource;
+	NoRoomUntil = GetWorld()->GetTimeSeconds() + NoRoomAvoidSeconds;
+}
+
 // MS3 T14: a nomad ordered to a resource with every place taken. Traits and personality plug in here later.
 ENomadsNoRoom ANomadsUnit::ChooseNoRoom() const
 {
@@ -730,6 +750,10 @@ ANomadsResource* ANomadsUnit::FindNearestResource(float Radius) const
 			if (bStayInLight && !IsTargetLit(*It))
 			{
 				continue; // too dark to go there on its own
+			}
+			if (*It == NoRoomResource.Get() && GetWorld()->GetTimeSeconds() < NoRoomUntil)
+			{
+				continue; // it just found every place there taken (MS3 T14)
 			}
 			// Cheap early-out by rough size, then measure to the resource's real edge (so a lake is "seen" from its shore).
 			if (FVector::Dist2D(Here, It->GetActorLocation()) - It->GetFootprintRadius() > Radius)

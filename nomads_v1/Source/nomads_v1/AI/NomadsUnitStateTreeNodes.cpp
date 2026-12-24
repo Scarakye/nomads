@@ -494,17 +494,38 @@ namespace
 		return nullptr;
 	}
 
+	/** Another nomad got within gathering reach, so the resource can be reached: what stops this one is the lack of room. */
+	bool IsSomeoneElseAt(const ANomadsUnit* Unit, const ANomadsResource* Resource)
+	{
+		for (TActorIterator<ANomadsUnit> It(Unit->GetWorld()); It; ++It)
+		{
+			if (*It != Unit && It->IsInGatherReach(Resource))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** Gives this resource up for something else, and leaves it out of its own choices for a while. */
+	EStateTreeRunStatus DoSomethingElse(ANomadsUnit* Unit, const ANomadsResource* Resource)
+	{
+		Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("No free place at the %s: doing something else"), *JobTypeName(Unit)), TEXT(" after"));
+		Unit->NoteNoRoom(Resource);
+		Unit->ClearGatherTarget();
+		return EStateTreeRunStatus::Failed;
+	}
+
 	/** Every place is taken (MS3 T14): wait, watch a worker, or give the job up and do as it likes. Chosen once per wait. */
 	EStateTreeRunStatus StartNoRoom(ANomadsUnit* Unit, const ANomadsResource* Resource, FNomadsMoveToResourceTaskData& Data)
 	{
 		Unit->StopMove();
 		Unit->ClearStandPoint();
-		const ENomadsNoRoom Choice = Unit->ChooseNoRoom();
+		// Only an order is worth waiting for. A job the nomad picked itself it simply drops.
+		const ENomadsNoRoom Choice = Unit->IsGatherJobOrdered() ? Unit->ChooseNoRoom() : ENomadsNoRoom::OwnChoice;
 		if (Choice == ENomadsNoRoom::OwnChoice)
 		{
-			Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("No free place at the %s: doing something else"), *JobTypeName(Unit)), TEXT(" after"));
-			Unit->ClearGatherTarget();
-			return EStateTreeRunStatus::Failed;
+			return DoSomethingElse(Unit, Resource);
 		}
 		Data.bWaiting = true;
 		Data.WaitSeconds = 0.0f;
@@ -552,6 +573,10 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::EnterState(FStateTreeExecutionCon
 		{
 			ClaimCurrentSpot(Unit); // no better spot, but it can work from here
 			return EStateTreeRunStatus::Succeeded;
+		}
+		if (IsSomeoneElseAt(Unit, Resource))
+		{
+			return StartNoRoom(Unit, Resource, Data);
 		}
 		UE_LOG(LogNomads, Log, TEXT("%s gave up on %s: no reachable spot around it."), *Unit->GetName(), *Resource->GetName());
 		Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Couldn't reach %s: no spot to stand on (gave up the job)"), *JobTypeName(Unit)), TEXT(" after"));
@@ -649,8 +674,8 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::Tick(FStateTreeExecutionContext& 
 			return StartNoRoom(Unit, Resource, Data);
 		}
 	}
-	// Others are working it and it can't get through to its spot: that is no room either, not a lost job.
-	if (Unit->IsGatherJobOrdered() && FindWorkerOn(Unit, Resource))
+	// Others are at it and it can't get through to its spot: that is no room either, not a lost job.
+	if (IsSomeoneElseAt(Unit, Resource))
 	{
 		return StartNoRoom(Unit, Resource, Data);
 	}
