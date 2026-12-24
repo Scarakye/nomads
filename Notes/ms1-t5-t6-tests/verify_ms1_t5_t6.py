@@ -916,7 +916,7 @@ async def t6_other():
     S0 = pos(U[3]); S = ue.Vector(S0.x, S0.y, S0.z)
     put(m, S); put(d1, near(patch.get_actor_location(), 1200, 0)); put(d2_, near(patch.get_actor_location(), 1200, 120))
     d1.add_carried(WOOD, 3); d2_.add_carried(WOOD, 3)
-    setneed(d2_, TH, 60.0)
+    setneed(d2_, TH, 77.0)  # T4 (MS3): a need only from 75 %, 80 % is urgent and interrupts
     await H.sleep(0.6)
     dest = None
     for deg in range(0, 360, 20):

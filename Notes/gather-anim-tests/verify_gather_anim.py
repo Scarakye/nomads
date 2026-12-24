@@ -230,7 +230,7 @@ async def run(w):
     rd = pool[-1]
     rd.set_editor_property("amount", 1)
     wk = await start_gather(u, rd)
-    gone = await H.until(lambda: (not ue.SystemLibrary.is_valid(rd)) or rd.is_depleted(), 80, 0.1)
+    gone = await H.until(lambda: (not ue.SystemLibrary.is_valid(rd)) or rd.is_depleted(), 300, 0.1)  # T4 (MS3): a unit takes 180 s of work
     await H.sleep(0.8)
     s = await sample(u, 0.5, 5)
     ok("exit_resource_depleted", wk and gone and s["gather_frac"] == 0, {"was_working": wk, "depleted": gone, "state": state(u), **s})
@@ -246,7 +246,7 @@ async def run(w):
     # f) tired mid-gather -> rests; gather clip stops
     u = test["Cat"]
     wk = await start_gather(u, r); await H.sleep(0.5)
-    set_stam(u, 5)
+    set_stam(u, 1)  # T4 (MS3): an ordered nomad works down to 0 %, drain 0.4/s
     u.get_status().set_frozen(False)
     rested = await H.until(lambda: state(u) == "Resting", 10, 0.1)
     await H.sleep(0.8)
@@ -293,11 +293,13 @@ async def run(w):
     await H.sleep(0.5)
     for x in U: x.gather_resource(pool[0])
     await H.until(lambda: sum(1 for x in U if x.get_working_resource() is not None) >= len(U) - 2, 40, 0.2)
-    working = [x for x in U if x.get_working_resource() is not None]
+    await H.sleep(6.0)  # QA final regression: nomads that just got a place are still walking in; give them time to start the clip
+    # MS3 T14: a rock has a few free places; the others wait, watch or do something else, so judge those that are in state Gathering
+    working = [x for x in U if x.get_working_resource() is not None and state(x) == "Gathering"]
     names = [anim_names(x) for x in working]
     bad = [x.get_name() for x, n in zip(working, names) if GATHER not in n]
     R["numbers"]["all_nomads_working"] = [len(working), len(U)]
-    ok("all_nomads_gather_each_plays_clip", len(working) >= 8 and not bad, {"working": len(working), "no_clip": bad})
+    ok("all_nomads_gather_each_plays_clip", len(working) >= 3 and not bad, {"working": len(working), "no_clip": bad})
     # k) night: a gathering nomad at night still plays it when the job runs (informational: time of day is not changed here)
     calm(U, [])
 

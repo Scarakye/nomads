@@ -1,9 +1,59 @@
 # HUD and world (lane B)
 
-Status (2026-12-23): MS1 and MS2 built and approved. **MS3 planned, see "MS3 plan".** T numbers in "MS2 progress" are MS2's, below it MS1's.
+Status (2026-12-24): MS1 and MS2 built and approved. **MS3 running: see "MS3 progress".** T numbers in "MS2 progress" are MS2's, below it MS1's.
 Terms: "nomads" = player units, "resources" = gatherables.
 
-## MS3 plan (lane B; written 2026-12-23, nothing built, waits for "go")
+## MS3 progress
+**Now:** built (build 8, 2026-12-24 04:04 UTC), own checks green, waiting for QA. Flow test 42/42 on build 8 (2026-12-24, test copy), including the walk to the edge, black screen and arrival. **Files open:** none.
+
+| Target | State (own checks) |
+|---|---|
+| T8 camera | Gym 13/13 on build 1 (3240 settings, 0 cm past the bounds); journey map corner green on build 8 |
+| T6 panel | Built; buttons seen in pictures, the panel itself not tested by script here (the flow test uses Kill's function) |
+| T7 memory lines | Green: three aligned columns |
+| T22 world map | Green: panel, refusal, packing count, cancel, black screen, arrival |
+| T24, T25 | Green: menu, Esc panel, game over, back, clean second journey |
+
+**Next:** QA.
+
+**Review page (drafted 2026-12-24, not delivered):** `Notes/milestones/M3-review.html`, 25 checks. Pictures in `nomads_v1/Saved/MS3Review/` (copies, so test runs don't overwrite them). For the Producer: drop the `T` flag of closed checks ("still being tested"), fill the `BUGS` and `TIME` blocks.
+
+**For the user's review:** on arrival the tribe stands at the bottom edge of the screen (the camera stops at the map edge), so a nomad can be behind the activity log. Seen in `flow_worldmap_arrived` (test copy, `nomads_v1/Saved/QA/ms3-hud/`).
+**By hand (no script can):** hold the camera-rotate button and press Esc: the panel stays closed, the cursor is free after letting go.
+
+### QA request (written, not sent: QA is on the art batches)
+```
+Read .claude/skills/qa/SKILL.md and follow it.
+from: MS3 B HUD, camera, flow · thread: mcp:launch:16fbcb465d480750a362ec2e7a9daf7aeeaa092d472f18b851e48f7e928b5003 · request: test
+Feature: MS3 lane B (T6 panel, T7, T8, T22 world map screen, T24, T25) · note: Notes/hud-world.md · what changed: menu, game over, Esc panel, world map screen, cheat actions panel, memory columns, slower camera that never shows past the edge
+The user asked for: T6 "with a nomad selected, buttons for: kill, collapse, exhausted, tired, bored; eat, drink, call, help, give, take, drop off, rest, walk loaded, walk tired, get up" · T7 "each line reads `Burned area: Count: 3 Closest: 10 m`, as three clear fields" · T8 "all camera movement is 30 %* slower, with a speed slider in the cheats. On a full screen, at every zoom, turn and tilt, the edge of the map never comes into view" · T22 "they open a world map and pick a neighbouring map" · T24 "the game starts in the main menu; 'Start Journey' loads the first map with 6 random nomads. 'Quit' too" · T25 "the last nomad dies: a screen with a short summary of the journey, and a button back to the main menu"
+Build: 2026-12-24 04:04 UTC (build 8)
+Files: UI/NomadsFlowWidgets.*, UI/NomadsWorldMapWidget.*, UI/NomadsHudWidget.*, UI/NomadsIdButton.*, RTS/NomadsCameraPawn.*, Flow/NomadsMenuGameMode.*, Memory/NomadsMemoryComponent.cpp, SidePanel/NomadsSidePanelSource.h, Config/DefaultEngine.ini
+Own scripts: Notes/ms3-hud-tests/ verify_ms3_flow.py, verify_t8_camera.py
+```
+
+**Measured (T8):** at tilt 22 the camera is at about 8 m whatever the zoom; at 30 about 19 to 22 m; at 40 about 28 to 33 m; from 55 the full 36 m.
+**Wide windows (T8, lane A's bug, fixed in source 2026-12-24, not built or tested yet):** where even the closest zoom would show more ground than the map has, `GetShownPitch` tilts the camera down until it fits (per turn angle). 16:9 is unchanged.
+
+**Built this way (differs from the plan or worth knowing):**
+- The journey screens are widgets of their own that read the journey every frame. Lane D's events aren't needed.
+- Esc is bound in `ANomadsHUD`, so the player controller is unchanged. In the Editor, Esc stops Play: test through `ToggleEscapeMenu`.
+- The camera's location, zoom and tilt are what the player asked for; the spring arm gets what fits the map. Spring arm lag is replaced by the pawn's own easing.
+- `SpeedScale` also applies to `Rotate`, `Zoom` and `Pan` called by scripts. Old scripts that set exact angles or arm lengths need `set_speed_scale(1.0)`, and the spring arm's length is now x1.73 (60° lens) of the asked arm.
+
+**Scripts** (`Notes/ms3-hud-tests/`): `run.sh <script> <copy|real> "<why>"` · `make_lvl_menu.py` (real project, ran once) · `verify_t8_camera.py` · `verify_ms3_flow.py` (T24, T25, T22, T7).
+
+**Assumptions (for review):** the game pauses while the Esc panel is open (setting) · zoom: each notch is 30 % smaller, its easing as before · the Gym's edge ground is height 0 (its 4 m pit is checked by picture).
+
+### Where to tune (MS3)
+| What | Where |
+|---|---|
+| Lens, camera speed, follow easing, edge limit on/off | `NomadsCameraPawn`: `FieldOfView`, `SpeedScale`, `FollowSpeed`, `bKeepViewOnMap` |
+| Zoom limit, flattest tilt | same: `MaxArmLength` (3600), `MaxPitch` (-22) |
+| Game over delay, pause on Esc | `NomadsJourneyWidget`: `GameOverDelaySeconds`, `bPauseWhileEscapeMenu` |
+| Cheat slider range, note time | `NomadsHudWidget`: `CameraSpeedRange`, `ActionNoteSeconds` |
+
+## MS3 plan (lane B; written 2026-12-23)
 Minutes: "write" = Claude's own work, "Editor" = own scripts in a headless Editor. Not in here: 2 shared builds, QA, waiting for other lanes.
 Built on lane D's interface (`Notes/world-maps.md`): it owns the journey, the counting and the map change. This lane makes what the player sees.
 | Target | Write | Editor | Approach | Biggest risk |
@@ -44,7 +94,7 @@ Today's limits: tilt 20 to 85°, zoom 8 to 60 m. Metres are for today's lens; a 
 - **A (T6):** one enum `ENomadsCheat` with the 16 actions + `bool ANomadsUnit::DoCheat(ENomadsCheat)`, false = not possible now (the button says so). Kill goes through `Die`, with the cause "Killed (cheat)".
 - **D, on top of its interface:** the day of each death in `FNomadsJourneyStats` · why travel is refused, as text · for T8: `GetMapBounds()` covers all the ground, with the lowest ground at the edge as its lowest height, and the invisible walls stand 4 m* inside it, so no nomad ends up in a corner the camera can't show.
 - **Build Manager (T27):** `Make-Build.ps1` cooks only the Gym; it must also cook `Lvl_Menu` and `Lvl_World`.
-- **C (T9) touches these of mine:** `Moonlight` (off at the start), `MoonStrength` 0.4, `MoonTint`, `MoonPitch` -50, `NightEV100` 1, the EV100 clock keys (leave alone, the whole game is tuned on them), cheat button "Moonlight". Not mine but the same picture: `RememberedBrightness`, `RememberedGrey`, `EdgeSoftness`, `M_FogOfWar`. Its blue border beyond the map is never seen after T8.
+- **C (T9) touches these of mine:** `Moonlight` (on at the start), `MoonStrength` 0.15, `MoonTint`, `MoonPitch` -50, `NightEV100` 1, the EV100 clock keys (leave alone, the whole game is tuned on them), cheat button "Moonlight". Not mine but the same picture: `RememberedBrightness`, `RememberedGrey`, `EdgeSoftness`, `M_FogOfWar`. Its blue border beyond the map is never seen after T8.
 
 ### Headers, all in build 1
 - **New:** `NomadsMenuGameMode` (new folder Flow), and in UI: `NomadsFlowWidgets` (menu, game over, black screen), `NomadsWorldMapWidget`, `NomadsIdButton` (a button that knows its number: cheats, map cells).
@@ -207,7 +257,7 @@ Tried, no gain: shadows, reflections, post-processing and effects at High. Slowe
 | Lit share of a light's reach | same actor > Light > Lit Radius Scale | 0.7 (665 cm for a Medium campfire) |
 | Medium campfire light radius / brightness | same actor > Campfire > Campfire Radius / Campfire Intensity | 950 cm / 1250 lumens |
 | Exposure per hour / per weather / at night | same actor > Clock > Clock Keys (EV100) / Weather > Weather EV100 / Clock > Night EV100 | table in "Exposure" |
-| Moonlight on, strength, colour, angle | same actor > Clock > Moonlight, Moon Strength, Moon Tint, Moon Pitch | off, 0.4, blue, -50 |
+| Moonlight on, strength, colour, angle | same actor > Clock > Moonlight, Moon Strength, Moon Tint, Moon Pitch | on, 0.15, blue, -50 |
 | Fires by day, share of the night (on screen) | same actor > Campfire > Campfire Day Share | 0.25 |
 | Bars above all nomads; hover distance | `WBP_NomadsHud` > HUD\|Overhead > All Overhead Bars, Overhead Hover Radius | off, 30 px |
 | Campfire flicker strength (0 = steady) | same actor > Campfire > Campfire Flicker | 1 |
@@ -223,7 +273,7 @@ The time/weather actor is spawned at play start, so its values persist only thro
 | T1: every hour keeps about the brightness the automatic exposure gave it | "don't change the art style" | EV100 values above, in the constructor of `NomadsTimeWeather.cpp` |
 | T7: by day the fires look a quarter as bright as at night | at a quarter the ground looks nearly as without fires, and they still glow; the night is unchanged | `NomadsTimeWeather` > Campfire > Campfire Day Share (0.25) |
 | T1: two render settings lowered, VSync always on | 60 Hz needs every frame under 16.7 ms | `Config/DefaultScalability.ini`, `Config/DefaultEngine.ini` |
-| T14: moonlight is off at the start; it is a dim blue sun, 40 % of noon, falling at 50 degrees (chosen from pictures at 20, 30, 40 and 60 %) | the user compares both | `NomadsTimeWeather` > Clock > Moonlight, Moon Strength, Moon Tint |
+| T14, changed by MS3 T9: moonlight is on at the start; it is a dim blue sun, 15 % of noon, falling at 50 degrees (chosen from pictures at 20, 30, 40 and 60 %) | the user compares both | `NomadsTimeWeather` > Clock > Moonlight, Moon Strength, Moon Tint |
 | T9, T10: Wood is called "Tree", Plants "Grass"; Rock and Water keep their name | each type has one kind of object so far | `GetPointName` in `Memory/NomadsMemoryComponent.cpp` |
 | T10: "left" is the nearest one's amount; lines sorted by name; white = the nearest is in view | lines sorted by distance would swap places while walking | `GetSidePanelLines`, same file |
 | T18: name and task above the nomad hide together with the bars | they are one widget, and the goal is a clean screen | `UpdateOverheadPositions` in `UI/NomadsHudWidget.cpp`; cheat "All bars" |

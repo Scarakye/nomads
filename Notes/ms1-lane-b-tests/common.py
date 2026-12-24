@@ -92,15 +92,26 @@ def info_lines():
     """Visible text lines of the info panel (the open tab)."""
     box = wid("InfoLinesBox")
     out = []
-    if not box:
-        return out
-    for i in range(box.get_children_count()):
+    for i in range(box.get_children_count() if box else 0):
         c = box.get_child_at(i)
         if visible(c):
             try:
                 out.append(str(c.get_text()).strip())
             except Exception:
                 pass
+    # MS3 T7: the Memories tab shows rows of three fields in InfoColumnsGrid ("Grass:" | "Count: 8" | "Closest: 7 m"): one line per row
+    grid = wid("InfoColumnsGrid")
+    if grid and visible(grid):
+        table = {}
+        for i in range(grid.get_children_count()):
+            c = grid.get_child_at(i)
+            try:
+                sl = c.slot
+                table.setdefault(sl.get_editor_property("row"), {})[sl.get_editor_property("column")] = str(c.get_text()).strip()
+            except Exception:
+                pass
+        for r in sorted(table):
+            out.append(" ".join(table[r][k] for k in sorted(table[r])))
     return [t for t in out if t]
 
 

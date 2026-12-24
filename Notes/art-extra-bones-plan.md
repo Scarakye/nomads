@@ -1,4 +1,10 @@
-# Optional anatomy · MS2 head sets and wing proof built
+# Optional anatomy · Head sets and wings
+
+## MS3 · Genetic wings
+
+The Gen Tool lists Ears / horns under Default parts, with one slot and one default. Wings are a separate cosmetic extra part. `DA_NomadGeneticsProof` adds the Fan trait and one Wings rule with an editable 20% chance. The separate roll keeps existing body, coat and head draws intact. No flight behaviour is attached.
+
+`DA_NomadBipedLookup.WingSets[Fan]` fits all three torsos. `Biped/Wings/SK_Fan` uses the first pose of `A_Fan`, folded at 75% scale on Chest. It shares the map outline and appears in portraits. The independent MS2 study below still uses its own lookup. [Build 6 reload](../nomads_v1/Saved/MS3Wings/reload/result.json) passed 45 combinations and preserved the existing settings. [Trial views](../nomads_v1/Saved/MS3Wings/trial/) show each torso from behind and from the side. Inspect motion, overlap and portrait framing during play.
 
 ## Approved implementation brief · 22 December 2026
 
@@ -6,7 +12,7 @@ Prove that the generator can randomise compatible combinations of existing parts
 
 Run repeatable random draws across the available parts. Check that each result fits, Bare removes the head accessories, and repeated swaps clear previous geometry. Check folded and extended wing clearance where a compatible rig exists. Record any missing asset dependency and report the tested combinations. The designer deferred longer limbs for future exploration because the current result "doesn't look good". Limb-length variants, flight behaviour and inheritance rules are out of scope.
 
-## T19 · Ears and horns on the shared biped
+## MS2 T19 and MS3 T13, T17 · Ears and horns on the shared biped
 
 `FNomadGene::HeadAccessoryId` belongs to the primary Head. The Gen Tool's **Ears / horns** selector changes one complete set. The seven original body genes still determine the body. `ENomadBodyPart::HeadAccessory` identifies the extra visual and its coat profile. Pairing both sides and authoring the combined option keeps ears and horns clear of one another without rolling each ear separately.
 
@@ -15,21 +21,22 @@ Run repeatable random draws across the available parts. Check that each result f
 | Legacy or unset | Original with baked ears | Empty |
 | Bare | Matching clean head | Empty |
 | Cat_Native, Dog_Native or Rabbit_Native | Matching clean head | Its own ears |
-| Crescent | Matching clean head | Shared horn pair |
-| LeafCrescent | Matching clean head | Shared combined set |
+| Crescent | Matching clean head | Cat curl, Dog sweep or Rabbit arc |
+| LeafCrescent | Matching clean head | Family horns with pointed, folded or upright ears respectively |
 
-- `DA_NomadBipedLookup.HeadSets` has Cat, Dog and Rabbit rows. Under `/Game/Nomads/Biped/HeadSets`, `SK_T19_` prefixes CBare, DBare, RBare, CNative, DNative, RNative, Crescent and LeafCrescent. Each has four UV channels and doubles as its painted copy. The three clean Head profiles (`Cat_Bare`, `Dog_Bare`, `Rabbit_Bare`) and five HeadAccessory profiles bring `DA_NomadMorphs` to 29 profiles. The original 21 body rows, skeleton, animations and speed settings remain intact.
+- `DA_NomadBipedLookup.HeadSets` has Cat, Dog and Rabbit rows. `/Game/Nomads/Biped/HeadSets` retains all eight `SK_T19_` meshes, including Bare and Native for each family and the two original shared meshes. MS3 adds [six fitted meshes](../nomads_v1/Saved/MS3Ears/save-progress.json) prefixed `SK_T17_`. Each has four UV channels and doubles as its painted copy. Six new HeadAccessory profiles bring `DA_NomadMorphs` to 35 profiles. The original body rows, skeleton, animations and speed settings remain intact.
+- The choice ID stays shared. `NomadBipedLookup.cpp` uses a family paint key such as `Dog_Crescent` only when the fitted mesh and profile match. Otherwise the shared profile remains available to older lookups. [Build 7 reload](../nomads_v1/Saved/MS3Ears/reload.json) passed 38/38 checks. Compare [combined sets](../nomads_v1/Saved/MS3Ears/reload_1798079208060127100/LeafCrescent_close.png) and [horns](../nomads_v1/Saved/MS3Ears/reload_1798079208060127100/Crescent_close.png). [Independent MS3 QA](../nomads_v1/Saved/QA/ms3-art2/t17.json) passed 174/174.
 - The set follows the [torso's pose](biped.md) in the same rest space with rigid Head weights. No new joint is needed. On removal the rig clears the follower's mesh, material override, visibility and outline. The portrait refresh key includes the requested ID.
 - `GetHeadSetOptions` filters clean hosts and matching assets first. `RollHeadSet` draws uniformly from the available choices. Each complete row has four options including Bare. New random rolls exclude Legacy while manual selection and old records keep it available. With no valid option the roll leaves the ID empty. The Gen Tool uses a separate seeded stream so body and coat draws stay unchanged. Gameplay uses a separate fresh stream.
 - Swapping head trait preserves the request. For example, Dog_Native on Cat shows the intact Cat head and reports the mismatch. Returning to Dog recovers the ears. `NomadBiped::Resolve` uses the same fallback for a missing fit. It never puts a second set over baked ears.
 
-**Independent QA passed 91/91** on build 3. The Gen Tool session replayed 256 seeds with matching body and coat results. All 12 host and set combinations appeared. Checks covered old genes, 36 swaps, 360 gameplay draws, moving heads, portrait refresh and outline flags. A real historical save, widget clicks and portrait framing remain unverified. Check the crown, subtle side-on Dog ears and tall horns visually. Compare `Native_close.png` and `LeafCrescent_close.png` in `nomads_v1/Saved/MS2Anatomy/T19/Editor/verify_1798056955788983000`.
+**MS2 independent QA passed 91/91** on build 3 before the family variants. The Gen Tool session replayed 256 seeds with matching body and coat results. All 12 host and set combinations appeared. Checks covered old genes, 36 swaps, 360 gameplay draws, moving heads, portrait refresh and outline flags. A real historical save, widget clicks and portrait framing remain unverified. Check the crown, subtle side-on Dog ears and tall horns visually.
 
 ## T20 · Fitted Dog wing study
 
-The shared lookup keeps `DogFan.Demo` **Disabled**. `/Game/Nomads/MS2/Wings/DA_DogFanStudy` is an independent copy for the proof. `FNomadBipedRig::Build` allocates one extra component only with the study enabled at construction. Changing the lookup later cannot add it to a normal rig.
+The shared lookup keeps `DogFan.Demo` **Disabled**. `/Game/Nomads/MS2/Wings/DA_DogFanStudy` is an independent copy for the proof. `FNomadBipedRig::Build` allocates one extra component when either the study is enabled or the lookup has genetic wing sets at construction.
 
-The fit requires Dog torso and legs, intact Legacy Cat head, Cat right arm, Rabbit left arm and Rabbit tail. `ApplyDogFan` checks the seven resolved IDs, host, Chest, independent skeleton and clip. A split head resolves to `Cat_Bare` even with Native ears, so all T19 replacements suppress the wings. A missing fit or Disabled mode hides and clears the pair. Ordinary nomads never roll wings.
+The study fit requires Dog torso and legs, intact Legacy Cat head, Cat right arm, Rabbit left arm and Rabbit tail. The study branch of `ApplyWings` checks the seven resolved IDs, host, Chest, independent skeleton and clip. A split head resolves to `Cat_Bare` even with Native ears, so T19 replacements suppress the study pair. With the study disabled, ordinary nomads can roll genetic wings with any fitted head.
 
 `SK_DogFan` attaches to Chest using the study's calibrated `ChestRelativeTransform` and ticks after the torso. The five-bone rig starts at WingMount, with WingBase and WingFan on each side. Its own skeleton lets those four joints move without changing the biped leader. `SK_DogFan_Anim` holds Folded at 0 s or Spread at 0.4 s, or loops in Cycle over 0.8 s. The pair has separate materials and bounds, no collision or navigation, no shared coat and no outline band.
 

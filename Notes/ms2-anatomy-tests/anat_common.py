@@ -99,7 +99,7 @@ def expected_visible(unit):
         if req == fam + "_Native":
             out.add(HEADSET_DIR + fam[0] + "Native")
         elif req in ("Crescent", "LeafCrescent"):
-            out.add(HEADSET_DIR + req)
+            out.add("/Game/Nomads/Biped/HeadSets/SK_T17_" + fam[0] + req)  # MS3 T17: each family has its own Crescent / LeafCrescent mesh
         return out
     return set(base.values())
 

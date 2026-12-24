@@ -36,7 +36,8 @@ def part_assets():
                 ok("row_%s_%s_same_skeleton_as_body" % (fam, slot), get(m, "skeleton") == torso_skel)
     # shared Crescent and LeafCrescent are the same asset for the 3 families (brief: "shared by all three")
     shared = {slot: {A.pname(get(rows[f], slot)) for f in A.KITS if f in rows} for slot in ("crescent", "leaf_crescent")}
-    ok("crescent_and_leafcrescent_shared_by_all_three", all(len(v) == 1 for v in shared.values()), {k: sorted(v) for k, v in shared.items()})
+    # MS3 T17: the three families now have their own mesh for each shared selection
+    ok("crescent_and_leafcrescent_one_own_mesh_per_family_T17", all(len(v) == 3 for v in shared.values()), {k: sorted(v) for k, v in shared.items()})
     # built-in ears: native + bare vertices == the original baked head (Codex measured 453/616/525); a script reads the numbers itself
     orig_verts = {}
     try:
@@ -180,7 +181,7 @@ async def pie():
             got = {p for _, p in A.visible_parts(u)}
             if not exp <= got:
                 miss.append((u.get_name(), sorted(exp - got)[:3]))
-            extra = [c for c, p in A.visible_parts(u)]
+            extra = [c for c, p in A.visible_parts(u) if "Wings" not in p]  # MS3 T16: a winged nomad has one more part (the wing pair); not counted here
             if len(extra) > 8:
                 miss.append((u.get_name(), "visible parts %d" % len(extra)))
         ok("spawn_expectation_is_not_empty", all(len(A.expected_visible(u)) >= 6 for u in units), [len(A.expected_visible(u)) for u in units])
@@ -191,7 +192,7 @@ async def pie():
         for u in units:
             if A.painted(u):
                 painted_n += 1
-                mats = {A.pname(c.get_material(0)) for c, _ in A.visible_parts(u)}
+                mats = {A.pname(c.get_material(0)) for c, pth in A.visible_parts(u) if "Wings" not in pth}  # MS3 T16: wings keep their own material
                 if len(mats) != 1:
                     bad_mat.append((u.get_name(), sorted(mats)[:3]))
         R["numbers"]["spawn_painted_nomads"] = painted_n
@@ -260,7 +261,7 @@ async def pie():
                     if set(paths) != exp or len(vis) != want:
                         ok("swap_%s_%s_r%d" % (fam, ch, rnd), False, [sorted(set(paths) ^ exp), len(vis), want])
                     # a head left over from the last choice would be a second head-set mesh or a second head
-                    heads = [p for p in paths if "_Head" in p or "SK_T19_" in p]
+                    heads = [p for p in paths if "_Head" in p or "/HeadSets/" in p]
                     if (ch == "Bare" and len(heads) != 1) or (ch != "Bare" and len(heads) != 2):
                         ok("swap_%s_%s_r%d_no_leftover" % (fam, ch, rnd), False, heads)
                 n_now = len(A.all_skel_components(u0))
@@ -324,7 +325,7 @@ async def pie():
                 await A.roll_until(u0, fam, ch)
                 vis = A.visible_parts(u0)
                 torso = next(c for c, p in vis if p.endswith("_Torso"))
-                follower = next((c for c, p in vis if "SK_T19_" in p and "Bare" not in p), None) or \
+                follower = next((c for c, p in vis if "/HeadSets/" in p and "Bare" not in p), None) or \
                            next(c for c, p in vis if p.endswith("Bare"))
                 bare = next(c for c, p in vis if p.endswith("Bare"))
                 for _ in range(3):
@@ -371,7 +372,7 @@ async def pie():
             await A.roll_until(u0, fam, ch)
             await H.sleep(0.8)
             now = studio_parts()
-            body_same = {p for p in now if "SK_T19_" not in p and not p.endswith("_Head")} == {p for p in before if "SK_T19_" not in p and not p.endswith("_Head")}
+            body_same = {p for p in now if "/HeadSets/" not in p and not p.endswith("_Head")} == {p for p in before if "/HeadSets/" not in p and not p.endswith("_Head")}
             seq.append((ch, len(now), now == unit_parts(), now != before, body_same))
             ok("portrait_follows_head_set_change_to_%s" % ch, now == unit_parts() and now != before, [sorted(now ^ unit_parts())[:3], now != before])
             ok("portrait_body_unchanged_when_only_head_set_changes_%s" % ch, body_same)

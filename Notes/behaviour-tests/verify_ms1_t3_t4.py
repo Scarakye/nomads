@@ -162,38 +162,38 @@ async def run_t3(w):
     GS.set_global_time_dilation(w, 4.0)
     u = U[0]
     # "When I right-click the stockpile with a loaded nomad, it delivers first, then eats or drinks if it needs to" (50 % or more, then back to its job)
-    r = await t3_case("a", u, rk, patch, TH, W, 60.0, True)
+    r = await t3_case("a", u, rk, patch, TH, W, 77.0, True)
     H.R["numbers"]["t3_a"] = r
     ok("t3_loaded_thirsty_delivers_then_drinks_then_job",
        r["started"] and r["bag"] == 0 and r["t_bag0"] is not None and r["t_drop"] is not None and r["t_bag0"] < r["t_drop"] and r["need_min"] < 10 and r["stock_used"] >= 2 and r["job_kept"], r)
-    r = await t3_case("a2", u, rk, patch, HU, P, 60.0, True)
+    r = await t3_case("a2", u, rk, patch, HU, P, 77.0, True)
     H.R["numbers"]["t3_a2"] = r
     ok("t3_loaded_hungry_delivers_then_eats_then_job",
        r["bag"] == 0 and r["t_bag0"] is not None and r["t_drop"] is not None and r["t_bag0"] < r["t_drop"] and r["need_min"] < 10 and r["stock_used"] >= 2 and r["job_kept"], r)
-    # under 50 %: delivers, no meal, back to the job
+    # T4 (MS3): meals start at 75 %. Under 75 %: delivers, no meal, back to the job
     r = await t3_case("b", u, rk, patch, TH, W, 20.0, False)
     H.R["numbers"]["t3_b"] = r
     ok("t3_under_50_delivers_no_meal_back_to_job", r["bag"] == 0 and r["t_bag0"] is not None and "Consuming" not in r["states"] and r["need_min"] > 15 and r["job_kept"], r)
-    r = await t3_case("b2", u, rk, patch, TH, W, 49.0, False)
-    ok("t3_49_no_meal_edge", r["bag"] == 0 and "Consuming" not in r["states"] and r["need_min"] > 44 and r["job_kept"], r)
-    r = await t3_case("b3", u, rk, patch, TH, W, 50.0, True)
+    r = await t3_case("b2", u, rk, patch, TH, W, 74.0, False)
+    ok("t3_49_no_meal_edge", r["bag"] == 0 and "Consuming" not in r["states"] and r["need_min"] > 69 and r["job_kept"], r)
+    r = await t3_case("b3", u, rk, patch, TH, W, 75.0, True)
     ok("t3_50_meal_edge", r["bag"] == 0 and r["stock_used"] >= 1 and r["need_min"] < 30 and r["job_kept"], r)
     # empty bag as today: drinks, job dropped
-    r = await t3_case("c", u, rk, patch, TH, W, 60.0, True, empty_order=True)
+    r = await t3_case("c", u, rk, patch, TH, W, 77.0, True, empty_order=True)
     H.R["numbers"]["t3_c"] = r
     ok("t3_empty_bag_order_drinks_and_drops_job", r["need_min"] < 10 and r["stock_used"] >= 2 and not r["job_kept"], r)
     # stockpile without water, supply has water -> drinks from the supply after delivering
-    r = await t3_case("d", u, rk, patch, TH, W, 55.0, True, supply=2, stock_n=0)
+    r = await t3_case("d", u, rk, patch, TH, W, 77.0, True, supply=2, stock_n=0)
     H.R["numbers"]["t3_d"] = r
     ok("t3_no_stockpile_water_drinks_own_supply", r["bag"] == 0 and r["supply_used"] >= 1 and r["need_min"] <= 30 and r["stock_used"] == 0 and r["job_kept"], r)
     # standing on the stockpile when the order comes / order given again and again while already delivering
-    r = await t3_case("e", u, rk, patch, TH, W, 60.0, True, standing=True)
+    r = await t3_case("e", u, rk, patch, TH, W, 77.0, True, standing=True)
     ok("t3_order_while_standing_on_stockpile", r["bag"] == 0 and r["need_min"] < 10 and r["job_kept"], r)
-    r = await t3_case("f", u, rk, patch, TH, W, 60.0, True, dupes=5)
+    r = await t3_case("f", u, rk, patch, TH, W, 77.0, True, dupes=5)
     H.R["numbers"]["t3_f"] = r
     ok("t3_same_order_5_times_in_a_row", r["bag"] == 0 and r["need_min"] < 10 and r["stock_used"] >= 2 and r["job_kept"], r)
     # the second unit, plants, order given while already delivering (full bag of 10)
-    r = await t3_case("g", U[1], rk, patch, HU, P, 70.0, True, bag=10, dupes=2)
+    r = await t3_case("g", U[1], rk, patch, HU, P, 77.0, True, bag=3, dupes=2)
     ok("t3_full_bag_hungry_then_second_order", r["bag"] == 0 and r["need_min"] < 10 and r["job_kept"], r)
     # nothing selected / all selected
     pc().clear_selection()
@@ -315,19 +315,19 @@ async def run_rescue(w):
     H_, T_ = U[0], U[1]
     r = await rescue_case("supply", H_, T_, "supply")
     H.R["numbers"]["rescue_supply"] = r
-    # "A helper brings the missing thing ... gives 1 unit: the nomad gets up." need below 100 (100 - 25 = 75)
-    ok("t4_rescue_own_supply", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5 and r["helper_supply"] == 0 and r["helper_arrives_after"] is not None, r)
+    # T4 (MS3): one unit relieves 75 %, so a rescued nomad is at 100 - 75 = 25 (was 75 when a rescue gave 25)
+    ok("t4_rescue_own_supply", r["up"] and abs(r["thirsty"] - 25.0) <= 1.5 and r["helper_supply"] == 0 and r["helper_arrives_after"] is not None, r)
     # MS2 T4 replaced "free again = no order": the helper returns to what it did before, an order included (the leftover RMB order of an earlier case stays)
     ok("t4_helper_is_free_again_after_autonomous_rescue", r["helper_order_after"] == r["helper_order_before"], [r["helper_order_before"], r["helper_order_after"]])
     r = await rescue_case("bag", H_, T_, "bag")
-    ok("t4_rescue_from_helpers_bag", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5 and r["helper_bag"] == 0, r)
+    ok("t4_rescue_from_helpers_bag", r["up"] and abs(r["thirsty"] - 25.0) <= 1.5 and r["helper_bag"] == 0, r)
     r = await rescue_case("stockpile", H_, T_, "stockpile")
-    ok("t4_rescue_from_stockpile", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5 and r["stock_used"] >= 1 and r["helper_arrives_after"] is not None, r)
+    ok("t4_rescue_from_stockpile", r["up"] and abs(r["thirsty"] - 25.0) <= 1.5 and r["stock_used"] >= 1 and r["helper_arrives_after"] is not None, r)
     r = await rescue_case("supply16", H_, T_, "supply", dil=16.0, timeout=30.0)
-    ok("t4_rescue_at_16x", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5, r)
-    r = await rescue_case("night", H_, T_, "supply", hour=0.0, dist=300)  # MS2 T4: in the dark a nomad sees a collapsed one only 4 m away: helper 3 m off
+    ok("t4_rescue_at_16x", r["up"] and abs(r["thirsty"] - 25.0) <= 1.5, r)
+    r = await rescue_case("night", H_, T_, "supply", hour=0.0, dist=200)  # MS2 T4: in the dark a nomad sees a collapsed one only 4 m away: helper 2 m off (QA 2026-12-24 final regression: 3 m was the edge of the 3 m dark sight, 299 cm failed once in 3 runs)
     CTX["sky"].set_hour(12.0)
-    ok("t4_rescue_at_night", r["up"] and abs(r["thirsty"] - 75.0) <= 1.5, r)
+    ok("t4_rescue_at_night", r["up"] and abs(r["thirsty"] - 25.0) <= 1.5, r)
     lat = {k: v for k, v in CTX.get("rescue_secs", {}).items()}
     H.R["numbers"]["rescue_seconds_by_case"] = lat
     ok("t4_every_rescue_within_60s_of_collapse", len(lat) == 5 and all(v is not None and v <= 60.0 for v in lat.values()), lat)
@@ -347,7 +347,7 @@ async def run_rescue(w):
     put(T_, near(CTX["rk"].get_actor_location(), 900, 100)); put(H_, near(T_.get_actor_location(), 900, 10)); await H.sleep(0.6)
     await make_collapsed(T_, HU)
     ok_up = await until(lambda: not T_.is_collapsed(), 40.0)
-    ok("t4_rescue_plants_for_hungry", ok_up and abs(need(T_, P) - 75.0) <= 1.5, [need(T_, P), state(T_)])
+    ok("t4_rescue_plants_for_hungry", ok_up and abs(need(T_, P) - 25.0) <= 1.5, [need(T_, P), state(T_)])
     # helper farther than 30 m (RescueRange 3000 cm), free, has supply: does NOT go by itself; a sent one does (RMB), any distance
     await calm(keep=(H_, T_))
     clear_supply(H_); H_.get_survival().add_supply(W, 1)
@@ -359,19 +359,27 @@ async def run_rescue(w):
             if d > best[0]: best = (d, a, b)
     H.R["numbers"]["farthest_resource_pair_m"] = round(best[0] / 100.0, 1)
     if best[0] > 3400.0:
-        put(T_, near(best[1].get_actor_location(), 300, 0)); put(H_, near(best[2].get_actor_location(), 300, 0)); await H.sleep(0.8)
+        put(T_, near(best[1].get_actor_location(), 300, 0)); put(H_, near(best[2].get_actor_location(), 300, 0))
+        # A job kept from before the teleport would walk it back past the collapsed nomad, where it may rightly see it (15 m).
+        H_.clear_gather_target(); clear_bag(H_); await H.sleep(0.8)
         dist = d2(T_.get_actor_location(), H_.get_actor_location()) / 100.0
         await make_collapsed(T_)
         dmin = [d2(H_.get_actor_location(), T_.get_actor_location())]
+        h_snap = set(H_.get_activity_log().get_lines()); rescuing = [False]
         def far_watch():
-            dmin[0] = min(dmin[0], d2(H_.get_actor_location(), T_.get_actor_location())); return False
+            dmin[0] = min(dmin[0], d2(H_.get_actor_location(), T_.get_actor_location()))
+            # QA final regression: judge the RESCUE (state Rescuing or a "help" line), not just a walk toward the target: a free nomad that walks to a resource of its own choice may pass by
+            if state(H_) == "Rescuing" or any(("help" in l.lower() or "rescu" in l.lower()) and l not in h_snap for l in H_.get_activity_log().get_lines()):
+                if not rescuing[0]: H.R["numbers"]["far_helper_set_out_at_m"] = round(d2(H_.get_actor_location(), T_.get_actor_location()) / 100.0, 1)
+                rescuing[0] = True
+            return False
         await until(far_watch, 25.0)
-        gone = dmin[0] < dist * 100.0 - 1500.0
-        ok("t4_helper_beyond_30m_does_not_go_by_itself", (not gone) and T_.is_collapsed() and dist > 31.0, [gone, round(dist, 1), round(dmin[0] / 100.0, 1)])
+        gone = rescuing[0]; H.R["numbers"]["far_helper_walked_toward_target_cm"] = round(dist * 100.0 - dmin[0])
+        ok("t4_helper_beyond_30m_does_not_go_by_itself", (not gone) and T_.is_collapsed() and dist > 31.0, [gone, round(dist, 1), round(dmin[0] / 100.0, 1), logs(H_, 5), state(H_)])
         select(H_)
         sent = pc().issue_meet_order(T_)
         got = await until(lambda: not T_.is_collapsed(), 60.0)
-        ok("t4_sent_with_rmb_goes_any_distance", sent and got and abs(need(T_, W) - 75.0) <= 1.5, [sent, got, round(dist, 1), need(T_, W), logs(H_, 3)])
+        ok("t4_sent_with_rmb_goes_any_distance", sent and got and abs(need(T_, W) - 25.0) <= 1.5, [sent, got, round(dist, 1), need(T_, W), logs(H_, 3)])
         await H.sleep(2.0)
         ok("t4_rmb_rescue_order_ends_afterwards", order(H_) == "NONE", [order(H_), state(H_)])
     else:
@@ -409,8 +417,8 @@ async def run_single_rescuer(w):
         await until(lambda: not T_.is_collapsed(), 20.0)
         H.R["numbers"]["single_rescuer_" + rounds] = dict(target_log=logs(T_, 3), helper_logs=[logs(h, 2) for h in hs], went=went, second=None if second is None else round(second, 1), saved=not T_.is_collapsed(), after_s=round(now() - t0, 1))
         if rounds == "none":
-            # MS2 T4 replaced "only the fastest one goes": every free nomad that sees it (15 m by day) goes: the 3 helpers stand 8, 10 and 12 m away
-            ok("t4_three_free_helpers_all_go_and_it_is_saved", sorted(went) == [0, 1, 2] and not T_.is_collapsed(), [went, round(now() - t0, 1)])
+            # MS3 T3: ONE helper fetches and the others keep working (the MS2 rule "every free nomad goes" is gone): the 3 helpers stand 8, 10 and 12 m away
+            ok("t4_three_free_helpers_all_go_and_it_is_saved", len(went) == 1 and not T_.is_collapsed(), [went, round(now() - t0, 1)])
         else:
             ok("t4_ordered_away_another_starts_within_2s", first is not None and second is not None and second <= 2.5 and not T_.is_collapsed(), [went, None if second is None else round(second, 1)])
     # restore: the one we sent away walks back later on its own; hold it

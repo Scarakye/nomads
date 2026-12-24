@@ -1,4 +1,4 @@
-# Quadruped anatomy · MS2 Compact Cat Gym proof built
+# Quadruped anatomy · Compact Cat Gym proof
 
 ## Approved implementation brief · 22 December 2026
 
@@ -18,15 +18,17 @@ Stop after the single-visitor proof. The B study remains a reference. Part-libra
 | --- | --- |
 | Placement in `Lvl_Gym` | Compact starts at (−4250, 540, 0.75) cm, yaw 90°. The standing Cat is 210 cm away along +Y. The wing display is 285 cm away along −Y. |
 | `LS_Q_CompactPass` at 40 fps | Key frames 0, 120, 216 and 336. Stand 3 s, travel 240 cm along −X in 2.4 s, stand 3 s. |
-| `A_Q_Walk` | Three 0.8 s strides at 80 cm each. The sequence moves the actor at 100 cm/s while the clip walks in place. |
-| Animation overlaps and height | Blend over frames 120–130 and 206–216 (0.25 s each). Height keys compensate during blends. All three displays sit 0.75 cm above their original baseline. |
+| `A_Q_Walk` | MS3 T18 includes the first and last steps in one 2.4 s clip. The sequence moves the actor at 100 cm/s while the clip walks in place. |
+| Animation boundaries | The clip starts and ends in the existing stand. The sequence no longer blends a stationary paw into a body already moving at full speed. There are no overlap or compensating lift keys. |
 | Placed `MS2_Q_Pass` actor | Loop count −1 repeats every 8.4 s. The jump back to the start is intentional and excluded from paw checks. |
 
-### What QA found
+### MS3 T18 · Walk and paw contact
 
-Both [independent QA](qa.md) reruns passed **101/103**. The repeated path, floor clearance and pose transitions passed. **The left hind paw still slides roughly 4–5 cm on the first step** as standing blends into walking. QA measured 3.95–5.37 cm against a limit of less than 2 cm on rounds two and three. Inspect that entry from the side. The straight walk and the jump back to the start are separate from this finding.
+Only [the walk and the sequence](../nomads_v1/Saved/MS3Cat/save/result.json) changed. The [offline comparison](../nomads_v1/Saved/MS3Cat/walk.gif) shows the middle stride. Hips and shoulders turn in opposite directions, the head follows a little later, and the tail sweeps sideways. The [source and export notes](../nomads_v1/Saved/MS3Cat/README.md) explain how to adjust the movement and planted paw targets.
 
-See `nomads_v1/Saved/QA/ms2-anatomy/t21_rerun1.json` and `t21_rerun2.json`. The narrower authoring checks in `nomads_v1/Saved/MS2Anatomy/T21/Editor/repeat_verify.json` passed 28/28, including two passes. They sample differently and do not clear the QA finding. In the same Editor folder, `verify_trio.png` and `verify_walk_oblique.png` show the layout before the height and timing adjustment. Judge silhouette, side overlap and walk feel in the repeating display at 55° / 2500 cm, then closer and rotated.
+In MS2, independent QA measured 3.95–5.37 cm of left hind slide at entry, above the 2 cm limit. The [MS3 compressed trial](../nomads_v1/Saved/MS3Cat/trial/result.json) passed 28 motion checks on each of two loops including the entry. The left hind paw moved at most 0.41 cm while planted. [Independent MS3 QA](../nomads_v1/Saved/QA/ms3-art2/t18.json) passed 112/112, including the first step. Judge the first footfall, final step, side overlap and walk feel at 55° / 2500 cm, then closer and rotated.
+
+The [fresh reload](../nomads_v1/Saved/MS3Cat/reload/result.json) passed another two full loops. Maximum planted slide was 0.15 cm on the left hind paw and 0.60 cm across all paws, rounded. The Gym [middle stride](../nomads_v1/Saved/MS3Cat/capture/side_167.png) and [late step](../nomads_v1/Saved/MS3Cat/capture/side_204.png) were paused and stepped with a side camera. Neighbours obscure the first step in the side captures. Compare the [play camera](../nomads_v1/Saved/MS3Cat/capture/play.png) and [rear view](../nomads_v1/Saved/MS3Cat/capture/rear.png) separately from autoplay measurements.
 
 ## Offline A and B comparison
 

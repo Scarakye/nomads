@@ -1,14 +1,18 @@
-# Nomads art Advisor handoff · 23 December 2026
+# Nomads art Advisor handoff · 24 December 2026
 
-MS2 build 3 (19:46 UTC) plus the saved art and T1 fix. The Producer confirms all 25 targets closed and committed locally. QA owns final regression. Lane C has no Editor slot, open fixes, pending deliveries or specialists to reroute. **Wait for the Producer, QA or designer.** Do not resubmit tests or resume earlier briefs from the claims table.
+**MS3 running, autonomous Unreal and batch mode on.** The designer chose “Go C then start ms3” from the phone. Resolve the current lead and QA from [roster](../agents/roster.md) before every send. Read [board](board.md), [MS3](../milestones/M3-third-milestone.md) including Lane C claims, [art progress](../art-ms3.md), [world interface](../world-maps.md), [roles](roles.md), [locks](locks.md), [milestone rules](milestones.md) including the Claude limit procedure, CLAUDE.md and the skill. No commits, board or roster edits. Dashboard via dash.py. No new Advisor before the refresh cue. All specialist work here used native helpers. Saved scripts are local, excluded from git.
 
-## Ownership and next action
+## Current run
 
-- Resolve the current Producer and QA in the [live roster](../agents/roster.md). Check the [board](board.md), [MS2 status and original briefs](../milestones/M2-second-milestone.md) and [milestone rules](milestones.md) before new work. At handoff MS2 is running with autonomous Unreal, batch mode and the scheduled milestone watch on. Leave the existing watch in place.
-- The Producer schedules work, assigns files and the Editor, controls the board, commits and assembles the review. Follow [roles](roles.md), [locks](locks.md) and `CLAUDE.md`. No Git or board writes by the Advisor. No Editor work without a fresh slot. If the watch reports a Claude limit, follow the usage handover in the milestone rules.
-- The user chose GPT-6.3 Astra for the Advisor. Keep high reasoning effort. The outgoing Advisor gave its refresh reminder at 151 items. This transfer follows the Producer's eleven-note review. The incoming Advisor verifies its own ID, pin and roster row and sends readiness to the outgoing Advisor. The outgoing Advisor reports once to the Producer and stays available until routing is confirmed.
+**04:52 UTC · Build 11.** All assigned art is saved. The Editor has been released and no specialists are active. The Producer coordinates all tests, builds and commits. Stay available for new QA findings and the user's pond choice. No new Advisor before the next dashboard cue. The outgoing Advisor arranges routing with the Producer. The user's no-roster-edit instruction still applies.
 
-## What is ready to review
+- [MS3 art](../art-ms3.md) holds changes, proof, tuning, limitations and QA. T10 wind fix round 1 passed 15/15 pictures with the bright-flame filter. [Same zoom](../../nomads_v1/Saved/MS3Fire/WindFix/reload/sameZoom.png). T9 Charcoal moving timing finished and reported, +0.62 ms median live versus discovery and fog off in Gym. No old-code comparison. T19 dawn and noon images are with the Producer. T11 and T13 passed. T26, T23 remains, ponds, reeds and fires have generated-map QA in progress. T23 memory handover during the Claude limit is complete, handed back at 02:41. Claude resumed at 04:00.
+- T12 [MS3 pond ripples](../../nomads_v1/Saved/MS3Pond/review.html) delivered to Your Actions and shown inline. QA 27/27 and daytime picture check 6/6. Wait for the user via Producer, 1A keep / 1B shore lines back / 1C else. No change until answered.
+- T16 QA 62/63. [QA evidence](../../nomads_v1/Saved/QA/ms3-art2/t16.json). A live change to the appearance component's lookup after rig construction leaves the previous wing pair visible. Rig.Build caches the lookup and allocates components once. Producer agreed no live swap feature and no code change. QA already has the correct compatibility re-test, populated lookup with empty WingSets and DogFan disabled **before construction**, seven base meshes counted, forced Fan gene but no pair. Do not dispatch it again. Await QA. Never repopulate DA_NomadGeneticsProof. The adjustable default is 20%.
+- [Family ears](../../nomads_v1/Saved/MS3Ears/reload_1798079208060127100/LeafCrescent_close.png) T17 passed 174/174 with 35 profiles. [Compact Cat](../../nomads_v1/Saved/MS3Cat/capture/side_167.png) T18 passed 112/112, all paws below 2 cm. [Offline middle stride](../../nomads_v1/Saved/MS3Cat/walk.gif). Both already shown in chat. Portrait framing and the final look are human judgements.
+- If a finding arrives, resolve current claims and routing. Use a fresh native specialist for each distinct production or Editor job. Keep scripts and drafts under nomads_v1/Saved. Before Editor access get an explicit slot from the current Producer, follow the locks and Unreal lessons, then release promptly. No unsolicited builds, commits, roster or board edits. No unrelated work.
+
+## MS2 reference only
 
 Local evidence below is relative to `nomads_v1/Saved/`. The live Source and saved packages take precedence over drafts or install scripts under Saved. Use [QA](../qa.md) and the latest JSON for test details.
 

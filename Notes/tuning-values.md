@@ -3,23 +3,43 @@
 What you can tune, where to set it in the Editor, and its current value. All numbers are placeholders.
 **Code defaults:** a value set on a Blueprint (e.g. `BP_NomadsUnit`) overrides the default listed here.
 
-Updated by the Producer at each commit, from the "Where to tune" section of each feature note.
-Last updated: 2026-12-23 (MS2, build 3)
+Updated by the Producer at each commit, from the "Where to tune" section of each feature note. Values are checked against the code defaults; "(asset)" = set in a Blueprint or data asset and taken from the notes.
+Last updated: 2026-12-24 (MS3, build 14)
 
 ## Nomad behaviour: stamina
 | What | Where in the Editor | Now |
 |---|---|---|
 | Max stamina | `BP_NomadsUnit` → Unit\|Stamina → `MaxStamina` | 100 |
-| Drain while walking | Unit\|Stamina → `StaminaDrainPerSecond` | 10/s |
-| Drain while gathering | Unit\|Gathering → `GatherStaminaDrainPerSecond` | 5/s |
+| Drain while walking | Unit\|Stamina → `StaminaDrainPerSecond` | 0.4/s (empty after about 250 s) |
+| Drain while gathering | Unit\|Gathering → `GatherStaminaDrainPerSecond` | 0.4/s |
 | Becomes tired below (an autonomous nomad then rests) | Unit\|Stamina → `TiredFraction` | 0.25 (25 %) |
-| Rest speed | Unit\|Stamina → `StaminaRegenPerSecond` | 5/s (0 → 100 % in 20 s) |
+| Rest speed | Unit\|Stamina → `StaminaRegenPerSecond` | 1.25/s (0 → 100 % in 80 s) |
+| Exhausted (collapse-tired) nomad counts as tired again above | Unit\|Stamina → `ExhaustedUntilFraction` | 0.05 (5 %) |
 | Stops resting at (own-choice rest) | Unit\|Stamina → `Rest Until (Autonomous)` (`RestUntilFraction`) | 1.0 (100 %); keep ≥ 1 % above `TiredFraction` |
 | A waiting move-type order starts at | Unit\|Stamina → `Rest Until After Order: Move` | 50 % |
 | A waiting gather order starts at | Unit\|Stamina → `Rest Until After Order: Gather` | 100 % |
-| Carry capacity | Unit → `CarryCapacity` | 10 |
-| Gather time per unit | Unit\|Gathering → `GatherSecondsPerUnit` | 60 s |
+| Carry capacity | Unit\|Gathering → `CarryCapacity` | 3 |
+| Gather time per unit | Unit\|Gathering → `GatherSecondsPerUnit` | 180 s |
 | How close a nomad must be to a resource's edge to gather | Unit\|Gathering → `GatherReach` | 60 cm |
+
+## Nomad behaviour: pace and variation (MS3)
+Each nomad rolls its own speed factor per thing: walking, gathering, stamina drain, resting, hunger, thirst. Factor = 1 ± `Variation`.
+| What | Where in the Editor | Now |
+|---|---|---|
+| How much nomads differ (0 = all equal, everyone starts full and fed) | `BP_NomadsUnit` → Unit\|Pace → `Pace` → `Variation` | 0.2 (±20 %) |
+| Lowest stamina a nomad can start with (share of max) | Unit\|Pace → `Pace` → `StartStaminaMin` | 0.6 |
+| Highest hunger / thirst a nomad can start with | Unit\|Pace → `Pace` → `StartNeedMax` | 40 % |
+Hunger and thirst speed now come from `Pace`; `NeedSpeedVariation` (Status component) is unused.
+
+## Nomad behaviour: a full resource (MS3)
+When an ordered gather job finds every spot taken (or 4 tries fail), the nomad picks one by weight. Waiting and watching keep the job.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Weight: wait and look again | `BP_NomadsUnit` → Unit\|Gathering\|No Room → `NoRoomWaitWeight` | 1 |
+| Weight: watch the others work | `NoRoomWatchWeight` | 2 |
+| Weight: pick its own job | `NoRoomOwnWeight` | 1 |
+| Time before looking again | `NoRoomRetrySeconds` | 5 s |
+| A resource found full: not picked again by itself for | Unit\|Gathering\|No Room → `NoRoomAvoidSeconds` | 30 s |
 
 ## Nomad behaviour: movement and watching
 | What | Where in the Editor | Now |
@@ -48,17 +68,17 @@ Last updated: 2026-12-23 (MS2, build 3)
 |---|---|---|
 | Passive build-up | Status component → `EffectConfigs` → `PassiveRisePerSecond` | Hungry 0.05/s, Thirsty 0.08/s |
 | Build-up in a status area | `EffectConfigs` → `BuildPerSecond` | 3/s |
-| Goes to eat/drink at (also after a delivery) | Survival component → `ActThreshold` | 50 % |
+| Goes to eat/drink at (also after a delivery) | Survival component → `ActThreshold` | 75 % |
 | Urgent at (interrupts work; sends it into the dark) | Survival → `UrgentThreshold` | 80 % |
-| Stops eating/drinking below | Survival → `StopBelow` | 10 % |
-| Relief per item (also from a rescue) | Survival → `RestorePerUnit` | 25 % |
+| Stops eating/drinking below | Survival → `StopBelow` | 30 % |
+| Relief per item (also from a rescue) | Survival → `RestorePerUnit` | 75 % |
 | Time to eat or drink one item | Survival → `UseSeconds` | 1 s |
 | Supply cap per type | Survival → `MaxSupplyPerType` | 2 |
 | Retry cooldown (also after a failed rescue or walk to the light) | Survival → `RetryCooldown` | 5 s |
 | Eat / drink straight from a Water / Plants resource within | Survival\|Help → `ResourceSeekRadius` | 10000 cm (100 m) |
 | Goes to a stockpile for food / water within | Survival\|Help → `StockpileSeekRadius` | 10000 cm (100 m) |
 | Gap to a resource's edge when walking to eat / drink | `ST_Nomad` → Surviving → Unit: Survive → `Stand Gap` | 15 cm |
-| How much nomads differ in hunger and thirst speed (each one's own speeds = 1 ± this) | Status component → `NeedSpeedVariation` | 0.15 (15 %) |
+| Where on a stockpile a nomad aims (share of its radius from the centre) | `ST_Nomad` → stockpile walk tasks → `AimFraction` | 0.8 |
 Hungry and Thirsty never decay; they only fall by eating or drinking.
 
 ## Collapse and rescue (MS1)
@@ -106,8 +126,8 @@ Actor `NomadsTimeWeather`, created at play start: change it live in the Outliner
 | Brightness of the picture per hour (held, not automatic; EV100, lower = darker) | Clock → Clock Keys (last number of each key) | hour 0: -3 · 5.5: -1.5 · 8: 0 · 12: 0.35 · 16: 0 · 18.5: -1.65 · 20: -5 |
 | Brightness added per weather | Weather → Weather EV100 | Clear 0 · Rain -0.4 · Snow +0.15 · Storm -0.8 · Sand -0.05 |
 | Brightness in the dark (the hours 0 and 20 only shape the blend to it) | Clock → Night EV100 | 1 |
-| Moonlight on / off (cheat button "Moonlight") | Clock → Moonlight | off |
-| Moonlight brightness (share of the noon sun) / steepness / colour | Clock → Moon Strength / Moon Pitch / Moon Tint | 0.4 / -50 deg / blue (0.45, 0.60, 1.0) |
+| Moonlight on / off (cheat button "Moonlight") | Clock → Moonlight | on |
+| Moonlight brightness (share of the noon sun) / steepness / colour | Clock → Moon Strength / Moon Pitch / Moon Tint | 0.15 / -50 deg / blue (0.45, 0.60, 1.0) |
 | Flame and hearth look | Materials `M_FireSprites` / `M_Hearth` | see asset |
 | Pond look | Material `M_Water_Pond` | see asset |
 
@@ -118,9 +138,10 @@ Actor `NomadsDiscovery`, created at play start: change it live in the Outliner. 
 | Vision by day and in light | Vision → Vision Radius | 1500 cm |
 | Vision at night outside light | Vision → Night Vision Radius | 400 cm |
 | Circle kept visible around a remembered place | Vision → Memory Radius (bigger things use their own size) | 500 cm |
-| Brightness of remembered places | Fog → Remembered Brightness | 0.35 |
-| Greyness of remembered places | Fog → Remembered Grey | 0.6 |
-| Soft edge of the circles (never more than 60 % of a circle's radius) | Fog → Edge Softness | 500 cm |
+| Brightness of remembered places | Fog → Remembered Brightness | 0.28 |
+| Greyness of remembered places (1 = fully grey) | Fog → Remembered Grey | 1.0 |
+| Soft edge of the circles, i.e. the day fade (never more than 60 % of a circle's radius) | Fog → Edge Softness | 710 cm |
+| Moonlit colour: where it finishes fading around a nomad (never beyond its real sight) | Fog → Moon Colour Radius | 300 cm |
 | Ground covered by one pixel of the fog picture (read at play start; larger on big maps) | Fog → Cell Size | 32 cm |
 | Fade time | Fog → Fade Seconds | 0.4 s |
 | Colour beyond the map edge | Material `M_FogOfWar` → `VoidColour` | dark blue, RGB 37/55/74 |
@@ -172,7 +193,7 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 |---|---|---|
 | Slots per body part (total) | `Content/Nomads/Data/DA_NomadGenetics` > Body Parts > [part] > Body Part > Slot Count; or tool: Slot Chances > "slots" | Head 3, arms/legs 2, Tail 1, Wings 1, Passives 3, Extra Limbs 4 |
 | Default slots per part (always filled) | `DA_NomadGenetics` > Body Parts > [part] > Default Slots; or tool: Slot Chances > "default" | Head/arms/legs 1, others 0 |
-| Extra slot fill chance (%) | `DA_NomadGenetics` > Body Parts > [part] > Extra Chance Tiers (From Extra Slot + Chance Percent); or tool: Slot Chances, one % per extra slot | Head 70, 35; arms/legs 50; Tail 50; Wings 20; Passives 60/30/15; Extra Limbs 25/25/10/10 |
+| Extra slot fill chance (%) | `DA_NomadGenetics` > Body Parts > [part] > Extra Chance Tiers (From Extra Slot + Chance Percent); or tool: Slot Chances, one % per extra slot | Head 70, 35; arms/legs 50; Tail 50; Wings 20 (Fan only); Passives 60/30/15; Extra Limbs 25/25/10/10 |
 | Trait pool + weights per part | `DA_NomadGenetics` > Body Parts > [part] > Pool (Trait Id, Weight); or tool: All Traits > Weight / slot-type dropdown | all weights 1 (dummy animal pools) |
 | Trait name / Exclusive vs Additive | `DA_NomadGenetics` > Traits (Id, Display Name, Kind); or tool: All Traits | dummy list |
 | Which parts are Default / Extra parts | Code only: `GetPartGroup` in `Genetics/NomadGeneticsTypes.h` | Default = Head, arms, legs |
@@ -189,7 +210,7 @@ Values marked as the dummy set are from `PopulateDummyData`; the asset may diffe
 | Mesh offset / yaw vs capsule | `DA_NomadBipedLookup` → Rig → Mesh Offset, Mesh Yaw | 0 / -90 deg |
 | Which units get a biped | `BP_NomadsUnit` → Appearance → Lookup | not set yet |
 | Which genes the units roll | `BP_NomadsUnit` → Genetics → Config | `DA_NomadGeneticsProof` |
-| Proof gene rules | `DA_NomadGeneticsProof` (or tool tabs) | 7 parts × 1 guaranteed slot, Cat/Dog/Rabbit weight 1 |
+| Proof gene rules | `DA_NomadGeneticsProof` (or tool tabs) | 7 parts × 1 guaranteed slot, Cat/Dog/Rabbit weight 1; Wings: 1 optional slot, Fan, 20 % |
 | Species colour (Tint) | `/Game/Nomads/Biped/MI_Nomad_Cat` / `_Dog` / `_Rabbit` → Tint | Cat (0.85,0.42,0.12), Dog (0.32,0.22,0.14), Rabbit (0.55,0.65,0.85) |
 | Preview orbit speed | Console var `Nomads.Preview.OrbitSpeed` (live) | 0.3 deg per pixel |
 | Preview pan speed | Console var `Nomads.Preview.PanSpeed` (live) | 0.002 × distance per pixel |
@@ -297,7 +318,7 @@ All on `BP_NomadsUnit` → Components → **Knowledge** → Details.
 | Half the smallest width of the speed button | Time Bar Cell Width | 52 px |
 | Time panel position (X = right of the log, Y = above the bottom margin) | Time Panel Offset | (16, 0) px |
 | Time panel open at game start | Time Panel Starts Open | false |
-| Weather panel position (X = right of cheats menu, Y = below top margin) | Weather Panel Offset | (240, 0) px |
+| Weather panel position (X = right of the two cheat columns, Y = below top margin) | Weather Panel Offset | (390, 0) px |
 | Weather panel width | Weather Panel Width | 440 px |
 | Weather panel height before it scrolls | Weather Panel Max Height | 700 px |
 | Weather panel open at game start | Weather Panel Starts Open | false |
@@ -336,12 +357,84 @@ All on `BP_NomadsUnit` → Components → **Knowledge** → Details.
 | Water levels visible in a barrel (1 to Max Amount) | `BP_ResourcePile` → Pile\|Look → `WaterBandCount` | 5 |
 | Art per resource type / water surface | `BP_ResourcePile` → Pile\|Look → `PileMeshes` / `WaterSurfaceMesh` | see BP |
 
-## Ears, horns, wings and the compact cat (MS2)
+## Ears, horns, wings and the compact cat (MS2, wings and ears updated MS3)
 | What | Where in the Editor | Now |
 |---|---|---|
 | Ear / horn sets per body family (no pick = old baked head; Bare = clean head) | `DA_NomadBipedLookup` → Head Sets; `DA_NomadMorphs` → Profiles | Cat, Dog, Rabbit sets; horns Crescent, LeafCrescent |
-| Wings (shown on one Gym test figure only, off for normal nomads) | `MS2/Wings/DA_DogFanStudy` → Dog Fan, `Cycle` on the duplicate | see asset |
-| Compact cat walk timing | `MS2/Quadruped/LS_Q_CompactPass` | 8.4 s |
+| Wings chance (a trait "Fan" in the one extra Wings slot; review the frequency) | `DA_NomadGeneticsProof` → Wings → Extra Chance Tiers | 20 % (the dummy `DA_NomadGenetics` has 20 % too) |
+| Wing mesh and where it sits on the back, per wings trait | `DA_NomadBipedLookup` → Wings → `WingSets` (`PairMesh`, `FoldSpreadAnimation`, `ChestMounts`) | see asset |
+| Ear / horn shapes per family | Gen Tool → Default parts; builder script `Saved/MS3Ears/build.py` | see asset |
+| Compact cat walk clip (in place, with entry and exit poses) | `MS2/Quadruped/A_Q_Walk` | 2.4 s (asset) |
+
+## Camera (MS3)
+On the camera pawn (`NomadsCameraPawn`; open `BP_NomadsRTSController`'s pawn class defaults) → Camera. Cheat slider "Camera speed" changes `SpeedScale` live.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Lens (narrower = camera stands further back) | Camera → `FieldOfView` | 60 deg |
+| Speed of everything (pan, zoom step, turn, tilt, height, glide) | Camera → `SpeedScale` | 0.7 |
+| Cheat slider: lowest / highest / step | `WBP_NomadsHud` → HUD\|Cheats → `CameraSpeedRange` | 0.25 / 1.5 / 0.05 |
+| How softly the view follows (0 = instant) | Camera → `FollowSpeed` | 10 |
+| Pan speed | Camera → `PanSpeed` | 2500 cm/s |
+| Zoom: start / closest / furthest (as seen through a 90 deg lens) | Camera → `DefaultArmLength` / `MinArmLength` / `MaxArmLength` | 2500 / 800 / 3600 cm |
+| Distance per mouse-wheel notch / zoom smoothing | Camera → `ZoomStep` / `ZoomInterpSpeed` | 300 cm / 10 |
+| Tilt: start / steepest / flattest | Camera → `Pitch` / Camera\|Rotate → `MinPitch` / `MaxPitch` | -55 / -85 / -22 deg |
+| Height change speed / lowest / highest | Camera\|Height → `ElevateSpeed` / `MinHeightOffset` / `MaxHeightOffset` | 1500 cm/s / -400 / 2000 cm |
+| View stays on the map (no horizon, no void) | Camera\|Edge → `bKeepViewOnMap` | on |
+| Gym only: how far inside the NavMesh the view stays / ground height at the edge | Camera\|Edge → `NavBoundsMargin` / `EdgeGroundZ` | 200 / 0 cm |
+
+## Journey screens and world map (MS3)
+| What | Where in the Editor | Now |
+|---|---|---|
+| Game over screen appears after the last death | `NomadsJourneyWidget` → Journey → `GameOverDelaySeconds` | 3 s |
+| Black screen waits this long for the new map, then logs a warning | `NomadsJourneyWidget` → Journey → `BlackScreenWarnSeconds` | 30 s |
+| Game pauses while the Esc menu is open | `NomadsJourneyWidget` → Journey → `bPauseWhileEscapeMenu` | on |
+| Screen panel colour / title colour / title size / text size | `NomadsJourneyWidget` → Look → `PanelColor` / `TitleColor` / `TitleSize` / `TextSize` | black alpha 0.85 / 255,210,90 / 48 / 18 |
+| World map: size of one cell / how long a "can't travel" note stays | `UNomadsWorldMapWidget` → World Map → `CellSize` / `NoteSeconds` | 110 px / 4 s |
+| Cheat action buttons: how long the "not possible now" note stays | `WBP_NomadsHud` → HUD\|Cheats → `ActionNoteSeconds` | 2.5 s |
+| Menu screen class | Game mode of `Lvl_Menu` (`NomadsMenuGameMode`) → Menu → `MenuWidgetClass` | set in the level's game mode (asset) |
+
+## World, maps and travel (MS3)
+All on `/Game/Nomads/Data/DA_NomadsWorld`. Any change to Amounts changes every map. The level's game mode (`Lvl_World`) holds the asset link and the seed.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Which world a journey uses (0 = a new random world each journey; `?Seed=5` in the level address wins) | Game mode of `Lvl_World` → Journey → `FixedWorldSeed` | 0 |
+| World size (maps north, maps east) / start map | `DA_NomadsWorld` → Journey → `WorldSize` / `StartMap` | 3 x 3 / (1, 1) |
+| What a nomad packs before leaving | Journey → `PackMode` | AsMuchAsPossible (other: SupplyOnly) |
+| Room between two nomads at the edge | Journey → `LeaveSpacing` | 150 cm |
+| Counts as "at the edge" within | Journey → `LeaveReach` | 200 cm |
+| Walking to its spot this long without getting closer: put there | Journey → `StuckSeconds` | 60 s |
+| Black screen time before the old map goes | Journey → `BlackoutSeconds` | 0.5 s |
+| NavMesh not ready after this: go on anyway, log an error | Journey → `NavTimeoutSeconds` | 20 s |
+| Hills / ponds / places with effects (Min, Max per map) | Amounts → `Hills` / `Ponds` / `StatusAreas` | 1-2 / 2-3 / 1-2 (at most 4) |
+| Groves / trees per grove | Amounts → `Groves` / `TreesPerGrove` | 2-3 / 4-6 |
+| Plant patches / plants per patch | Amounts → `PlantPatches` / `PlantsPerPatch` | 3-4 / 3-4 |
+| Rocks / spots for reeds | Amounts → `Rocks` / `ReedSpots` | 3-5 / 2-4 |
+| Which Blueprints fill a map (small to large) | Things → `TreeClasses`, `PlantClasses`, `RockClasses`, `WaterClass`, `ReedsClass`, `CampfireClass`, `StockpileClass`, `StatusAreaClass` | set in the asset (empty slot = left out) |
+| Ground / cliff meshes | Ground → `CubeMesh`, `RampMesh`, `RampMeshUpYaw` | cube, ramp, -90 deg |
+| Ground / cliff materials | Ground → `GroundMaterial` / `CliffMaterial` | `M_MS3_Ground` / `M_MS3_Cliff` (asset) |
+| How far from water the damp shore reaches | Ground → `ShoreWidth` | 400 cm |
+
+## Ground look: pattern amounts (MS3)
+Materials in `/Game/Nomads/Environment/MS3/Materials/`. Values are from the build script `Saved/MS3Terrain/t26.py` (asset, not read from the asset itself).
+| What | Where in the Editor | Now |
+|---|---|---|
+| Patchiness of grass / dirt / forest ground | `M_MS3_Ground` → `GrassVarAmount` / `DirtVarAmount` / `ForestVarAmount` | 0.6 / 0.6 / 0.4 |
+| Size of those patches | `M_MS3_Ground` → `GrassVarScale` / `DirtVarScale` / `ForestVarScale` | 900 / 700 / 900 cm |
+| Forest litter patches (amount) | `M_MS3_Ground` → `PatchAmount` | 0.7 |
+| Damp shore darkening | `M_MS3_Ground` → `WetAmount` | 1.0 |
+| Cliff bands (amount / width / wobble) | `M_MS3_Cliff` → `BandAmount` / `BandScale` / `BandWobble` | 0.5 / 120 cm / 0.35 |
+| Tree crown colour gradient / backlight | `M_MS3_Canopy` → `GradAmount` / `BacklightAmount` | see asset |
+
+## While the tribe is away, and remains (MS3)
+All on `DA_NomadsWorld`. Shares are of the full amount, per game day away (1 = all of it). Only whole units change; the rest is kept for the next absence.
+| What | Where in the Editor | Now |
+|---|---|---|
+| Plants, reeds and ponds grow back | Away → `PlantsGrowPerDay` | 1.0 (100 %) |
+| Trees grow back (also used-up ones) | Away → `TreesGrowPerDay` | 0.1 (10 %) |
+| Stored plants spoil (water, wood and rock keep; rocks never grow back) | Away → `PlantsSpoilPerDay` | 0.1 (10 %) |
+| A body becomes a skeleton after | Remains → `DaysToSkeleton` | 2 days |
+| A skeleton becomes dust after | Remains → `DaysToDust` | 6 days |
+| Skeleton / dust meshes | Remains → `SkeletonMesh` / `DustMesh` | `SM_Skeleton` / `SM_Dust` (asset) |
 
 ## Saved from older docs (sorted 2026-12-22)
 Facts moved here when finished plans and proofs were deleted. Values are as of 2026-12-21/22.

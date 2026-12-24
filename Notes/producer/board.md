@@ -1,33 +1,35 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-23 23:50 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-24 06:50 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
 ## State
 - **MS1 and MS2 are closed** and in `main`. **MS3 is running** since 2026-12-24 01:20 UTC, branch `milestone/M3-third-milestone`: autonomous and batch mode are on. Targets, lanes, estimates and progress: `Notes/milestones/M3-third-milestone.md`.
-- **MS2 build 3** is the current build (2026-12-23 19:46 UTC, smoke check 19/19), plus the assets of T19 to T21 and T1's outline fix. Approved by the user 2026-12-23.
+- **MS3 build 14** is the current build (2026-12-24 08:08 UTC: lane A's fixes after the final regression). The test copy has it too. The last one the user approved: MS2 build 3.
 - **Batch 3 and the weather panel are approved** (user, 2026-12-23: "Count them as approved").
 - **Editor slot and builds:** the lock files in `locks/` are the truth; rules: `locks.md` and `CLAUDE.md`.
 
-- **The user is away from the PC, on the phone** (2026-12-24 00:11 UTC, "I can answer from my phone but I won't be at my PC"), until they say they are back. Every question fits a short reply in this chat ("1A 2B"), with a ★; pictures on Your Actions. For when they are back at the PC: nothing yet.
+- **The user is away from the PC, on the phone** (2026-12-24 00:11 UTC, "I can answer from my phone but I won't be at my PC"), until they say they are back. Every question fits a short reply in this chat ("1A 2B"), with a ★; pictures on Your Actions. For when they are back at the PC: Windows asks once to let the .exe through the firewall (`Tools/Build/Allow-Firewall.ps1`; the game works without it); may delete `F:/UnrealProjects/NomadsBuilds/002_*` (incomplete).
 
 ## Active claims
-Until build 1 is done: one writer per file. After it, claims stay as below; another lane's file: ask the Producer.
 | Session | Owns | Status |
 |---|---|---|
-| MS3 D World maps | new `World/` code and `Lvl_World`, `DA_NomadsWorld`, `NomadsResource.*`, `NomadsGameMode.*`, `NomadsTimeWeather.*` (build 1; then Codex for T9), `NomadsMemoryComponent.*` (build 1; then lane B for T7), `Notes/world-maps.md` | T20 to T23 |
-| MS3 A Behaviour | `NomadsUnit.*`, `AI/NomadsUnitStateTreeNodes.*`, `AI/NomadsGameplayTags.*`, `Survival/`, `Status/`, `Log/`, new `RTS/NomadsPace.*` and `RTS/NomadsCheats.*`, `ST_Nomad`, `Notes/nomad-behaviour.md` | T1 to T6, T22 packing, T14, T15 |
-| MS3 B HUD, camera, flow | `UI/`, `SidePanel/`, `NomadsHUD.*`, `NomadsCameraPawn.*`, `NomadsMenuGameMode.*`, `Lvl_Menu`, `DefaultEngine.ini` (start map), `Notes/hud-world.md` | T24, T25, T7, T8, T6 panel, T22 screen |
-| Codex Advisor (lane C) | per target: table "Lane C" in the MS3 file, `Notes/art-*.md` | T26, T9 (look C), T23 art, then the Stretch list |
-| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Running the MS1 and `ms2` regression. How to ask for a test: top of `Notes/qa.md` |
+| MS3 D World maps | new `World/` code and `Lvl_World`, `DA_NomadsWorld`, `NomadsResource.*`, `NomadsGameMode.*`, `Notes/world-maps.md` | All targets tested by QA and committed. Idle |
+| MS3 A Behaviour | `NomadsUnit.*`, `AI/NomadsUnitStateTreeNodes.*`, `AI/NomadsGameplayTags.*`, `Survival/`, `Status/`, `Log/`, new `RTS/NomadsPace.*` and `RTS/NomadsCheats.*`, `ST_Nomad`, `Notes/nomad-behaviour.md` | All tested and committed. Idle |
+| MS3 B HUD, camera, flow | `UI/`, `SidePanel/`, `NomadsHUD.*`, `NomadsCameraPawn.*`, `Flow/`, `NomadsMemoryComponent.*`, `Lvl_Menu`, `DefaultEngine.ini` (start map), `Notes/hud-world.md` | All targets tested by lane A and committed. Idle. Review page `Notes/milestones/M3-review.html`: read and completed by the Producer, 30 checks, no T flags left. To do: fill in BUGS and TIME, deliver after the last .exe |
+| Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | Makes the last .exe from build 14 |
+| Codex Advisor (lane C) | per target: table "Lane C" in the MS3 file, `Notes/art-*.md`, `Notes/look-dev.md` | All targets tested by QA and committed. Idle, except for an answer on T12. Also owns `NomadsDiscovery.*`, `NomadsTimeWeather.*` and the code files of T13, T16, T17 |
+| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Final regression done, idle. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
-1. **MS3 build 1:** wait for "code ready" from lanes D, A and B, then one build, then D's proof (map swapped 4 times under 6 nomads, NavMesh within 5 s). It fails: one level load per map, about +40 min.
-   - At this build point the Producer refreshes itself (limit 250k reached).
-   - QA and D's proof test in the test copy while the real project builds or saves assets (`locks.md`, "Two folders").
-   - The MS3 stall check is on: roster, "Scheduled tasks". Turn it off at the review.
+1. **MS3 now** (06:50 UTC). 26 of 27 targets closed, only T27 (the last .exe) is open:
+   a. **Final regression** done on build 13; its three bugs are closed in build 14, tested by lane A with QA's scripts, committed.
+   b. **Last .exe (T27):** the Build Manager makes it from build 14 since 08:32. The one before is build 11.
+   c. **Commits:** all code and assets are in. Left: notes, test scripts, the review page, `Notes/tuning-values.md`.
+   d. **Review page:** BUGS and TIME, `dash.py deliver --kind playtest`, stall check off (roster, "Scheduled tasks"), `Status: review`, open the Editor for the user.
+   e. T12's look: the user was asked 1A ★ keep / 1B shore lines back / 1C else. An answer goes to the Codex Advisor.
 2. **QA's run** (2026-12-24, build 3; details: `Notes/qa.md`, "Regression"): nearly all green, no game bug. The night rescue was a wrong test, corrected and green. Open:
    - Intermittent: `exit_move_order`, `t6_deliver_order_is_dropped_partway`. Lane A looks at them when it works on orders (T2).
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.

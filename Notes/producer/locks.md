@@ -13,7 +13,7 @@ Applies to ALL sessions, Claude and Codex. Lock files live in `Notes/producer/lo
 - **At most two Editors in all**, both folders and the user's own Editor counted together (`tasklist | grep -i UnrealEditor` before you start one). Two take up to 13 GB of memory.
 - **A speed (GPU) measurement runs alone:** no build and no Editor in either folder.
 - **Filling the copy:** `build.sh` does it after each good build, and the tester before each request: `python Notes/qa-harness/sync_test_copy.py` in the real project, a few seconds. It answers STOP while a lock is held in
-  either folder. `TEST-COPY.txt` in the copy says which build it holds. Only changed test scripts: the same command with `tests` at the end, also during a build.
+  either folder. `TEST-COPY.txt` in the copy says which build it holds. Only changed test scripts: the same command with `tests` at the end, also during a build. It holds the copy's `editor.lock` while it copies: take the lock yourself before you start an Editor, after the sync.
 - **Trouble with the copy** (dead process, refresh fails): test in the real project under its own locks, and tell the Agent Manager.
 
 ## Editor slot: `editor.lock`
@@ -28,6 +28,7 @@ Applies to ALL sessions, Claude and Codex. Lock files live in `Notes/producer/lo
 
 ## Build: `build.lock`
 - One full build at a time, in the real project only, when it has no `editor.lock` and every Editor on it is closed, headless too. An Editor on the test copy may stay open; `build.sh` tells them apart. Same acquire/release as above. Never Live Coding for lasting changes.
+- **Never keep a file's old time when you copy it into `Source/`** (`cp -p`, `copy2`, a restored backup): the build skips it and mixes old and new code. `touch` it afterwards. Seen 2026-12-24: the game crashed in garbage collection on every level load.
 
 ## Files
 - Each session edits only files it owns on `board.md`. Prefer NEW files. Shared headers go through the Producer, batched into one build.

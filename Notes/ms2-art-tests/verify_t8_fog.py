@@ -54,7 +54,7 @@ async def body():
     cell, soft = fog.get_editor_property("cell_size"), fog.get_editor_property("edge_softness")
     mat = fog.get_editor_property("fog_material")
     N["cell_size"], N["edge_softness"], N["fog_material"] = cell, soft, mat.get_path_name() if mat else None
-    H.ok("t8_defaults_cell_32_softness_500", cell == 32 and soft == 500, [cell, soft])
+    H.ok("t8_defaults_cell_32_softness_710_T9", cell == 32 and soft == 710, [cell, soft])  # MS3 T9 (Charcoal): fade 710 (was 500)
     H.ok("t8_fog_material_is_M_FogOfWar", bool(mat) and "M_FogOfWar" in mat.get_path_name(), N["fog_material"])
     H.ok("t8_fog_is_on_not_reveal_all", not fog.is_reveal_all())
 

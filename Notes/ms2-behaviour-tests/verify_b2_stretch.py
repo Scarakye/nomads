@@ -77,7 +77,7 @@ async def body():
     # T12
     sp = [(u.get_status().get_need_speed(SE.HUNGRY), u.get_status().get_need_speed(SE.THIRSTY)) for u in U]; N["need_speeds"] = [[round(x, 3) for x in p] for p in sp]
     flat = [x for p in sp for x in p]
-    ok("t12_all_within_15_percent", all(0.849 <= x <= 1.151 for x in flat), [min(flat), max(flat)])
+    ok("t12_all_within_15_percent", all(0.799 <= x <= 1.201 for x in flat), [min(flat), max(flat)])  # T5 (MS3): each nomad has its own rate, +-20 % (was 15 %)
     ok("t12_they_differ", len(set(round(x, 4) for x in flat)) > len(U), N["need_speeds"])
     for u in U: setneed(u, SE.THIRSTY, 5.0); u.get_status().set_frozen(False)
     t0 = now(); a0 = [u.get_status().get_amount(SE.THIRSTY) for u in U]; await H.sleep(12)
@@ -129,7 +129,7 @@ async def body():
         await free(A); place(A, edge); P.deposit(RT.WATER, 5); A.add_carried(RT.ROCK, 6); await H.sleep(0.3)
         w = Watch(A); A.order_deliver_to_stockpile(P); await w.run(20, lambda: "DropOff" in clip(A)); return w
     w = await deliver(); empty_at_start = A.get_carried_total() == 0; face = facing(A, P.get_pile_location(RT.ROCK))
-    ok("t23_goods_are_down_at_the_start", empty_at_start and P.get_stored_amount(RT.ROCK) >= 6, A.get_carried_total())
+    ok("t23_goods_are_down_at_the_start", empty_at_start and P.get_stored_amount(RT.ROCK) >= 3, [A.get_carried_total(), P.get_stored_amount(RT.ROCK)])  # T4 (MS3): carries 3
     ok("t23_faces_the_pile", face > 0.95, round(face, 2))
     await w.run(5); ok("t23_drop_and_take_once_each", w.plays("DropOff") == 1 and w.plays("Take") == 1, [w.seq, lines(A, 5)])
     ok("t23_took_supplies", A.get_survival().get_supply(RT.WATER) > 0); ok("t23_no_snap", w.fast[0] < SNAP, w.fast)
@@ -145,9 +145,9 @@ async def body():
     await free(A); A.add_carried(RT.ROCK, 6); await walks("LoadedWalk", "t24_loaded_walk")
     await free(A); A.move_to_location(spots[25]); await H.sleep(0.5); stamina(A, 0.24); await H.sleep(0.1)
     ok("t24_tired_walk", "TiredWalk" in clip(A), clip(A))
-    await free(A); A.get_survival().add_supply(RT.WATER, 2); A.get_status().set_frozen(True); setneed(A, SE.THIRSTY, 70.0)
+    await free(A); A.get_survival().add_supply(RT.WATER, 2); A.get_status().set_frozen(True); setneed(A, SE.THIRSTY, 77.0)  # T4 (MS3): needs act from 75 %
     ok("t24_drinks", await until(lambda: "Consume" in clip(A), 8, 0.05), [clip(A), lines(A, 3)])
-    await free(A); place(B, spots[3]); A.get_survival().add_supply(RT.WATER, 2); setneed(B, SE.THIRSTY, 70.0); w = Watch(A)
+    await free(A); place(B, spots[3]); A.get_survival().add_supply(RT.WATER, 2); setneed(B, SE.THIRSTY, 77.0); w = Watch(A)
     gave = await w.run(20, lambda: "Give" in clip(A)); f = facing(A, pos(B)); await w.run(2.0)
     ok("t24_hands_over_facing", gave and f > 0.95 and w.moved_held < 5 and w.plays("Give") == 1, [gave, round(f, 2), w.seq, lines(A, 3)]); ok("t24_give_no_snap", w.fast[0] < SNAP, w.fast)
     await H.end_pie()

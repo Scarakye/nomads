@@ -63,18 +63,21 @@ async def t14():
     await D.state(0, W.CLEAR, 0.4)
     sun = max((l for l in D.GS.get_all_actors_of_class(D.C["w"], ue.DirectionalLight)), key=lambda a: a.light_component.get_editor_property("intensity"))
     lux = lambda: sun.light_component.get_editor_property("intensity")
-    ok("t14_starts_black", not tw.get_editor_property("moonlight") and lux() == 0 and caption("MoonlightButton").endswith("OFF"), [lux(), caption("MoonlightButton")])
+    # MS3 T9 (Charcoal): the moonlight is ON from the start (weaker: MoonStrength 0.15); the button turns it off (black night) and on again
+    ok("t14_starts_with_moonlight_on_T9", tw.get_editor_property("moonlight") and lux() > 0 and caption("MoonlightButton").endswith("ON"), [lux(), caption("MoonlightButton")])
+    ok("t14_moonlight_falls_steeply", near(sun.get_actor_rotation().pitch, tw.get_editor_property("moon_pitch"), 1), round(sun.get_actor_rotation().pitch, 1))
     dark = tw.is_dark()
     click("MoonlightButton"); await D.sleep(0.5)
+    ok("t14_button_turns_it_off", lux() == 0 and caption("MoonlightButton").endswith("OFF"), [lux(), caption("MoonlightButton")])
+    click("MoonlightButton"); await D.sleep(0.5)
     on = lux()
-    ok("t14_moonlight_falls_steeply", near(sun.get_actor_rotation().pitch, tw.get_editor_property("moon_pitch"), 1), round(sun.get_actor_rotation().pitch, 1))
     ok("t14_button_turns_it_on", on > 0 and caption("MoonlightButton").endswith("ON"), [round(on, 3), caption("MoonlightButton")])
     ok("t14_night_stays_night_for_nomads", dark and tw.is_dark(), [dark, tw.is_dark()])
     await D.state(12, W.CLEAR, 0.4); a = lux()
     click("MoonlightButton"); await D.sleep(0.4)
     ok("t14_no_change_by_day", near(a, lux(), 0.001), [a, lux()])
+    click("MoonlightButton"); await D.sleep(0.4)   # back on (the default)
     await D.state(0, W.CLEAR, 0.4)
-    ok("t14_button_turns_it_off", lux() == 0)
 
 
 async def t9():
@@ -101,6 +104,15 @@ def lines():
     return out
 
 
+def grid_rows():
+    """MS3 T7: the Memories tab rows, [[name, count, closest], ...] from InfoColumnsGrid."""
+    grid, table = wid("InfoColumnsGrid"), {}
+    for i in range(grid.get_children_count()):
+        c = grid.get_child_at(i); sl = c.slot
+        table.setdefault(sl.get_editor_property("row"), {})[sl.get_editor_property("column")] = str(c.get_text())
+    return [[table[r].get(c) for c in range(3)] for r in sorted(table)]
+
+
 def expected(u):
     kinds, p = {}, u.get_actor_location()
     for m in u.get_component_by_class(ue.NomadsMemoryComponent).get_memories():
@@ -113,14 +125,14 @@ async def t10():
     u = max(units(), key=lambda n: len(n.get_component_by_class(ue.NomadsMemoryComponent).get_memories()))
     pc.select_and_focus_unit(u); click("InfoTabMemories"); await D.sleep(0.6)
     kinds = expected(u)
-    got = {l.split(SEP)[0]: l for l in lines() if " seen" in l}
-    D.R["numbers"]["memory_lines"] = list(got.values())
-    ok("t10_one_line_per_kind", sorted(got) == sorted(kinds) and len(got) == len([l for l in lines() if " seen" in l]), sorted(got))
-    ok("t10_counts_match_the_memory", all("%d seen" % len(v) in got.get(k, "") for k, v in kinds.items()), {k: len(v) for k, v in kinds.items()})
-    left = {k: re.search(r"(\d+) left", l) for k, l in got.items()}
-    ok("t10_left_is_a_remembered_amount", all(m is None or int(m.group(1)) in [x[0].amount for x in kinds[k]] for k, m in left.items()) and any(left.values()), {k: m and m.group(0) for k, m in left.items()})
+    # MS3 T7: each memory is one row of three fields in InfoColumnsGrid: "Grass:" | "Count: 8" | "Closest: 7 m" (was one text line "Grass - 8 seen - nearest 7 m - 3 left")
+    got = {r[0].rstrip(":"): r for r in grid_rows()}
+    D.R["numbers"]["memory_lines"] = [" ".join(r) for r in got.values()]
+    ok("t10_one_line_per_kind", sorted(got) == sorted(kinds), sorted(got))
+    ok("t10_counts_match_the_memory", all(("Count: %d" % len(v)) == got.get(k, [None, None])[1] for k, v in kinds.items()), {k: len(v) for k, v in kinds.items()})
+    ok("t10_every_row_has_count_and_closest_no_left_amount", all(re.fullmatch(r"Count: \d+", r[1] or "") and re.fullmatch(r"Closest: \d+ m", r[2] or "") for r in got.values()) and bool(got), [r for r in got.values()][:4])
     k = next((k for k in ("Tree", "Rock", "Grass") if k in got), None)
-    dist = lambda: int(re.search(r"nearest (\d+) m", [l for l in lines() if l.startswith(k + SEP)][0]).group(1))
+    dist = lambda: int(re.search(r"Closest: (\d+) m", [r[2] for r in grid_rows() if r[0] == k + ":"][0]).group(1))
     things = {"Tree": "WOOD", "Rock": "ROCK", "Grass": "PLANTS"}
     p = u.get_actor_location()
     mem = u.get_component_by_class(ue.NomadsMemoryComponent)

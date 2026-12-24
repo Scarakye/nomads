@@ -19,7 +19,7 @@ The map shows what living nomads see now and dims places they remember. Everywhe
 
 ## Drawing
 
-`PaintCircle` takes the brightest contribution where circles overlap. Seen cores have brightness 1, remembered cores 0.35 and unseen ground 0. The smooth falloff lies inside each circle and spans at most 60% of its radius. The mask fades towards the new values every frame over 0.4 s of real time. That lag only affects the picture.
+`PaintCircle` takes the brightest contribution where circles overlap. Seen cores have brightness 1, remembered cores 0.28 and unseen ground 0. The smooth falloff lies inside each circle and spans at most 60% of its radius. The mask fades towards the new values every frame over 0.4 s of real time. That lag only affects the picture.
 
 The grid covers the navigation bounds. At 32 cm per cell the Gym measured 407 × 307, or 124,949 bytes per changed `PF_G8` mask. Larger maps increase cell size to keep each side within 1024 cells. The saved `/Game/Nomads/Discovery/M_FogOfWar` runs after tone mapping. It projects the view ray onto Z = 0 to compare with `MapMin` and `MapSize`. The border blends over 50 cm either side. Visible ground inside the map takes priority over the blue fill. The flat projection matters if the ground height changes.
 
@@ -41,9 +41,9 @@ The actor `NomadsDiscovery` is spawned at play start. Change it live in the Outl
 | Vision by day and in light | Vision > Vision Radius | 1500 cm |
 | Vision at night outside light | Vision > Night Vision Radius | 400 cm |
 | Circle kept visible around a remembered place | Vision > Memory Radius (bigger things: their own size) | 500 cm |
-| How bright remembered places are | Fog > Remembered Brightness | 0.35 |
-| How grey remembered places are | Fog > Remembered Grey | 0.6 |
-| Fade inside a circle | Fog > Edge Softness | 500 cm, capped at 60% of the radius |
+| How bright remembered places are | Fog > Remembered Brightness | 0.28 |
+| How grey remembered places are | Fog > Remembered Grey | 1.0 (fully grey) |
+| Fade inside a circle | Fog > Edge Softness | 710 cm, capped at 60% of the radius |
 | Ground covered by one pixel at play start | Fog > Cell Size | 32 cm, increased for maps over 1024 cells wide or tall |
 | Fade time | Fog > Fade Seconds | 0.4 s |
 | Start with everything visible | Cheat > Reveal All | off |

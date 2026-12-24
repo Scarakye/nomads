@@ -8,7 +8,7 @@ the test scripts, and writes the copy's own path into its scripts, so that a tes
 real project. TEST-COPY.txt in the copy says which build it holds. Git isn't involved: no .git folder, no LFS download.
 Never edit anything in the copy: the next refresh overwrites it. Test results in its Saved folder stay.
 """
-import os, re, subprocess, sys, time
+import atexit, os, re, subprocess, sys, time
 
 SRC = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 DST = SRC + "-test"
@@ -41,6 +41,15 @@ for root, name in ((DST, "the test copy"),) if TESTS_ONLY else ((SRC, "the real 
     for lock in ("editor.lock", "build.lock"):
         if os.path.exists(os.path.join(root, "Notes/producer/locks", lock)):
             stop(f"{lock} is held in {name}.")
+# Hold the copy's lock while files change: a test that started now would run a script that still points at the real project.
+MINE = os.path.join(DST, "Notes/producer/locks/editor.lock")
+os.makedirs(os.path.dirname(MINE), exist_ok=True)
+try:
+    with open(MINE, "x", encoding="utf-8") as f:
+        f.write('{"holder":"sync_test_copy.py","since":"%s","purpose":"refreshing the copy, a few seconds"}' % time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+except FileExistsError:
+    stop("editor.lock was just taken in the test copy.")
+atexit.register(lambda: os.path.exists(MINE) and os.remove(MINE))  # also after an error
 t = time.time()
 part = "Notes" if TESTS_ONLY else ""
 skip = ["/XD", *[os.path.normpath(os.path.join(r, d)) for d in SKIP for r in (SRC, DST)], "__pycache__",

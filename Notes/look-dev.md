@@ -5,7 +5,7 @@
 ## What produces the line
 
 - `Config/DefaultEngine.ini` enables `r.CustomDepth=3` and `nomads.OutlineBand=1`. The unbound `LOOK_Grade` post-process volume in the Gym uses `/Game/Nomads/LookDev/MI_NomadBand`, an instance of `M_OutlineBand`. Another map needs the blendable as well as the stencil settings.
-- `Appearance/NomadBipedRig.cpp` calls `SyncOutline` when applying the appearance and updating motion. On a nomad it marks the seven base pieces and any mesh in `HeadAccessory` for custom depth. Empty components lose their stencil contribution. The reusable accessory follows the head during swaps. The separate DogFan wings and the noninteractive Compact Cat displays sit outside this path.
+- `Appearance/NomadBipedRig.cpp` calls `SyncOutline` when applying the appearance and updating motion. The seven base pieces, fitted `HeadAccessory` and genetic Fan wings use the nomad's custom-depth stencil. Removing an accessory or wings clears its stencil contribution. The accessory follows Head and the folded Fan follows Chest. The separate MS2 DogFan study and noninteractive Compact Cat displays stay outside this path. [MS3 reload checks](../nomads_v1/Saved/MS3Wings/reload/result.json) cover the map stencil and cleanup. The older hull overlay needs its own visual check.
 - The shader expands the silhouette outwards and rejects pixels obscured by nearer geometry. The default shared stencil makes touching nomads merge visually. Per-unit mode can separate them, but `1 + UniqueID % 200` can give two nomads the same value.
 - For pose comparisons, let `UNomadBipedAnimInstance` control the torso and its crossfades. Calling `PlayAnimation` or changing animation mode on that leader breaks the normal playback path. See [biped](biped.md).
 
@@ -13,7 +13,7 @@
 
 The designer reported shimmer at rest, harsh black ink and a heavy line at maximum zoom. `M_OutlineBand` now runs at `BL_SCENE_COLOR_BEFORE_DOF` so temporal upscaling can resolve the edge. On stationary views, 16–42 pixels changed per frame compared with 738–1708 after tone mapping and 19–38 with outlines off. Fractional widths smooth the transition between zoom distances. Game and Editor VSync are enabled separately.
 
-MS2 T1 addressed a full-screen flash on resource hover by disabling Pre Exposure Scale on `M_ResourceHighlight`. The nomad band has its own colour path. It multiplies scene-linear `InkColor` by `View.PreExposure` before depth of field. Check the line at 06:00 for whitening before adjusting colour or exposure. See [HUD and world](hud-world.md) for the resource fix. The clock and weather drive lighting and exposure during play.
+MS2 T1 addressed a full-screen flash on resource hover by disabling Pre Exposure Scale on `M_ResourceHighlight`. See [HUD and world](hud-world.md) for the resource fix. MS3 T19 [verified](../nomads_v1/Saved/MS3Outline/verify_cap.json) Disable Pre Exposure Scale on `M_OutlineBand` and capped the ink so the line cannot brighten a darker background. A line can disappear in deep shadow. Review the [dawn and noon captures](art-ms3.md) because the whole picture's brightness changed. Camera exposure settings stayed the same.
 
 ## Where to tune
 

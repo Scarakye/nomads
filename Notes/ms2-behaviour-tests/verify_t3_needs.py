@@ -33,8 +33,8 @@ async def case(name, eff, typ, amount):
 async def body():
     await fresh()
     GS.set_global_time_dilation(C["w"], 3.0)
-    await case("thirsty", SE.THIRSTY, RT.WATER, 70.0)
-    await case("hungry", SE.HUNGRY, RT.PLANTS, 70.0)
+    await case("thirsty", SE.THIRSTY, RT.WATER, 77.0)  # T4 (MS3): meals start at 75 %, urgent at 80 %: 77 is in between
+    await case("hungry", SE.HUNGRY, RT.PLANTS, 77.0)
     await H.end_pie()
 
 H.start(body, RESULT)

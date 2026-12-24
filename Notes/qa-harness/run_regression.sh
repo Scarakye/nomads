@@ -49,6 +49,7 @@ case "$G:$N" in
   behaviour:2) A="t3_t4"; B="batch3" ;;
   ms2:2)       A="ms2_t4 ms2_t2 ms2_t3 ms2_t6 ms2_b2 ms2_piles ms2_anat"; B="ms2_anim ms2_hud ms2_art" ;;
   final:2)     A="t3_t4 gather_anim ms2_t4 ms2_t2 ms2_t3 ms2_t6 ms2_b2 ms2_piles ms2_anat"; B="t5t6 lane_b ms2_anim ms2_hud ms2_art" ;;   # the 4 corrected MS1 scripts + group ms2, one lock (2026-12-23)
+  rerun:2)     A="t3_t4 ms2_art"; B="lane_b ms2_hud ms2_anat gather_anim" ;;   # MS3 final regression, second round: scripts with unexplained or corrected reds (2026-12-24)
   all:2)       A="t3_t4 gather_anim batch3 knowledge ms2_t4 ms2_t2 ms2_t3 ms2_t6 ms2_b2 ms2_piles ms2_anat"; B="t5t6 lane_b weather morph gen_session ms2_anim ms2_hud ms2_art" ;;   # about 540 s and 495 s
   *) echo "Unknown: group '$G' with $N Editor(s). See the usage at the top."; exit 1 ;;
 esac

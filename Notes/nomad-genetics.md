@@ -14,7 +14,7 @@ The current [biped](biped.md) rolls seven body genes, one ears / horns choice on
 
 ## How a slot fills
 
-**Default parts** are Head, Torso, both arms and both legs. **Extra parts** are Tail, Wings, Passives and Extra Limbs. These ten parts are fixed in `GetPartGroup`. A part's group and its slot rules are independent. Tail is an extra part with a default slot in the proof. Wings, Passives and Extra Limbs have no proof rules.
+**Default parts** are Head, Torso, both arms and both legs. **Extra parts** are Tail, Wings, Passives and Extra Limbs. These ten parts are fixed in `GetPartGroup`. A part's group and its slot rules are independent. Tail is an extra part with a default slot in the proof. Wings have one optional slot in the proof, filled in 20 % of nomads (looks only). Passives and Extra Limbs have no proof rules.
 
 1. Generation clears the old genes and skips parts without rules. On each part the first `DefaultSlots` slots always attempt a pick. A default slot prefers an eligible exclusive trait.
 2. Each extra slot rolls independently, so a gap is valid. Extra index 0 is the first slot after the defaults. The tier with the highest `FromExtraSlot` at or below that index supplies the chance (0 to 100%). No matching tier means 0%.
