@@ -1,6 +1,7 @@
 #include "NomadsHUD.h"
 #include "NomadsHudWidget.h"
 #include "Blueprint/UserWidget.h"
+#include "Components/InputComponent.h"
 
 void ANomadsHUD::BeginPlay()
 {
@@ -14,6 +15,13 @@ void ANomadsHUD::BeginPlay()
 		if (HudWidget)
 		{
 			HudWidget->AddToViewport();
+		}
+
+		// Esc (in the Editor Esc stops Play, so it only reaches the game in a build or with -game).
+		EnableInput(Controller);
+		if (InputComponent)
+		{
+			InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ANomadsHUD::HandleEscapeKey).bExecuteWhenPaused = true;
 		}
 	}
 }
@@ -42,4 +50,12 @@ void ANomadsHUD::DrawHUD()
 	DrawLine(Max.X, Min.Y, Max.X, Max.Y, BoxLineColor);
 	DrawLine(Max.X, Max.Y, Min.X, Max.Y, BoxLineColor);
 	DrawLine(Min.X, Max.Y, Min.X, Min.Y, BoxLineColor);
+}
+
+void ANomadsHUD::HandleEscapeKey()
+{
+	if (HudWidget)
+	{
+		HudWidget->ToggleEscapeMenu();
+	}
 }

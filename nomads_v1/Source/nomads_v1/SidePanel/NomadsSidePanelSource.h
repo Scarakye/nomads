@@ -9,6 +9,8 @@ struct FNomadsPanelLine
 {
 	FString Text;
 	FColor Color = FColor::White;
+	/** Optional: the line as columns, lined up with the other column lines. Empty = plain Text. Set Text too (all columns joined). */
+	TArray<FString> Columns;
 };
 
 UINTERFACE(MinimalAPI)

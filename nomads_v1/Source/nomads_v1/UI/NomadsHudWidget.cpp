@@ -6,6 +6,11 @@
 #include "NomadsCameraPawn.h"
 #include "NomadsRTSController.h"
 #include "NomadsUnit.h"
+#include "NomadsCheats.h"
+#include "NomadsIdButton.h"
+#include "NomadsFlowWidgets.h"
+#include "NomadsWorldMapWidget.h"
+#include "World/NomadsJourneySubsystem.h"
 #include "Resources/NomadsResource.h"
 #include "Resources/NomadsResourcePatch.h"
 #include "Knowledge/NomadsKnowledgeComponent.h"
@@ -24,6 +29,8 @@
 #include "Components/Button.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
+#include "Components/GridPanel.h"
+#include "Components/GridSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
@@ -124,6 +131,35 @@ void UNomadsHudWidget::NativeOnInitialized()
 	{
 		ApplyTimeScale(); // time panel set to start open: run at its default speed from the start
 	}
+	CreateJourneyWidgets();
+}
+
+void UNomadsHudWidget::CreateJourneyWidgets()
+{
+	APlayerController* Player = GetOwningPlayer();
+	if (!Player)
+	{
+		return;
+	}
+	// Both sit above the HUD and show nothing outside a journey.
+	WorldMapWidget = CreateWidget<UNomadsWorldMapWidget>(Player, UNomadsWorldMapWidget::StaticClass());
+	if (WorldMapWidget)
+	{
+		WorldMapWidget->AddToViewport(10);
+	}
+	JourneyWidget = CreateWidget<UNomadsJourneyWidget>(Player, UNomadsJourneyWidget::StaticClass());
+	if (JourneyWidget)
+	{
+		JourneyWidget->AddToViewport(100);
+	}
+}
+
+void UNomadsHudWidget::ToggleEscapeMenu()
+{
+	if (JourneyWidget)
+	{
+		JourneyWidget->ToggleEscapeMenu();
+	}
 }
 
 void UNomadsHudWidget::NativeDestruct()
@@ -131,6 +167,14 @@ void UNomadsHudWidget::NativeDestruct()
 	if (bTimePanelOpen)
 	{
 		SetTimePanelOpen(false); // never leave the game sped up, slowed or paused once its panel is gone
+	}
+	if (JourneyWidget)
+	{
+		JourneyWidget->RemoveFromParent();
+	}
+	if (WorldMapWidget)
+	{
+		WorldMapWidget->RemoveFromParent();
 	}
 	if (ANomadsPortraitStudio* Studio = PortraitStudio.Get())
 	{
@@ -239,6 +283,8 @@ void UNomadsHudWidget::BuildDefaultLayout()
 		TabBarSlot->SetPadding(FMargin(0.0f, 4.0f));
 	}
 	InfoColumn->AddChildToVerticalBox(InfoLinesBox);
+	InfoColumnsGrid = WidgetTree->ConstructWidget<UGridPanel>(UGridPanel::StaticClass(), TEXT("InfoColumnsGrid"));
+	InfoColumn->AddChildToVerticalBox(InfoColumnsGrid);
 	InfoSize->AddChild(InfoColumn);
 	InfoBorder->SetContent(InfoSize);
 	InfoPanel = InfoBorder;
@@ -415,12 +461,17 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 	WeatherPanelToggleButton = MakeCheatButton(Buttons, TEXT("Time & weather panel: OFF"));
 	WeatherPanelToggleButton->Rename(TEXT("WeatherPanelToggleButton"), WidgetTree); // named for scripts
 	WeatherPanelToggleButton->OnClicked.AddDynamic(this, &UNomadsHudWidget::HandleWeatherPanelToggle);
+	BuildCameraSpeedRow(Buttons);
 	StyleToggleButton(HoldButton, TEXT("Hold still"), false);
 	StyleToggleButton(FreezeButton, TEXT("Freeze status"), false);
 	StyleToggleButton(LabelsButton, TEXT("Bar labels"), bOverheadLabels);
 	StyleToggleButton(TimePanelToggleButton, TEXT("Time scale panel"), bTimePanelOpen);
 	StyleToggleButton(WeatherPanelToggleButton, TEXT("Time & weather panel"), bWeatherPanelOpen);
-	Border->SetContent(Buttons);
+	// Two columns: the cheats so far, and the actions of MS3 T6.
+	UHorizontalBox* Columns = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass(), TEXT("CheatColumns"));
+	Columns->AddChildToHorizontalBox(Buttons);
+	BuildActionColumn(Columns);
+	Border->SetContent(Columns);
 	CheatPanel = Border;
 	Border->SetVisibility(bCheatsOpen ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 	if (UVerticalBoxSlot* S = Column->AddChildToVerticalBox(Border))
@@ -438,6 +489,112 @@ void UNomadsHudWidget::BuildCheatPanel(UCanvasPanel* Canvas)
 		CanvasSlot->SetAlignment(FVector2D(0.0f, 0.0f));
 		CanvasSlot->SetPosition(FVector2D(EdgeMargin + ListMinWidth + 12.0f + 16.0f, EdgeMargin));
 		CanvasSlot->SetAutoSize(true);
+	}
+}
+
+void UNomadsHudWidget::BuildCameraSpeedRow(UVerticalBox* Column)
+{
+	CameraSpeedText = MakeText(TEXT("CameraSpeedText"), TEXT("Camera speed"), FColor::White);
+	if (UVerticalBoxSlot* S = Column->AddChildToVerticalBox(CameraSpeedText))
+	{
+		S->SetPadding(FMargin(0.0f, 6.0f, 0.0f, 0.0f));
+	}
+	CameraSpeedSlider = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass(), TEXT("CameraSpeedSlider"));
+	CameraSpeedSlider->SetMinValue(CameraSpeedRange.Min);
+	CameraSpeedSlider->SetMaxValue(CameraSpeedRange.Max);
+	CameraSpeedSlider->SetStepSize(CameraSpeedRange.Step);
+	CameraSpeedSlider->MouseUsesStep = true;
+	CameraSpeedSlider->OnValueChanged.AddDynamic(this, &UNomadsHudWidget::HandleCameraSpeed);
+	Column->AddChildToVerticalBox(CameraSpeedSlider);
+}
+
+/** The slider follows the camera (it may not exist yet when the HUD is built). */
+void UNomadsHudWidget::RefreshCameraSpeed()
+{
+	const APlayerController* Player = GetOwningPlayer();
+	const ANomadsCameraPawn* Camera = Player ? Player->GetPawn<ANomadsCameraPawn>() : nullptr;
+	if (!Camera || !CameraSpeedSlider || !CameraSpeedText)
+	{
+		return;
+	}
+	CameraSpeedSlider->SetValue(Camera->GetSpeedScale());
+	SetTextIfChanged(CameraSpeedText, FText::FromString(FString::Printf(TEXT("Camera speed: %.2f"), Camera->GetSpeedScale())));
+}
+
+void UNomadsHudWidget::HandleCameraSpeed(float Value)
+{
+	const APlayerController* Player = GetOwningPlayer();
+	if (ANomadsCameraPawn* Camera = Player ? Player->GetPawn<ANomadsCameraPawn>() : nullptr)
+	{
+		Camera->SetSpeedScale(Value);
+		RefreshCameraSpeed();
+	}
+}
+
+void UNomadsHudWidget::BuildActionColumn(UHorizontalBox* Columns)
+{
+	UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>(UVerticalBox::StaticClass(), TEXT("ActionButtons"));
+	Column->AddChildToVerticalBox(MakeText(TEXT("ActionTitleText"), TEXT("Actions"), SectionTitleColor));
+
+	// One button per value of ENomadsCheat: a new cheat shows up here by itself.
+	const UEnum* Cheats = StaticEnum<ENomadsCheat>();
+	for (int32 i = 0; i < Cheats->NumEnums() - 1; ++i) // the last value is the generated _MAX
+	{
+		UNomadsIdButton* Button = WidgetTree->ConstructWidget<UNomadsIdButton>(UNomadsIdButton::StaticClass());
+		Button->AddChild(MakeText(TEXT(""), FName::NameToDisplayString(Cheats->GetNameStringByIndex(i), false), FColor::White));
+		Button->Init(static_cast<int32>(Cheats->GetValueByIndex(i)));
+		Button->OnIdClicked.BindUObject(this, &UNomadsHudWidget::HandleCheatAction);
+		if (UVerticalBoxSlot* S = Column->AddChildToVerticalBox(Button))
+		{
+			S->SetPadding(FMargin(0.0f, 1.0f));
+		}
+	}
+
+	ActionNoteText = MakeText(TEXT("ActionNoteText"), TEXT(""), FColor(255, 140, 120));
+	Column->AddChildToVerticalBox(ActionNoteText);
+
+	if (UHorizontalBoxSlot* S = Columns->AddChildToHorizontalBox(Column))
+	{
+		S->SetPadding(FMargin(10.0f, 0.0f, 0.0f, 0.0f));
+	}
+}
+
+void UNomadsHudWidget::HandleCheatAction(int32 ActionIndex)
+{
+	const ANomadsRTSController* Controller = Cast<ANomadsRTSController>(GetOwningPlayer());
+	if (!Controller)
+	{
+		return;
+	}
+	const ENomadsCheat Cheat = static_cast<ENomadsCheat>(ActionIndex);
+	// From the value's own name: DisplayName metadata doesn't exist in a packaged build.
+	const FString Name = FName::NameToDisplayString(StaticEnum<ENomadsCheat>()->GetNameStringByValue(ActionIndex), false);
+
+	int32 Asked = 0;
+	int32 Refused = 0;
+	for (ANomadsUnit* Unit : Controller->GetSelectedUnits()) // a copy: Kill drops the nomad from the selection
+	{
+		if (Unit && !Unit->IsDead())
+		{
+			++Asked;
+			Refused += Unit->DoCheat(Cheat) ? 0 : 1;
+		}
+	}
+
+	FString Note;
+	if (Asked == 0)
+	{
+		Note = TEXT("Select a nomad first");
+	}
+	else if (Refused > 0)
+	{
+		Note = Asked == 1 ? FString::Printf(TEXT("%s: not possible now"), *Name)
+			: FString::Printf(TEXT("%s: not possible for %d of %d"), *Name, Refused, Asked);
+	}
+	if (ActionNoteText)
+	{
+		ActionNoteText->SetText(FText::FromString(Note));
+		ActionNoteTimeLeft = ActionNoteSeconds;
 	}
 }
 
@@ -1392,6 +1549,16 @@ void UNomadsHudWidget::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 	}
 	RefreshTimer = 0.0f;
 
+	if (ActionNoteTimeLeft > 0.0f)
+	{
+		ActionNoteTimeLeft -= RefreshInterval;
+		if (ActionNoteTimeLeft <= 0.0f && ActionNoteText)
+		{
+			ActionNoteText->SetText(FText::GetEmpty());
+		}
+	}
+
+	RefreshCameraSpeed();
 	ANomadsUnit* Active = GetActiveUnit();
 	RefreshList(Active);
 	RefreshInfo(Active);
@@ -1501,7 +1668,7 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 		return;
 	}
 
-	struct FInfoLine { FString Text; FColor Color; };
+	struct FInfoLine { FString Text; FColor Color; TArray<FString> Columns; };
 	TArray<FInfoLine> Lines;
 	// With tabs (code layout) only the open tab's section is listed; a restyled layout without them lists every section.
 	const bool bTabs = !InfoTabButtons.IsEmpty();
@@ -1549,7 +1716,7 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 		}
 		for (const FNomadsPanelLine& Line : SectionLines)
 		{
-			Lines.Add({ TEXT("  ") + Line.Text, Line.Color });
+			Lines.Add({ TEXT("  ") + Line.Text, Line.Color, Line.Columns });
 		}
 	}
 
@@ -1591,7 +1758,8 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 		{
 			continue;
 		}
-		if (Lines.IsValidIndex(i))
+		// Column lines go into the grid below instead (they need widths shared between lines).
+		if (Lines.IsValidIndex(i) && (Lines[i].Columns.IsEmpty() || !InfoColumnsGrid))
 		{
 			Block->SetText(FText::FromString(Lines[i].Text.IsEmpty() ? TEXT(" ") : Lines[i].Text));
 			Block->SetColorAndOpacity(FSlateColor(FLinearColor(Lines[i].Color)));
@@ -1601,6 +1769,30 @@ void UNomadsHudWidget::RefreshInfo(ANomadsUnit* Active)
 		{
 			Block->SetVisibility(ESlateVisibility::Collapsed);
 		}
+	}
+
+	if (!InfoColumnsGrid || !WidgetTree)
+	{
+		return;
+	}
+	InfoColumnsGrid->ClearChildren();
+	int32 Row = 0;
+	for (const FInfoLine& Line : Lines)
+	{
+		if (Line.Columns.IsEmpty())
+		{
+			continue;
+		}
+		for (int32 Column = 0; Column < Line.Columns.Num(); ++Column)
+		{
+			UTextBlock* Cell = MakeText(TEXT(""), Line.Columns[Column], Line.Color);
+			Cell->SetVisibility(ESlateVisibility::HitTestInvisible);
+			if (UGridSlot* GridSlot = InfoColumnsGrid->AddChildToGrid(Cell, Row, Column))
+			{
+				GridSlot->SetPadding(FMargin(Column == 0 ? 8.0f : 12.0f, 0.0f, 0.0f, 0.0f));
+			}
+		}
+		++Row;
 	}
 }
 
@@ -1772,6 +1964,11 @@ void UNomadsHudWidget::HandleRowClicked(ANomadsUnit* Unit)
 	// A dead nomad can't be selected: only show where its body lies.
 	if (Unit && Unit->IsDead())
 	{
+		const UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(this);
+		if (Journey && !Journey->IsOnThisMap(Unit))
+		{
+			return; // the body lies on another map
+		}
 		if (ANomadsCameraPawn* CameraPawn = Cast<ANomadsCameraPawn>(GetOwningPlayerPawn()))
 		{
 			CameraPawn->FocusOnLocation(Unit->GetActorLocation(), DeadFocusSeconds);

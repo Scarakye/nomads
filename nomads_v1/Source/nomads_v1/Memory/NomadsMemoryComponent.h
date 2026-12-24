@@ -68,6 +68,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Memory")
 	void ForgetEverything();
 
+	/** For a map change (MS3 T23): hands over everything remembered of the old map and starts empty. */
+	TMap<TObjectKey<AActor>, FNomadsMemory> TakeMemories();
+	/** Puts memories of this map back, tied to the things that stand there now. No log lines: nothing here is new. */
+	void RestoreMemories(TMap<TObjectKey<AActor>, FNomadsMemory>&& Known);
+
 	/**
 	 * One look around: adds or updates every point within Radius of Eye (flat distance to its edge), and forgets
 	 * remembered things that are gone if their place is in view.

@@ -13,7 +13,10 @@ class ANomadsUnit;
 class UButton;
 class UImage;
 class UCanvasPanel;
+class UGridPanel;
 class UNomadsBarsWidget;
+class UNomadsJourneyWidget;
+class UNomadsWorldMapWidget;
 class UNomadsListRowWidget;
 class UBorder;
 class UScrollBox;
@@ -204,7 +207,19 @@ public:
 	/** F12: show/hide the whole cheat area. */
 	void ToggleCheatsVisible();
 
+	/** Esc: the Continue / Main menu / Quit panel (journeys only). */
+	UFUNCTION(BlueprintCallable, Category = "HUD")
+	void ToggleEscapeMenu();
+
 protected:
+
+	/** Cheat slider "Camera speed": lowest, highest, snap step (x normal pan, zoom, turn and glide). */
+	UPROPERTY(EditAnywhere, Category = "HUD|Cheats")
+	FNomadsPanelRange CameraSpeedRange = FNomadsPanelRange(0.25f, 1.5f, 0.05f);
+
+	/** How long the "not possible now" note under the action cheats stays. */
+	UPROPERTY(EditAnywhere, Category = "HUD|Cheats", meta = (ClampMin = 0, Units = "s"))
+	float ActionNoteSeconds = 2.5f;
 
 	/** Time scale cheat panel (bottom, right of the activity log; cheats menu "Time scale panel"). Notes/timescale-cheat.md.
 	 *  Speed bar with left/right arrows: the speed (x normal) each time the panel opens. The step nearest to it is used. 1 = normal. */
@@ -229,7 +244,7 @@ protected:
 	/** Time & weather cheat panel (top, right of the cheats menu; cheats menu "Time & weather panel"). Notes/weather-panel.md.
 	 *  Every control applies the moment it changes. Position: X = gap to the right of the cheats menu, Y = extra gap below the top margin (px). */
 	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel")
-	FVector2D WeatherPanelOffset = FVector2D(240.0f, 0.0f);
+	FVector2D WeatherPanelOffset = FVector2D(390.0f, 0.0f); // clear of the two cheat columns
 
 	UPROPERTY(EditAnywhere, Category = "HUD|Weather Panel", meta = (ClampMin = 200))
 	float WeatherPanelWidth = 440.0f;
@@ -336,6 +351,31 @@ private:
 	void ToggleFrozenForSelected();
 	UFUNCTION() void HandleHoldToggle();
 	UFUNCTION() void HandleFreezeToggle();
+
+	// Camera speed slider (cheat panel) and the second cheat column "Actions" (T6, applies to every selected nomad).
+	void BuildCameraSpeedRow(class UVerticalBox* Column);
+	void RefreshCameraSpeed();
+	UFUNCTION() void HandleCameraSpeed(float Value);
+	void BuildActionColumn(class UHorizontalBox* Columns);
+	void HandleCheatAction(int32 ActionIndex);
+	UPROPERTY()
+	TObjectPtr<USlider> CameraSpeedSlider;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> CameraSpeedText;
+	UPROPERTY()
+	TObjectPtr<UTextBlock> ActionNoteText;
+	float ActionNoteTimeLeft = 0.0f;
+
+	/** Info panel lines that come as columns (memories). */
+	UPROPERTY()
+	TObjectPtr<UGridPanel> InfoColumnsGrid;
+
+	// Journey screens (black screen, game over, Esc panel) and the world map: each polls the journey itself.
+	void CreateJourneyWidgets();
+	UPROPERTY()
+	TObjectPtr<UNomadsJourneyWidget> JourneyWidget;
+	UPROPERTY()
+	TObjectPtr<UNomadsWorldMapWidget> WorldMapWidget;
 
 	// Time scale cheat panel (bottom, right of the activity log). Game speed = the world's time dilation (console "slomo").
 	void BuildTimePanel(class UCanvasPanel* Canvas);

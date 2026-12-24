@@ -176,6 +176,23 @@ void UNomadsMemoryComponent::ForgetEverything()
 	NamesToLog.Reset();
 }
 
+TMap<TObjectKey<AActor>, FNomadsMemory> UNomadsMemoryComponent::TakeMemories()
+{
+	TMap<TObjectKey<AActor>, FNomadsMemory> Taken = MoveTemp(Memories);
+	ForgetEverything();
+	return Taken;
+}
+
+void UNomadsMemoryComponent::RestoreMemories(TMap<TObjectKey<AActor>, FNomadsMemory>&& Known)
+{
+	for (TPair<TObjectKey<AActor>, FNomadsMemory>& Pair : Known)
+	{
+		Pair.Value.bInView = false; // the next look decides
+	}
+	Known.Append(MoveTemp(Memories)); // what it has seen since is newer
+	Memories = MoveTemp(Known);
+}
+
 bool UNomadsMemoryComponent::Remembers(const AActor* Actor) const
 {
 	return Actor && Memories.Contains(TObjectKey<AActor>(Actor));
@@ -207,7 +224,7 @@ void UNomadsMemoryComponent::GetSidePanelLines(TArray<FNomadsPanelLine>& OutLine
 	}
 	const FVector2D Here(Nomad->GetActorLocation());
 
-	// One line per kind of thing: "Tree \u00B7 6 seen \u00B7 nearest 23 m \u00B7 8 left" (what is left is the nearest one's).
+	// One line per kind of thing, as three columns: "Tree:"  "Count: 6"  "Closest: 23 m".
 	struct FKind { int32 Seen = 0; double DistanceSq = 0.0; const FNomadsMemory* Nearest = nullptr; };
 	TMap<FString, FKind> Kinds;
 	for (const TPair<TObjectKey<AActor>, FNomadsMemory>& Pair : Memories)
@@ -225,13 +242,11 @@ void UNomadsMemoryComponent::GetSidePanelLines(TArray<FNomadsPanelLine>& OutLine
 
 	for (const TPair<FString, FKind>& Pair : Kinds)
 	{
-		const FNomadsMemory& Nearest = *Pair.Value.Nearest;
-		FString Text = FString::Printf(TEXT("%s \u00B7 %d seen \u00B7 nearest %d m"), *Pair.Key, Pair.Value.Seen,
-			FMath::RoundToInt32(FMath::Sqrt(Pair.Value.DistanceSq) / 100.0));
-		if (Nearest.Amount >= 0)
-		{
-			Text += FString::Printf(TEXT(" \u00B7 %d left"), Nearest.Amount);
-		}
-		OutLines.Add({ Text, Nearest.bInView ? FColor::White : FColor(170, 170, 170) });
+		FNomadsPanelLine Line;
+		Line.Columns = { Pair.Key + TEXT(":"), FString::Printf(TEXT("Count: %d"), Pair.Value.Seen),
+			FString::Printf(TEXT("Closest: %d m"), FMath::RoundToInt32(FMath::Sqrt(Pair.Value.DistanceSq) / 100.0)) };
+		Line.Text = FString::Join(Line.Columns, TEXT(" "));
+		Line.Color = Pair.Value.Nearest->bInView ? FColor::White : FColor(170, 170, 170);
+		OutLines.Add(MoveTemp(Line));
 	}
 }

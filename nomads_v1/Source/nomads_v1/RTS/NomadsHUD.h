@@ -26,6 +26,9 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void DrawHUD() override;
 
+	/** Esc: passed on to the HUD widget. Bound here so the player controller needs no change. */
+	void HandleEscapeKey();
+
 	/** Widget created at BeginPlay. Empty = the plain C++ class (default look). Set a Blueprint child (WBP_NomadsHud) to restyle. */
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	TSubclassOf<UNomadsHudWidget> HudWidgetClass;
