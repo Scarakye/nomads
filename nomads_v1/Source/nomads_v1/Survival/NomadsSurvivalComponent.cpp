@@ -200,9 +200,15 @@ bool UNomadsSurvivalComponent::IsAtCollapse() const
 	return GetNeedAmount(ENomadsResourceType::Water) >= CollapseThreshold || GetNeedAmount(ENomadsResourceType::Plants) >= CollapseThreshold;
 }
 
-bool UNomadsSurvivalComponent::FindRescueSupply(const ANomadsUnit* Target, ENomadsResourceType& OutType, ANomadsResourcePatch*& OutPatch) const
+bool UNomadsSurvivalComponent::FindRescueSupply(const ANomadsUnit* Target, ENomadsResourceType& OutType, ANomadsResourcePatch*& OutPatch,
+	ANomadsResource** OutResource, float* OutDistance,
+	const ENomadsResourceType* OnlyType) const
 {
 	OutPatch = nullptr;
+	if (OutResource)
+	{
+		*OutResource = nullptr;
+	}
 	const ANomadsUnit* Unit = GetUnit();
 	const UNomadsSurvivalComponent* Other = IsValid(Target) ? Target->GetSurvival() : nullptr;
 	if (!Unit || !Other)
@@ -211,20 +217,62 @@ bool UNomadsSurvivalComponent::FindRescueSupply(const ANomadsUnit* Target, ENoma
 	}
 	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
 	{
-		if (Other->GetNeedAmount(Type) < Other->CollapseThreshold)
+		if (Other->GetNeedAmount(Type) < Other->CollapseThreshold || (OnlyType && *OnlyType != Type))
 		{
 			continue;
 		}
-		// Own supply or bag (its last unit too: a life comes first), else any stockpile.
+		const FVector Here = Unit->GetActorLocation();
+		const FVector There = Target->GetActorLocation();
+		// Own supply or bag (its last unit too: a life comes first).
 		if (GetSupply(Type) > 0 || Unit->GetCarriedAmount(Type) > 0)
 		{
+			if (OutDistance)
+			{
+				*OutDistance = FVector::Dist2D(Here, There);
+			}
 			OutType = Type;
 			return true;
 		}
-		float Gap = 0.0f;
-		OutPatch = FindStockpileWith(Type, 1.0e9f, Gap);
-		if (OutPatch)
+		// Else the shortest way past a stockpile, or past a plant / water to grab one unit from (MS3 T3).
+		double BestWay = TNumericLimits<double>::Max();
+		ANomadsResource* Grab = nullptr;
+		constexpr double FailedPenalty = 1.0e7; // cm: a source someone couldn't reach loses against any other
+		for (TActorIterator<ANomadsResourcePatch> It(GetWorld()); It; ++It)
 		{
+			const double Way = FVector::Dist2D(Here, It->GetActorLocation()) + FVector::Dist2D(It->GetActorLocation(), There)
+				+ (Target->HasRescueSourceFailed(*It) ? FailedPenalty : 0.0);
+			if (It->GetStoredAmount(Type) > 0 && Way < BestWay)
+			{
+				BestWay = Way;
+				OutPatch = *It;
+			}
+		}
+		if (OutResource)
+		{
+			for (TActorIterator<ANomadsResource> It(GetWorld()); It; ++It)
+			{
+				if (!IsValid(*It) || It->GetResourceType() != Type || It->IsDepleted() || It->IsWorkSite())
+				{
+					continue;
+				}
+				const FVector Edge = It->GetClosestPointTo(Here);
+				const double Way = FVector::Dist2D(Here, Edge) + FVector::Dist2D(Edge, There)
+					+ (Target->HasRescueSourceFailed(*It) ? FailedPenalty : 0.0);
+				if (Way < BestWay)
+				{
+					BestWay = Way;
+					Grab = *It;
+					OutPatch = nullptr;
+				}
+			}
+			*OutResource = Grab;
+		}
+		if (OutPatch || Grab)
+		{
+			if (OutDistance)
+			{
+				*OutDistance = static_cast<float>(BestWay);
+			}
 			OutType = Type;
 			return true;
 		}
@@ -660,6 +708,24 @@ bool UNomadsSurvivalComponent::MeetWith(ANomadsUnit* Other)
 	Unit->LogAction(NomadsTags::Unit_State_Meeting, FString::Printf(TEXT("Met %s: %s"), *Other->GetNomadName().ToString(), *Result), TEXT(", took"));
 	OtherSurvival->LogEvent(FString::Printf(TEXT("Met %s: %s"), *Unit->GetNomadName().ToString(), *Result));
 	return Result != TEXT("nothing needed");
+}
+
+bool UNomadsSurvivalComponent::GiveNow(ANomadsUnit* To)
+{
+	UNomadsSurvivalComponent* Receiver = IsValid(To) ? To->GetSurvival() : nullptr;
+	if (!Receiver || GiveTarget.IsValid())
+	{
+		return false;
+	}
+	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+	{
+		if (GetSupply(Type) > 0 && Receiver->GetSupply(Type) < Receiver->MaxSupplyPerType)
+		{
+			BeginGive(To, Type);
+			return true;
+		}
+	}
+	return false;
 }
 
 void UNomadsSurvivalComponent::BeginGive(ANomadsUnit* Target, ENomadsResourceType Type)

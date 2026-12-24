@@ -53,7 +53,7 @@ public:
 
 	/**
 	 * How fast this nomad gets hungry or thirsty compared to the normal speed (1 = normal; always 1 for other effects).
-	 * The ONE place for it: traits, knowledge and personality plug in here later (MS2 T12).
+	 * Comes from the nomad's own pace (ANomadsUnit::GetRate, MS3 T5), where traits and personality plug in later.
 	 */
 	UFUNCTION(BlueprintPure, Category = "Status")
 	float GetNeedSpeed(ENomadsStatusEffect Effect) const;
@@ -111,17 +111,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Status")
 	TMap<ENomadsStatusEffect, FNomadsStatusEffectConfig> EffectConfigs;
 
-	/** How much nomads differ in getting hungry and thirsty: each one's own speeds are 1 plus or minus this (0.15 = 15 %). */
+	/** UNUSED since MS3 T5 (BP_NomadsUnit -> Unit|Pace decides). Kept so saved values aren't lost. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Status", meta = (ClampMin = 0, ClampMax = 0.9))
 	float NeedSpeedVariation = 0.15f;
-
-	/** This nomad's own hunger speed (rolled at BeginPlay, then fixed). */
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Status")
-	float HungerSpeed = 1.0f;
-
-	/** This nomad's own thirst speed. */
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Status")
-	float ThirstSpeed = 1.0f;
 
 	/** Units states that expose the nomad to an effect (e.g. Gathering -> Hungry). Empty by default. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Status")

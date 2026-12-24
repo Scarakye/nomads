@@ -50,16 +50,19 @@ void UNomadsStatusComponent::BeginPlay()
 		}
 		States.FindOrAdd(Effect);
 	}
-	HungerSpeed = 1.0f + FMath::FRandRange(-NeedSpeedVariation, NeedSpeedVariation);
-	ThirstSpeed = 1.0f + FMath::FRandRange(-NeedSpeedVariation, NeedSpeedVariation);
 }
 
 float UNomadsStatusComponent::GetNeedSpeed(ENomadsStatusEffect Effect) const
 {
+	const ANomadsUnit* Unit = Cast<ANomadsUnit>(GetOwner());
+	if (!Unit)
+	{
+		return 1.0f;
+	}
 	switch (Effect)
 	{
-	case ENomadsStatusEffect::Hungry:  return HungerSpeed;
-	case ENomadsStatusEffect::Thirsty: return ThirstSpeed;
+	case ENomadsStatusEffect::Hungry:  return Unit->GetRate(ENomadsRate::Hunger);
+	case ENomadsStatusEffect::Thirsty: return Unit->GetRate(ENomadsRate::Thirst);
 	default:                           return 1.0f;
 	}
 }

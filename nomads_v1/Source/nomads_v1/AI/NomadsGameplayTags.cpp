@@ -9,6 +9,8 @@ namespace NomadsTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Deliver, "Unit.Order.Deliver", "Player ordered the unit to carry its hauling bag to a stockpile (StateTree event).");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Rescue, "Unit.Order.Rescue", "Player ordered the unit to help a collapsed nomad (StateTree event).");
 
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Leave, "Unit.Order.Leave", "The tribe is moving to another map (StateTree event).");
+
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Idle, "Unit.State.Idle", "Standing around, waiting.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Moving, "Unit.State.Moving", "Walking to a player order.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Wandering, "Unit.State.Wandering", "Strolling around on its own.");
@@ -21,4 +23,5 @@ namespace NomadsTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Collapsed, "Unit.State.Collapsed", "Helpless: Thirsty or Hungry at 100 %.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Dead, "Unit.State.Dead", "Died while collapsed; the body stays.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Rescuing, "Unit.State.Rescuing", "Bringing water / plants to a collapsed nomad.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Leaving, "Unit.State.Leaving", "Packing and walking to the map edge.");
 }

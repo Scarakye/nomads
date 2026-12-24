@@ -5,6 +5,8 @@
 #include "AITypes.h"
 #include "GameplayTagContainer.h"
 #include "NomadsResource.h"
+#include "NomadsPace.h"
+#include "NomadsCheats.h"
 #include "NomadsUnit.generated.h"
 
 class UStaticMeshComponent;
@@ -34,7 +36,8 @@ enum class ENomadsOrderKind : uint8
 	Consume, // eat / drink at a stockpile
 	Meet,    // walk to another nomad and trade
 	Deliver, // carry the hauling bag to a stockpile (batch 3)
-	Rescue   // bring water / plants to a collapsed nomad (MS1 T4). Keep new kinds at the end.
+	Rescue,  // bring water / plants to a collapsed nomad (MS1 T4)
+	Leave    // pack and walk to the map edge (MS3 T22). Keep new kinds at the end.
 };
 
 /** First tag of every action (user, 2026-12-23): who started it. */
@@ -64,6 +67,9 @@ enum class ENomadsRescueStage : uint8
 	Waiting,  // nothing to give, but someone else is bringing something
 	Calling   // nothing to give and nobody on the way: calls, others within CallRange hear it
 };
+
+/** What a nomad ordered to a full resource does instead (MS3 T14). */
+enum class ENomadsNoRoom : uint8 { Wait, Watch, OwnChoice };
 
 /** One step of the haul slowdown: up to this bag fullness the unit walks at this share of its normal speed (Notes/nomad-behaviour.md, Batch 3). */
 USTRUCT(BlueprintType)
@@ -150,7 +156,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	bool IsTired() const;
 
-	/** True from the moment stamina runs out (0) until it is back to ResumeOrderFraction. Orders given meanwhile wait (queued). */
+	/** True from the moment stamina runs out (0) until it is back above ExhaustedUntilFraction. The rest itself goes on. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
 	bool IsExhausted() const { return bExhausted; }
 
@@ -180,13 +186,13 @@ public:
 
 	/** Held = the StateTree is stopped, so the nomad does no auto-moves (wander, eat, drink, auto-gather). Any player order releases it. */
 	UFUNCTION(BlueprintCallable, Category = "Unit|Cheats")
-	void SetHeldStill(bool bHeld);
+	void SetHeldStill(bool bHeld, bool bLog = true);
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Cheats")
 	bool IsHeldStill() const { return bHeldStill; }
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Stamina")
-	float GetStaminaRegenPerSecond() const { return StaminaRegenPerSecond; }
+	float GetStaminaRegenPerSecond() const { return StaminaRegenPerSecond * GetRate(ENomadsRate::Rest); }
 	/** Stamina at which the current rest stops: the waiting order's target, else the autonomous target (GetRestTargetFraction). */
 	float GetRestUntilStamina() const;
 
@@ -254,6 +260,52 @@ public:
 	/** Set by "Unit: Survive" while it really eats or drinks (not on the way there). */
 	void SetConsuming(bool bNow) { bConsuming = bNow; }
 
+	// --- Each nomad's own pace (MS3 T5) ---
+
+	/** This nomad's own multiplier (1 = the base value). Traits, knowledge and personality plug in here later. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Pace")
+	float GetRate(ENomadsRate Rate) const;
+
+	/** Rolls the rates and the start stamina and needs again. 0 = all rates 1, full stamina, no hunger or thirst. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Pace")
+	void SetPaceVariation(float Variation);
+
+	// --- Cheats for actions and states (MS3 T6) ---
+
+	/** Runs the real action, first giving it what it needs. False = not possible now. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Cheats")
+	bool DoCheat(ENomadsCheat Cheat);
+
+	// --- Moving the tribe (MS3 T22; Notes/world-maps.md) ---
+
+	/** Called once per living nomad when the tribe is told to leave. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Journey")
+	void BeginJourney();
+
+	/** Packed and at the edge. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Journey")
+	bool IsReadyToLeave() const;
+
+	/** Packed and walking to its spot right now (not resting, eating, packing, helping, on an order or down). */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Journey")
+	bool IsWalkingToLeave() const;
+
+	/** false = the move was cancelled. true = it arrived on the next map. */
+	UFUNCTION(BlueprintCallable, Category = "Unit|Journey")
+	void EndJourney(bool bArrived);
+
+	bool IsLeaving() const { return bLeaving; }
+	bool HasPacked() const { return bPacked; }
+	void SetPacked() { bPacked = true; }
+	/** Should it (go back to) leaving now? Read by the StateTree condition "Unit: Should Leave". */
+	bool ShouldLeave() const;
+
+	// --- A full resource (MS3 T14) ---
+
+	/** Rolls what to do when every place at its resource is taken, by the three weights. */
+	ENomadsNoRoom ChooseNoRoom() const;
+	float GetNoRoomRetrySeconds() const { return NoRoomRetrySeconds; }
+
 	// --- Collapse, rescue and death (MS1 T4) ---
 
 	/** Lying helpless (a need at 100 %) but still alive: ignores orders until another nomad gives it water / plants. */
@@ -283,9 +335,6 @@ public:
 	/** True while this nomad is helping Target in any way (walking, handing over, waiting, calling). */
 	bool IsRescuing(const ANomadsUnit* Target) const;
 
-	/** Is another nomad (not Except) already bringing water / plants to this collapsed one? */
-	bool IsHelpComing(const ANomadsUnit* Except) const;
-
 	UFUNCTION(BlueprintPure, Category = "Unit|State")
 	ENomadsRescueStage GetRescueStage() const { return RescueStage; }
 
@@ -297,13 +346,22 @@ public:
 	void SetRescueStage(ENomadsRescueStage Stage, bool bBringing) { RescueStage = Stage; bBringingHelp = bBringing; }
 
 	/**
-	 * Once per second: does this nomad notice a collapsed one (sees it, or hears a call)? Then it goes, whatever it was doing:
+	 * Once per second: has a collapsed nomad picked this one (PickHelpers)? Then it goes, whatever it was doing:
 	 * a player order is paused and starts again afterwards. Read by "Unit: Should Rescue".
 	 */
 	bool TryChooseRescueTarget();
 
+	/** For a collapsed nomad (MS3 T3): who was picked to bring this, and who calls. Null = nobody. */
+	ANomadsUnit* GetRescueBringer(ENomadsResourceType Type) const { return (Type == ENomadsResourceType::Water ? WaterBringer : PlantsBringer).Get(); }
+	ANomadsUnit* GetRescueCaller() const { return RescueCaller.Get(); }
+
 	/** A rescue failed: don't choose another one for the Survival component's RetryCooldown. */
 	void DelayRescue();
+
+	/** A helper could not reach this stockpile / plant / water while fetching for this collapsed nomad. */
+	void MarkRescueSourceFailed(const AActor* Source) { FailedRescueSources.AddUnique(Source); }
+	/** Such a source is only chosen when there is no other. Forgotten at the next collapse. */
+	bool HasRescueSourceFailed(const AActor* Source) const { return FailedRescueSources.Contains(Source); }
 
 	// --- Night light (MS1 T5: bodies are stubs until build 2) ---
 
@@ -534,10 +592,10 @@ public:
 	int32 DropOffAll(ANomadsResourcePatch* Patch);
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
-	float GetGatherSecondsPerUnit() const { return GatherSecondsPerUnit; }
+	float GetGatherSecondsPerUnit() const { return GatherSecondsPerUnit / GetRate(ENomadsRate::Gather); }
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
-	float GetGatherStaminaDrainPerSecond() const { return GatherStaminaDrainPerSecond; }
+	float GetGatherStaminaDrainPerSecond() const { return GatherStaminaDrainPerSecond * GetRate(ENomadsRate::StaminaDrain); }
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	float GetResourceSightRadius() const { return ResourceSightRadius; }
@@ -767,11 +825,11 @@ protected:
 
 	/** Stamina lost per second while walking (any reason, orders included). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0))
-	float StaminaDrainPerSecond = 10.0f;
+	float StaminaDrainPerSecond = 0.4f;
 
-	/** Stamina gained per second in a Rest task (5 with MaxStamina 100 = empty to full in 20 s). */
+	/** Stamina gained per second in a Rest task (1.25 with MaxStamina 100 = empty to full in 80 s). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0))
-	float StaminaRegenPerSecond = 5.0f;
+	float StaminaRegenPerSecond = 1.25f;
 
 	/**
 	 * Tired at or below this share of MaxStamina (0.25 = 25 %): label "(tired)", and a nomad acting on its own goes to rest.
@@ -779,6 +837,33 @@ protected:
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0, ClampMax = 1))
 	float TiredFraction = 0.25f;
+
+	/** "(exhausted)" ends above this share of MaxStamina and turns into "(tired)"; the rest goes on as long as before (MS3 T1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Stamina", meta = (ClampMin = 0, ClampMax = 1))
+	float ExhaustedUntilFraction = 0.05f;
+
+	// --- Pace (MS3 T5) ---
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Pace")
+	FNomadsPaceSettings Pace;
+
+	// --- A full resource (MS3 T14) ---
+
+	/** Weights for what a nomad does when there is no free place: wait there, ... */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering|No Room", meta = (ClampMin = 0))
+	float NoRoomWaitWeight = 1.0f;
+
+	/** ... watch someone working there, ... */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering|No Room", meta = (ClampMin = 0))
+	float NoRoomWatchWeight = 2.0f;
+
+	/** ... or do something of its own choice (this one drops the job). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering|No Room", meta = (ClampMin = 0))
+	float NoRoomOwnWeight = 1.0f;
+
+	/** While waiting or watching, look for a free place this often. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering|No Room", meta = (ClampMin = 0.5, Units = "s"))
+	float NoRoomRetrySeconds = 5.0f;
 
 	/** UNUSED since batch 3 (tired = TiredFraction now decides resting). Kept so saved values aren't lost. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Unused", meta = (ClampMin = 0, ClampMax = 1))
@@ -949,11 +1034,11 @@ protected:
 
 	/** Seconds of work to gather 1 unit from a resource. Work done is kept through rests and meals (GetGatherProgress). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0.05, Units = "s"))
-	float GatherSecondsPerUnit = 60.0f;
+	float GatherSecondsPerUnit = 180.0f;
 
 	/** Stamina lost per second while gathering. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0))
-	float GatherStaminaDrainPerSecond = 5.0f;
+	float GatherStaminaDrainPerSecond = 0.4f;
 
 	/** A wandering unit gathers resources it sees within this distance (cm). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 0, Units = "cm"))
@@ -969,7 +1054,7 @@ protected:
 
 	/** Most units the unit can carry, all types together. Full = walks to a resource patch to drop off. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Gathering", meta = (ClampMin = 1))
-	int32 CarryCapacity = 10;
+	int32 CarryCapacity = 3;
 
 	/** Units carried per resource type (total limited by CarryCapacity). */
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Unit|Gathering")
@@ -1042,11 +1127,13 @@ private:
 	bool bHeldStill = false;
 
 	/** Called first by every player order: ends a "hold still" (restarts the StateTree) so the order's event is heard. */
-	void ReleaseHold();
+	void ReleaseHold(bool bLog = true);
 
 	// --- Exhaustion and the queued order (Batch 2) ---
 
 	bool bExhausted = false;
+	/** The rest under way (or due) began at 0 stamina. Outlasts bExhausted, which ends early (MS3 T1). */
+	bool bRestFromExhaustion = false;
 	/** The most recent player order being carried out. Move / Meet / Consume end when the unit leaves that order's state; Gather lasts as long as the ordered job. */
 	ENomadsOrderKind ActiveOrderKind = ENomadsOrderKind::None;
 	/** Order waiting for stamina to reach ResumeOrderFraction. Its data stays where every order keeps it (OrderGoal, GatherTarget, MeetTarget, OrderPatch). */
@@ -1058,8 +1145,8 @@ private:
 
 	/** Stamina hit 0: queue the order in progress; the tree's "Unit: Should Rest" transitions send the unit to Resting. */
 	void BecomeExhausted();
-	/** Stamina is back to the rest target (GetRestUntilStamina): end exhaustion and start the queued order, if any. */
-	void EndExhaustion();
+	/** Stamina is back to the rest target (GetRestUntilStamina): start the queued order. */
+	void StartQueuedOrder();
 	/**
 	 * Must the unit rest before this order? Yes when exhausted, or tired while it was acting on its own (bWasAutonomous),
 	 * and stamina is below the order's rest target. Then Kind is remembered as the queued order (latest wins) and true is
@@ -1115,7 +1202,7 @@ private:
 	/** The player called it away from waiting beside this one: left alone while that order runs, unless it now has something to give. */
 	TWeakObjectPtr<ANomadsUnit> LeftBehind;
 
-	/** The collapsed nomad this one would go to now, or null. OutHow says how it noticed ("saw it", "heard Ash call"). */
+	/** The nearest collapsed nomad that has picked this one, or null. OutHow says how it noticed ("saw it", "heard Ash call"). */
 	ANomadsUnit* FindRescueTarget(FString& OutHow) const;
 	void SuspendOrder();
 	void ResumeSuspendedOrder();
@@ -1139,10 +1226,41 @@ private:
 	/** Ends an action that may be cut; one with the feet held plays on. */
 	void CutAction();
 
+	// --- Pace (MS3 T5) ---
+
+	float Rates[static_cast<int32>(ENomadsRate::Count)] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+	void RollPace(float Variation);
+
+	// --- Helpers, picked by the collapsed nomad (MS3 T3) ---
+
+	TWeakObjectPtr<ANomadsUnit> WaterBringer;
+	TWeakObjectPtr<ANomadsUnit> PlantsBringer;
+	TWeakObjectPtr<ANomadsUnit> RescueCaller;
+	float NextHelperPickTime = 0.0f;
+	/** Set on a helper by the collapsed nomad that picked it: how it noticed ("saw it"), for its log. */
+	FString PickedHow;
+	/** Once a second while collapsed. */
+	void PickHelpers();
+	bool CanSetOutToRescue() const;
+	/** Is someone handing something over right now? The time to die stands still then. */
+	bool IsBeingHandedTo() const;
+
+	// --- Moving the tribe (MS3 T22) ---
+
+	bool bLeaving = false;
+	bool bPacked = false;
+	TArray<TWeakObjectPtr<const AActor>> FailedRescueSources;
+	/** The order it was waiting on (a rest) when a rescue paused it: it goes back to waiting (MS3 T1). */
+	bool bSuspendedWasWaiting = false;
+
+	/** Stops the tree and the walk and forgets every order and job (bag, supply and a journey stay). StartBrain() goes on. */
+	void DropEverything();
+
 	void UpdateCollapse(float DeltaSeconds);
 	void Collapse();
 	void GetUp();
-	void Die();
+	/** CheatCause: the words for a death nothing else caused; null = thirst or hunger. */
+	void Die(const TCHAR* CheatCause = nullptr);
 	/** First line of every order: a collapsed or dead nomad ignores it. */
 	bool RefuseOrderIfDown() const;
 

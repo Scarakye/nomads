@@ -28,6 +28,7 @@
 #include "NomadsRTSController.h"
 #include "Environment/NomadsTimeWeather.h"
 #include "Discovery/NomadsDiscovery.h"
+#include "World/NomadsJourneySubsystem.h"
 
 ANomadsUnit::ANomadsUnit()
 {
@@ -246,6 +247,7 @@ void ANomadsUnit::BeginPlay()
 	CarryLabel->SetVisibility(bShowStateLabel);
 	PlaceLabels();
 	UpdateCarryLabel();
+	RollPace(Pace.Variation); // own rates, start stamina and needs (MS3 T5); Status has begun play by now
 }
 
 void ANomadsUnit::Tick(float DeltaSeconds)
@@ -261,7 +263,7 @@ void ANomadsUnit::Tick(float DeltaSeconds)
 	// Walking tires the unit. "Walking" = moving along the ground faster than a shuffle.
 	if (StaminaDrainPerSecond > 0.0f && GetVelocity().Size2D() > 10.0f)
 	{
-		AddStamina(-StaminaDrainPerSecond * DeltaSeconds);
+		AddStamina(-StaminaDrainPerSecond * GetRate(ENomadsRate::StaminaDrain) * DeltaSeconds);
 	}
 
 	if (ActionAnim && (ActionTimeLeft -= DeltaSeconds) <= 0.0f)
@@ -402,6 +404,7 @@ namespace
 		case ENomadsOrderKind::Consume: return NomadsTags::Unit_State_Consuming;
 		case ENomadsOrderKind::Deliver: return NomadsTags::Unit_State_Delivering;
 		case ENomadsOrderKind::Rescue:  return NomadsTags::Unit_State_Rescuing;
+		case ENomadsOrderKind::Leave:   return NomadsTags::Unit_State_Leaving;
 		default:                        return FGameplayTag();
 		}
 	}
@@ -676,6 +679,18 @@ bool ANomadsUnit::TryChooseWatchTarget()
 	return true;
 }
 
+// MS3 T14: a nomad ordered to a resource with every place taken. Traits and personality plug in here later.
+ENomadsNoRoom ANomadsUnit::ChooseNoRoom() const
+{
+	const float Total = NoRoomWaitWeight + NoRoomWatchWeight + NoRoomOwnWeight;
+	const float Roll = FMath::FRand() * Total;
+	if (Total <= 0.0f || Roll < NoRoomWaitWeight)
+	{
+		return ENomadsNoRoom::Wait;
+	}
+	return Roll < NoRoomWaitWeight + NoRoomWatchWeight ? ENomadsNoRoom::Watch : ENomadsNoRoom::OwnChoice;
+}
+
 float ANomadsUnit::RollWatchSeconds() const
 {
 	// Per-nomad modifiers (personality, age) go here later.
@@ -807,7 +822,7 @@ void ANomadsUnit::UpdateHaulSpeed()
 	}
 	// The crowd (Detour) reads the movement component's max speed every tick, so this is all it takes.
 	// Feet held (standing up, handing over): speed 0, so a walk that has already begun waits by itself.
-	WalkSpeed = FMath::Max(1.0f, BaseWalkSpeed * FMath::Clamp(Multiplier, 0.05f, 1.0f));
+	WalkSpeed = FMath::Max(1.0f, BaseWalkSpeed * GetRate(ENomadsRate::Walk) * FMath::Clamp(Multiplier, 0.05f, 1.0f));
 	GetCharacterMovement()->MaxWalkSpeed = bFeetHeld ? 0.0f : WalkSpeed;
 }
 
@@ -1052,6 +1067,10 @@ void ANomadsUnit::SetUnitState(FGameplayTag NewState)
 	const bool bWasSitting = IsSittingToRest() && !RestingAnimation.IsNull();
 	UnitState = NewState;
 	CutAction(); // an order, a rescue, a need...: the movement at the stockpile stops here
+	if (OldState == NomadsTags::Unit_State_Resting)
+	{
+		bRestFromExhaustion = false; // that rest is over
+	}
 	if (bWasSitting && !IsDown())
 	{
 		PlayAction(StandUpAnimation, true); // whatever comes next waits until it stands
@@ -1097,7 +1116,7 @@ bool ANomadsUnit::WantsToRest() const
 	// player order (tired never interrupts an order; only 0 stamina does).
 	// Tired doesn't stop a rescue under way either.
 	return bExhausted || QueuedOrderKind != ENomadsOrderKind::None
-		|| (IsTired() && GetActiveOrder() == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing
+		|| (IsTired() && !bLeaving && GetActiveOrder() == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing
 			&& !bGoingToLight && !ShouldGoToLight()); // at night it walks to the light first, then rests
 }
 
@@ -1291,9 +1310,13 @@ ENomadsOrderKind ANomadsUnit::GetActiveOrder() const
 void ANomadsUnit::BecomeExhausted()
 {
 	bExhausted = true;
+	bRestFromExhaustion = true;
 	// The order it was carrying out waits (its goal / target stays stored) and starts again at ResumeOrderFraction.
 	// The StateTree sees WantsToRest() on its next tick and switches to Resting from any state.
-	QueuedOrderKind = GetActiveOrder();
+	if (QueuedOrderKind == ENomadsOrderKind::None) // an order already waiting stays
+	{
+		QueuedOrderKind = GetActiveOrder();
+	}
 	if (QueuedOrderKind != ENomadsOrderKind::None)
 	{
 		AddLogEntry(FString::Printf(TEXT("Exhausted (stamina 0%%): stopped to rest, then %s at %.0f%%"),
@@ -1306,7 +1329,7 @@ void ANomadsUnit::BecomeExhausted()
 	UpdateStateLabel();
 }
 
-void ANomadsUnit::EndExhaustion()
+void ANomadsUnit::StartQueuedOrder()
 {
 	bExhausted = false;
 	const ENomadsOrderKind Queued = QueuedOrderKind;
@@ -1356,11 +1379,12 @@ bool ANomadsUnit::QueueIfMustRest(ENomadsOrderKind Kind, bool bWasAutonomous)
 	}
 	const float Target = GetRestTargetFraction(Kind);
 	// Tired while acting on its own: rest first (feedback item 4). Not before a rescue (MS2 T4): only exhaustion delays that.
-	const bool bTiredOnOwn = bWasAutonomous && IsTired() && Kind != ENomadsOrderKind::Rescue;
+	// Also while it is already resting for an order: exhaustion ends early (MS3 T1), the wait doesn't.
+	const bool bTiredOnOwn = (bWasAutonomous || QueuedOrderKind != ENomadsOrderKind::None) && IsTired() && Kind != ENomadsOrderKind::Rescue;
 	if (!(bExhausted || bTiredOnOwn) || Stamina >= MaxStamina * Target)
 	{
 		// No rest needed (or already rested enough for THIS order, e.g. a move replacing a queued gather): go now.
-		if (bExhausted)
+		if (bExhausted || QueuedOrderKind != ENomadsOrderKind::None)
 		{
 			bExhausted = false;
 			QueuedOrderKind = ENomadsOrderKind::None;
@@ -1461,12 +1485,14 @@ FString ANomadsUnit::DescribeOrder(ENomadsOrderKind Kind) const
 		return IsValid(MeetTarget.Get()) ? FString::Printf(TEXT("meet %s"), *MeetTarget->GetNomadName().ToString()) : FString(TEXT("meet"));
 	case ENomadsOrderKind::Deliver:
 		return TEXT("deliver to the stockpile");
+	case ENomadsOrderKind::Leave:
+		return TEXT("leave");
 	default:
 		return TEXT("nothing");
 	}
 }
 
-void ANomadsUnit::SetHeldStill(bool bHeld)
+void ANomadsUnit::SetHeldStill(bool bHeld, bool bLog)
 {
 	if (IsDown() || bHeld == bHeldStill)
 	{
@@ -1474,7 +1500,7 @@ void ANomadsUnit::SetHeldStill(bool bHeld)
 	}
 	if (!bHeld)
 	{
-		ReleaseHold();
+		ReleaseHold(bLog);
 		return;
 	}
 	bHeldStill = true;
@@ -1489,17 +1515,15 @@ void ANomadsUnit::SetHeldStill(bool bHeld)
 		AI->StopMovement();
 	}
 	SetUnitState(NomadsTags::Unit_State_Idle);
-	AddLogEntry(TEXT("Cheat: held still"));
+	if (bLog)
+	{
+		AddLogEntry(TEXT("Cheat: held still"));
+	}
 }
 
-void ANomadsUnit::ReleaseHold()
+void ANomadsUnit::ReleaseHold(bool bLog)
 {
-	// Every order passes here. A new one ends "(bored)" (an order resumed after a rest is not new).
-	if (!bResumingOrder && BoredUntil > 0.0f)
-	{
-		BoredUntil = -BoredUntil; // negative: see Tick
-		UpdateStateLabel();
-	}
+	// Every order passes here. "(bored)" stays on: it only ends with its time (MS3 T2).
 	if (!bHeldStill)
 	{
 		return;
@@ -1507,7 +1531,10 @@ void ANomadsUnit::ReleaseHold()
 	bHeldStill = false;
 	// Restart the brain NOW: an order checks GetRunningBrain() next and sends its event to the fresh tree.
 	StartBrain();
-	AddLogEntry(TEXT("Hold released"));
+	if (bLog)
+	{
+		AddLogEntry(TEXT("Hold released"));
+	}
 	UpdateStateLabel();
 }
 
@@ -1523,9 +1550,17 @@ void ANomadsUnit::AddStamina(float Amount, bool bIgnoreFreeze)
 	{
 		BecomeExhausted(); // ran out: stop and rest, whatever it was doing
 	}
-	else if (Amount > 0.0f && (bExhausted || QueuedOrderKind != ENomadsOrderKind::None) && Stamina >= GetRestUntilStamina())
+	else if (Amount > 0.0f)
 	{
-		EndExhaustion(); // rested to the target: a queued order starts (again)
+		if (bExhausted && Stamina > MaxStamina * ExhaustedUntilFraction)
+		{
+			bExhausted = false; // only tired now (MS3 T1); the rest goes on to its target
+			UpdateStateLabel();
+		}
+		if (QueuedOrderKind != ENomadsOrderKind::None && Stamina >= GetRestUntilStamina())
+		{
+			StartQueuedOrder(); // rested to the target
+		}
 	}
 	if (bWasTired != IsTired())
 	{
@@ -1673,6 +1708,15 @@ void ANomadsUnit::UpdateCollapse(float DeltaSeconds)
 		Collapse();
 		return;
 	}
+	if (GetWorld()->GetTimeSeconds() >= NextHelperPickTime)
+	{
+		NextHelperPickTime = GetWorld()->GetTimeSeconds() + 1.0f;
+		PickHelpers();
+	}
+	if (IsBeingHandedTo())
+	{
+		return; // the time to die stands still while someone hands over (MS3 T3)
+	}
 	if (Status && Status->IsFrozen())
 	{
 		return; // cheat: Freeze status also stops the death timer
@@ -1686,19 +1730,34 @@ void ANomadsUnit::UpdateCollapse(float DeltaSeconds)
 
 void ANomadsUnit::Collapse()
 {
+	FailedRescueSources.Reset();
 	bCollapsed = true;
+	WaterBringer = nullptr;
+	PlantsBringer = nullptr;
+	RescueCaller = nullptr;
+	NextHelperPickTime = 0.0f;
 	CollapsedSeconds = 0.0f;
+	DropEverything(); // orders too. Bag and supply stay.
+	SetUnitState(NomadsTags::Unit_State_Collapsed);
+
+	const bool bThirst = Survival->GetNeedAmount(ENomadsResourceType::Water) >= Survival->GetCollapseThreshold();
+	AddLogEntry(FString::Printf(TEXT("Collapsed: %s %.0f%%. Needs help within %.0f s"), bThirst ? TEXT("Thirsty") : TEXT("Hungry"),
+		Survival->GetNeedAmount(bThirst ? ENomadsResourceType::Water : ENomadsResourceType::Plants), Survival->GetCollapseSecondsToDeath()));
+}
+
+void ANomadsUnit::DropEverything()
+{
 	bTurnBackAfterAction = false;
 	EndAction();
 	// Stop the brain first: its tasks clean up after themselves while the data they read is still there.
 	if (UStateTreeAIComponent* Brain = GetRunningBrain())
 	{
-		Brain->StopLogic(TEXT("Collapsed"));
+		Brain->StopLogic(TEXT("Dropping everything"));
 	}
 	StopMove();
-	// It drops whatever it was doing, orders too. Bag and supply stay.
 	bHeldStill = false;
 	ClearGatherTarget();
+	bGatherJobOrdered = false;
 	ClearMeetTarget();
 	ClearDeliveryOrder();
 	ClearWatchTarget();
@@ -1708,13 +1767,13 @@ void ANomadsUnit::Collapse()
 	LeftBehind = nullptr;
 	ActiveOrderKind = ENomadsOrderKind::None;
 	QueuedOrderKind = ENomadsOrderKind::None;
+	bRestFromExhaustion = false;
 	bMealAfterDelivery = false;
-	Survival->SetOrderedPatch(nullptr);
-	SetUnitState(NomadsTags::Unit_State_Collapsed);
-
-	const bool bThirst = Survival->GetNeedAmount(ENomadsResourceType::Water) >= Survival->GetCollapseThreshold();
-	AddLogEntry(FString::Printf(TEXT("Collapsed: %s %.0f%%. Needs help within %.0f s"), bThirst ? TEXT("Thirsty") : TEXT("Hungry"),
-		Survival->GetNeedAmount(bThirst ? ENomadsResourceType::Water : ENomadsResourceType::Plants), Survival->GetCollapseSecondsToDeath()));
+	ActionBoredIn = -1.0f;
+	if (Survival)
+	{
+		Survival->SetOrderedPatch(nullptr);
+	}
 }
 
 void ANomadsUnit::GetUp()
@@ -1731,12 +1790,20 @@ void ANomadsUnit::GetUp()
 	StartBrain(); // it can be given orders right away; the walk waits until it stands
 }
 
-void ANomadsUnit::Die()
+void ANomadsUnit::Die(const TCHAR* CheatCause)
 {
 	const bool bThirst = Survival->GetNeedAmount(ENomadsResourceType::Water) >= Survival->GetCollapseThreshold();
 	bDead = true;
 	bCollapsed = false;
-	LogAction(NomadsTags::Unit_State_Collapsed, bThirst ? TEXT("Died of thirst") : TEXT("Died of hunger"), TEXT(" after"), true);
+	const FString Cause = CheatCause ? CheatCause : bThirst ? TEXT("Died of thirst") : TEXT("Died of hunger");
+	if (CheatCause)
+	{
+		AddLogEntry(Cause);
+	}
+	else
+	{
+		LogAction(NomadsTags::Unit_State_Collapsed, Cause, TEXT(" after"), true);
+	}
 	SetUnitState(NomadsTags::Unit_State_Dead);
 
 	// From here the body is only scenery: not selected, no labels, no walking, no collision, no brain or crowd agent.
@@ -1760,6 +1827,10 @@ void ANomadsUnit::Die()
 		Knowledge->SetComponentTickEnabled(false);
 	}
 	SetActorTickEnabled(false);
+	if (UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(this))
+	{
+		Journey->NotifyDied(this, FText::FromString(Cause));
+	}
 
 	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
 	{
@@ -1832,86 +1903,158 @@ bool ANomadsUnit::IsRescuing(const ANomadsUnit* Target) const
 	return Target && RescueTarget.Get() == Target && UnitState == NomadsTags::Unit_State_Rescuing;
 }
 
-bool ANomadsUnit::IsHelpComing(const ANomadsUnit* Except) const
+ANomadsUnit* ANomadsUnit::FindRescueTarget(FString& OutHow) const
+{
+	const UWorld* World = GetWorld();
+	// Only when a collapsed nomad has picked it (PickHelpers), whatever it is doing, orders too.
+	if (!World || !CanSetOutToRescue() || UnitState == NomadsTags::Unit_State_Rescuing)
+	{
+		return nullptr;
+	}
+	ANomadsUnit* Best = nullptr;
+	double BestDistance = TNumericLimits<double>::Max();
+	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
+	{
+		const bool bPicked = It->IsCollapsed() && (It->WaterBringer.Get() == this || It->PlantsBringer.Get() == this || It->RescueCaller.Get() == this);
+		const double Distance = FVector::Dist2D(GetActorLocation(), It->GetActorLocation());
+		if (bPicked && Distance < BestDistance)
+		{
+			BestDistance = Distance;
+			Best = *It;
+		}
+	}
+	if (Best)
+	{
+		OutHow = PickedHow;
+	}
+	return Best;
+}
+
+bool ANomadsUnit::CanSetOutToRescue() const
+{
+	// Not: down, held, out of stamina, or just gave up on a rescue.
+	return GetWorld() && Survival && !IsDown() && !bHeldStill && !bExhausted && GetWorld()->GetTimeSeconds() >= RescueRetryTime;
+}
+
+// One place decides who helps (MS3 T3): the collapsed nomad picks one bringer per missing thing and at most one caller.
+void ANomadsUnit::PickHelpers()
+{
+	UWorld* World = GetWorld();
+	const ANomadsUnit* Calling = RescueCaller.Get();
+	if (Calling && !(Calling->IsCallingForHelp() && Calling->IsRescuing(this)))
+	{
+		Calling = nullptr;
+	}
+
+	// Who knows about it: already helping, sees it (the fog's sight), hears the call, or the tribe is leaving.
+	const ANomadsDiscovery* Fog = ANomadsDiscovery::Get(this);
+	TArray<TPair<ANomadsUnit*, FString>> Candidates;
+	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
+	{
+		ANomadsUnit* Other = *It;
+		if (Other == this || !Other->CanSetOutToRescue()
+			|| (Other->UnitState == NomadsTags::Unit_State_Rescuing && Other->RescueTarget.Get() != this))
+		{
+			continue;
+		}
+		const float Sight = Fog ? Fog->GetVisionRadius(Other) : Other->Survival->GetRescueRange();
+		if (Other->IsRescuing(this) || bLeaving || Other->bLeaving || FVector::Dist2D(GetActorLocation(), Other->GetActorLocation()) <= Sight)
+		{
+			Candidates.Emplace(Other, TEXT("saw it"));
+		}
+		else if (Calling && FVector::Dist2D(Calling->GetActorLocation(), Other->GetActorLocation()) <= Other->Survival->GetCallRange())
+		{
+			Candidates.Emplace(Other, FString::Printf(TEXT("heard %s call"), *Calling->GetNomadName().ToString()));
+		}
+	}
+
+	bool bSomeoneMustFetch = false;
+	for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+	{
+		TWeakObjectPtr<ANomadsUnit>& Slot = Type == ENomadsResourceType::Water ? WaterBringer : PlantsBringer;
+		const ANomadsUnit* OtherBringer = (Type == ENomadsResourceType::Water ? PlantsBringer : WaterBringer).Get();
+		ANomadsUnit* Best = nullptr;
+		FString BestHow;
+		bool bBestFetches = false;
+		double BestScore = TNumericLimits<double>::Max();
+		if (Survival->GetNeedAmount(Type) >= Survival->GetCollapseThreshold())
+		{
+			for (const TPair<ANomadsUnit*, FString>& Candidate : Candidates)
+			{
+				ENomadsResourceType Found;
+				ANomadsResourcePatch* Patch = nullptr;
+				ANomadsResource* Grab = nullptr;
+				float Way = 0.0f;
+				if (!Candidate.Key->Survival->FindRescueSupply(this, Found, Patch, &Grab, &Way, &Type))
+				{
+					continue;
+				}
+				const bool bFetches = Patch || Grab;
+				// Whoever has it in hand beats any fetcher. Two fetches go to two nomads if possible.
+				double Score = Way + (bFetches ? 1.0e7 : 0.0) + (bFetches && Candidate.Key == OtherBringer ? 1.0e5 : 0.0);
+				if (Candidate.Key == Slot.Get() && Candidate.Key->bBringingHelp)
+				{
+					Score -= 1.0e6; // already on its way: no swapping back and forth
+				}
+				if (Score < BestScore)
+				{
+					BestScore = Score;
+					Best = Candidate.Key;
+					BestHow = Candidate.Value;
+					bBestFetches = bFetches;
+				}
+			}
+			bSomeoneMustFetch |= !Best || bBestFetches;
+		}
+		Slot = Best;
+		if (Best && !Best->IsRescuing(this))
+		{
+			Best->PickedHow = BestHow;
+		}
+	}
+
+	// The caller: stays as long as it can; a new one only while the thing is not yet on its way in someone's hands.
+	auto IsBringer = [this](const ANomadsUnit* Unit) { return Unit == WaterBringer.Get() || Unit == PlantsBringer.Get(); };
+	ANomadsUnit* Caller = nullptr;
+	double BestDistance = TNumericLimits<double>::Max();
+	for (const TPair<ANomadsUnit*, FString>& Candidate : Candidates)
+	{
+		ANomadsUnit* Other = Candidate.Key;
+		const bool bBusyForPlayer = Other->GetActiveOrder() != ENomadsOrderKind::None || Other->QueuedOrderKind != ENomadsOrderKind::None;
+		// Not one that must see to its own life first, or that the player just called away from here.
+		if (IsBringer(Other) || Other->Survival->IsUrgent() || (Other->LeftBehind.Get() == this && bBusyForPlayer))
+		{
+			continue;
+		}
+		if (Other == RescueCaller.Get())
+		{
+			Caller = Other;
+			break;
+		}
+		const double Distance = FVector::Dist2D(GetActorLocation(), Other->GetActorLocation());
+		if (bSomeoneMustFetch && Distance < BestDistance)
+		{
+			BestDistance = Distance;
+			Caller = Other;
+		}
+	}
+	if (Caller && !Caller->IsRescuing(this))
+	{
+		Caller->PickedHow = Candidates.FindByPredicate([Caller](const TPair<ANomadsUnit*, FString>& C) { return C.Key == Caller; })->Value;
+	}
+	RescueCaller = Caller;
+}
+
+bool ANomadsUnit::IsBeingHandedTo() const
 {
 	for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
 	{
-		if (*It != Except && It->bBringingHelp && It->IsRescuing(this))
+		if (It->RescueStage == ENomadsRescueStage::Helping && It->IsRescuing(this))
 		{
 			return true;
 		}
 	}
 	return false;
-}
-
-ANomadsUnit* ANomadsUnit::FindRescueTarget(FString& OutHow) const
-{
-	const UWorld* World = GetWorld();
-	// Whatever it is doing, orders too. Not: down, held, out of stamina, already helping, or just gave up on a rescue.
-	if (!World || !Survival || IsDown() || bHeldStill || bExhausted || UnitState == NomadsTags::Unit_State_Rescuing
-		|| World->GetTimeSeconds() < RescueRetryTime)
-	{
-		return nullptr;
-	}
-	const FVector Here = GetActorLocation();
-	ANomadsUnit* Best = nullptr;
-	double BestScore = TNumericLimits<double>::Max();
-	float Sight = -1.0f;
-	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
-	{
-		ANomadsUnit* Target = *It;
-		if (Target == this || !Target->IsCollapsed())
-		{
-			continue;
-		}
-		if (Sight < 0.0f) // the same sight as the fog of war: 15 m, in the dark 4 m
-		{
-			const ANomadsDiscovery* Fog = ANomadsDiscovery::Get(this);
-			Sight = Fog ? Fog->GetVisionRadius(this) : Survival->GetRescueRange();
-		}
-		const double Distance = FVector::Dist2D(Here, Target->GetActorLocation());
-		FString How;
-		if (Distance <= Sight)
-		{
-			How = TEXT("saw it");
-		}
-		else
-		{
-			for (TActorIterator<ANomadsUnit> Caller(World); Caller; ++Caller)
-			{
-				if (Caller->IsCallingForHelp() && Caller->IsRescuing(Target)
-					&& FVector::Dist2D(Here, Caller->GetActorLocation()) <= Survival->GetCallRange())
-				{
-					How = FString::Printf(TEXT("heard %s call"), *Caller->GetNomadName().ToString());
-					break;
-				}
-			}
-		}
-		if (How.IsEmpty())
-		{
-			continue;
-		}
-		ENomadsResourceType Type;
-		ANomadsResourcePatch* Patch = nullptr;
-		const bool bCanBring = Survival->FindRescueSupply(Target, Type, Patch) && (!Patch || !Target->IsHelpComing(this));
-		if (!bCanBring)
-		{
-			// Nothing to give: not when it must see to its own life first, and not when the player just called it away from there.
-			const bool bBusyForPlayer = GetActiveOrder() != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None;
-			if (Survival->IsUrgent() || (LeftBehind.Get() == Target && bBusyForPlayer))
-			{
-				continue;
-			}
-		}
-		const double Score = Distance + (bCanBring ? 0.0 : 1.0e7); // the nearest it can really help, else the nearest
-		if (Score < BestScore)
-		{
-			BestScore = Score;
-			Best = Target;
-			OutHow = How;
-		}
-	}
-	return Best;
 }
 
 bool ANomadsUnit::TryChooseRescueTarget()
@@ -1938,19 +2081,21 @@ bool ANomadsUnit::TryChooseRescueTarget()
 void ANomadsUnit::SuspendOrder()
 {
 	// The order's own data (goal, target, stockpile) stays where every order keeps it, as for an order that waits for a rest.
-	const ENomadsOrderKind Kind = QueuedOrderKind != ENomadsOrderKind::None ? QueuedOrderKind : GetActiveOrder();
+	const bool bWasWaiting = QueuedOrderKind != ENomadsOrderKind::None;
+	const ENomadsOrderKind Kind = bWasWaiting ? QueuedOrderKind : GetActiveOrder();
 	QueuedOrderKind = ENomadsOrderKind::None;
-	if (Kind != ENomadsOrderKind::None && Kind != ENomadsOrderKind::Gather && Kind != ENomadsOrderKind::Rescue)
+	if (Kind != ENomadsOrderKind::None && Kind != ENomadsOrderKind::Rescue && (Kind != ENomadsOrderKind::Gather || bWasWaiting))
 	{
 		SuspendedOrderKind = Kind;
+		bSuspendedWasWaiting = bWasWaiting;
 		if (ActivityLog)
 		{
 			ActivityLog->CloseLine(StateForOrder(Kind)); // not finished: its line gets no "took ..."
 		}
 		AddLogEntry(FString::Printf(TEXT("Order paused to help: %s"), *DescribeOrder(Kind)));
 	}
-	// An ordered gather job is kept as it is: the tree goes back to it by itself.
-	ActiveOrderKind = bGatherJobOrdered && HasGatherTarget() ? ENomadsOrderKind::Gather : ENomadsOrderKind::None;
+	// An ordered gather job under way is kept as it is: the tree goes back to it by itself.
+	ActiveOrderKind = !bWasWaiting && bGatherJobOrdered && HasGatherTarget() ? ENomadsOrderKind::Gather : ENomadsOrderKind::None;
 }
 
 void ANomadsUnit::ResumeSuspendedOrder()
@@ -1967,6 +2112,12 @@ void ANomadsUnit::ResumeSuspendedOrder()
 	}
 	const ENomadsOrderKind Kind = SuspendedOrderKind;
 	SuspendedOrderKind = ENomadsOrderKind::None;
+	if (bSuspendedWasWaiting && IsTired() && Stamina < MaxStamina * GetRestTargetFraction(Kind))
+	{
+		QueuedOrderKind = Kind; // it was resting for this order: the rest comes first, also above 5 % (MS3 T1)
+		UpdateStateLabel();
+		return;
+	}
 	ResumeOrder(Kind);
 }
 
@@ -2009,7 +2160,8 @@ bool ANomadsUnit::MustStayInLight() const
 bool ANomadsUnit::ShouldGoToLight() const
 {
 	// Cheap checks first: this runs every tick for every nomad (the tree's "Should Go To Light").
-	if (bExhausted || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < LightRetryTime
+	// A rest that began exhausted runs to its end before the walk to the light (MS3 T1: its length stays the same).
+	if (bExhausted || bLeaving || (bRestFromExhaustion && UnitState == NomadsTags::Unit_State_Resting) || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < LightRetryTime
 		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing || !MustStayInLight())
 	{
 		return false;
@@ -2118,10 +2270,11 @@ void ANomadsUnit::RollBoredom()
 	// One hidden roll per job: not bored, or bored after a random number of units, before the bag is full.
 	UnitsUntilBored = 0;
 	bBoredDelivers = false;
+	ActionBoredIn = -1.0f; // a work site's timer of an earlier job must not drop this one
 	const ANomadsResource* Resource = GatherTarget.Get();
-	if (!HasGatherTarget())
+	if (!HasGatherTarget() || (bGatherJobOrdered && IsBoredPause()))
 	{
-		return;
+		return; // no job, or ordered while bored: that order is carried out (MS3 T2)
 	}
 	if (Resource->IsWorkSite())
 	{
@@ -2181,6 +2334,11 @@ void ANomadsUnit::GetActionTags(ENomadsActionSource& OutSource, ENomadsActionKin
 	const FGameplayTag OrderedState = Order == ENomadsOrderKind::Gather ? FGameplayTag(NomadsTags::Unit_State_Gathering) : StateForOrder(Order);
 	OutSource = Order != ENomadsOrderKind::None && UnitState == OrderedState
 		? ENomadsActionSource::Ordered : ENomadsActionSource::Autonomous;
+	const bool bMovingWithTribe = bLeaving && UnitState == NomadsTags::Unit_State_Leaving;
+	if (bMovingWithTribe)
+	{
+		OutSource = ENomadsActionSource::Ordered;
+	}
 
 	// Why: a need first (from ActThreshold), then an order, else it is free time.
 	auto Needs = [this](ENomadsResourceType Type) { return Survival && Survival->IsNeedy(Type); };
@@ -2205,7 +2363,7 @@ void ANomadsUnit::GetActionTags(ENomadsActionSource& OutSource, ENomadsActionKin
 			bSurvival |= Theirs && Needs(Type) && Theirs->CanSpare(Type);
 		}
 	}
-	const bool bForOrder = Order != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None;
+	const bool bForOrder = bMovingWithTribe || Order != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None;
 	OutKind = bSurvival ? ENomadsActionKind::Survival : bForOrder ? ENomadsActionKind::Forced : ENomadsActionKind::Enrichment;
 }
 
@@ -2229,7 +2387,7 @@ void ANomadsUnit::RollActionBoredom(FGameplayTag State, ENomadsOrderKind Order, 
 {
 	ActionBoredState = State;
 	ActionBoredOrder = Order;
-	const float Chance = PersonalChance(OtherBoredChance, BoredomFactor);
+	const float Chance = Order != ENomadsOrderKind::None && IsBoredPause() ? 0.0f : PersonalChance(OtherBoredChance, BoredomFactor);
 	ActionBoredIn = Chance >= 1.0f || FMath::FRand() < Chance
 		? ExpectedSeconds * FMath::FRandRange(0.1f, 0.9f) : -1.0f;
 }
@@ -2324,8 +2482,8 @@ ANomadsUnit* ANomadsUnit::PickRestCompanion(FVector& OutSpot) const
 	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
 	{
 		const double Distance = FVector::Dist2D(Here, It->GetActorLocation());
-		// The nearest one; someone walking by only if nobody stays put.
-		const double Score = Distance + (It->GetVelocity().Size2D() > 10.0 ? 1.0e6 : 0.0);
+		// Someone already sitting comes first, however far in sight (MS3 T15), then the nearest; walkers last.
+		const double Score = Distance + (It->IsSittingToRest() ? -1.0e6 : It->GetVelocity().Size2D() > 10.0 ? 1.0e6 : 0.0);
 		if (*It != this && !It->IsDown() && Distance <= Range && Score < BestScore)
 		{
 			BestScore = Score;
@@ -2412,4 +2570,118 @@ bool ANomadsUnit::PickSpaceSpot(FVector& OutSpot)
 		}
 	}
 	return bFound;
+}
+
+// ---------------------------------------------------------------------------
+// Each nomad's own pace (MS3 T5)
+// ---------------------------------------------------------------------------
+
+float ANomadsUnit::GetRate(ENomadsRate Rate) const
+{
+	// The ONE place: traits, knowledge and personality multiply in here later.
+	return Rate < ENomadsRate::Count ? Rates[static_cast<int32>(Rate)] : 1.0f;
+}
+
+void ANomadsUnit::RollPace(float Variation)
+{
+	const float Spread = FMath::Clamp(Variation, 0.0f, 0.9f);
+	for (float& Rate : Rates)
+	{
+		Rate = 1.0f + FMath::FRandRange(-Spread, Spread);
+	}
+	bExhausted = false;
+	Stamina = MaxStamina * (Spread > 0.0f ? FMath::FRandRange(FMath::Min(Pace.StartStaminaMin, 1.0f), 1.0f) : 1.0f);
+	if (Status)
+	{
+		for (const ENomadsStatusEffect Need : { ENomadsStatusEffect::Hungry, ENomadsStatusEffect::Thirsty })
+		{
+			Status->SetAmount(Need, Spread > 0.0f ? FMath::FRandRange(0.0f, Pace.StartNeedMax) : 0.0f);
+		}
+	}
+	UpdateHaulSpeed();
+	UpdateStateLabel();
+}
+
+void ANomadsUnit::SetPaceVariation(float Variation)
+{
+	if (!bDead)
+	{
+		RollPace(Variation);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Moving the tribe (MS3 T22, Notes/world-maps.md). bLeaving is the lasting order: meals, rests from 0 %, rescues and
+// single player orders come first, then the state "Leaving" (task "Unit: Leave") takes over again.
+// ---------------------------------------------------------------------------
+
+void ANomadsUnit::BeginJourney()
+{
+	if (!UNomadsJourneySubsystem::Get(this) || IsDead())
+	{
+		return;
+	}
+	bLeaving = true;
+	bPacked = false;
+	if (IsDown())
+	{
+		return; // it goes by itself once it is up again
+	}
+	ReleaseHold();
+	// The move replaces jobs and earlier orders. A rescue is finished first.
+	ClearGatherTarget();
+	ClearMeetTarget();
+	ClearWatchTarget();
+	ClearDeliveryOrder();
+	if (ActiveOrderKind != ENomadsOrderKind::Rescue)
+	{
+		ActiveOrderKind = ENomadsOrderKind::None;
+	}
+	if (QueuedOrderKind != ENomadsOrderKind::Rescue)
+	{
+		QueuedOrderKind = ENomadsOrderKind::None;
+	}
+	SuspendedOrderKind = ENomadsOrderKind::None;
+	AddLogEntry(TEXT("Ordered: move with the tribe"));
+}
+
+bool ANomadsUnit::IsReadyToLeave() const
+{
+	const UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(this);
+	return Journey && bLeaving && bPacked && !IsDown() && UnitState == NomadsTags::Unit_State_Leaving && Journey->IsAtLeaveEdge(this);
+}
+
+bool ANomadsUnit::IsWalkingToLeave() const
+{
+	return bLeaving && bPacked && !IsDown() && UnitState == NomadsTags::Unit_State_Leaving && !IsReadyToLeave();
+}
+
+void ANomadsUnit::EndJourney(bool bArrived)
+{
+	bLeaving = false;
+	bPacked = false;
+	if (!bArrived)
+	{
+		return; // cancelled: the task ends by itself, a meal, rescue or single order under way goes on
+	}
+	ClearGatherTarget();
+	ClearMeetTarget();
+	ClearWatchTarget();
+	ClearDeliveryOrder();
+	ActiveOrderKind = QueuedOrderKind = SuspendedOrderKind = ENomadsOrderKind::None;
+	bRestFromExhaustion = false;
+	StopMove();
+}
+
+bool ANomadsUnit::ShouldLeave() const
+{
+	// Every tick for every nomad (the tree's "Should Leave"). False while already leaving, else the state would restart.
+	if (!bLeaving || IsDown() || bHeldStill || bExhausted || QueuedOrderKind != ENomadsOrderKind::None
+		|| GetActiveOrder() != ENomadsOrderKind::None)
+	{
+		return false;
+	}
+	return UnitState != NomadsTags::Unit_State_Leaving && UnitState != NomadsTags::Unit_State_Consuming
+		&& UnitState != NomadsTags::Unit_State_Rescuing
+		&& !(UnitState == NomadsTags::Unit_State_Resting && bRestFromExhaustion); // a rest from 0 % runs to its end
 }

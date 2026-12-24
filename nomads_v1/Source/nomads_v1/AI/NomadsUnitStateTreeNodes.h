@@ -188,6 +188,10 @@ struct FNomadsMoveToResourceTaskData
 	float BestGap = 0.0f;
 	float TimeSinceProgress = 0.0f;
 	int32 Retries = 0;
+	// No free place (MS3 T14): it stands (maybe watching Watched) and looks again now and then.
+	bool bWaiting = false;
+	float WaitSeconds = 0.0f;
+	TWeakObjectPtr<ANomadsUnit> Watched;
 };
 
 /** Walks next to the unit's gather job resource. Picks the nearest free spot around it (avoiding spots other nomads
@@ -658,6 +662,8 @@ struct FNomadsRescueTaskData
 	float AimFraction = 0.8f;
 
 	TWeakObjectPtr<ANomadsResourcePatch> Patch;
+	/** A plant or water it grabs one unit from (MS3 T3). */
+	TWeakObjectPtr<ANomadsResource> Resource;
 	ENomadsResourceType Type = ENomadsResourceType::Water;
 	FAIRequestID MoveId;
 	uint8 Phase = 0;
@@ -665,15 +671,79 @@ struct FNomadsRescueTaskData
 	int32 Retries = 0;
 };
 
-/** Helps the unit's rescue target with one unit of water / plants: from its supply or bag, else via a stockpile (unless
- *  someone else is already bringing something). A second trip if the other need is still at 100 %. With nothing to give it
- *  waits close by, and calls while nobody is bringing anything (MS2 T4). Succeeds when the target is up or gone. */
+/** Helps the unit's rescue target (MS3 T3). The collapsed nomad picks who brings what and who calls: a bringer uses its
+ *  supply or bag, else fetches from a stockpile or grabs from a plant / water; the caller waits close by and calls. A player
+ *  order stays and waits. Succeeds when the target is up or gone, or when it is no longer needed there. */
 USTRUCT(meta = (DisplayName = "Unit: Rescue", Category = "Nomads|Unit"))
 struct FNomadsRescueTask : public FStateTreeAITaskBase
 {
 	GENERATED_BODY()
 
 	using FInstanceDataType = FNomadsRescueTaskData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+	virtual EStateTreeRunStatus Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const override;
+	virtual void ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Unit: Should Leave (condition) + Unit: Leave (task)   (MS3 T22)
+// ---------------------------------------------------------------------------------------------------------------
+
+USTRUCT()
+struct FNomadsShouldLeaveConditionData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Flip the result. */
+	UPROPERTY(EditAnywhere, Category = Parameter)
+	bool bInvert = false;
+};
+
+/** True when the tribe is leaving and nothing comes before it for this nomad. Root: On Tick > Leaving. */
+USTRUCT(meta = (DisplayName = "Unit: Should Leave", Category = "Nomads|Unit"))
+struct FNomadsShouldLeaveCondition : public FStateTreeAIConditionBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsShouldLeaveConditionData;
+
+	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
+	virtual bool TestCondition(FStateTreeExecutionContext& Context) const override;
+};
+
+USTRUCT()
+struct FNomadsLeaveTaskData
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = Context)
+	TObjectPtr<AAIController> AIController = nullptr;
+
+	/** Where on the stockpile to aim, as a share of its radius from the centre. */
+	UPROPERTY(EditAnywhere, Category = Parameter, meta = (ClampMin = 0, ClampMax = 1))
+	float AimFraction = 0.8f;
+
+	FAIRequestID MoveId;
+	uint8 Phase = 0;
+	float Timer = 0.0f;
+	int32 Retries = 0;
+	float Closest = 0.0f; // nearest it has been to the stockpile on this walk (cm)
+	float RetryWait = 0.0f; // pause before walking there again after a walk that ended short
+	TWeakObjectPtr<ANomadsResourcePatch> Patch;
+};
+
+/** Packs at the stockpile (a fair share), walks to its spot at the map edge and waits there. */
+USTRUCT(meta = (DisplayName = "Unit: Leave", Category = "Nomads|Unit"))
+struct FNomadsLeaveTask : public FStateTreeAITaskBase
+{
+	GENERATED_BODY()
+
+	using FInstanceDataType = FNomadsLeaveTaskData;
 
 	virtual const UStruct* GetInstanceDataType() const override { return FInstanceDataType::StaticStruct(); }
 	virtual EStateTreeRunStatus EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const override;

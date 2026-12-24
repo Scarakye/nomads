@@ -23,6 +23,8 @@ namespace NomadsTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Deliver);
 	/** Player ordered the unit to help a collapsed nomad (MS1 T4). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Rescue);
+	/** The tribe is moving to another map (MS3 T22). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Leave);
 
 	/** Unit states shown on the unit (label, Blueprint hook). Set by the "Unit: Set State" task. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Idle);
@@ -37,4 +39,5 @@ namespace NomadsTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Collapsed);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Dead);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Rescuing);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Leaving);
 }

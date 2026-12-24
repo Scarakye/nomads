@@ -82,9 +82,18 @@ public:
 
 	/**
 	 * What could THIS nomad bring Target? Water first: from its supply or bag (OutPatch null), else from a stockpile.
-	 * False = nothing to bring.
+	 * False = nothing to bring. OutResource: a plant or water to grab one unit from (MS3 T3).
+	 * OutDistance (cm): the straight way there, past the source if there is one. OnlyType: ask about that one only.
 	 */
-	bool FindRescueSupply(const ANomadsUnit* Target, ENomadsResourceType& OutType, ANomadsResourcePatch*& OutPatch) const;
+	bool FindRescueSupply(const ANomadsUnit* Target, ENomadsResourceType& OutType, ANomadsResourcePatch*& OutPatch,
+		ANomadsResource** OutResource = nullptr, float* OutDistance = nullptr,
+		const ENomadsResourceType* OnlyType = nullptr) const;
+
+	/** Starts handing one unit to this nomad, needed or not (the Give cheat). False = it has nothing to give, or they have no room. */
+	bool GiveNow(ANomadsUnit* To);
+
+	/** Forgets a running retry cooldown (the Eat and Drink cheats). */
+	void ClearCooldown() { CooldownUntil = 0.0; }
 
 	/** Gives one unit from the supply straight into Target's need. */
 	bool GiveRescueUnit(ANomadsUnit* Target, ENomadsResourceType Type);
@@ -189,11 +198,11 @@ protected:
 
 	/** Percent removed from Thirsty / Hungry by ONE unit. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, ClampMax = 100))
-	float RestorePerUnit = 25.0f;
+	float RestorePerUnit = 75.0f;
 
 	/** A nomad acts on its own when Thirsty / Hungry reaches this percent. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, ClampMax = 100))
-	float ActThreshold = 50.0f;
+	float ActThreshold = 75.0f;
 
 	/** At or above this percent Thirsty / Hungry interrupts gathering and hauling (condition "Unit: Has Survival Need" with Urgent Only on). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, ClampMax = 100))
@@ -201,7 +210,7 @@ protected:
 
 	/** It keeps eating / drinking until the need is below this percent (or the supply / stockpile runs out). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0, ClampMax = 100))
-	float StopBelow = 10.0f;
+	float StopBelow = 30.0f;
 
 	/** Seconds one unit takes to eat or drink. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Survival", meta = (ClampMin = 0.05, Units = "s"))
