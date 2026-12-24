@@ -286,8 +286,15 @@ async def rescue_case(name, helper, target, give, near_patch=False, dist=1000, d
     helper.get_status().set_frozen(True); full_stam(helper)
     await H.sleep(0.8)
     if hour is not None: CTX["sky"].set_hour(hour); await H.sleep(2.5)  # QA 2026-12-24: let the sight (fog vision) follow the hour before the collapse
+    if hour is not None:
+        helper.set_held_still(True)
+        for dg in (deg, 130, 220, 310, 0, 90, 180, 270):  # a teleport onto a spot without floor fails silently: try other sides until it is within the sight
+            put(helper, near(target.get_actor_location(), dist, dg)); await H.sleep(0.2)
+            if d2(helper.get_actor_location(), target.get_actor_location()) <= dist + 60.0: break  # QA 2026-12-24: the dark helper had wandered/landed 8-17 m away (read 792 and 1721 cm): hold it inside the sight until the collapse
     order_before = order(helper)  # MS2 T4: when the rescue is over the helper goes back to what it did, the player's order included
     await make_collapsed(target)
+    if hour is not None: helper.set_held_still(False)
+    dist0 = round(d2(helper.get_actor_location(), target.get_actor_location()))  # QA 2026-12-24: read, so a night red shows the real start distance
     GS.set_global_time_dilation(CTX["w"], dil)
     t0 = now(); seen = set(); s0 = stock(patch, W)
     lat = {}
@@ -299,7 +306,7 @@ async def rescue_case(name, helper, target, give, near_patch=False, dist=1000, d
     t_up = now() - t0
     GS.set_global_time_dilation(CTX["w"], 1.0)
     CTX.setdefault("rescue_secs", {})[name] = round(t_up, 1) if up else None
-    return dict(up=up, seconds=round(t_up, 1), helper_arrives_after=lat.get("go"), helper_order_before=order_before, helper_order_after=order(helper), thirsty=need(target, W), helper_states=sorted(seen), helper_supply=helper.get_survival().get_supply(W),
+    return dict(up=up, seconds=round(t_up, 1), dist_at_collapse=dist0, helper_arrives_after=lat.get("go"), helper_order_before=order_before, helper_order_after=order(helper), thirsty=need(target, W), helper_states=sorted(seen), helper_supply=helper.get_survival().get_supply(W),
                 helper_bag=helper.get_carried_amount(W), stock_used=s0 - stock(patch, W), target_state=state(target), log=logs(target, 3), hlog=logs(helper, 3))
 
 

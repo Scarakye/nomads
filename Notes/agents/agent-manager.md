@@ -142,7 +142,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 **Test copy: rules on since 2026-12-23, first used at QA's next request** (user's yes to the copy, the trial and the `CLAUDE.md` line). Rules: `locks.md`, "Two folders"; QA's steps: its skill, "Where to test". `build.sh` tells the Editors of the two folders
 apart by their command line, and refreshes the copy after a good build.
 Tried 2026-12-24 00:14 UTC: the full refresh with the new script (2 s), and `tests` while QA held the real project's Editor.
-**Still to prove:** a real build with the new `build.sh` while a test runs in the copy. The Producer does it in MS3's go check; if it fails, MS3 tests in the real project.
+**Proven in real use** (Producer's report, 2026-12-24 00:15 to 00:23 UTC): `build.sh` built without waiting while lane B's test ran in the copy (152/152 in 123 s), then refreshed the copy by itself in 1 s. MS3 tests in the copy.
+**To watch:** that build took 462 s for one touched file. The compiler used only about 17 s of CPU in the first 7 min and drive F: (a hard disk) was 74 % busy, so probably it was reading files not yet in memory (not proven). Compare with MS3's next builds.
 The agent board shows only the real project's Editor lock, not the copy's.
 On the table:
 peak memory per test run in `run_headless.ps1` · a test of T3's phone alert · a "Passed, waiting to be saved" group on the board.

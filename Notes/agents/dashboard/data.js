@@ -108,7 +108,7 @@ window.dashData({
     }
    ],
    "log": "0766b92f-a20e-463f-84a1-a364b5e876e4",
-   "tokens": 119984
+   "tokens": 122961
   },
   {
    "id": "producer",
@@ -185,7 +185,7 @@ window.dashData({
     }
    ],
    "log": "70cdb560-f04c-4277-be1e-ce645f478165",
-   "tokens": 244600,
+   "tokens": 262010,
    "current": {
     "title": "MS3: prepare the go (plans, pictures, go check)",
     "start": "2026-12-23T23:50:13Z",
@@ -830,7 +830,7 @@ window.dashData({
     }
    ],
    "log": "4cc967e8-05dc-48fd-a3be-5111c71c422d",
-   "tokens": 138815
+   "tokens": 159011
   },
   {
    "id": "designer",
@@ -1019,7 +1019,7 @@ window.dashData({
    "waiting": "the user's go for MS3"
   }
  ],
- "updated": "2026-12-24T00:16:54Z",
+ "updated": "2026-12-24T01:20:29Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [

@@ -1,12 +1,12 @@
 # Milestone 3 (MS3)
 
-Status: draft · branch: none yet · written 2026-12-23. MS2 is approved. Map system and game flow added and answered 2026-12-23. **The target list is final** (user, 2026-12-23: "take your recs and put outstanding items on the dashboard for me to review"). Left-out items: answered, `Notes/design-briefs.md`, "Left out of MS3".
+Status: running · branch `milestone/M3-third-milestone` · started 2026-12-24 01:20 UTC · written 2026-12-23. MS2 is approved. Map system and game flow added and answered 2026-12-23. **The target list is final** (user, 2026-12-23: "take your recs and put outstanding items on the dashboard for me to review"). Left-out items: answered, `Notes/design-briefs.md`, "Left out of MS3".
 Rules: `Notes/producer/milestones.md`. The user's words, unchanged: "Review round 1" in `Notes/milestones/M2-second-milestone.md`, and "Briefs" below.
 Numbers marked * are proposals to tune. "Done when" is the Producer's draft for the user to correct.
 
 ## Targets
 
-### T1 · Exhausted ends when the nomad has rested enough · Must | open
+### T1 · Exhausted ends when the nomad has rested enough · Must | working
 Player sees: "exhausted" turns into "tired", and then goes away, while the nomad rests.
 Done when: the tag and the decisions both follow the stamina: exhausted ends above 5 %*, tired above 25 %. How long it rests stays the same.
 Cause: `EndExhaustion()` runs only at the rest target.
@@ -27,23 +27,23 @@ Values: work and walking drain 0.40/s* (at 0.42 a nomad tires just before its un
 Test: a soak over 2 game days: units gathered, eaten and stored per nomad, collapses. Expected need: about 2 units a day each.
 Placeholder balance: the whole economy gets rebalanced later (below). So every number is a setting, and no time goes into fine-tuning.
 
-### T5 · Every nomad at its own pace · Must | open
+### T5 · Every nomad at its own pace · Must | working
 Done when: 12 nomads with the same order drift apart by themselves. Each has its own rate for walking, gathering, resting, stamina, hunger and thirst (± 20 %*), and its own starting values.
 One list of settings, ready to be driven by traits, knowledge and personality later. Setting the variation to 0 makes everyone equal, for tests.
 
-### T6 · Cheats for actions and states · Must | open
+### T6 · Cheats for actions and states · Must | working
 Done when: with a nomad selected, buttons for: kill, collapse, exhausted, tired, bored; eat, drink, call, help, give, take, drop off, rest, walk loaded, walk tired, get up. Lane A makes the functions, lane B the panel.
 
 ### T7 · Memories, better written · Must | open
 Done when: each line reads `Burned area: Count: 3 Closest: 10 m`, as three clear fields.
 
-### T8 · Camera: slower, and never past the edge · Must | open
+### T8 · Camera: slower, and never past the edge · Must | working
 Done when: all camera movement is 30 %* slower, with a speed slider in the cheats. On a full screen, at every zoom, turn and tilt, the edge of the map never comes into view.
 
 ### T9 · Sight, memory and moonlight look different · Must | open
 Player sees: at a glance what is in sight, what is remembered, and what is moonlit.
 Done when: sight fades gradually (colour, then duller), remembered places are grey and dull, moonlight is weaker (brightness and reach) and can't be mistaken for memory.
-First: 2 or 3 looks as pictures, the user picks one. Then build it.
+**The user picked C, Charcoal** (2026-12-24): remembered places are the darkest, moonlight reaches the shortest. Pictures: `nomads_v1/Saved/MS3Sight/C_day.png`, `C_night.png`. Brightness is tuned after T19.
 
 ### T10 · The particle campfire becomes the real one · Stretch | open
 Done when: Small, Medium and Large use it, with their light, reach and flicker, everything a campfire does today, and the lean in the wind. More wind effects: later.
@@ -75,7 +75,7 @@ Done when: tail, torso and head move clearly with the walk, and the left hind pa
 ### T19 · No white outline at 06:00 · Stretch | open
 Done when: the nomads' outline is dark at every hour. The likely fix changes the brightness of the whole picture, so do it before T9 and T10 are tuned.
 
-### T20 · Generated maps · Must | open
+### T20 · Generated maps · Must | working
 Player sees: every journey has different maps: ground, heights, ponds, trees, rocks, plants, places with effects.
 Done when: 9 maps (3 x 3), each about the size of the Gym (128 x 96 m), with one campfire and one empty stockpile. A map is built in the game from one seed (same seed = same map). Checked by script on 50 seeds: every resource can be reached, there is water and food, and a good place to start.
 How: a small C++ generator on the 4 m grid of `Notes/environment-plan.md`, no new plugin. Needs NavMesh built while playing. Resources, fires and status areas are the existing Blueprints.
@@ -98,7 +98,7 @@ Done when: the game starts in the main menu; "Start Journey" loads the first map
 ### T25 · Game over · Must | open
 Done when: the last nomad dies: a screen with a short summary of the journey, and a button back to the main menu. No saving in MS3: quitting ends the journey. A new journey after that starts clean.
 
-### T26 · Tested art goes into the maps · Must | open
+### T26 · Tested art goes into the maps · Must | working
 The user, 2026-12-23: "Any previously tested plans should now be implemented."
 Producer's reading, confirmed by "take your recs": the parts that passed the material test (`Notes/material-test.md`) and fit the generated maps: patterns for grass, forest and dirt ground, bands on cliffs, colour gradient on trees, damp shores.
 Not: two-tone shading on nomads (user: keep the present look until an artist works on the style), rivers (own milestone, with modular water), the four-legged cat (user: "Keep it as a test"), longer limbs (put off by the user). Wings and ears are T16, T13, T17.
@@ -196,5 +196,8 @@ The user, 2026-12-24, on the lanes' eight questions (1 start map · 2 unvisited 
 > 7. YOur rec,
 > 8. YOur rec
 
+The user, 2026-12-24, on T9's looks A Clear, B Haze, C Charcoal, and to start: "Go C then start ms3". On the phone, away from the PC, until they say they are back.
+
 ## Timeline
 - Draft written from the MS2 review. List final. Before "go": fresh team, estimates, T9's pictures and the user's pick, go check.
+- 01:20 UTC · the user's "go", look C for T9. Four lanes start. Build 1 = lane D's interface and proof, the headers of A and B, all 16 cheat actions (T6).
