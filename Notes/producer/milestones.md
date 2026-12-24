@@ -56,7 +56,7 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
    - every lane has a first target that waits for nothing, and a next one; the Codex Advisor has no open question
    - every Must has "Done when", and no question is open
    - the user's Editor is closed (it blocks builds), and no lock is held
-   - a build succeeds and one headless test runs
+   - a build succeeds (`build.sh`) while one headless test runs in the test copy. If the copy fails here, the run tests in the real project instead
    - the PC doesn't go to sleep while plugged in, and no Windows restart is pending
 8. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
 
@@ -84,21 +84,21 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
   another one that fits, then a Stretch. Nothing fits: write `<lane> idle: <why>` in the Timeline.
 
 ## 2. The loop
-Feature sessions write code side by side; building and testing take turns, because both need the one Editor slot.
+Feature sessions write code side by side. Builds and saving assets take turns in the real project; QA tests in the test copy at the same time (`locks.md`, "Two folders").
 1. **Write.** Start 2–3 sessions on targets that share no files. Each session's brief names its target and puts the milestone file (its
    target and its brief) first under "Read first". The QA request quotes the user's words from there. Codex works through its lane at the same time;
    when it needs the Editor, it gets a turn at the build point, after QA.
 2. **Build point.** Wait until every session that is writing code, Codex included, has reported "code ready", so that no half-written file gets built. Have
    Codex's code reviewed. Then one build for all of it.
-   **Build or test first?** When code is ready and lanes stand idle for it, build between two of QA's test runs instead of after its whole queue: a build takes 5 to 8 min,
-   a queue 30 or more. QA then goes on with the new build. Test first only when the build could break what QA is testing, or nobody waits for it.
+   **Build or test first?** Build as soon as the code is ready: QA's tests in the copy go on with the build they started on, and QA takes the new one between two runs.
+   If QA has to test in the real project, build between two of its runs instead of after its whole queue: a build takes 5 to 8 min, a queue 30 or more.
 3. **Test and write.** QA tests the built targets one after another. Meanwhile the sessions fix reported bugs or write the next targets.
    A session that waits for QA and has a next target starts on it. The QA request names the build that has the feature, so newer code doesn't
    stop the test.
-   Tests are the longest wait, because they share one Editor, so shorten the queue: test scripts are written before the build is ready, and
+   Tests are the longest wait, because at most two Editors run at once, so shorten the queue: test scripts are written before the build is ready, and
    a build session with nothing left to write tests another session's work (never its own), with QA's harness.
    **Short test ready while another session looks for a cause?** That session needs the Editor in bursts, with thinking in between. Give the tester its "go" in
-   advance: "run as soon as `editor.lock` is gone". Not when the session is changing something the test looks at.
+   advance: "run as soon as the test copy's `editor.lock` is gone". Not when the session is changing something the test looks at.
 4. **Commit** each target QA has passed, one commit per target, so that the user can undo one without the others.
 5. Back to 2, until every target is closed. While something is open, always leave at least one agent running when your turn ends.
 

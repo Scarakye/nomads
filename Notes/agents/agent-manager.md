@@ -24,14 +24,19 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-23, afternoon)
+## State (2026-12-24, 00:15 UTC)
 - **MS1 is closed** and merged into `main` after the user's review (not pushed). 19 targets, 9 builds, about 6 h 35 min, no Codex handover, so that
   handover has still not been proven in a real run.
-- **MS2** (`Notes/milestones/M2-second-milestone.md`): built and tested, in the user's review since 2026-12-23 21:55 UTC. All 25 targets closed in 5 h 54 min, last test after 6 h 22 min.
+- **MS2** (`Notes/milestones/M2-second-milestone.md`): closed after the user's approval (2026-12-23). MS3 is a draft, planned by the Producer with the user. All 25 targets closed in 5 h 54 min, last test after 6 h 22 min.
 - **Fresh team before MS2** (`milestones.md`, step 6): done on 2026-12-23. 12 threads settled, 15 notes corrected against the code (spot-checked), the
   Producer, the Codex Advisor and the Agent Manager replaced. QA (1150+ items) and the Milestone watch (430) keep their threads and get `freshContext`.
   The Designer was refreshed at 15:33 UTC, once MS2 was running.
-  During MS2: new Producer 16:17, new Codex Advisor 16:05 and again 19:22 UTC (now on GPT-6.3 Astra). New Agent Manager 19:32 UTC.
+  During MS2: new Producer 16:17, new Codex Advisor 16:05 and again 19:22 UTC (now on GPT-6.3 Astra). New Agent Manager 19:32 UTC. Newest Agent Manager and Dashboard Keeper: 2026-12-24 00:15 UTC, before MS3's "go".
+- **Fresh team before MS3:** done 2026-12-23 23:50 UTC. Only the Agent Manager and the Producer were due; no session to settle, no note older than its code.
+  The new Producer prepares "go" (`board.md`, "Next steps"). First check of the Milestone watch on MS3 shows whether its status-line fix works.
+- **The user is away from the PC since 2026-12-24 00:11 UTC** and answers from their phone: "can you ensure all requests can be completed from my phone?" The Producer has this, with how to ask. MS3 has no "go" yet; the user gives it to the Producer.
+- **For when the user is back at the PC** (not before): MuseHub still starts with Windows (needs administrator rights: Task Manager, "Startup", or they allow the Windows pop-up) · the sleep test (2 below) · whether T3's alerts reached the phone.
+- **Before "go", told to the Producer:** start lanes A and D in fresh sessions (`ms3-a` 345k, `ms3-d` 255k), and refresh itself at the first build point (223k).
 - **To do when MS2 is finished** (the Producer delivers the review first):
   1. Done 2026-12-23, user's yes to all: refresh limit by real size (Claude 250k, Codex 160k) and the three drift fixes ("Dashboard"; one home per fact: Producer's skill, table at the top).
      Left: the Producer trims `board.md` to its limit (its next refresh reads the new rule).
@@ -48,8 +53,6 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Phone:** file links in a chat are plain text there, so point the user to the board on their phone (address below, "Dashboard"), or show content in the chat.
   Phone alerts come from T3 Code (T3 Connect), not from Claude's Remote Control: never ask the user to turn that on (the Claude sign-in is Brightrock's).
   Whether T3's alerts reach the phone is not tested yet.
-- **When batch 3 closes:** move `batch3-feedback-2026-12-22.md` into `design-briefs.md` and `art-gym-vegetation-batch3.md` into
-  `interact-env.md`; then delete both, `away-log-2026-12-22.md` and `playtest-batch.html` with `dash.py delete`; then clear the check list.
 
 ## Dashboard (more changes coming)
 - **On the user's phone (since 2026-12-23):** http://onion.tail49fbb1.ts.net (short: http://onion), only for devices signed in to the user's personal
@@ -67,7 +70,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   run `dash.py`. The user left the choice to the Agent Manager.
 - **Calendar:** compact; what is scheduled per agent matters, precise time doesn't. Hour columns. Finished work hidden by default.
 - **Editor flag:** read from `editor.lock`; `reserve` shows "kept for you" when no agent holds it. Set to the batch 3 playtest now.
-- **Your Actions:** transient docs for the user. A ticked item leaves at the next command by the agent that delivered it (or by
+- **Your Actions:** transient docs for the user, and greyed-out "Coming" entries (`dash.py coming`) for what they can't do yet. A ticked item leaves at the next command by the agent that delivered it (or by
   the Agent Manager), which is told the file can go.
 - **Milestone** (user's yes, 2026-12-23): top of the board. `dash.py` reads the newest milestone file at each refresh; nobody reports progress twice.
   In the bar only "closed" is solid; other states are faint (the user read the full bar as "done", 2026-12-23).
@@ -118,9 +121,10 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - 2026-12-23 · Before each milestone run: settle finished threads, check the notes against the code, replace long threads. In `milestones.md`, "Fresh team".
 - 2026-12-23 · Up to two headless test Editors at once (`CLAUDE.md`, `locks.md`). Trial passed: full regression 552 s instead of 945 s, every check the same
   apart from one known rare miss and one flaw in a test, now fixed. The two together take up to 13 GB of memory, so not while another Editor is open.
-  **Next, after MS2:** a slot each for two testing agents, and a separate test copy of the project so that builds needn't wait. Not right before a run.
 
 - 2026-12-23 · "Codex Advisor can work in Astra 6.3 from now on": in `roles.md` and the Codex skill. The Milestone watch stays on GPT-6.2 Sol.
+
+- 2026-12-23 · "yes to the CLAUDE.md line": one build at a time, never while an Editor is open on the same copy of the project.
 
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.
@@ -135,8 +139,11 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
   them, and process changes must be made in both.
 
 ## Next talk with the user: optimisations (their wish, 2026-12-23)
-**Next step (nothing else is waiting):** ask the user for a yes to the `CLAUDE.md` line: "One build at a time, never while an Editor is open" becomes "... never while an Editor is open on the same copy of the project". Then do "Left to do" below, and tell the Producer and QA. Until then nobody uses the copy.
-**Decided 2026-12-23:** the test copy and one trial ("yes to the test copy and one trial after my playtest"), done the same day.
+**Test copy: rules on since 2026-12-23, first used at QA's next request** (user's yes to the copy, the trial and the `CLAUDE.md` line). Rules: `locks.md`, "Two folders"; QA's steps: its skill, "Where to test". `build.sh` tells the Editors of the two folders
+apart by their command line, and refreshes the copy after a good build.
+Tried 2026-12-24 00:14 UTC: the full refresh with the new script (2 s), and `tests` while QA held the real project's Editor.
+**Still to prove:** a real build with the new `build.sh` while a test runs in the copy. The Producer does it in MS3's go check; if it fails, MS3 tests in the real project.
+The agent board shows only the real project's Editor lock, not the copy's.
 On the table:
 peak memory per test run in `run_headless.ps1` · a test of T3's phone alert · a "Passed, waiting to be saved" group on the board.
 No third test Editor (answered 2026-12-23).
@@ -146,16 +153,12 @@ No third test Editor (answered 2026-12-23).
 - Regression group `fast`, alone in the copy 514 s, next to the build 532 s. Lowest free memory 18.6 and 16.8 GB. The build overlapped only with `lane_b` (152/152) and the start of `weather` (39/39).
 - Red in one of the two rounds only: `gather_anim` `exit_held_still`, `exit_move_order`, `stress_same_order_12x`, `lane_b` `ts_walk_arrives_16x`. The three of `gather_anim` ran without a build beside them, so the build isn't
   the cause. For QA to look at.
-- **Left to do:** the user's yes to the `CLAUDE.md` line · `locks.md` (a lock per folder) · `build.sh` (it waits for every Editor, should skip the copy's) · `qa.md` and the QA skill (test in the copy) · the refresh after each
-  build · two Editors in all stays the limit.
 
 **Checked beforehand (from the source and a dry run):**
 - **How:** a second folder on F: (227 GB free), filled by a script with the finished build, the assets and the tests; not `.git`, `Intermediate` or `Saved`: about 0.3 GB (dry run). Refreshed after each good build, only while no Editor is saving.
 - **Not a git worktree:** that holds only committed work, and a build is committed after QA passes it, so it would lack the build under test. A plain copy doesn't touch Git LFS at all.
-- **Building while the copy's Editor runs:** should work. The game DLL is locked per folder, and Unreal's own block (Live Coding, `HotReload.cs` and `LiveCodingModule.cpp`) goes by Editor program: tests run
-  `UnrealEditor-Cmd.exe -unattended`, which never starts Live Coding. Read in the 5.9 source, not tried.
-- **To change:** about 70 test files have the project path written in them (the script can swap it in the copy, or a copy's test would write into the real folder); `run_headless.ps1`, `run_regression.sh`, `build.sh`
-  (it waits for every Editor), `locks.md` (a lock per folder), and in `CLAUDE.md` "never while an Editor is open" (the user's yes).
+- **Building while the copy's Editor runs:** works (trial above). The game DLL is locked per folder, and Unreal's own block (Live Coding, `HotReload.cs` and `LiveCodingModule.cpp`) goes by Editor program: tests run
+  `UnrealEditor-Cmd.exe -unattended`, which never starts Live Coding. Read in the 5.9 source.
 - **Limits:** the processor has 8 cores, so tests run slower beside a build and speed measurements still run alone. At most two Editors in all. Builds took about 5 min each in MS2, so the larger gain is testing while another
   agent places and saves assets.
 
@@ -164,6 +167,8 @@ No third test Editor (answered 2026-12-23).
 - **The test copy comes first:** the dead processes of MS2 came from test runs. In a copy they would lock the copy's DLL, not the one a build needs. They'd still keep about 3 GB of memory each.
 - **An agent can restart the PC so that it signs in again:** `shutdown /g`, no admin rights needed. A plain `shutdown /r` stays at the sign-in screen (2026-12-19: boot 03:07, sign-in 14:40). After restarts from the
   Start menu the sign-in came 10 to 14 s after boot (2026-12-19 18:33, 2026-12-23 18:14), so automatic sign-in seems to be on; Microsoft's pages disagree on the default. T3 Code and the agent board start at sign-in.
+- **Not started at sign-in any more** (user's wish, 2026-12-23): Discord, Slack, WhatsApp; Steam was already off. Set where Task Manager's "Startup" tab keeps it (`StartupApproved`, WhatsApp's startup tasks). Not seen in a
+  restart yet: at the next one, check that none of the four runs (`shutdown /g` also reopens programs that asked Windows for it).
 - **Windows Update may restart the PC from 18:00 to 24:00** (active hours are 00:00 to 18:00); the update restart of 2026-12-04 was at 18:41. Only the user changes this. Proposed: 14:00 to 08:00.
 - **A restart as part of the go check:** advised against. MS2's dead processes appeared during the run.
 - What restarted the PC on 2026-12-19 at 03:00 is still unknown (`shutdown.exe`, run by the system account).
@@ -175,6 +180,9 @@ No third test Editor (answered 2026-12-23).
 - **What it would save:** at most about 10 % of Claude's token use (a calculation: a fresh start at 250k everywhere). Use, unweighted by model: lanes A and B 38 %, QA 28 %, the Producers 26 %.
 
 ## Lessons
+- 2026-12-24 · The user looked for "pick a look" on the board: the Producer and the Agent Manager had named it as their next step in several messages, but Codex's pictures didn't exist yet (QA held the Editor from 23:48 UTC). They
+  also read MS3 as started: targets, cards and queues were on the board while the file said draft. Now: `dash.py coming` (greyed out on Your Actions), "getting ready, not started" in the Milestone heading, a line in the skills
+  of the Producer, the Codex Advisor and the Agent Manager, and "go" in advance in `locks.md`.
 - 2026-12-23 · The Milestone watch answered "No milestone running" at least 3 times during MS2 (17:45, 20:18, 21:03 UTC): it searched for a line that is exactly `Status: running`, and the line had more words. At 17:45 it
   missed the standstill that began at 17:40 and reported it at 18:01. Fixed in `milestone-watch.md` (not tested yet: try it on the next running milestone).
 - 2026-12-23 · MS2's waiting (Producer): build 2 was blocked for 97 min (16:41 to 18:18 UTC) by dead Editor processes, the last 38 min with everything stopped; after that, the queue for the one Editor and QA.

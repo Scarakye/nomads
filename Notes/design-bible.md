@@ -77,7 +77,7 @@ the stable part. (review)
     Placeholder examples: Lazy, Altruistic, Fearful. (review)
 
 ## Sources
-GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, exported 2026-12-22, rough. Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = `Notes/producer/batch3-feedback-2026-12-22.md`. MS1 answers = "The user's answers" in `Notes/milestones/M1-first-milestone.md`. Action tags = "Action tags and boredom" in `Notes/design-briefs.md`. MS1 review = "Briefs" in `Notes/milestones/M2-second-milestone.md`.
+GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, exported 2026-12-22, rough. Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = "Batch 3 feedback (2026-12-22)" in `Notes/design-briefs.md`. MS1 answers = "The user's answers" in `Notes/milestones/M1-first-milestone.md`. Action tags = "Action tags and boredom" in `Notes/design-briefs.md`. MS1 review = "Briefs" in `Notes/milestones/M2-second-milestone.md`.
 The rest was typed by the user in T3 threads, 19–22 December 2026: first brief ("Character, Camera, Controls"), gathering brief ("Unit state
 system for nomads"), art chat ("Stylised creature art direction", "Producer | Chat GPT"), body parts chat ("Modular nomad body parts"),
 batch 2 brief ("Producer | Claude (2)"), batch 2 art brief ("Producer/Advisor | Codex"), night answer ("Lead Producer | Claude").

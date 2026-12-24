@@ -285,7 +285,7 @@ async def rescue_case(name, helper, target, give, near_patch=False, dist=1000, d
     put(target, base); put(helper, near(base, dist, deg))
     helper.get_status().set_frozen(True); full_stam(helper)
     await H.sleep(0.8)
-    if hour is not None: CTX["sky"].set_hour(hour)
+    if hour is not None: CTX["sky"].set_hour(hour); await H.sleep(2.5)  # QA 2026-12-24: let the sight (fog vision) follow the hour before the collapse
     order_before = order(helper)  # MS2 T4: when the rescue is over the helper goes back to what it did, the player's order included
     await make_collapsed(target)
     GS.set_global_time_dilation(CTX["w"], dil)

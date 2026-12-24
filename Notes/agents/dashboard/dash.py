@@ -16,6 +16,9 @@ Docs (paths from the project folder, e.g. Notes/biped.md):
   python Notes/agents/dashboard/dash.py deliver <agent> <path> "<title>" [--kind playtest|plan|other]
         transient doc for the user to review: goes on "Your Actions". Deliver again after a new version. A new playtest
         page replaces the old one. Once the user ticks it, your next command takes it off the board and names the file.
+  python Notes/agents/dashboard/dash.py coming  <agent> "<title>" "<what it waits for>"
+        something the user will get to review or choose, but can't yet: greyed out on "Your Actions". deliver with the same title
+        replaces it; "" as the last value takes it off. Call something the user's step only once it is delivered.
   python Notes/agents/dashboard/dash.py note    <path> "<title>" --group "<group>"   living doc: goes on "Agent Notes"
   python Notes/agents/dashboard/dash.py unnote  <path>
   python Notes/agents/dashboard/dash.py delete  <path> [<path> ...]   the only way to delete a doc. Refuses, and deletes
@@ -330,7 +333,7 @@ def finish(agent):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("cmd", choices=["start", "done", "queue", "drop", "wait", "size", "items", "add", "model", "remove",
-                                   "deliver", "note", "unnote", "reserve", "sync", "tick", "delete", "check", "checked", "hold"])
+                                   "deliver", "coming", "note", "unnote", "reserve", "sync", "tick", "delete", "check", "checked", "hold"])
     p.add_argument("args", nargs="*")
     p.add_argument("--min", type=int)
     p.add_argument("--pos", type=int)
@@ -339,7 +342,7 @@ def main():
     p.add_argument("--group", default="standing", help="add: standing or feature. note: heading to list it under")
     p.add_argument("--kind", choices=["playtest", "plan", "other"], default="other")
     a = p.parse_args()
-    need = {"sync": 0, "size": 0, "check": 0, "done": 1, "delete": 1, "remove": 1, "unnote": 1, "reserve": 1, "deliver": 3}.get(a.cmd, 2)
+    need = {"sync": 0, "size": 0, "check": 0, "done": 1, "delete": 1, "remove": 1, "unnote": 1, "reserve": 1, "deliver": 3, "coming": 3}.get(a.cmd, 2)
     if a.cmd not in ("items", "delete", "check") and len(a.args) != need or not a.args and need:
         p.error(f"{a.cmd} needs {need} value(s), with quotes round any text. See --help")
 
@@ -408,6 +411,15 @@ def main():
             path = clean(a.args[1])
             data["actions"] = [d for d in data.get("actions", []) if d["path"] != path and not (a.kind == d["kind"] == "playtest")]
             data["actions"].append({"path": path, "title": a.args[2], "kind": a.kind, "by": a.args[0], "at": now()})
+            data["coming"] = [c for c in data.get("coming", []) if c["title"] != a.args[2]]
+            for c in data["coming"]:
+                if c["by"] == a.args[0]:
+                    print(f'still shown as coming: "{c["title"]}". If this was it: coming {c["by"]} "{c["title"]}" ""')
+        elif a.cmd == "coming":
+            find(a.args[0])
+            data["coming"] = [c for c in data.get("coming", []) if c["title"] != a.args[1]]
+            if a.args[2]:
+                data["coming"].append({"title": a.args[1], "waits": a.args[2], "by": a.args[0], "at": now()})
         elif a.cmd not in ("sync", "size", "check"):
             agent = find(a.args[0])
             text = a.args[1] if len(a.args) > 1 else ""

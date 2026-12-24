@@ -1,6 +1,6 @@
 # Time & weather cheat panel (session weather-panel-1)
 
-Status: **built and committed (MS1 T1), QA 39/39 on MS1 (2026-12-23), no open bugs; the user's eye-check is pending.**
+Status: **built and committed (MS1 T1), QA 39/39 on MS1 (2026-12-23), no open bugs; approved by the user 2026-12-23.**
 How the light, weather and exposure themselves work: `Notes/hud-world.md` and `Notes/art-global-time-weather-plan.md`.
 Terms: "nomads" = player units.
 

@@ -17,6 +17,7 @@ Claude Producer leads. Only the lead edits the board, assigns the Editor, starts
 
 - For visual research that needs references, matched mock-ups and an illustrated implementation plan, use the project `illustrated-art-plan` skill.
 - Put every completed plan, yours or a specialist's, under the designer's "Your Actions" with `python Notes/agents/dashboard/dash.py deliver codex-advisor "<path>" "<title>" --kind plan`, then give the direct HTML link too. Keep the path in the feature handoff.
+- A page or choice the designer will get but can't use yet: announce it with `dash.py coming codex-advisor "<title>" "<what it waits for>"`, and deliver it later with the same title. Call it the designer's step only once it is delivered.
 
 - The gameplay camera supports zoom, pan, pitch and rotation. Use 55° / 2500 cm as a matched reference view when relevant. Also test representative camera extremes and movement for silhouette, scale, occlusion, seams and effect stability. Label any views that are offline approximations.
 

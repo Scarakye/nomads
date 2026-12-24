@@ -59,9 +59,9 @@ Taken out of the bible because they describe one feature. All other lines that w
 ## Sources
 - [x] The user's review of the bible and answers, 2026-12-22
 - [x] GDD, export of 2026-12-22. After a new export: compare it with the bible, and bring only the differences here
-- [x] `Notes/design-briefs.md` and `Notes/producer/batch3-feedback-2026-12-22.md`
+- [x] `Notes/design-briefs.md`
 - [x] "Planned" and "Terms" in `Notes/producer/board.md`
-- [x] Every note under "Game features" and "Art" on the agent board, `Notes/producer/away-log-2026-12-22.md` and `Notes/playtest-batch.html`
+- [x] Every note under "Game features" and "Art" on the agent board, the away log of 2026-12-22 (since deleted)
 - [x] The seven deleted logs and specs, read from git
 - [x] The user's naming rule (nomads, resources), checked against the message of 2026-12-19
 - [x] Extra: the user's own messages in ten T3 threads, because the notes mostly paraphrase them. Not read completely: "Producer | Claude (2)" (only the batch 2

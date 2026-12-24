@@ -107,8 +107,8 @@ window.dashData({
      "end": "2026-12-23T23:25:40Z"
     }
    ],
-   "log": "fbfd9c00-be43-4026-b296-f2c5f60191d5",
-   "tokens": 270578
+   "log": "0766b92f-a20e-463f-84a1-a364b5e876e4",
+   "tokens": 119984
   },
   {
    "id": "producer",
@@ -184,9 +184,14 @@ window.dashData({
      "end": "2026-12-23T19:48:01Z"
     }
    ],
-   "waiting": "the fresh team, then your \"go\"",
-   "log": "ced9e025-a720-4c45-8643-26acba9a5910",
-   "tokens": 281738
+   "log": "70cdb560-f04c-4277-be1e-ce645f478165",
+   "tokens": 244600,
+   "current": {
+    "title": "MS3: prepare the go (plans, pictures, go check)",
+    "start": "2026-12-23T23:50:13Z",
+    "min": null
+   },
+   "waiting": "your pick of a look, then your go"
   },
   {
    "id": "build-manager",
@@ -211,7 +216,48 @@ window.dashData({
    "group": "standing",
    "model": "GPT-6.3 Astra high",
    "reports": "Producer, you for art",
-   "queue": [],
+   "queue": [
+    {
+     "title": "MS3 T26 Map materials",
+     "min": 20
+    },
+    {
+     "title": "MS3 T23 Skeleton and dust art",
+     "min": 15
+    },
+    {
+     "title": "MS3 T19 Dawn outlines",
+     "min": 13
+    },
+    {
+     "title": "MS3 T10 Particle fires in three sizes",
+     "min": 13
+    },
+    {
+     "title": "MS3 T11 Gatherable reeds",
+     "min": 12
+    },
+    {
+     "title": "MS3 T12 Pond lines",
+     "min": 10
+    },
+    {
+     "title": "MS3 T13 Default ears and horns slot",
+     "min": 16
+    },
+    {
+     "title": "MS3 T16 Genetic wings and outline",
+     "min": 29
+    },
+    {
+     "title": "MS3 T17 Family ear variants",
+     "min": 19
+    },
+    {
+     "title": "MS3 T18 Compact Cat walk",
+     "min": 20
+    }
+   ],
    "done": [
     {
      "title": "T8 collapse pose",
@@ -446,11 +492,22 @@ window.dashData({
      "start": "2026-12-23T21:27:59Z",
      "min": 12,
      "end": "2026-12-23T21:33:32Z"
+    },
+    {
+     "title": "MS3 lane C estimates and T9 sight choices",
+     "start": "2026-12-23T23:50:26Z",
+     "min": null,
+     "end": "2026-12-24T00:14:59Z"
     }
    ],
    "log": "codex:01a2a4d3-1135-79b0-b5e5-a29c579e13dd",
+   "tokens": 125578,
    "limit": 160000,
-   "tokens": 53695
+   "current": {
+    "title": "MS3 T9 Sight, memory and moonlight",
+    "start": "2026-12-24T00:15:24Z",
+    "min": 23
+   }
   },
   {
    "id": "dashboard-keeper",
@@ -467,7 +524,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "items": 9
+   "log": "903ece69-4f86-4251-b6c2-9ab0ffb62b1f",
+   "tokens": 106382
   },
   {
    "id": "qa",
@@ -763,10 +821,16 @@ window.dashData({
      "start": "2026-12-23T21:56:10Z",
      "min": null,
      "end": "2026-12-23T21:58:43Z"
+    },
+    {
+     "title": "MS2 corrected MS1 tests + ms2 group: regression",
+     "start": "2026-12-23T23:48:06Z",
+     "min": null,
+     "end": "2026-12-24T00:16:06Z"
     }
    ],
-   "log": "7a56c44a-6fe8-4da8-9c0f-4ec2c23b9564",
-   "tokens": 96619
+   "log": "4cc967e8-05dc-48fd-a3be-5111c71c422d",
+   "tokens": 138815
   },
   {
    "id": "designer",
@@ -836,9 +900,126 @@ window.dashData({
    "queue": [],
    "done": [],
    "waiting": "a milestone run (off now)"
+  },
+  {
+   "id": "ms3-d",
+   "name": "MS3 D World",
+   "group": "feature",
+   "model": "Opus 5.6",
+   "reports": "Producer",
+   "queue": [
+    {
+     "title": "Interface for all lanes + proof: swap the map under the tribe",
+     "min": 13
+    },
+    {
+     "title": "T20 Generated maps",
+     "min": 25
+    },
+    {
+     "title": "T21 A world of stitched maps",
+     "min": 6
+    },
+    {
+     "title": "T22 Moving the tribe",
+     "min": 18
+    },
+    {
+     "title": "T23 A map remembers",
+     "min": 18
+    }
+   ],
+   "done": [],
+   "log": "6735b6a7-5526-4604-864f-93449c8500da",
+   "tokens": 254857,
+   "waiting": "the user's go on MS3"
+  },
+  {
+   "id": "ms3-b",
+   "name": "MS3 B HUD and flow",
+   "group": "feature",
+   "model": "Opus 5.6",
+   "reports": "Producer",
+   "queue": [
+    {
+     "title": "MS3 T24 Main menu and Start Journey",
+     "min": 9
+    },
+    {
+     "title": "MS3 T25 Game over",
+     "min": 10
+    },
+    {
+     "title": "MS3 T7 Memory lines",
+     "min": 4
+    },
+    {
+     "title": "MS3 T8 Camera",
+     "min": 17
+    },
+    {
+     "title": "MS3 T6 Cheat panel for actions",
+     "min": 7
+    },
+    {
+     "title": "MS3 T22 World map screen",
+     "min": 15
+    }
+   ],
+   "done": [],
+   "waiting": "the user's go for MS3"
+  },
+  {
+   "id": "ms3-a",
+   "name": "MS3 A Behaviour",
+   "group": "feature",
+   "model": "Opus 5.6",
+   "reports": "Producer",
+   "queue": [
+    {
+     "title": "MS3 T1 Exhausted ends when rested enough",
+     "min": 2
+    },
+    {
+     "title": "MS3 T2 A bored nomad obeys",
+     "min": 3
+    },
+    {
+     "title": "MS3 T3 A rescue that works",
+     "min": 11
+    },
+    {
+     "title": "MS3 T4 New pace of work",
+     "min": 12
+    },
+    {
+     "title": "MS3 T5 Own pace per nomad",
+     "min": 6
+    },
+    {
+     "title": "MS3 T6 Cheat functions",
+     "min": 8
+    },
+    {
+     "title": "MS3 T22 Packing and walk to the edge",
+     "min": 13
+    },
+    {
+     "title": "MS3 T14 No free place (Stretch)",
+     "min": 9
+    },
+    {
+     "title": "MS3 T15 Joining a nomad that sits apart (Stretch)",
+     "min": 4
+    }
+   ],
+   "done": [],
+   "log": "3c11858b-054e-4805-8cd8-08e052e6b69e",
+   "tokens": 345496,
+   "waiting": "the user's go for MS3"
   }
  ],
- "updated": "2026-12-23T23:47:49Z",
+ "updated": "2026-12-24T00:16:54Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1266,24 +1447,36 @@ window.dashData({
    "path": "Notes/milestones/M3-third-milestone.md",
    "title": "MS3: target list (draft)",
    "group": "Agents and planning"
+  },
+  {
+   "checked": "2026-12-23T23:58:24Z",
+   "seen": {
+    "NomadsMemoryComponent": "bc6dee2581",
+    "NomadsUnit": "f6d403f756",
+    "NomadsUnitStateTreeNodes": "7732a43177"
+   },
+   "path": "Notes/world-maps.md",
+   "title": "World maps",
+   "group": "Game features",
+   "checkedBy": "ms3-d"
   }
  ],
  "actions": [
   {
-   "path": "Notes/open-decisions.html",
-   "title": "Left out of MS3: your decisions",
+   "path": "Notes/ms3-sight-looks.html",
+   "title": "Pick a look: sight, memory and moonlight",
    "kind": "other",
-   "by": "producer",
-   "at": "2026-12-23T23:47:48Z"
+   "by": "codex-advisor",
+   "at": "2026-12-24T00:14:51Z"
   }
  ],
  "unsorted": [],
- "reserved": "MS2 review",
+ "reserved": "",
  "reviewed": [
   {
-   "path": "Notes/milestones/M2-review.html",
+   "path": "Notes/open-decisions.html",
    "by": "producer",
-   "at": "2026-12-23T23:17:53Z"
+   "at": "2026-12-24T00:16:54Z"
   }
  ],
  "held": [
@@ -1292,20 +1485,8 @@ window.dashData({
    "until": "batch 3 closes"
   },
   {
-   "path": "Notes/producer/away-log-2026-12-22.md",
-   "until": "batch 3 closes"
-  },
-  {
-   "path": "Notes/producer/batch3-feedback-2026-12-22.md",
-   "until": "batch 3 closes"
-  },
-  {
    "path": "Notes/playtest-batch.html",
    "until": "the MS1 review"
-  },
-  {
-   "path": "Notes/weather-panel-check.html",
-   "until": "the weather panel is approved"
   },
   {
    "path": "Notes/ms1-behaviour-plan.md",
@@ -1338,20 +1519,39 @@ window.dashData({
   {
    "path": "nomads_v1/Saved/MS1Campfire/T14-Embers/Fire.html",
    "until": "MS2 closes (reference for T15, T16, T17)"
+  },
+  {
+   "path": "Notes/milestones/M2-review.html",
+   "until": "MS3's review page is made from it"
   }
  ],
  "attention": [
   {
-   "path": "Notes/milestones/M2-review.html",
+   "path": "Notes/open-decisions.html",
    "kind": "reviewed",
    "why": "You ticked this, but producer has not deleted it"
+  },
+  {
+   "path": "Notes/nomad-behaviour.md",
+   "kind": "links",
+   "why": "Points to missing files: NomadsPace.h, RTS/NomadsCheats.h, RTS/NomadsPace.h, RTS/NomadsUnitCheats.cpp"
+  },
+  {
+   "path": "Notes/hud-world.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsUnit"
+  },
+  {
+   "path": "Notes/milestones/M3-third-milestone.md",
+   "kind": "links",
+   "why": "Points to missing files: RTS/NomadsCheats.h, RTS/NomadsPace.h"
   }
  ],
  "milestone": {
   "name": "MS3",
   "path": "Notes/milestones/M3-third-milestone.md",
   "status": "draft",
-  "changed": "2026-12-23T23:47:48Z",
+  "changed": "2026-12-24T00:00:37Z",
   "targets": [
    {
     "id": "T1",
@@ -1517,5 +1717,6 @@ window.dashData({
    }
   ],
   "last": "Draft written from the MS2 review. List final. Before \"go\": fresh team, estimates, T9's pictures and the user's pick, go check."
- }
+ },
+ "coming": []
 });

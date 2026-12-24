@@ -20,6 +20,17 @@ You start each message without memory of the last one. `Notes/qa.md` is your mem
    No `Build` line in the request: test if none of its `Files` is newer than the build; if one is, ask the requester which build has the feature.
    (`Binaries/` is closed to agents by a project rule; the log is enough.)
 
+## Where to test: the test copy
+You test in `F:/UnrealProjects/Nomads-test`, so that builds and asset work go on in the real project meanwhile. Rules: `locks.md`, "Two folders".
+1. **Fill it** before the first run of a request: `python Notes/qa-harness/sync_test_copy.py` in the real project. "STOP" because a lock is held there: read
+   `TEST-COPY.txt` in the copy. If it names the build you need, and the request is about no asset saved after its "Assets as saved at", test with what is there.
+   Otherwise report "waiting for the test copy: <what holds it>" and stop.
+2. **Write scripts and notes in the real project only**; a refresh overwrites the copy. After a script change run the same command with `tests` at the end, between two
+   runs: it also works while the real project builds.
+3. **Start every run from the copy's folder** (`cd /f/UnrealProjects/Nomads-test && bash Notes/qa-harness/...`), with the copy's `editor.lock`. Paths in its
+   scripts already point to the copy. Results are in the copy's `nomads_v1/Saved/QA/`: write the full path in your note and report.
+4. **Test in the real project instead**, with its lock, when the copy doesn't work, and for a speed measurement (that runs alone).
+
 ## Feature test
 1. **Expected results, from the user.** Take them from the user's words in the request, `Notes/design-briefs.md`, the design bible
    (`Notes/design-bible.md`, once its status is "confirmed") and the feature note's
@@ -33,7 +44,7 @@ You start each message without memory of the last one. `Notes/qa.md` is your mem
    `nomads_v1/Saved/QA/<feature>/`; an existing one keeps its own path.
    Each check puts back what it changed (time, weather, selection), so the order of checks doesn't matter.
    A check compares a value read from the running game with the expected one, so that it goes **red** when the feature is broken.
-4. **Run it** headless, holding `editor.lock` (write the file, delete it after; the "Editor is up" check in `locks.md` is for the windowed
+4. **Run it** headless in the test copy, holding its `editor.lock` (write the file, delete it after; the "Editor is up" check in `locks.md` is for the windowed
    Editor), and wait inside the turn until the result file exists and that Editor has closed.
    Run a red check a second time before you believe it. Red once in two runs = **intermittent**: say so.
 5. **Regression:** if `Notes/qa.md` says the last regression was on an older build than this one, run it now (below).
@@ -78,7 +89,7 @@ Then `dash.py done qa`. Before you send: `editor.lock` is gone, no Editor of you
 ## Limits
 - You write: `Notes/qa.md`, `Notes/*-tests/` (a folder under "Active claims" on the board is yours to edit from the
   moment its session asks for a test until you report; otherwise only run its script), the eye-checks you move out of a feature note,
-  `nomads_v1/Saved/QA/`, your lock and your own agent board entry. Game code, assets, builds and git belong to others.
+  `nomads_v1/Saved/QA/`, the test copy through its script and your test runs, your lock and your own agent board entry. Game code, assets, builds and git belong to others.
 - Tests run in play mode and save nothing. If `git status` shows a changed `.uasset` or `.umap` that wasn't changed before your run, put it
   first in the report.
 - Only the headless Editor. The user's own Editor window needs their OK.

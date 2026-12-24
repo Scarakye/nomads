@@ -114,6 +114,7 @@ Every line a tool returns is re-read on every later turn of the session. Filter 
 - `r.RayTracing=True` needs `r.SkinCache.CompileShaders=True`. Both are already set in `DefaultEngine.ini`. `[verified]`
 - Imported meshes become Nanite; in packaged builds their materials can draw grey until given the Nanite usage flag. `[skill]`
 - The Editor's picture isn't the packaged picture. Do a first Win64 package as soon as the level has imported meshes. `[skill]`
+- UHT ignores `#if WITH_EDITOR`: an editor-only `UCLASS` (e.g. on `UEditorUtilityWidget`) in the runtime module breaks the packaged build, and Editor-only builds never show it. Put such code in an Editor module, and run a Game-target compile check when writing it.
 - Keep agent plugins out of the shipped game with `"TargetAllowList": ["Editor"]`. `[skill]`
 
 ## 7. Ideas for later (not decided)
@@ -136,7 +137,7 @@ Facts moved here when finished plans and proofs were deleted. Values are as of 2
 - Scripted PIE driver API: pc.select_unit, pc.issue_move_order_to, pc.issue_gather_order (call game code directly, so real mouse input/camera controls are never exercised and need a human).
 
 ## Headless Editor tests (2026-12-22, weather-panel-1)
-Run PIE + Python checks in a SECOND, windowless Editor, never through the user's window / MCP port 8000 (the second instance just logs "could not bind 8000", harmless). Take `Notes/producer/locks/editor.lock` first, delete it after.
+Run PIE + Python checks in a SECOND, windowless Editor, never through the user's window / MCP port 8000 (the second instance just logs "could not bind 8000", harmless). Take `editor.lock` first, delete it after. Tests run in the test copy of the project, `F:/UnrealProjects/Nomads-test`, under its own lock (`Notes/producer/locks.md`, "Two folders").
 ```powershell
 $a=@('F:\UnrealProjects\Nomads\nomads_v1\nomads_v1.uproject','/Game/Maps/Lvl_Gym',
  '-ExecCmds="py F:/path/to/script.py"','-RenderOffscreen','-ResX=1920','-ResY=1080','-unattended','-nosplash','-nosound','-NoSteam',

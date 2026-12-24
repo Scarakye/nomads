@@ -2,8 +2,7 @@
 
 Status: closed · branch: `milestone/M1-first-milestone` · started: 2026-12-22 23:58 UTC (the user: "Ok go")
 Rules of a run: `Notes/producer/milestones.md`. Numbers marked (set) are first guesses and become settings in the Details panel.
-Also in this run: QA ports the 5 old test scripts first (`Notes/qa.md`); the batch 3 playtest (`Notes/playtest-batch.html`) goes into the
-review page.
+Also in this run: QA ports the 5 old test scripts first (`Notes/qa.md`).
 
 ## The user's list, unchanged (2026-12-22)
 "Here are my MS1 targets. The weather panel is already target 1.
@@ -65,7 +64,7 @@ Two more things rule before 'go':
 
 ### T1 · Weather panel · Must | closed
 Done when: built, QA green (39/39 on 2026-12-22). Commit it first on the milestone branch.
-Your eye: `Notes/weather-panel-check.html`.
+Your eye: the weather panel (approved 2026-12-23).
 Result: needs your eye. Commit `0eb38bd`.
 
 ### T2 · Day length · Must | closed

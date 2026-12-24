@@ -1,7 +1,60 @@
-# HUD and world (lane B: hud-world-1 in MS1, world-hud-2 in MS2)
+# HUD and world (lane B)
 
-Status (2026-12-23): MS1 built and passed by QA. **MS2 running, see "MS2 progress".** T numbers below that section are MS1's.
+Status (2026-12-23): MS1 and MS2 built and approved. **MS3 planned, see "MS3 plan".** T numbers in "MS2 progress" are MS2's, below it MS1's.
 Terms: "nomads" = player units, "resources" = gatherables.
+
+## MS3 plan (lane B; written 2026-12-23, nothing built, waits for "go")
+Minutes: "write" = Claude's own work, "Editor" = own scripts in a headless Editor. Not in here: 2 shared builds, QA, waiting for other lanes.
+Built on lane D's interface (`Notes/world-maps.md`): it owns the journey, the counting and the map change. This lane makes what the player sees.
+| Target | Write | Editor | Approach | Biggest risk |
+|---|---|---|---|---|
+| T24 menu | 3 | 6 | New `Lvl_Menu` + `ANomadsMenuGameMode` + a widget in the HUD's look (dark, gold title). Start Journey calls lane D's `StartJourney`; Quit | `Lvl_World` isn't ready: until then I test with the Gym and lane D's game mode (6 nomads) |
+| T25 game over | 3 | 7 | `OnTribeDied` shows the screen after 3 s*, filled from `GetStats()`; the button calls `ReturnToMenu` | A death or a map change that isn't counted |
+| T7 memory lines | 2 | 2 | Three aligned columns: `Burned area:` · `Count: 3` · `Closest: 10 m` | None. "8 left" goes away: the user's format has no field for it |
+| T8 camera | 6 | 11 | One speed factor (0.7) for pan, zoom, turn, tilt, height and glide, with a cheat slider. Edge: below | The lens, see below |
+| T6 cheat panel | 3 | 4 | Second column "Actions" next to the cheats, built from lane A's list | Lane A's functions come late |
+| T22 world map | 6 | 9 | HUD button "World map": 3 x 3 cells, neighbours can be clicked, then "Packing 4/6" and Cancel. Also the black screen during the change, the camera on the arrivals, and no glide to a body on another map | The screen stays black if `OnMapReady` never comes: a time limit with a log line |
+**Total: 23 write + 39 Editor = 62 min.**
+
+**Order:** headers with lane D's in build 1 → T8, T7 → `Lvl_Menu` (headless script) → T24, T25 → T6 → T22 → build 2 → QA.
+
+### T24, T25: maps, clean start, numbers
+- **Maps:** `Lvl_Gym` (12 nomads, no menu, no game over; stays the map the Editor opens) · `Lvl_Menu` (new, what the .exe starts with: `GameDefaultMap`) · lane D's `Lvl_World` (6 nomads). Our launch scripts name the Gym themselves, so they never see the menu.
+- **Clean second journey:** nothing to reset by hand. Opening `Lvl_World` again throws away nomads, resources, clock, weather, fog, memories, HUD, game speed and lane D's journey, which belongs to the level. No code keeps nomad data outside a level today (searched).
+- **Test:** kill all 6 → numbers right → menu → Start Journey: 6 other nomads, day 0, 12:00, nothing gathered, one visited map.
+- **Numbers, all from `GetStats()`:** days survived (game clock) · maps visited · units gathered per type (counted when they go into the bag) · each nomad's name and cause, written down at its death.
+
+### T8: what is possible
+Worked out for today's camera (90° lens, map 128 x 96 m, 16:9, 2 m margin). **Not possible at every tilt:** the upper edge of the screen looks 29° higher than the middle, so any tilt flatter than 29° shows the horizon. No position on the map fixes that.
+| Lens | Zoom-out limit at tilt 35 / 45 / 55 (start) / 85 | Flattest tilt (closest zoom) | Corner of the map that stays hidden until the player turns |
+|---|---|---|---|
+| 90° (today) | 9 / 20 / 28 / 40 m | 35° | 23 x 41 m |
+| **60° ★** | 25 / 31 / 36 / 40 m | 22° | 12 x 36 m |
+| 50° | 25 / 31 / 37 / 40 m | 20° | 10 x 36 m |
+
+Today's limits: tilt 20 to 85°, zoom 8 to 60 m. Metres are for today's lens; a narrower lens stands further back, so nomads keep their size on screen. **So zooming out to 60 m has to give with every lens. With 60° most of the tilt range survives; with today's lens it doesn't.**
+- **How:** every frame, take the 4 screen corners (real window shape) down to the lowest ground, plus the point under the camera. That outline must fit inside the map: too large = the camera comes closer, too near the edge = it slides inwards. All sight lines then end inside the map, whatever stands on it.
+- Tilting flatter brings the camera closer by itself; tilting back restores the zoom. The spring arm's lag is replaced by smoothing before the limit, or a fast turn would still flash the edge.
+- **Bounds:** lane D's `GetMapBounds()`; without a journey (Gym) the NavMesh volume, 2 m* smaller.
+- A click on a name near a corner zooms in until the nomad shows. At the closest zoom about 4 x 11 m of a corner can still stay hidden.
+- Not checked: the Gym's pit (4 m deep) touches the map's edge. A picture decides if it needs its own limit there.
+- **Test:** 5 zooms x 12 turns x 6 tilts x map corners by numbers, then pictures of the worst cases with the whole map shown.
+
+### Needed from other lanes
+- **A (T6):** one enum `ENomadsCheat` with the 16 actions + `bool ANomadsUnit::DoCheat(ENomadsCheat)`, false = not possible now (the button says so). Kill goes through `Die`, with the cause "Killed (cheat)".
+- **D, on top of its interface:** the day of each death in `FNomadsJourneyStats` · why travel is refused, as text · for T8: `GetMapBounds()` covers all the ground, with the lowest ground at the edge as its lowest height, and the invisible walls stand 4 m* inside it, so no nomad ends up in a corner the camera can't show.
+- **Build Manager (T27):** `Make-Build.ps1` cooks only the Gym; it must also cook `Lvl_Menu` and `Lvl_World`.
+- **C (T9) touches these of mine:** `Moonlight` (off at the start), `MoonStrength` 0.4, `MoonTint`, `MoonPitch` -50, `NightEV100` 1, the EV100 clock keys (leave alone, the whole game is tuned on them), cheat button "Moonlight". Not mine but the same picture: `RememberedBrightness`, `RememberedGrey`, `EdgeSoftness`, `M_FogOfWar`. Its blue border beyond the map is never seen after T8.
+
+### Headers, all in build 1
+- **New:** `NomadsMenuGameMode` (new folder Flow), and in UI: `NomadsFlowWidgets` (menu, game over, black screen), `NomadsWorldMapWidget`, `NomadsIdButton` (a button that knows its number: cheats, map cells).
+- **Changed:** `RTS/NomadsCameraPawn.h`, `UI/NomadsHudWidget.h`, `SidePanel/NomadsSidePanelSource.h` (optional columns).
+- **Shared:** `Memory/NomadsMemoryComponent.cpp` (T7; lane D adds functions to it) · `Config/DefaultEngine.ini` (start map). I change nothing in `RTS/NomadsGameMode.*`, `RTS/NomadsUnit.*` or `Environment/NomadsTimeWeather.*`.
+
+### Questions and assumptions
+- **Q1 Lens:** ★ 60°: more zoom and tilt left, less of the map hidden; the picture looks a little flatter. Or keep 90°. It is one setting, so pictures of both can come first.
+- **Q2 Esc during a journey:** ★ a small panel: Continue, Main menu, Quit (+4 min). Without it, only Alt+F4 or the tribe's death ends a journey.
+- Assumed: food eaten straight from a plant isn't "gathered". What an unvisited map shows, and where the tribe starts: lane D's questions.
 
 ## MS2 progress
 - **T5 list:** QA passed 10/10 on build 1. Test: `Notes/ms2-world-hud-tests/verify_ms2_t5_list.py`.

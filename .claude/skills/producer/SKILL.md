@@ -47,6 +47,8 @@ The user is a game designer with ADHD: next action first, short lines, plain wor
 2. Pass on new "Shared changes" lines to the sessions they affect, one line each, then remove them.
 3. Reply in ≤8 lines: one line per changed session (`✅ finished → what's next` · `⚠️ issue` · `⏳ working`), then **Up next**: an
    ordered list of where the user is needed, each with a link. If nothing changed, one line.
+   **Up next holds only what they can do now:** a page or choice counts once it is on Your Actions. Before that, run `dash.py coming` and write
+   "Coming: <what>, after <what it waits for>", apart from their steps.
 4. Flag: a session waiting on the user for over 30 minutes, a failed session, the same error twice, work outside its brief.
 
 **One inbox:** the user answers every session's questions here. Show the question and a plan summary of ≤6 lines, then pass the

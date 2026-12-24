@@ -23,7 +23,7 @@ the task on and off; ids are in `roster.md`. Each check starts without memory of
    - no thread is running, and the milestone file has a target that isn't `closed`
    - a thread failed, or waits for input or an approval
    - a thread has been running, but its `updatedAt` is more than 30 minutes old
-   - `Notes/producer/locks/editor.lock` or `build.lock` is more than 60 minutes old
+   - `editor.lock` or `build.lock` is more than 60 minutes old, in `Notes/producer/locks/` or in the test copy, `F:/UnrealProjects/Nomads-test/Notes/producer/locks/`
    - **an idle lane:** the milestone file's "Lanes" table gives a lane a target that isn't `closed`, `testing` or waiting for something, its
      thread hasn't run for more than 30 minutes, and the Timeline doesn't explain why
 5. No stall: answer `Working: <names of the running threads>` and stop.

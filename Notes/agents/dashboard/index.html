@@ -73,6 +73,7 @@ summary .muted { margin-left: 10px; font-size: 14px; }
 .doc .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .doc small { display: block; font-size: 12px; color: var(--muted); }
 .doc.ticked b { text-decoration: line-through; color: var(--muted); }
+.doc.coming b { color: var(--muted); font-weight: 400; }
 a.btn { text-decoration: none; color: inherit; white-space: nowrap; font-size: 14px; }
 h3 { font: 700 13px var(--body); color: var(--muted); margin: 0 0 2px; }
 .groups { columns: 340px; column-gap: 28px; }
@@ -326,7 +327,8 @@ function doc(title, detail, path) {
 const KINDS = { playtest: "Playtest page", plan: "Implementation plan", other: "Document" };
 function drawActions(data) {
   const list = data.actions || [], order = Object.keys(KINDS), left = list.filter(d => !d.ticked).length;
-  $("actions-sum").textContent = left ? left + " to review" : "Nothing to review";
+  const coming = data.coming || []; // announced by an agent, not ready yet: nothing to open or tick
+  $("actions-sum").textContent = (left ? left + " to review" : "Nothing to review") + (coming.length ? " · " + coming.length + " coming" : "");
   const focus = document.activeElement?.dataset?.path;
   $("actions-list").replaceChildren(...[...list].sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).map(d => {
     const by = data.agents.find(a => a.id === d.by)?.name || d.by, when = new Date(d.at).toLocaleDateString([], { day: "numeric", month: "short" });
@@ -341,7 +343,8 @@ function drawActions(data) {
     if (d.ticked) line.classList.add("ticked");
     return line;
   }));
-  if (!list.length) $("actions-list").append(el("div", "muted", "Agents put pages and plans here when they need you to look at something."));
+  $("actions-list").append(...coming.map(c => el("div", "doc coming", null, [el("span", "t", null, [el("b", "", "Coming: " + c.title), el("small", "", "Nothing to do yet. Waits for " + c.waits)])])));
+  if (!list.length && !coming.length) $("actions-list").append(el("div", "muted", "Agents put pages and plans here when they need you to look at something."));
   if (focus) [...document.querySelectorAll("#actions-list input")].find(b => b.dataset.path === focus)?.focus({ preventScroll: true });
 }
 
@@ -349,13 +352,14 @@ function drawActions(data) {
 const DESIGN = "Design";
 /* Working and testing are open to read; long lists that rarely matter (open, done) start folded. */
 const STATES = [["working", "Working on it"], ["testing", "Being tested"], ["parked", "Parked, needs you"], ["open", "Not started"], ["closed", "Done"]];
-const RUN = { draft: 'waiting for your "go"', running: "running", review: "ready for your review", closed: "finished" };
+const RUN = { running: "running", review: "ready for your review", closed: "finished" };
 function drawMilestone(data) {
   const m = data.milestone;
   $("milestone").hidden = example || !m || !m.targets.length;
   if (!m || !m.targets.length) return;
   const of = s => m.targets.filter(t => t.state === s), done = of("closed"), musts = m.targets.filter(t => t.must);
-  $("milestone-sum").textContent = m.name + ": " + done.length + " of " + m.targets.length + " done"
+  const draft = m.status === "draft";
+  $("milestone-sum").textContent = draft ? m.name + ": getting ready, not started" : m.name + ": " + done.length + " of " + m.targets.length + " done"
     + (musts.length ? ", musts " + musts.filter(t => t.state === "closed").length + " of " + musts.length : "")
     + (of("testing").length ? " · " + of("testing").length + " being tested" : "") + " · " + (RUN[m.status] || m.status);
   const bar = el("div", "progress", null, ["closed", "testing", "working", "parked"].map(s => { const b = el("span", s); b.style.width = 100 * of(s).length / m.targets.length + "%"; return b; }));
@@ -368,7 +372,8 @@ function drawMilestone(data) {
     box.open = $(box.id) ? $(box.id).open : s !== "open" && s !== "closed";
     return box;
   });
-  $("milestone-body").replaceChildren(bar, ...groups, doc("The whole plan", "Updated " + clock(m.changed) + (m.last ? " · " + m.last : ""), m.path));
+  const top = draft ? el("div", "muted", m.targets.length + " targets planned. The work on them starts after your \"go\".") : bar;
+  $("milestone-body").replaceChildren(top, ...groups, doc("The whole plan", "Updated " + clock(m.changed) + (m.last ? " · " + m.last : ""), m.path));
 }
 
 function drawDesign(data) {

@@ -2,7 +2,7 @@
 
 Owner: env-import-1 (batch mode). Step 2 of the environment, materials and morphs batch. Gym measurements: [environment-plan.md](environment-plan.md), end of note.
 **State:** imported, placed, script-checked; committed by the Producer in `4611529`. Basin collision fix saved after that (uncommitted: `SM_Water_Basin.uasset`, this note, `env_import.py`). Live Gym resources untouched at that point. Nothing judged by eye.
-**Since then (current state):** the meshes are used live through `DisplayMesh` / `DiscDisplayMesh` (`NomadsEnv/env_live.py`, `Notes/interact-env.md`); the `ENVDISPLAY_Campfire_*` copies became `B3_Campfire_*` Blueprints (`Notes/art-gym-vegetation-batch3.md`); a live campfire (`ANomadsEnvProp`, Is Light Source) now blocks nomads and cuts the NavMesh (MS2 T6, `Blocker` capsule in `NomadsEnvProp.cpp`). Sections 2 to 8 describe the first import test.
+**Since then (current state):** the meshes are used live through `DisplayMesh` / `DiscDisplayMesh` (`NomadsEnv/env_live.py`, `Notes/interact-env.md`); the `ENVDISPLAY_Campfire_*` copies became `B3_Campfire_*` Blueprints (`Notes/interact-env.md`); a live campfire (`ANomadsEnvProp`, Is Light Source) now blocks nomads and cuts the NavMesh (MS2 T6, `Blocker` capsule in `NomadsEnvProp.cpp`). Sections 2 to 8 describe the first import test.
 
 ## 1. Assets (`/Game/Nomads/Environment/`)
 | Folder | Meshes | Size W×D×H cm (= Roundtrip.csv) | Simple collision (read back) |
