@@ -4,7 +4,25 @@ The user asked “Have you considered art requirements for the above features, a
 
 ## Current work
 
-Offline production for parts 1–5 ran 27 December 2026, 21:00–21:11 UTC. All six specialists finished. Source art, scripts and checks stay in [Saved/MS4Art](../nomads_v1/Saved/MS4Art/). No game assets have been saved. The Producer clears each piece once its gameplay target passes QA and assigns an Editor slot. The owning lanes connect the new assets and keep the existing fallback when a slot is empty.
+Offline production for parts 1–5 ran 27 December 2026, 21:00–21:11 UTC. Source art, scripts and checks stay in [Saved/MS4Art](../nomads_v1/Saved/MS4Art/). At 21:16 UTC the Producer cleared import of the 17 new assets after Behaviour and World finish their Editor visits. The owning lanes connect each piece only after its gameplay target passes QA. Empty slots keep their existing fallback.
+
+The import specialist saved all **17 new assets** in the real project and reloaded them in a fresh rendered Editor. See the [package list](../nomads_v1/Saved/MS4Art/Install/packages.txt) and [reload receipt](../nomads_v1/Saved/MS4Art/Install/verify-before-212109.json). No binding, gameplay or level changes. The Producer will flag when T4 has passed for the zone edge.
+
+**Producer commit check.** The project's `Build/` ignore rule hides ten of the new packages. When committing, explicitly include the five named assets in each of the two Build folders below with `git add -f -- <exact paths>`. Check the staged list for all 17. Future zone materials in that folder will need the same care.
+
+## Imported assets and owner checks
+
+Paths start at `/Game/Nomads/`. All material and mesh assignments to gameplay slots belong to the named owners after QA.
+
+| Owner | Paths and checks |
+|---|---|
+| Build menu | `UI/MS4/Build/T_{Build,Campfire,Stockpile,CampsiteZone,Erase}`. All five UI textures read back at 64 × 64 after texture compilation. Check 32 px in the HUD with labels. |
+| Behaviour | `Biped/Animations/A_Biped_Build` has 81 keys in 2 s, shared skeleton, root motion off. [Dog check](../nomads_v1/Saved/MS4Art/Paw/result.json) used compressed Unreal poses with the original weighted arm surfaces. The lowest point goes 0.978 cm below a flat floor on the left and 0.975 cm on the right. Retain the shared clip for now. Check varied terrain, facing and spacing in play. |
+| World and Search | `Environment/MS4/Campfire/SM_Campfire_Medium_{Low,Out}`. Both 182 cm across. Keep gameplay bounds and clear any inherited material overrides. |
+| World | `Environment/MS4/Loose/SM_Loose_{Plants,Wood,Rock,Water}`. Use unit scale. Each pickup has one convex hull. |
+| World, Build menu and Search | `Environment/MS4/Build/M_PreviewSite`, `SM_SiteCampfire_{01,02}`, `SM_SiteStockpile_{01,02}`. Use the preview until first work or delivery, then switch to the stage's own material. Preserve selection through gaps. |
+
+## Production references
 
 | Order | Piece and purpose | Status |
 |---|---|---|
@@ -13,7 +31,7 @@ Offline production for parts 1–5 ran 27 December 2026, 21:00–21:11 UTC. All 
 | 3 · T13 and T8 | Low wood and cold ash must be distinct from a full fire at play zoom. | [Full, low, out comparison](../nomads_v1/Saved/MS4Art/Fire/FireStates.png), [FBX checks](../nomads_v1/Saved/MS4Art/Fire/validation.json). Identical stone positions, 182 cm span. Try half size for the low flame. Verify the material’s 46 cm vertical displacement against the 23 cm crown. Keep original blocker and registration height. |
 | 4 · T15 | Loose resources must read differently from stored or growing ones. | [Stored and loose](../nomads_v1/Saved/MS4Art/Loose/Loose.png) and [offline checks](../nomads_v1/Saved/MS4Art/Loose/verification.json). Cut leaves, crossed logs, split stones, stoppered flask. Positions at 2 m spacing are illustrative. Check actual pickup, scale and selection on removal. |
 | 5 · T2 and T12 | Indicate valid and blocked placement, then show construction progress. | [Placement study](../nomads_v1/Saved/MS4Art/Preview/Preview.png), [construction stages](../nomads_v1/Saved/MS4Art/Stages/SiteStages.png) and [binding guide](../nomads_v1/Saved/MS4Art/Stages/README.md). All four FBXs passed reimport with zero vertex drift. Medium fire at unit scale. Stockpile XY scale is patch radius in cm divided by 310, Z stays 1. Keep selection through the gaps. |
-| 6 · T4 | Mark the merged boundary while Build is open, including at night. | Needs T4 and the drawing method |
+| 6 · T4 | Mark the merged boundary while Build is open, including at night. | World specified the segment data. Await Producer confirmation that T4 passed. |
 | 7 · T10 | Lie down and sleep. | Only if T10 starts |
 
 ## Where to tune

@@ -75,7 +75,7 @@ async def part_a():
     N["log_sample_ready_vs_after"] = {n: [snap_ready[n]["log"][-8:], after[n]["log"][-10:]] for n in list(after)[:2]} if snap_ready else None
     ok("t22_log_kept_through_the_change", bool(snap_ready) and not bad_log, bad_log)
     ok("t22_all_inside_the_walls_and_released", all(bounds_ok(u) and not u.is_held_still() for u in alive()), [(u.get_nomad_number(), round(u.get_actor_location().x), round(u.get_actor_location().y), u.is_held_still()) for u in alive() if not bounds_ok(u) or u.is_held_still()])
-    ok("t22_new_stockpile_is_empty", all(j.get_stockpile().get_stored_amount(t) == 0 for t in TYPES), [j.get_stockpile().get_stored_amount(t) for t in TYPES])
+    ok("t22_new_region_has_no_stockpile", not j.get_stockpile(), str(j.get_stockpile()))
     N["map_change_seconds"] = [round(v, 2) for v in j.get_last_change_seconds()]
 
     # ---- 2. cancel while packing

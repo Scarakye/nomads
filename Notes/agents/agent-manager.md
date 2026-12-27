@@ -24,14 +24,14 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-27, 20:47 UTC)
+## State (2026-12-27, 21:18 UTC)
 - **MS1 and MS2** are closed and in `main` (not pushed). 19 targets in about 6 h 35 min, 25 in 6 h 22 min.
 - **MS3** (`Notes/milestones/M3-third-milestone.md`): all 27 targets built and tested on 2026-12-24 in 7 h 15 min, 84 min of it a Claude limit (first real Codex handover: worked, T23). Committed on its branch, not approved, not merged:
   "Forget the MS3 feedback for now" (user, 2026-12-27, from the Producer).
-- **MS4 "the campsite"** (`Notes/milestones/M4-campsite.md`): list final (13 Must, 3 Stretch), no "go" yet. It branches from MS3's branch.
+- **MS4 "the campsite"** (`Notes/milestones/M4-campsite.md`): **running since 2026-12-27 20:59 UTC**, 16 targets (13 Must, 3 Stretch). It branches from MS3's branch.
 - **Fresh team before MS4: done 2026-12-27, 20:41 to 20:47 UTC.** A Sonnet helper corrected the 21 notes older than their code in about 4 min (three spot checks against the code were right; Blueprint values not checked). MS3 lanes A, B and D
   settled. New threads: Agent Manager, Producer, Dashboard Keeper. Codex Advisor (112k of 160k) and Designer (191k of 250k) were not due. QA is at 289k, but starts each request with fresh memory.
-- **Next:** the Producer collects MS4's estimates from new lane sessions, then the go check, then the user's "go".
+- **During MS4:** each report of the Dashboard Keeper (one per build point) wakes the Agent Manager: clear what it can't, end the turn. First one: 21:17 UTC, after build 1, worked.
 - **First tries in MS4:** two new rules in `milestones.md` (user's yes, 2026-12-24): "The loop", step 3 (whoever changes a rule corrects its old checks) and "When Claude runs out of usage", step 5 (Codex runs the waiting tests).
 - From 2026-12-24 to 2026-12-26 Codex was to do all building work because Claude was low on tokens; that is over and removed from `roles.md`.
 - **The user was away from the PC from 2026-12-24 00:11 UTC** (whether they are back: `board.md`, or their own words) and answers from their phone: "can you ensure all requests can be completed from my phone?" The Producer has this, with how to ask.
@@ -125,7 +125,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 
 - 2026-12-23 · "yes to the CLAUDE.md line": one build at a time, never while an Editor is open on the same copy of the project.
 
-- 2026-12-27 · "Don't forget to keep the dashboard updated during milestone work": the Producer asks the Dashboard Keeper for a full update at every build point (`milestones.md`, "Lanes"). First used in MS4; check there that it happens.
+- 2026-12-27 · "Don't forget to keep the dashboard updated during milestone work": the Producer asks the Dashboard Keeper for a full update at every build point (`milestones.md`, "Lanes"). First used at MS4's build 1.
 
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.

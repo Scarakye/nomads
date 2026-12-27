@@ -5,7 +5,10 @@
 #include "NomadsResource.h" // ENomadsResourceType
 #include "NomadsSite.generated.h"
 
+class ANomadsTimeWeather;
 class ANomadsUnit;
+class ULocalLightComponent;
+class UStaticMesh;
 class UStaticMeshComponent;
 
 UENUM(BlueprintType)
@@ -115,6 +118,8 @@ public:
 	void SetMaxNomads(int32 Count);
 
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void PostInitializeComponents() override;
+	virtual void Destroyed() override;
 
 protected:
 	// In NomadsSiteLook.cpp: the site joins and leaves the campsite's list here.
@@ -135,9 +140,31 @@ private:
 	TWeakObjectPtr<AActor> FinishedActor;
 
 	// State of the building logic (NomadsSite.cpp).
+	bool HasWork() const;
+	int32 GetCost(ENomadsResourceType Type) const;
+	float GetWorkNeeded() const;
+	/** Sends the nomads away, keeping the first Keep of them. */
+	void ReleaseNomads(int32 Keep);
+	void ShowBuildingStage();
+	void ShowFireState();
+
 	TMap<ENomadsResourceType, int32> Delivered;
 	float WorkSeconds = 0.0f;
-	float Fuel = 0.0f;
-	int32 MaxNomads = 3;
+	/** Days of burning left. A fire has one day the moment it is finished (the wood it was built with). */
+	float Fuel = 1.0f;
+	/** Below 0 = the default of this kind (DA_NomadsCamp). */
+	int32 MaxNomads = -1;
 	TArray<TWeakObjectPtr<ANomadsUnit>> Nomads;
+
+	bool bSeenFinished = false;
+	float PickTimer = 0.0f;
+	float LastDays = -1.0f;
+	TWeakObjectPtr<ANomadsTimeWeather> Clock;
+
+	/** The finished campfire's own look, noted before it is changed. */
+	TWeakObjectPtr<UStaticMeshComponent> Hearth;
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMesh> HearthFullMesh;
+	TMap<TWeakObjectPtr<USceneComponent>, FVector> FlameScales;
+	TMap<TWeakObjectPtr<ULocalLightComponent>, float> LightRadii;
 };

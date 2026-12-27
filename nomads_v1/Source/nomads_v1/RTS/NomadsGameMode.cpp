@@ -5,9 +5,11 @@
 #include "NomadsRTSController.h"
 #include "NomadsUnit.h"
 #include "Appearance/NomadBipedAppearanceComponent.h"
+#include "Campsite/NomadsCampSettings.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
 #include "NavigationSystem.h"
+#include "UObject/ConstructorHelpers.h"
 
 ANomadsGameMode::ANomadsGameMode()
 {
@@ -15,6 +17,10 @@ ANomadsGameMode::ANomadsGameMode()
 	PlayerControllerClass = ANomadsRTSController::StaticClass();
 	HUDClass = ANomadsHUD::StaticClass();
 	TestUnitClass = ANomadsUnit::StaticClass();
+
+	// A hard link: what the asset points to is in the packaged game. Optional: without it the numbers in the class apply.
+	static ConstructorHelpers::FObjectFinderOptional<UNomadsCampSettings> Camp(TEXT("/Game/Nomads/Data/DA_NomadsCamp.DA_NomadsCamp"));
+	CampSettings = Camp.Get();
 }
 
 void ANomadsGameMode::StartPlay()

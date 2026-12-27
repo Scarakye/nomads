@@ -5,6 +5,7 @@
 #include "AITypes.h"
 #include "GameplayTagContainer.h"
 #include "NomadsResource.h"
+#include "NomadsResourcePatch.h"
 #include "NomadsPace.h"
 #include "NomadsCheats.h"
 #include "NomadsUnit.generated.h"
@@ -300,13 +301,17 @@ public:
 	bool IsLeaving() const { return bLeaving; }
 	bool HasPacked() const { return bPacked; }
 	void SetPacked() { bPacked = true; }
+	/** Done with this stockpile (packed there, or no way to it). With several it goes on to the next (MS4 T8). */
+	void NotePackedAt(const ANomadsResourcePatch* Patch) { PackedAt.AddUnique(Patch); }
+	bool HasPackedAt(const ANomadsResourcePatch* Patch) const { return PackedAt.Contains(Patch); }
+	bool HasPackedAnywhere() const { return PackedAt.Num() > 0; }
 	/** Should it (go back to) leaving now? Read by the StateTree condition "Unit: Should Leave". */
 	bool ShouldLeave() const;
 
 	// --- Building and feeding sites (MS4 T12, T13; code in NomadsUnitSites.cpp; Notes/campsite-behaviour.md) ---
 	// The site job lasts like bLeaving: rests, meals and rescues come in between, then "Unit: Should Build" takes it up again.
 
-	/** Takes on this site's job. Only ANomadsSite::AddNomad calls it. False = it can't now (down, held, moving with the tribe). */
+	/** Takes on this site's job. Only ANomadsSite::AddNomad calls it. False = it can't now (down, moving with the tribe; not by the player: busy). */
 	bool JoinSite(ANomadsSite* Site, bool bByPlayer);
 	/** Gives the job up. What it carries stays in the bag. Tells the site. */
 	void LeaveSite();
@@ -334,13 +339,28 @@ public:
 	void SetSiteClaim(ENomadsResourceType Type, int32 Count) { SiteClaimType = Type; SiteClaimCount = Count; }
 	void ClearSiteClaim() { SiteClaimCount = 0; }
 
-	/** Units the site still lacks and nobody else is getting. */
+	/** Units the site still lacks and nobody else is getting or carrying. */
 	int32 GetUnclaimedForSite(const ANomadsSite* Site, ENomadsResourceType Type) const;
 
 	/** Its gather job is for the site: it stops as soon as it has what is needed. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Site")
 	bool IsGatheringForSite() const;
 	void SetGatheringForSite(bool bNow) { bGatheringForSite = bNow; }
+	/** Gathering for its site, and what it carries (or what others bring) is enough: stop. */
+	bool IsSiteNeedCovered() const;
+	/** The nearest one it knows for its site: inside the zone first. Leaves out one it just could not get to. */
+	ANomadsResource* FindForSite(ENomadsResourceType Type) const;
+	/** No site picks it for so long (it could not get there, or nobody knows where the material is). */
+	void DelaySiteWork(float Seconds);
+
+	/** "campfire" or "stockpile", for log lines. */
+	static const TCHAR* GetSiteName(const ANomadsSite* Site);
+	/** Walks to a free place beside the site. Invalid = no way. */
+	FAIRequestID StartMoveToSite(const ANomadsSite* Site, float StandGap);
+	/** Walks onto the near part of a stockpile. AimFraction = share of its radius from the centre. */
+	FAIRequestID StartMoveToPatch(const ANomadsResourcePatch* Patch, float AimFraction);
+	/** Where a full bag goes: a site that needs something in it, else the stockpile. An ordered delivery always goes to the stockpile. */
+	const AActor* ChooseDropOffTarget() const;
 
 	/** The nearest site that lacks something in this nomad's bag (a campfire comes before every stockpile), or null. */
 	ANomadsSite* FindSiteForBag() const;
@@ -543,7 +563,7 @@ public:
 	void SetGatherTarget(ANomadsResource* Resource);
 
 	UFUNCTION(BlueprintCallable, Category = "Unit|Gathering")
-	void ClearGatherTarget() { GatherTarget = nullptr; bHasStandPoint = false; GatherProgress = 0.0f; UnitsUntilBored = 0; bBoredDelivers = false; }
+	void ClearGatherTarget() { GatherTarget = nullptr; bGatheringForSite = false; bHasStandPoint = false; GatherProgress = 0.0f; UnitsUntilBored = 0; bBoredDelivers = false; }
 
 	/** Seconds worked towards the next unit of the current gather job. Kept through rests and meals; reset when the job changes. */
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
@@ -678,6 +698,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	float GetGatherSecondsPerUnit() const { return GatherSecondsPerUnit / GetRate(ENomadsRate::Gather); }
+	/** For this resource: a loose one is only picked up (MS4 T15), the others take the usual time. */
+	float GetSecondsPerUnitOf(const ANomadsResource* Resource) const;
 
 	UFUNCTION(BlueprintPure, Category = "Unit|Gathering")
 	float GetGatherStaminaDrainPerSecond() const { return GatherStaminaDrainPerSecond * GetRate(ENomadsRate::StaminaDrain); }
@@ -1354,6 +1376,7 @@ private:
 
 	bool bLeaving = false;
 	bool bPacked = false;
+	TArray<TWeakObjectPtr<const ANomadsResourcePatch>> PackedAt;
 	TArray<TWeakObjectPtr<const AActor>> FailedRescueSources;
 	TWeakObjectPtr<const ANomadsResource> NoRoomResource;
 	float NoRoomUntil = 0.0f;
@@ -1368,6 +1391,7 @@ private:
 	bool bWorkingOnSite = false;
 	ENomadsResourceType SiteClaimType = ENomadsResourceType::Wood;
 	int32 SiteClaimCount = 0;
+	float SiteRetryTime = 0.0f;
 
 	// --- The zone and the campfire (MS4 T6, T7) ---
 

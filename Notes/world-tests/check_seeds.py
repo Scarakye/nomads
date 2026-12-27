@@ -66,11 +66,11 @@ async def body():
                 built += 1
                 slowest = max(slowest, j.get_last_change_seconds()[1])
                 fires = [a for a in D.GS.get_all_actors_of_class(w, ue.NomadsEnvProp) if a.is_light_source]
-                patch = j.get_stockpile()
-                if not fires or not patch:
-                    bad.append("%d (%d,%d): campfire %d, stockpile %s" % (seed, x, y, len(fires), bool(patch)))
+                # MS4 T3: a new region starts with nothing built.
+                if fires or j.get_stockpile():
+                    bad.append("%d (%d,%d): campfire %d, stockpile %s" % (seed, x, y, len(fires), bool(j.get_stockpile())))
                     continue
-                camp = NAV.project_point_to_navigation(w, patch.get_actor_location(), None, None, ue.Vector(200, 200, 250))
+                camp = NAV.project_point_to_navigation(w, j.get_arrival_point(), None, None, ue.Vector(200, 200, 250))
                 kinds = set()
                 for r in D.GS.get_all_actors_of_class(w, ue.NomadsResource):
                     kinds.add(str(r.get_resource_type()))

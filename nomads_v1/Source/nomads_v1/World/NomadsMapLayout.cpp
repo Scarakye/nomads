@@ -236,9 +236,9 @@ FString FNomadsMapLayout::FindProblem(const FNomadsMapAmounts& Amounts) const
 	}
 
 	auto Count = [&](ENomadsMapThing Kind) { return Counts[static_cast<uint8>(Kind)]; };
-	if (Count(ENomadsMapThing::Campfire) != 1 || Count(ENomadsMapThing::Stockpile) != 1)
+	if (Count(ENomadsMapThing::Campfire) != 0 || Count(ENomadsMapThing::Stockpile) != 0)
 	{
-		return TEXT("not one campfire and one stockpile");
+		return TEXT("something is already built");
 	}
 	auto Enough = [](int32 Smallest) { return FMath::DivideAndRoundUp(FMath::Max(0, Smallest) * 3, 4); };
 	if (Count(ENomadsMapThing::Water) < 1 || Count(ENomadsMapThing::Tree) < Enough(Amounts.Groves.Min * Amounts.TreesPerGrove.Min)

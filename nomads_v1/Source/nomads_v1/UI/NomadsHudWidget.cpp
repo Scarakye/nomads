@@ -10,6 +10,8 @@
 #include "NomadsIdButton.h"
 #include "NomadsFlowWidgets.h"
 #include "NomadsWorldMapWidget.h"
+#include "NomadsBuildMenuWidget.h"
+#include "NomadsSitePanelWidget.h"
 #include "World/NomadsJourneySubsystem.h"
 #include "Resources/NomadsResource.h"
 #include "Resources/NomadsResourcePatch.h"
@@ -141,6 +143,17 @@ void UNomadsHudWidget::CreateJourneyWidgets()
 	{
 		return;
 	}
+	// Build menu and site panel: in every level, above the HUD and under the journey's screens.
+	BuildMenuWidget = CreateWidget<UNomadsBuildMenuWidget>(Player, UNomadsBuildMenuWidget::StaticClass());
+	if (BuildMenuWidget)
+	{
+		BuildMenuWidget->AddToViewport(5);
+	}
+	SitePanelWidget = CreateWidget<UNomadsSitePanelWidget>(Player, UNomadsSitePanelWidget::StaticClass());
+	if (SitePanelWidget)
+	{
+		SitePanelWidget->AddToViewport(5);
+	}
 	// Both sit above the HUD and show nothing outside a journey.
 	WorldMapWidget = CreateWidget<UNomadsWorldMapWidget>(Player, UNomadsWorldMapWidget::StaticClass());
 	if (WorldMapWidget)
@@ -175,6 +188,14 @@ void UNomadsHudWidget::NativeDestruct()
 	if (WorldMapWidget)
 	{
 		WorldMapWidget->RemoveFromParent();
+	}
+	if (BuildMenuWidget)
+	{
+		BuildMenuWidget->RemoveFromParent();
+	}
+	if (SitePanelWidget)
+	{
+		SitePanelWidget->RemoveFromParent();
 	}
 	if (ANomadsPortraitStudio* Studio = PortraitStudio.Get())
 	{

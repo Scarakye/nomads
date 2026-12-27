@@ -26,8 +26,10 @@ class NOMADS_V1_API UNomadsSearchComponent : public UActorComponent
 public:
 	UNomadsSearchComponent();
 
-	/** The nearest resource of this type the nomad knows of, in that area. Null = it knows of none. */
-	ANomadsResource* FindKnown(ENomadsResourceType Type, ENomadsSearchArea Area = ENomadsSearchArea::Anywhere) const;
+	/** The nearest resource of this type the nomad knows of, in that area. Null = it knows of none.
+	 *  Except: one to leave out, e.g. a resource it just failed to reach. */
+	ANomadsResource* FindKnown(ENomadsResourceType Type, ENomadsSearchArea Area = ENomadsSearchArea::Anywhere,
+		const AActor* Except = nullptr) const;
 
 	/** A job (building, a fire) lacks this type and the nomad knows none: search for it. Clear it when the job ends. */
 	void SetJobWant(ENomadsResourceType Type) { JobWant = Type; }
@@ -39,37 +41,45 @@ public:
 	/** What it is searching for (a need comes before a job). False = nothing. */
 	bool GetWanted(ENomadsResourceType& OutType) const;
 
-	/** The next place to walk to: the nearest reachable ground it has not seen. False = none left. */
+	/** The next place to walk to: reachable ground it has not seen, ahead of it if possible. False = none left.
+	 *  For a need that is not urgent, only ground inside the campsite zone counts. */
 	bool GetExploreGoal(FVector& OutGoal);
 
-	/** The Search task reports its start and its end. bGaveUp: nothing found, so wait RetrySeconds (and say so in the log). */
+	bool HasSeen(const FVector& Point) const { return SeenCells.Contains(ToCell(Point)); }
+	/** Ticks a place off without seeing it (it could not be walked to). */
+	void MarkSeen(const FVector& Point) { SeenCells.Add(ToCell(Point)); }
+
+	/** The Search task reports its start and its end. bGaveUp: nothing found, so wait (and say so in the log). */
 	void BeginSearch();
 	void EndSearch(bool bGaveUp);
 
 	/** A search that found nothing for this long is given up. */
-	float GetMaxSearchSeconds() const { return MaxSearchSeconds; }
+	float GetMaxSearchSeconds() const;
 
 	/** Forgets which ground was seen (a new map). */
-	void ForgetGround() { SeenCells.Reset(); }
+	void ForgetGround();
 
 protected:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	// --- Tuning (placeholders; edit on BP_NomadsUnit -> Search) ---
-
-	/** Side of one square of "ground I have seen". */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Search", meta = (ClampMin = 100, Units = "cm"))
-	float CellSize = 400.0f;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Search", meta = (ClampMin = 1, Units = "s"))
-	float MaxSearchSeconds = 300.0f;
-
-	/** After giving up, no new search for this long. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Search", meta = (ClampMin = 0, Units = "s"))
-	float RetrySeconds = 120.0f;
-
 private:
+	/** What a need or the job wants and no source is known of, whether or not it may search right now. */
+	bool GetNeedWanted(ENomadsResourceType& OutType) const;
+	bool IsBlocked(ENomadsResourceType Type) const;
+	float GetCellSize() const;
+	FIntPoint ToCell(const FVector& Point) const;
+
+	/** A search that was given up: no new one before Until. A search kept inside the zone doesn't block an urgent one. */
+	struct FGiveUp
+	{
+		double Until = 0.0;
+		bool bZoneOnly = false;
+	};
+
 	TSet<FIntPoint> SeenCells;
 	TOptional<ENomadsResourceType> JobWant;
-	double RetryAt = 0.0;
+	TMap<ENomadsResourceType, FGiveUp> GivenUp;
+	ENomadsResourceType SearchingFor = ENomadsResourceType::Water;
+	bool bSearching = false;
+	bool bZoneOnly = false;
 };

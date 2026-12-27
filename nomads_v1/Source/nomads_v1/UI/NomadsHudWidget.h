@@ -15,6 +15,8 @@ class UImage;
 class UCanvasPanel;
 class UGridPanel;
 class UNomadsBarsWidget;
+class UNomadsBuildMenuWidget;
+class UNomadsSitePanelWidget;
 class UNomadsJourneyWidget;
 class UNomadsWorldMapWidget;
 class UNomadsListRowWidget;
@@ -457,6 +459,12 @@ private:
 
 	void HandleRowClicked(ANomadsUnit* Unit);
 	static void SetTextIfChanged(UTextBlock* Block, const FText& NewText);
+
+	// MS4: the Build menu (bottom centre) and the selected site's panel (top right).
+	UPROPERTY()
+	TObjectPtr<UNomadsBuildMenuWidget> BuildMenuWidget;
+	UPROPERTY()
+	TObjectPtr<UNomadsSitePanelWidget> SitePanelWidget;
 
 	UPROPERTY()
 	TArray<TObjectPtr<UNomadsListRowWidget>> Rows;

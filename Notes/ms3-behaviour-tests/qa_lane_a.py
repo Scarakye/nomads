@@ -5,6 +5,8 @@ import json, os, re, sys, traceback
 HERE = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
 sys.path.insert(0, HERE + "/../ms2-behaviour-tests")
 from ms2_common import *
+sys.path.insert(0, HERE + "/../ms4-world-tests")
+import camp_cheat
 
 CH = ue.NomadsCheat
 PART = os.environ.get("QA_PART", "orders")
@@ -455,7 +457,7 @@ def calm_and_fed():
 
 
 def set_stock(amounts_by_type):
-    pile = journey().get_stockpile()
+    pile = camp_cheat.stockpile(journey())
     for t in (RT.WATER, RT.PLANTS, RT.WOOD, RT.ROCK):
         pile.withdraw(t, pile.get_stored_amount(t))
         if amounts_by_type.get(t):

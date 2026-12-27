@@ -15,13 +15,13 @@ Done when:   the button opens and closes the menu; each option starts its tool; 
 Your eye:    does the menu fit the HUD, and is it clear?
 Don't:       no other buildings, no building costs.
 
-### T2 · Designate a campfire and a stockpile · Must | open
+### T2 · Designate a campfire and a stockpile · Must | working
 Player sees: "When I choose one, a preview follows the mouse. When I click, the site is marked there." Free and instant, as many as I like.
 Done when:   the preview shows whether the spot is allowed; not on water, a slope, a resource or another site; the marked site is easy to tell from a finished one; removing it: T15.
 Your eye:    does placing feel good?
 Don't:       a marked site gives no light and stores nothing yet; generated campfires and stockpiles stay in the Gym.
 
-### T3 · A journey starts with nothing built · Must | open
+### T3 · A journey starts with nothing built · Must | working
 Player sees: "When I start a journey, six nomads stand in the middle of the region", with no campfire and no stockpile. The same in every region the tribe enters for the first time.
 Done when:   checked on 50 generated regions: no site, nomads near the middle on walkable ground, water and plants reachable; without a stockpile nomads keep their load and nobody gets stuck; without a fire they get through the first night.
 Your eye:    is it clear what to do first?
@@ -33,13 +33,13 @@ Done when:   a circle around each (radius 15 m*); circles that touch become one 
 Your eye:    is the zone easy to see, day and night?
 Don't:       the zone is never a wall.
 
-### T5 · Mark the zone yourself · Must | open
+### T5 · Mark the zone yourself · Must | working
 Player sees: "When I choose 'Campsite zone', I paint the area that belongs to it, and I can erase it."
 Done when:   painted ground is added to the circles; erasing doesn't touch the circles; the whole region can be marked; the zone stays when the game speed changes.
 Your eye:    does painting feel easy?
 Don't:       no price for a large zone yet.
 
-### T6 · Nomads live inside the zone · Must | open
+### T6 · Nomads live inside the zone · Must | working
 Player sees: "Without an order, nomads wander, gather, watch and rest inside the zone. They only leave when I order it."
 Done when:   over 2 game days nobody leaves by its own choice, except for an urgent need (80 %) or a rescue with no help inside, or a search (T14); an order leads out, and afterwards the nomad walks back in; with several stockpiles and fires it uses the nearest that fits; before the first site they live as today; a zone that changes under a nomad's feet doesn't stop it for good.
 Your eye:    does it look natural, not like a fence?
@@ -69,19 +69,19 @@ Done when:   the 2 wood of the build cover the first day; each further day (20 m
 Your eye:    do you notice in time that a fire is running low?
 Don't:       a fire doesn't collect more than it needs for the next day*.
 
-### T14 · Search for missing rock and wood · Must | open
+### T14 · Search for missing rock and wood · Must | working
 Player sees: "If there is no rock or wood in the campsite, nomads leave it to explore, discover the resources, and then gather and use them."
 Done when:   material inside the zone or in a stockpile is used first; none there: a nomad goes to a place it remembers, else it explores unseen ground until it sees some; it never walks straight to a resource nobody has discovered; afterwards it returns to the zone; nothing in the whole region: it stops after a while and the log says so.
 Your eye:    does the search look like exploring, not like wandering lost?
 Don't:       exploring only for a site or a fire (GDD: exploring by personality comes later).
 
-### T15 · Remove a site · Must | open
+### T15 · Remove a site · Must | working
 Player sees: "When I remove a stockpile that contains resources, they remain as loose objects on the ground."
 Done when:   any campfire or stockpile can be removed, finished or not; its circle leaves the zone, painted ground stays; loose resources keep type and amount and can be picked up; nomads never drop things off there; nothing gets lost or doubled; nomads on their way to it choose something else.
 Your eye:    are loose resources easy to see?
 Don't:       no refund for a campfire.
 
-### T16 · Food and water must be discovered too · Must | open
+### T16 · Food and water must be discovered too · Must | working
 Player sees: "One rule for everything": a hungry or thirsty nomad goes to what it sees or remembers, and otherwise explores.
 Done when:   an undiscovered plant or pond is never the goal, not for a rescue either; a remembered one is; knowing none, the nomad explores (T14's search) and drinks or eats when it finds something; on 20 generated regions, a tribe without orders finds water and food in time, or the report says how often it doesn't.
 Your eye:    is survival fair?
@@ -164,6 +164,9 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:06 Codex, made but not yet in the project (`nomads_v1/Saved/MS4Art/`): 5 icons · `A_Biped_Build` (check facing and spacing in play) · hearths low and out (flame 0.5x for low; check for a gap above the log). They need an Editor turn to import, after build 1.
 - 21:14 Codex also made the preview material, building stages and loose resources, same folder. Codex Advisor refreshed. Left: zone edge (after T4), sleeping pose (only if T10 starts).
 - 21:15 build 1 (shared headers) ready, 12 min. Lanes start: World T4, Build menu T1, Behaviour T12, Search the site's logic. Editor order in the real project: Behaviour (`ST_Nomad`), World (`DA_NomadsCamp`), Codex (imports).
+- 21:22 build 2 started: T1, T2, T3, T4, T5, T14, T15, T16, the site's logic and panel, T6 in `Survival/`. Without Behaviour's T12, which goes into build 3. All other code was written 6 min after build 1.
+- 21:21 Codex's 17 assets are imported, bound to no slot yet; captures follow after build 2. **Commit with `git add -f`:** `.gitignore` hides `Content/Nomads/UI/MS4/Build/` and `Content/Nomads/Environment/MS4/Build/` (10 assets). `ST_Nomad` and `DA_NomadsCamp` are saved.
+- 21:24 build 2 ready (first try failed on two missing includes in headers). Lanes test their own targets first, then QA: World and then Search in the test copy, Build menu in the real project. Behaviour finishes T12 and World applies T8 for build 3.
 
 ## Ideas
 None yet.

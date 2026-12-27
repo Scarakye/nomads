@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "NomadsResource.h"
+#include "NomadsResourcePatch.h"
 #include "NomadsSurvivalComponent.generated.h"
 
 class ANomadsUnit;
@@ -100,6 +101,10 @@ public:
 
 	/** The need is high enough to act on (at or above ActThreshold). Never for a collapsed or dead nomad. */
 	bool IsNeedy(ENomadsResourceType Type) const;
+
+	/** It knows where to get this type: own supply, a stockpile, a resource it remembers, or a carrier close by. */
+	bool HasKnownSource(ENomadsResourceType Type) const;
+	float GetUrgentThreshold() const { return UrgentThreshold; }
 
 	float GetCollapseThreshold() const { return CollapseThreshold; }
 	float GetCollapseSecondsToDeath() const { return CollapseSecondsToDeath; }
@@ -294,9 +299,9 @@ private:
 	FString MealIntro;
 	int32 UnitsThisMeal = 0;
 	/** Nearest stockpile holding Type within Radius of its edge, or null. OutGap = distance (cm) to its edge. */
-	ANomadsResourcePatch* FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly = false) const;
+	ANomadsResourcePatch* FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly = false, bool bZoneOnly = false) const;
 	/** Nearest Water / Plants resource of Type (not a work site) within Radius of its edge, or null. OutGap = distance (cm) to its edge. */
-	ANomadsResource* FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly = false) const;
+	ANomadsResource* FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly = false, bool bZoneOnly = false) const;
 	ANomadsUnit* FindCarrierFor(ENomadsResourceType Type) const;
 	bool ChooseSourceFor(ENomadsResourceType Type, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier,
 		ANomadsResource*& OutResource) const;

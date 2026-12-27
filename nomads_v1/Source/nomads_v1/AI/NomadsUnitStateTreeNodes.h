@@ -737,7 +737,6 @@ struct FNomadsLeaveTaskData
 	float Closest = 0.0f; // nearest it has been to the stockpile on this walk (cm)
 	float RetryWait = 0.0f; // pause before walking there again after a walk that ended short
 	TWeakObjectPtr<ANomadsResourcePatch> Patch;
-	TArray<TWeakObjectPtr<ANomadsResourcePatch>> Visited; // stockpiles it is done with (MS4 T8)
 };
 
 /** Packs at the stockpile (a fair share), walks to its spot at the map edge and waits there. */

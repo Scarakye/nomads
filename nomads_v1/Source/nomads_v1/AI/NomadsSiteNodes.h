@@ -70,6 +70,7 @@ struct FNomadsBuildTaskData
 	FAIRequestID MoveId;
 	int32 Retries = 0;
 	float Timer = 0.0f;
+	float Closest = 0.0f; // nearest it has been to the goal on this walk (cm)
 	TWeakObjectPtr<ANomadsSite> Site;
 	TWeakObjectPtr<ANomadsResourcePatch> Patch; // where it fetches material
 	ENomadsResourceType Type = ENomadsResourceType::Wood;

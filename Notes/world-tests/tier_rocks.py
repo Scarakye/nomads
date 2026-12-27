@@ -10,6 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "ms2-world-hud-tests"))
 import game_driver as D
 import unreal as ue
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ms4-world-tests"))
+import camp_cheat
 
 NAV = ue.NavigationSystemV1
 PHASE = ue.NomadsJourneyPhase
@@ -50,7 +52,7 @@ async def body():
                 j.cheat_new_world(seed) if first else j.cheat_go_to_map(ue.IntPoint(x, y))
                 first = False
                 await D.until(lambda: j.get_phase() == PHASE.ON_MAP, 40)
-                camp = round(j.get_stockpile().get_actor_location().z / 400) * 400
+                camp = round(j.get_arrival_point().z / 400) * 400
                 for r in D.GS.get_all_actors_of_class(w, ue.NomadsResource):
                     at = r.get_actor_location()
                     ground = round(at.z / 400) * 400

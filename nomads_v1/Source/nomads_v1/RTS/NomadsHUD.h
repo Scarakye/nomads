@@ -33,6 +33,13 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "HUD")
 	TSubclassOf<UNomadsHudWidget> HudWidgetClass;
 
+	/** The ring of the paint / erase brush (MS4 T5). */
+	UPROPERTY(EditAnywhere, Category = "Build")
+	FLinearColor BrushPaintColor = FLinearColor(0.09f, 0.97f, 0.31f, 0.9f);
+
+	UPROPERTY(EditAnywhere, Category = "Build")
+	FLinearColor BrushEraseColor = FLinearColor(1.0f, 0.045f, 0.035f, 0.9f);
+
 	UPROPERTY(EditAnywhere, Category = "Selection")
 	FLinearColor BoxFillColor = FLinearColor(0.1f, 1.0f, 0.2f, 0.15f);
 
@@ -40,6 +47,8 @@ protected:
 	FLinearColor BoxLineColor = FLinearColor(0.1f, 1.0f, 0.2f, 0.9f);
 
 private:
+	void DrawBrush();
+
 	UPROPERTY()
 	TObjectPtr<UNomadsHudWidget> HudWidget;
 

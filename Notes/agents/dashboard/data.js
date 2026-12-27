@@ -114,7 +114,7 @@ window.dashData({
     }
    ],
    "log": "27452c60-8a43-434d-97f2-b2cb71f05cde",
-   "tokens": 191197
+   "tokens": 204004
   },
   {
    "id": "producer",
@@ -269,7 +269,7 @@ window.dashData({
     }
    ],
    "log": "91de4f32-793a-43c9-abfb-558d73acffb6",
-   "tokens": 220381,
+   "tokens": 248274,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
@@ -336,12 +336,6 @@ window.dashData({
     }
    ],
    "done": [
-    {
-     "title": "T5 Trouble and Dead poses",
-     "start": "2026-12-23T15:32:38Z",
-     "min": null,
-     "end": "2026-12-23T15:38:03Z"
-    },
     {
      "title": "T23 Stockpile clips (offline)",
      "start": "2026-12-23T15:38:03Z",
@@ -695,10 +689,21 @@ window.dashData({
      "start": "2026-12-27T21:05:41Z",
      "min": 14,
      "end": "2026-12-27T21:10:47Z"
+    },
+    {
+     "title": "MS4 parts 1–5 · import and check 17 new art assets",
+     "start": "2026-12-27T21:17:27Z",
+     "min": 15,
+     "end": "2026-12-27T21:17:48Z"
     }
    ],
-   "log": "codex:01a2a664-db8a-7dd1-aa8f-875a525a2128",
-   "tokens": 168829,
+   "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
+   "tokens": 89300,
+   "current": {
+    "title": "Import art pieces 1 to 5",
+    "start": "2026-12-27T21:17:48Z",
+    "min": null
+   },
    "limit": 160000
   },
   {
@@ -716,8 +721,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "log": "6d5b4e34-5297-41c1-8d27-a22804e64eeb",
-   "tokens": 101139
+   "log": "effd6b00-823d-41cb-8d87-656515387226",
+   "tokens": 108556
   },
   {
    "id": "qa",
@@ -1161,14 +1166,6 @@ window.dashData({
    "reports": "Producer",
    "queue": [
     {
-     "title": "Step 1: interface (zone question, list of sites, settings)",
-     "min": 11
-    },
-    {
-     "title": "T4: the campsite zone",
-     "min": 20
-    },
-    {
      "title": "T3: a journey starts with nothing built",
      "min": 27
     },
@@ -1185,9 +1182,33 @@ window.dashData({
      "min": 14
     }
    ],
-   "done": [],
-   "log": "66658dfc-9e06-4935-b1de-bfc2f5e36630",
-   "tokens": 234095
+   "done": [
+    {
+     "title": "T4: the campsite zone",
+     "start": "2026-12-27T21:17:47Z",
+     "min": 20,
+     "end": "2026-12-27T21:18:06Z"
+    },
+    {
+     "title": "T4 campsite zone",
+     "start": "2026-12-27T21:18:06Z",
+     "min": 16,
+     "end": "2026-12-27T21:19:06Z"
+    },
+    {
+     "title": "T3 journey starts with nothing built",
+     "start": "2026-12-27T21:19:07Z",
+     "min": 27,
+     "end": "2026-12-27T21:20:42Z"
+    }
+   ],
+   "log": "695c9c6a-7cf4-498f-9a3a-8b47677492b1",
+   "tokens": 299823,
+   "current": {
+    "title": "T8 campsite when the tribe moves on",
+    "start": "2026-12-27T21:20:42Z",
+    "min": 27
+   }
   },
   {
    "id": "MS4 Menu",
@@ -1196,10 +1217,6 @@ window.dashData({
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
    "queue": [
-    {
-     "title": "MS4 T1: Build button and menu",
-     "min": 7
-    },
     {
      "title": "MS4 T2: designate a campfire and a stockpile",
      "min": 15
@@ -1211,6 +1228,10 @@ window.dashData({
     {
      "title": "MS4 T12: site panel",
      "min": 8
+    },
+    {
+     "title": "Test T1, T2, T5, T12 panel after build 2, then QA",
+     "min": 8
     }
    ],
    "done": [
@@ -1219,10 +1240,17 @@ window.dashData({
      "start": "2026-12-27T21:00:01Z",
      "min": 5,
      "end": "2026-12-27T21:01:58Z"
+    },
+    {
+     "title": "T1 Build button and menu",
+     "start": "2026-12-27T21:16:16Z",
+     "min": 3,
+     "end": "2026-12-27T21:20:48Z"
     }
    ],
-   "log": "9557341a-d195-4623-ae5c-d92082f8bd89",
-   "tokens": 268578
+   "log": "a115305c-aa1e-4d28-82f2-cfe046d3b35c",
+   "tokens": 234400,
+   "waiting": "build 2"
   },
   {
    "id": "MS4 Behaviour",
@@ -1231,10 +1259,6 @@ window.dashData({
    "model": "Opus 5.6 high",
    "reports": "Producer",
    "queue": [
-    {
-     "title": "T12 Nomads build the sites (without the panel)",
-     "min": 42
-    },
     {
      "title": "T13 The fire needs wood",
      "min": 16
@@ -1268,15 +1292,21 @@ window.dashData({
      "min": 11
     }
    ],
-   "done": [],
-   "log": "a6370d89-9a50-4f5a-82f7-279630ac1acc",
-   "tokens": 337172,
+   "done": [
+    {
+     "title": "Headers, then T12 nomads build the sites",
+     "start": "2026-12-27T21:00:21Z",
+     "min": 42,
+     "end": "2026-12-27T21:16:28Z"
+    }
+   ],
+   "log": "a4f74410-dae3-41f4-8060-69fec6072a32",
+   "tokens": 295962,
    "current": {
-    "title": "Headers, then T12 nomads build the sites",
-    "start": "2026-12-27T21:00:21Z",
+    "title": "T12 nomads build the sites",
+    "start": "2026-12-27T21:16:28Z",
     "min": 42
-   },
-   "waiting": "build 1 (shared headers)"
+   }
   },
   {
    "id": "MS4 Search",
@@ -1291,14 +1321,26 @@ window.dashData({
      "start": "2026-12-27T21:00:59Z",
      "min": null,
      "end": "2026-12-27T21:02:10Z"
+    },
+    {
+     "title": "Site logic (T12, T13)",
+     "start": "2026-12-27T21:16:21Z",
+     "min": null,
+     "end": "2026-12-27T21:18:30Z"
+    },
+    {
+     "title": "T14 search",
+     "start": "2026-12-27T21:18:30Z",
+     "min": null,
+     "end": "2026-12-27T21:20:52Z"
     }
    ],
    "log": "1f4b8d1e-2bdb-459a-be87-eef8dbe2cafd",
-   "tokens": 186103,
-   "waiting": "build 1"
+   "tokens": 305080,
+   "waiting": "build 2"
   }
  ],
- "updated": "2026-12-27T21:12:21Z",
+ "updated": "2026-12-27T21:22:54Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1980,7 +2022,12 @@ window.dashData({
   {
    "path": "Notes/nomad-behaviour.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameplayTags, NomadsRTSController, NomadsUnit, NomadsUnitStateTreeNodes"
+   "why": "Its code changed since the note was last checked: NomadsGameplayTags, NomadsRTSController, NomadsSurvivalComponent, NomadsUnit, NomadsUnitStateTreeNodes"
+  },
+  {
+   "path": "Notes/nomad-survival.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsSurvivalComponent"
   },
   {
    "path": "Notes/nomad-status.md",
@@ -2000,7 +2047,12 @@ window.dashData({
   {
    "path": "Notes/hud-features.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsUnit"
+   "why": "Its code changed since the note was last checked: NomadsHudWidget, NomadsUnit"
+  },
+  {
+   "path": "Notes/timescale-cheat.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsHudWidget"
   },
   {
    "path": "Notes/unit-state-system-plan.md",
@@ -2008,72 +2060,97 @@ window.dashData({
    "why": "Its code changed since the note was last checked: NomadsUnit"
   },
   {
+   "path": "Notes/tuning-values.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsHudWidget"
+  },
+  {
    "path": "Notes/unit-control-plan.md",
    "kind": "older",
    "why": "Its code changed since the note was last checked: NomadsGameMode"
   },
   {
+   "path": "Notes/weather-panel.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsHudWidget"
+  },
+  {
    "path": "Notes/hud-world.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsUnit"
+   "why": "Its code changed since the note was last checked: NomadsHudWidget, NomadsMemoryComponent, NomadsUnit"
   },
   {
    "path": "Notes/world-maps.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameMode, NomadsUnit, NomadsUnitStateTreeNodes"
+   "why": "Its code changed since the note was last checked: NomadsGameMode, NomadsJourneySubsystem, NomadsMapGenerator, NomadsMemoryComponent, NomadsUnit, NomadsUnitStateTreeNodes"
+  },
+  {
+   "path": "Notes/build-menu.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsBuildMenuWidget, NomadsBuildTool, NomadsCampsite, NomadsHUD, NomadsHudWidget, NomadsPaintedArea, NomadsRTSController, NomadsSite"
+  },
+  {
+   "path": "Notes/build-menu.md",
+   "kind": "status",
+   "why": "Is this still true? Status: **T1, T2, T5 and T12's panel are written, not built or tested yet** (build 2 needed: new files and controller/HU"
   },
   {
    "path": "Notes/campsite-zone.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsCampSettings, NomadsCampsite, NomadsResource, NomadsSite"
+   "why": "Its code changed since the note was last checked: NomadsCampSettings, NomadsCampsite, NomadsSite"
   },
   {
    "path": "Notes/campsite-zone.md",
    "kind": "status",
-   "why": "Is this still true? Status: **step 1 written (2026-12-27): headers and empty functions, not built yet.** Targets: `Notes/milestones/M4-camps"
+   "why": "Is this still true? Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/"
+  },
+  {
+   "path": "Notes/campsite-behaviour.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsCampsite, NomadsMemoryComponent, NomadsSearchNodes, NomadsSite, NomadsSiteNodes, NomadsUnit, NomadsUnitStateTreeNodes"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T21:06:56Z",
+  "changed": "2026-12-27T21:22:07Z",
   "targets": [
    {
     "id": "T1",
     "title": "Build button and menu",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T2",
     "title": "Designate a campfire and a stockpile",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T3",
     "title": "A journey starts with nothing built",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T4",
     "title": "The campsite zone",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T5",
     "title": "Mark the zone yourself",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T6",
     "title": "Nomads live inside the zone",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T7",
@@ -2091,7 +2168,7 @@ window.dashData({
     "id": "T12",
     "title": "Nomads build the sites",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T13",
@@ -2103,19 +2180,19 @@ window.dashData({
     "id": "T14",
     "title": "Search for missing rock and wood",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T15",
     "title": "Remove a site",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T16",
     "title": "Food and water must be discovered too",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T9",
@@ -2136,7 +2213,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "21:06 Codex, made but not yet in the project (nomads_v1/Saved/MS4Art/): 5 icons · A_Biped_Build (check facing and spacing in play) · hearths low and out (flame 0.5x for low; check …"
+  "last": "21:21 Codex's 17 assets are imported, bound to no slot yet; captures follow after build 2. Commit with git add -f: .gitignore hides Content/Nomads/UI/MS4/Build/ and …"
  },
  "coming": []
 });

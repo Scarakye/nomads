@@ -7,6 +7,7 @@
 #include "NomadsResource.h"
 #include "NomadsResourcePatch.h"
 #include "NomadsUnit.h"
+#include "Search/NomadsSearchComponent.h"
 #include "Status/NomadsStatusArea.h"
 #include "Status/NomadsStatusComponent.h"
 
@@ -180,6 +181,10 @@ TMap<TObjectKey<AActor>, FNomadsMemory> UNomadsMemoryComponent::TakeMemories()
 {
 	TMap<TObjectKey<AActor>, FNomadsMemory> Taken = MoveTemp(Memories);
 	ForgetEverything();
+	if (UNomadsSearchComponent* Search = GetOwner()->FindComponentByClass<UNomadsSearchComponent>())
+	{
+		Search->ForgetGround(); // a new map: nothing of it has been seen
+	}
 	return Taken;
 }
 
@@ -191,6 +196,13 @@ void UNomadsMemoryComponent::RestoreMemories(TMap<TObjectKey<AActor>, FNomadsMem
 	}
 	Known.Append(MoveTemp(Memories)); // what it has seen since is newer
 	Memories = MoveTemp(Known);
+}
+
+void UNomadsMemoryComponent::RememberEverything()
+{
+	TArray<FNomadsPointOfInterest> Points;
+	FindPointsOfInterest(*GetWorld(), Points);
+	Look(FVector2D(GetOwner()->GetActorLocation()), 1.0e7f, Points);
 }
 
 bool UNomadsMemoryComponent::Remembers(const AActor* Actor) const

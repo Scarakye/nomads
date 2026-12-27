@@ -8,6 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "ms2-world-hud-tests"))
 import game_driver as D
 import unreal as ue
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ms4-world-tests"))
+import camp_cheat
 
 PHASE = ue.NomadsJourneyPhase
 WATER, THIRSTY, HUNGRY = ue.NomadsResourceType.WATER, ue.NomadsStatusEffect.THIRSTY, ue.NomadsStatusEffect.HUNGRY
@@ -61,7 +63,7 @@ async def body():
         u.get_status().set_amount(THIRSTY, 0.0)
         if u != nomad:
             u.set_held_still(True)
-    stock = j.get_stockpile()
+    stock = camp_cheat.stockpile(j)
     stock.withdraw(WATER, 1000)
     nomad.add_stamina(1000.0, True)
     for k in ("wander_off_chance", "deliver_part_chance", "space_before_rest_chance", "other_bored_chance"):
@@ -79,6 +81,8 @@ async def body():
     D.ok("starts_on_the_plateau_with_no_other_water", z0 > 400 and stock.get_stored_amount(WATER) == 0
          and all(survival(u).get_supply(WATER) == 0 for u in units), "z %d, plateau %d" % (z0, high))
 
+    # MS4 T16: a nomad goes only to water it has seen or remembers; this check is about the walk, so it knows the map.
+    nomad.get_component_by_class(ue.NomadsMemoryComponent).remember_everything()
     nomad.get_status().set_amount(THIRSTY, 78.0)
     seen = []
 

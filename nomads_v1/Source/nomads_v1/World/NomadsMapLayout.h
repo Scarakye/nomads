@@ -137,6 +137,6 @@ struct FNomadsMapLayout
 /** Works out a map from the world seed and the map's place. Same input = same map. */
 struct FNomadsMapGenerator
 {
-	/** In NomadsMapGenerator.cpp. */
-	static FNomadsMapLayout Generate(int32 WorldSeed, FIntPoint Map, const FNomadsMapAmounts& Amounts);
+	/** In NomadsMapGenerator.cpp. StartReach: the start spot is at most this far (cm) from the middle of the map. */
+	static FNomadsMapLayout Generate(int32 WorldSeed, FIntPoint Map, const FNomadsMapAmounts& Amounts, float StartReach);
 };

@@ -68,6 +68,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Memory")
 	void ForgetEverything();
 
+	/** For tests: remembers everything that stands on the map now. */
+	UFUNCTION(BlueprintCallable, Category = "Memory")
+	void RememberEverything();
+
 	/** For a map change (MS3 T23): hands over everything remembered of the old map and starts empty. */
 	TMap<TObjectKey<AActor>, FNomadsMemory> TakeMemories();
 	/** Puts memories of this map back, tied to the things that stand there now. No log lines: nothing here is new. */

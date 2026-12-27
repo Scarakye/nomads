@@ -8,6 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "ms2-world-hud-tests"))
 import game_driver as D
 import unreal as ue
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ms4-world-tests"))
+import camp_cheat
 
 PHASE, CH, RT = ue.NomadsJourneyPhase, ue.NomadsCheat, ue.NomadsResourceType
 HOME, AWAY = (1, 1), (2, 1)
@@ -79,7 +81,7 @@ async def body():
     for k, n in left.items():
         if n < full[k]:
             all_[k].set_amount_left(n)
-    patch = j.get_stockpile()
+    patch = camp_cheat.stockpile(j)
     stock = {t: patch.deposit(t, 10) for t in TYPES}
     D.ok("stock_put_in", all(n == 10 for n in stock.values()), stock)
     await D.sleep(0.5)

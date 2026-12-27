@@ -10,6 +10,11 @@
 #include "NomadsResourcePile.h"
 #include "NomadsEnvProp.h"
 #include "NomadsHighlight.h"
+#include "Campsite/NomadsBuildTool.h"
+#include "Campsite/NomadsCampSettings.h"
+#include "Campsite/NomadsCampsite.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMeshActor.h"
 #include "Camera/CameraComponent.h"
 #include "DrawDebugHelpers.h"
 #include "EnhancedInputComponent.h"
@@ -137,6 +142,7 @@ void ANomadsRTSController::PlayerTick(float DeltaTime)
 	UpdateCameraRotate();
 	UpdateCameraPan(DeltaTime);
 	UpdateHover();
+	UpdateBuildTool();
 }
 
 // ---------------------------------------------------------------------------
@@ -145,6 +151,21 @@ void ANomadsRTSController::PlayerTick(float DeltaTime)
 
 void ANomadsRTSController::OnSelectPressed()
 {
+	if (BuildTool != ENomadsBuildTool::None)
+	{
+		// The left button belongs to the tool: no selecting, no box.
+		FVector Point;
+		if (GetCursorGround(Point))
+		{
+			const bool bBrush = BuildTool == ENomadsBuildTool::PaintZone || BuildTool == ENomadsBuildTool::EraseZone;
+			UseBuildToolAt(Point);
+			if (bBrush)
+			{
+				LastPaintPoint = Point; // held: UpdateBuildTool goes on painting from here
+			}
+		}
+		return;
+	}
 	bLeftDown = true;
 	bBoxActive = false;
 	DragStart = LastMouse;
@@ -152,6 +173,7 @@ void ANomadsRTSController::OnSelectPressed()
 
 void ANomadsRTSController::OnSelectReleased()
 {
+	LastPaintPoint.Reset();
 	if (!bLeftDown)
 	{
 		return;
@@ -257,6 +279,7 @@ void ANomadsRTSController::SelectEnvironmentActor(AActor* Actor)
 {
 	AActor* Previous = SelectedEnvActor.Get();
 	SelectedEnvActor = Actor;
+	SelectedSite = ANomadsSite::FindFor(Actor); // one place decides it, so the site panel can't get out of step
 	if (Previous != Actor)
 	{
 		RefreshHighlight(Previous); // back to hover or none
@@ -304,7 +327,7 @@ void ANomadsRTSController::UpdateHover()
 	// and nothing is hovered while dragging a box or turning the camera.
 	AActor* NewHover = nullptr;
 	FVector2D Mouse;
-	if (bEnabled && !bRotating && !bBoxActive && GetMousePosition(Mouse.X, Mouse.Y) && !GetUnitNearCursor(Mouse))
+	if (bEnabled && BuildTool == ENomadsBuildTool::None && !bRotating && !bBoxActive && GetMousePosition(Mouse.X, Mouse.Y) && !GetUnitNearCursor(Mouse))
 	{
 		NewHover = PickEnvActorUnderCursor();
 	}
@@ -408,7 +431,7 @@ AActor* ANomadsRTSController::ResolveEnvTarget(AActor* Hit)
 	{
 		return nullptr;
 	}
-	if (Hit->IsA<ANomadsResource>() || Hit->IsA<ANomadsResourcePatch>() || Hit->IsA<ANomadsEnvProp>())
+	if (Hit->IsA<ANomadsSite>() || Hit->IsA<ANomadsResource>() || Hit->IsA<ANomadsResourcePatch>() || Hit->IsA<ANomadsEnvProp>())
 	{
 		return Hit;
 	}
@@ -538,6 +561,12 @@ void ANomadsRTSController::BroadcastSelectionIfChanged()
 
 void ANomadsRTSController::OnCommandPressed()
 {
+	// With a Build tool on, right-click only puts the tool away: no order.
+	if (BuildTool != ENomadsBuildTool::None)
+	{
+		StopBuildTool();
+		return;
+	}
 	// RMB on an unselected nomad (same pick as a select click) = go and meet it. Like left-click, a nomad wins over a
 	// resource. Selected nomads are skipped, so clicking right beside your own nomads still gathers / moves.
 	ANomadsUnit* Clicked = GetUnitNearCursor(LastMouse);
@@ -549,6 +578,10 @@ void ANomadsRTSController::OnCommandPressed()
 	// RMB on a resource = gather it; on a stockpile = deliver the bag (or eat / drink if the bag is empty);
 	// on a prop (campfire) or anywhere else = move there.
 	AActor* Env = PickEnvActorUnderCursor();
+	if (CommandSite(Env))
+	{
+		return;
+	}
 	if (ANomadsResource* Resource = Cast<ANomadsResource>(Env))
 	{
 		IssueGatherOrder(Resource);
@@ -659,7 +692,11 @@ bool ANomadsRTSController::IssueConsumeOrder(ANomadsResourcePatch* Patch)
 
 bool ANomadsRTSController::IssueMoveOrderTo(FVector WorldTarget)
 {
-	const TArray<ANomadsUnit*> Units = GetSelectedUnits();
+	return MoveUnitsTo(GetSelectedUnits(), WorldTarget);
+}
+
+bool ANomadsRTSController::MoveUnitsTo(const TArray<ANomadsUnit*>& Units, FVector WorldTarget)
+{
 	if (Units.Num() == 0)
 	{
 		return false;
@@ -899,15 +936,212 @@ void ANomadsRTSController::UpdateCameraRotate()
 }
 
 // ---------------------------------------------------------------------------
-// Build menu (MS4). Empty until the first header build is in.
+// Build menu (MS4; Notes/build-menu.md)
 // ---------------------------------------------------------------------------
 
-bool ANomadsRTSController::IsBuildMenuOpen() const { return false; }
-void ANomadsRTSController::SetBuildMenuOpen(bool bOpen) {}
-ENomadsBuildTool ANomadsRTSController::GetBuildTool() const { return ENomadsBuildTool::None; }
-void ANomadsRTSController::StartBuildTool(ENomadsBuildTool Tool) {}
-void ANomadsRTSController::StopBuildTool() {}
-bool ANomadsRTSController::UseBuildToolAt(FVector Point) { return false; }
-bool ANomadsRTSController::CanPlaceSiteAt(ENomadsSiteKind Kind, FVector Point) const { return false; }
-void ANomadsRTSController::SelectSite(ANomadsSite* Site) {}
-ANomadsSite* ANomadsRTSController::GetSelectedSite() const { return nullptr; }
+namespace
+{
+	bool IsBrushTool(ENomadsBuildTool Tool)
+	{
+		return Tool == ENomadsBuildTool::PaintZone || Tool == ENomadsBuildTool::EraseZone;
+	}
+
+	bool IsPlacingTool(ENomadsBuildTool Tool)
+	{
+		return Tool == ENomadsBuildTool::Campfire || Tool == ENomadsBuildTool::Stockpile;
+	}
+
+	ENomadsSiteKind KindOf(ENomadsBuildTool Tool)
+	{
+		return Tool == ENomadsBuildTool::Campfire ? ENomadsSiteKind::Campfire : ENomadsSiteKind::Stockpile;
+	}
+}
+
+bool ANomadsRTSController::IsBuildMenuOpen() const
+{
+	return bBuildMenuOpen;
+}
+
+void ANomadsRTSController::SetBuildMenuOpen(bool bOpen)
+{
+	bBuildMenuOpen = bOpen;
+	if (!bOpen)
+	{
+		StopBuildTool();
+	}
+	if (UNomadsCampsite* Camp = UNomadsCampsite::Get(this))
+	{
+		Camp->SetZoneShown(bOpen);
+	}
+}
+
+ENomadsBuildTool ANomadsRTSController::GetBuildTool() const
+{
+	return BuildTool;
+}
+
+void ANomadsRTSController::StartBuildTool(ENomadsBuildTool Tool)
+{
+	StopBuildTool();
+	if (Tool == ENomadsBuildTool::None)
+	{
+		return;
+	}
+	if (!bBuildMenuOpen)
+	{
+		SetBuildMenuOpen(true);
+	}
+	BuildTool = Tool;
+}
+
+void ANomadsRTSController::StopBuildTool()
+{
+	BuildTool = ENomadsBuildTool::None;
+	LastPaintPoint.Reset();
+	if (Preview)
+	{
+		Preview->Destroy();
+		Preview = nullptr;
+	}
+}
+
+bool ANomadsRTSController::UseBuildToolAt(FVector Point)
+{
+	if (IsPlacingTool(BuildTool))
+	{
+		const ENomadsSiteKind Kind = KindOf(BuildTool);
+		if (!CanPlaceSiteAt(Kind, Point) || !ANomadsSite::Designate(this, Kind, Point))
+		{
+			return false;
+		}
+		StopBuildTool(); // one click, one site: back to the open menu to pick the next thing
+		return true;
+	}
+	UNomadsCampsite* Camp = UNomadsCampsite::Get(this);
+	if (IsBrushTool(BuildTool) && Camp)
+	{
+		Camp->PaintZone(Point, UNomadsCampSettings::Get(this)->BrushRadius, BuildTool == ENomadsBuildTool::EraseZone);
+		return true;
+	}
+	return false;
+}
+
+bool ANomadsRTSController::CanPlaceSiteAt(ENomadsSiteKind Kind, FVector Point) const
+{
+	return NomadsBuild::CanPlace(this, Kind, Point);
+}
+
+bool ANomadsRTSController::GetCursorGround(FVector& OutPoint) const
+{
+	FHitResult Hit;
+	if (!GetHitResultUnderCursor(ECC_Visibility, /*bTraceComplex*/ false, Hit))
+	{
+		return false;
+	}
+	OutPoint = Hit.Location;
+	return true;
+}
+
+bool ANomadsRTSController::GetBrush(FVector& OutCentre, float& OutRadius, bool& bOutErase) const
+{
+	if (!IsBrushTool(BuildTool) || !GetCursorGround(OutCentre))
+	{
+		return false;
+	}
+	OutRadius = UNomadsCampSettings::Get(this)->BrushRadius;
+	bOutErase = BuildTool == ENomadsBuildTool::EraseZone;
+	return true;
+}
+
+void ANomadsRTSController::UpdateBuildTool()
+{
+	// A selected site that was just finished hides its marked mesh: move the outline to the real building.
+	if (ANomadsSite* Site = SelectedSite.Get(); Site && Site->IsFinished() && SelectedEnvActor.Get() == Site)
+	{
+		SelectEnvironmentActor(Site->GetFinishedActor());
+	}
+
+	FVector Point;
+	if (BuildTool == ENomadsBuildTool::None || !GetCursorGround(Point))
+	{
+		return;
+	}
+
+	if (IsBrushTool(BuildTool))
+	{
+		if (LastPaintPoint.IsSet())
+		{
+			// Fill the way since the last frame, in steps of a quarter brush.
+			const float Step = FMath::Max(10.0f, UNomadsCampSettings::Get(this)->BrushRadius * 0.25f);
+			const FVector From = LastPaintPoint.GetValue();
+			const int32 Count = FMath::CeilToInt(FVector::Dist2D(From, Point) / Step);
+			for (int32 i = 1; i <= Count; ++i)
+			{
+				UseBuildToolAt(FMath::Lerp(From, Point, static_cast<float>(i) / Count));
+			}
+			LastPaintPoint = Point;
+		}
+		return;
+	}
+
+	const ENomadsSiteKind Kind = KindOf(BuildTool);
+	if (!Preview)
+	{
+		Preview = GetWorld()->SpawnActor<AStaticMeshActor>();
+		if (!Preview)
+		{
+			return;
+		}
+		Preview->SetMobility(EComponentMobility::Movable);
+		UStaticMeshComponent* Mesh = Preview->GetStaticMeshComponent();
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->SetCanEverAffectNavigation(false);
+		Mesh->SetCastShadow(false);
+		NomadsBuild::SetSiteShape(this, *Mesh, Kind);
+	}
+	const bool bAllowed = CanPlaceSiteAt(Kind, Point);
+	FVector Ground = Point;
+	NomadsBuild::SnapToGround(this, Ground); // no walkable ground: stays where the cursor is, in red
+	Preview->SetActorLocation(Ground);
+	NomadsBuild::Tint(this, *Preview->GetStaticMeshComponent(), bAllowed ? PreviewAllowedColor : PreviewBlockedColor, PreviewOpacity);
+}
+
+void ANomadsRTSController::SelectSite(ANomadsSite* Site)
+{
+	ClearSelectionSilently();
+	InspectResource(nullptr);
+	AActor* Target = Site;
+	if (Site && Site->IsFinished() && Site->GetFinishedActor())
+	{
+		Target = Site->GetFinishedActor();
+	}
+	SelectEnvironmentActor(Target);
+	BroadcastSelectionIfChanged();
+}
+
+ANomadsSite* ANomadsRTSController::GetSelectedSite() const
+{
+	return SelectedSite.Get();
+}
+
+bool ANomadsRTSController::CommandSite(AActor* Env)
+{
+	ANomadsSite* Site = ANomadsSite::FindFor(Env);
+	const TArray<ANomadsUnit*> Units = GetSelectedUnits();
+	// Right-click on a finished stockpile still means deliver.
+	if (!Site || Units.Num() == 0 || (Site->IsFinished() && Site->GetKind() == ENomadsSiteKind::Stockpile))
+	{
+		return false;
+	}
+	TArray<ANomadsUnit*> Refused;
+	for (ANomadsUnit* Unit : Units)
+	{
+		if (!Site->AddNomad(Unit, /*bByPlayer*/ true))
+		{
+			Refused.Add(Unit);
+		}
+	}
+	// A fire that needs nothing: those nomads just walk there, as before.
+	MoveUnitsTo(Refused, Site->GetActorLocation());
+	return true;
+}

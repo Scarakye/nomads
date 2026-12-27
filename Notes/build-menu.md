@@ -1,7 +1,7 @@
 # Build menu (MS4: T1, T2, T5, site panel of T12)
 
-Status: **building. Step 1 (headers, empty functions) is written; the Producer builds it.** Targets: `Notes/milestones/M4-campsite.md`.
-**Done:** headers · test script `Notes/ms4-menu-tests/` (run.sh). **Next:** after build 1: T1, T2, T5, T12. **Files open:** none.
+Status: **T1, T2, T5 and T12's panel are written, not built or tested yet** (build 2 needed: new files and controller/HUD header changes).
+**Done:** headers · all code · test script `Notes/ms4-menu-tests/` (run.sh, not run). **Next:** after build 2: run the test, then QA. **Files open:** none.
 Paths are under `nomads_v1/Source/nomads_v1/`. New code goes in a new folder `Campsite/`, shared with the other two lanes.
 
 ## Plan per target (minutes)
@@ -9,7 +9,7 @@ Paths are under `nomads_v1/Source/nomads_v1/`. New code goes in a new folder `Ca
 |---|---|---|---|---|
 | 0 · Shared headers (below) | 3 | 2 | - | new `Campsite/NomadsSite.*`, `Campsite/NomadsPaintedArea.*` |
 | T1 · Button and menu | 3 | 4 | 3 | new `UI/NomadsBuildMenuWidget.*`; `UI/NomadsHudWidget.*`, `RTS/NomadsHUD.cpp`, `RTS/NomadsRTSController.*` |
-| T2 · Designate | 5 | 10 | 8 | new `Campsite/NomadsBuildTool.*`, a small Python script in `NomadsEnv` (makes `M_BuildGhost`); `RTS/NomadsRTSController.*`, `Campsite/NomadsSite.*` |
+| T2 · Designate | 5 | 10 | 8 | new `Campsite/NomadsBuildTool.*`, a `RTS/NomadsRTSController.*`, `Campsite/NomadsSite.*` |
 | T5 · Paint the zone | 3 | 6 | 5 | `Campsite/NomadsBuildTool.*`, `UI/NomadsBuildMenuWidget.*` |
 | T12 · Site panel | 3 | 5 | 5 | new `UI/NomadsSitePanelWidget.*`; `UI/NomadsHudWidget.*`, `RTS/NomadsRTSController.*` |
 | **Total** | **17** | **27** | **21** | |
@@ -34,9 +34,9 @@ for one test copy. So the Editor column is my own running time, without waiting.
 - **Widget names for tests:** `BuildButton`, `BuildCampfireButton`, `BuildStockpileButton`, `BuildZoneButton`, `SitePanel`, `SiteMinusButton`, `SitePlusButton`, `SiteRemoveButton`.
 
 **Codex, T11:**
-- **Icons:** 5, white on transparent, 64 x 64 px, readable at 32: Build, Campfire, Stockpile, Campsite zone, Erase. Slots: `UNomadsBuildMenuWidget` > Look. An empty slot shows the text only.
-- **Preview and marked site:** one material for `GhostMaterial` with the parameters `Color` and `Opacity`. Must be translucent and unlit, with "Allow Custom Depth Writes" ticked (else no outline), and readable at noon and at night (fixed exposure). My placeholder `M_BuildGhost` has the same parameters.
-- **Brush ring:** same material on a flat ring mesh. **Edge of the zone:** its slot belongs to the World lane.
+- **Icons:** the menu looks for `/Game/Nomads/UI/MS4/Build/T_Build`, `T_Campfire`, `T_Stockpile`, `T_CampsiteZone`, `T_Erase` (hard links, so they are cooked). Not imported = text only. Imported after build 2: they show after the next Editor start.
+- **Preview and marked site:** `GhostMaterial` in `DA_NomadsCamp`, parameters `Color` and `Opacity`. Empty = the engine's plain material, opaque (no `M_BuildGhost` of our own). The code sends Codex's colours.
+- **Brush ring:** drawn as HUD lines, no mesh or material (debug drawing would be missing from the .exe). **Edge of the zone:** the World lane.
 
 ## Calls into the World lane (`Campsite/NomadsCampsite.h`, agreed with World)
 - `ANomadsSite::BeginPlay` → `AddSite(this)`, with kind and location already set, so `Designate` uses a deferred spawn.
@@ -47,9 +47,17 @@ for one test copy. So the Editor column is my own running time, without waiting.
 ## The user's answers (2026-12-27)
 Sites only on ground the nomads see or remember · after a click that places a site the tool ends and the open menu is back · a right-click on a finished stockpile still delivers.
 
+## How it works (for other lanes and later sessions)
+- `Campsite/NomadsBuildTool` (`NomadsBuild::`): footprint, shape, tint, ground snap, `CanPlace`. Used by the preview and by `ANomadsSite`.
+- Selected site = whatever `SelectEnvironmentActor` last got, through `ANomadsSite::FindFor` (the site itself, its finished fire or stockpile, or a pile on it). One source, so the panel can't disagree with the outline.
+- Right-click on a site with nomads: `AddNomad(Unit, true)` each; refused nomads walk there. A finished stockpile skips this and delivers.
+- `Finish()` registers a new fire with `ANomadsTimeWeather`, then calls `NotifySiteFinished`.
+
 ## Assumptions
 - Paint and erase stay on until right-click, Esc or another choice.
 - Esc without a tool opens the Esc panel, also while the menu is open. The Build button closes the menu, which also stops the tool.
 - Only the medium campfire, no turning of the preview. Nomads standing on the spot don't block it.
 - The panel shows "Nomads: 0 / 3" on a finished stockpile too, because the user asked for it on every site.
+- Trees block their whole leaf width (mesh bounds), not only the trunk.
+- Without the Blueprints in `DA_NomadsCamp` the preview is a flat disc and `Finish()` only logs a warning.
 - One fixed brush size; the mouse wheel keeps zooming. In the packing phase before a move, Build is greyed out.

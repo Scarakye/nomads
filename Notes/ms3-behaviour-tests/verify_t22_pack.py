@@ -5,6 +5,8 @@ ROOT = "F:/UnrealProjects/Nomads"  # sync_test_copy.py rewrites this in the test
 sys.path.insert(0, ROOT + "/Notes/qa-harness")
 import qa_harness as H
 import unreal as ue
+sys.path.insert(0, ROOT + "/Notes/ms4-world-tests")
+import camp_cheat
 
 PHASE = ue.NomadsJourneyPhase
 RT, SE = ue.NomadsResourceType, ue.NomadsStatusEffect
@@ -43,7 +45,7 @@ def held(u, t):
 
 
 def empty_all():
-    pile = journey().get_stockpile()
+    pile = camp_cheat.stockpile(journey())
     for t in TYPES:
         pile.withdraw(t, pile.get_stored_amount(t))
     for u in nomads():
@@ -108,7 +110,7 @@ async def body():
     # A: stock of every type. Everything is shared out, nothing stays behind.
     empty_all()
     await H.sleep(1.0)
-    pile = journey().get_stockpile()
+    pile = camp_cheat.stockpile(journey())
     for t in TYPES:
         pile.deposit(t, STOCK)
     before = {t: pile.get_stored_amount(t) for t in TYPES}

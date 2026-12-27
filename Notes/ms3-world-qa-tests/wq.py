@@ -4,6 +4,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "ms2-world-hud-tests"))
 import game_driver as D
 import unreal as ue
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ms4-world-tests"))
+import camp_cheat
 
 PHASE, CH, RT = ue.NomadsJourneyPhase, ue.NomadsCheat, ue.NomadsResourceType
 TYPES = (RT.WATER, RT.PLANTS, RT.WOOD, RT.ROCK)
@@ -89,7 +91,7 @@ def start_trip(to):
 
 
 def stock_set(amounts):
-    patch = J().get_stockpile()
+    patch = camp_cheat.stockpile(J())
     for t in TYPES:
         have = patch.get_stored_amount(t)
         want = amounts.get(t, 0)

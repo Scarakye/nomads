@@ -119,8 +119,8 @@ namespace NomadsMapGen
 	public:
 		FNomadsMapLayout L;
 
-		FBuilder(int32 WorldSeed, FIntPoint At, int32 Try, const FNomadsMapAmounts& NewAmounts)
-			: Amounts(NewAmounts), Random(MakeStream({ WorldSeed, 3, At.X, At.Y, Try }))
+		FBuilder(int32 WorldSeed, FIntPoint At, int32 Try, const FNomadsMapAmounts& NewAmounts, float NewStartReach)
+			: Amounts(NewAmounts), StartReach(NewStartReach), Random(MakeStream({ WorldSeed, 3, At.X, At.Y, Try }))
 		{
 			Taken.Init(false, L.Cells.Num());
 		}
@@ -167,6 +167,7 @@ namespace NomadsMapGen
 
 	private:
 		const FNomadsMapAmounts& Amounts;
+		const float StartReach;
 		FRandomStream Random;
 		/** Cells that are spoken for. */
 		TArray<bool> Taken;
@@ -432,23 +433,36 @@ namespace NomadsMapGen
 
 		bool MakeCamp()
 		{
-			TArray<FIntPoint> Places;
+			// Near the middle of the map, with a pond close by if one of those spots has one, else one further off.
+			TArray<FIntPoint> Places, FartherFromWater;
 			ForCells(FIntRect(0, 0, NM::SizeX, NM::SizeY), [&](FIntPoint P)
 			{
-				if (!IsFree(Around(P, CampHalf), 0))
+				if (L.CellCentre(P).Size2D() > StartReach || !IsFree(Around(P, CampHalf), 0))
 				{
 					return;
 				}
+				double Nearest = TNumericLimits<double>::Max();
 				for (const FIntRect& Pond : Ponds)
 				{
 					const FIntPoint Away(FMath::Max3(Pond.Min.X - P.X, P.X - Pond.Max.X + 1, 0), FMath::Max3(Pond.Min.Y - P.Y, P.Y - Pond.Max.Y + 1, 0));
-					if (L.At(Pond.Min).Tier == 0 && FVector2D(Away).Size() <= 8.0)
+					if (L.At(Pond.Min).Tier == 0)
 					{
-						Places.Add(P);
-						return;
+						Nearest = FMath::Min(Nearest, FVector2D(Away).Size());
 					}
 				}
+				if (Nearest <= 8.0)
+				{
+					Places.Add(P);
+				}
+				else if (Nearest <= 11.0)
+				{
+					FartherFromWater.Add(P);
+				}
 			});
+			if (Places.IsEmpty())
+			{
+				Places = MoveTemp(FartherFromWater);
+			}
 			if (Places.IsEmpty())
 			{
 				return false;
@@ -464,15 +478,7 @@ namespace NomadsMapGen
 				}
 			});
 
-			// Fire and stockpile on two sides of the middle, turned at random.
-			FIntPoint Fire(-1, -2), Stock(1, 2);
-			for (int32 Turns = Random.RandRange(0, 3); Turns > 0; --Turns)
-			{
-				Fire = FIntPoint(-Fire.Y, Fire.X);
-				Stock = FIntPoint(-Stock.Y, Stock.X);
-			}
-			L.AddThing(ENomadsMapThing::Campfire, Camp + Fire);
-			L.AddThing(ENomadsMapThing::Stockpile, Camp + Stock);
+			// Nothing is built: the tribe designates its own campfire and stockpile (MS4 T3).
 			Reachable = L.FindReachable();
 			return true;
 		}
@@ -609,13 +615,13 @@ namespace NomadsMapGen
 	};
 }
 
-FNomadsMapLayout FNomadsMapGenerator::Generate(int32 WorldSeed, FIntPoint Map, const FNomadsMapAmounts& Amounts)
+FNomadsMapLayout FNomadsMapGenerator::Generate(int32 WorldSeed, FIntPoint Map, const FNomadsMapAmounts& Amounts, float StartReach)
 {
 	using namespace NomadsMapGen;
 	FNomadsMapLayout Last;
 	for (int32 Try = 0; Try < MaxTries; ++Try)
 	{
-		FBuilder Builder(WorldSeed, Map, Try, Amounts);
+		FBuilder Builder(WorldSeed, Map, Try, Amounts, StartReach);
 		const bool bBuilt = Builder.Build(WorldSeed, Map, /*bPlain*/ Try >= FlatFromTry);
 		Last = MoveTemp(Builder.L);
 		Last.Tries = Try + 1;

@@ -9,6 +9,7 @@ class ANomadsUnit;
 class ANomadsResource;
 class ANomadsResourcePatch;
 class ANomadsCameraPawn;
+class AStaticMeshActor;
 class UInputAction;
 class UInputMappingContext;
 class UCameraComponent;
@@ -144,6 +145,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Build")
 	ANomadsSite* GetSelectedSite() const;
 
+	/** The paint / erase brush under the cursor, for the HUD to draw. False = no brush tool is on. */
+	bool GetBrush(FVector& OutCentre, float& OutRadius, bool& bOutErase) const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void SetupInputComponent() override;
@@ -243,6 +247,18 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Debug")
 	bool bDebugOrders = true;
 
+	// --- Build menu ---
+
+	/** Colour and strength of the placement preview. */
+	UPROPERTY(EditAnywhere, Category = "Build")
+	FLinearColor PreviewAllowedColor = FLinearColor(0.09f, 0.97f, 0.31f);
+
+	UPROPERTY(EditAnywhere, Category = "Build")
+	FLinearColor PreviewBlockedColor = FLinearColor(1.0f, 0.045f, 0.035f);
+
+	UPROPERTY(EditAnywhere, Category = "Build", meta = (ClampMin = 0, ClampMax = 1))
+	float PreviewOpacity = 0.68f;
+
 	// --- Environment highlight (soft white outline on hovered / selected resources, stockpile, props) ---
 	// Console: nomads.Highlight 0|1 switches it off / on. Notes/interact-env.md.
 
@@ -314,6 +330,26 @@ private:
 	void UpdateHover();
 	void UpdateHighlightPostProcess(bool bAnyHighlight);
 	void RefreshHighlight(AActor* Actor);
+	// --- Build menu ---
+	/** Moves the preview, or paints while the button is held. */
+	void UpdateBuildTool();
+	/** The ground under the cursor. */
+	bool GetCursorGround(FVector& OutPoint) const;
+	/** Selected nomads answer this site. False = there is no site order to give, so the usual right-click applies. */
+	bool CommandSite(AActor* Env);
+	/** Move order for these nomads only, in formation. */
+	bool MoveUnitsTo(const TArray<ANomadsUnit*>& Units, FVector WorldTarget);
+
+	bool bBuildMenuOpen = false;
+	ENomadsBuildTool BuildTool = ENomadsBuildTool::None;
+	TWeakObjectPtr<ANomadsSite> SelectedSite;
+
+	UPROPERTY(Transient)
+	TObjectPtr<AStaticMeshActor> Preview;
+
+	/** Set while the left button paints: the last point, so a fast stroke leaves no gaps. */
+	TOptional<FVector> LastPaintPoint;
+
 	TArray<FVector> BuildGridSlots(const FVector& Target, const FVector& Forward, int32 Count) const;
 	void AssignSlots(const TArray<ANomadsUnit*>& Units, const TArray<FVector>& Slots) const;
 

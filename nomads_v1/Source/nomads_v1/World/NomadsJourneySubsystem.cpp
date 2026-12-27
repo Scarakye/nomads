@@ -1,5 +1,7 @@
 #include "World/NomadsJourneySubsystem.h"
 
+#include "Campsite/NomadsCampSettings.h"
+#include "Campsite/NomadsCampsite.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -154,7 +156,22 @@ ENomadsPackMode UNomadsJourneySubsystem::GetPackMode() const
 
 ANomadsResourcePatch* UNomadsJourneySubsystem::GetStockpile() const
 {
-	return MapActor ? MapActor->GetStockpile() : nullptr;
+	if (ANomadsResourcePatch* Placed = MapActor ? MapActor->GetStockpile() : nullptr)
+	{
+		return Placed;
+	}
+	// Generated maps come without one (MS4): the first stockpile the tribe has built.
+	if (const UNomadsCampsite* Camp = UNomadsCampsite::Get(this))
+	{
+		for (const ANomadsSite* Site : Camp->GetSites())
+		{
+			if (ANomadsResourcePatch* Built = Cast<ANomadsResourcePatch>(Site->GetFinishedActor()))
+			{
+				return Built;
+			}
+		}
+	}
+	return nullptr;
 }
 
 bool UNomadsJourneySubsystem::IsOnThisMap(const ANomadsUnit* Nomad) const
@@ -515,6 +532,7 @@ void UNomadsJourneySubsystem::CheckLayouts(int32 FirstSeed, int32 Count, int32& 
 	OutMaps = 0;
 	OutProblems.Reset();
 	const FNomadsMapAmounts Amounts = Data ? Data->Amounts : FNomadsMapAmounts();
+	const float StartReach = UNomadsCampSettings::Get(this)->StartFromMiddle;
 	int32 MostTries = 0;
 	int32 AllTries = 0;
 	const FIntPoint Size = GetWorldSize();
@@ -525,7 +543,7 @@ void UNomadsJourneySubsystem::CheckLayouts(int32 FirstSeed, int32 Count, int32& 
 		{
 			for (int32 Y = 0; Y < Size.Y; ++Y)
 			{
-				World.Add(FIntPoint(X, Y), FNomadsMapGenerator::Generate(Seed, FIntPoint(X, Y), Amounts));
+				World.Add(FIntPoint(X, Y), FNomadsMapGenerator::Generate(Seed, FIntPoint(X, Y), Amounts, StartReach));
 			}
 		}
 		for (const TPair<FIntPoint, FNomadsMapLayout>& Pair : World)
@@ -542,7 +560,7 @@ void UNomadsJourneySubsystem::CheckLayouts(int32 FirstSeed, int32 Count, int32& 
 			{
 				Add(Problem);
 			}
-			if (!Layout.IsSameAs(FNomadsMapGenerator::Generate(Seed, Map, Amounts)))
+			if (!Layout.IsSameAs(FNomadsMapGenerator::Generate(Seed, Map, Amounts, StartReach)))
 			{
 				Add(TEXT("the same seed gave another map"));
 			}
@@ -635,7 +653,7 @@ void UNomadsJourneySubsystem::BuildMap(FIntPoint Map)
 	CurrentMap = Map;
 	Records.FindOrAdd(Map);
 	MapActor = GetWorld()->SpawnActor<ANomadsMap>();
-	MapActor->Build(FNomadsMapGenerator::Generate(WorldSeed, Map, Data->Amounts), *Data);
+	MapActor->Build(FNomadsMapGenerator::Generate(WorldSeed, Map, Data->Amounts, UNomadsCampSettings::Get(this)->StartFromMiddle), *Data);
 }
 
 void UNomadsJourneySubsystem::SwapMap()

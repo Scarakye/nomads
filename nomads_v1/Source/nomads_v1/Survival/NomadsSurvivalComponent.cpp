@@ -1,4 +1,6 @@
 #include "NomadsSurvivalComponent.h"
+#include "Campsite/NomadsCampsite.h"
+#include "Memory/NomadsMemoryComponent.h"
 #include "nomads_v1.h"
 #include "NomadsUnit.h"
 #include "NomadsResourcePatch.h"
@@ -237,10 +239,13 @@ bool UNomadsSurvivalComponent::FindRescueSupply(const ANomadsUnit* Target, ENoma
 		double BestWay = TNumericLimits<double>::Max();
 		ANomadsResource* Grab = nullptr;
 		constexpr double FailedPenalty = 1.0e7; // cm: a source someone couldn't reach loses against any other
+		constexpr double OutsidePenalty = 1.0e6; // cm: outside the zone only with no help inside (MS4 T6)
+		const UNomadsCampsite* Zone = UNomadsCampsite::Get(this);
 		for (TActorIterator<ANomadsResourcePatch> It(GetWorld()); It; ++It)
 		{
 			const double Way = FVector::Dist2D(Here, It->GetActorLocation()) + FVector::Dist2D(It->GetActorLocation(), There)
-				+ (Target->HasRescueSourceFailed(*It) ? FailedPenalty : 0.0);
+				+ (Target->HasRescueSourceFailed(*It) ? FailedPenalty : 0.0)
+				+ (Zone && !Zone->IsActorInside(*It) ? OutsidePenalty : 0.0);
 			if (It->GetStoredAmount(Type) > 0 && Way < BestWay)
 			{
 				BestWay = Way;
@@ -251,13 +256,15 @@ bool UNomadsSurvivalComponent::FindRescueSupply(const ANomadsUnit* Target, ENoma
 		{
 			for (TActorIterator<ANomadsResource> It(GetWorld()); It; ++It)
 			{
-				if (!IsValid(*It) || It->GetResourceType() != Type || It->IsDepleted() || It->IsWorkSite())
+				if (!IsValid(*It) || It->GetResourceType() != Type || It->IsDepleted() || It->IsWorkSite()
+					|| !Unit->GetMemory()->Remembers(*It))
 				{
 					continue;
 				}
 				const FVector Edge = It->GetClosestPointTo(Here);
 				const double Way = FVector::Dist2D(Here, Edge) + FVector::Dist2D(Edge, There)
-					+ (Target->HasRescueSourceFailed(*It) ? FailedPenalty : 0.0);
+					+ (Target->HasRescueSourceFailed(*It) ? FailedPenalty : 0.0)
+					+ (Zone && !Zone->IsActorInside(*It) ? OutsidePenalty : 0.0);
 				if (Way < BestWay)
 				{
 					BestWay = Way;
@@ -312,14 +319,15 @@ bool UNomadsSurvivalComponent::GiveRescueUnit(ANomadsUnit* Target, ENomadsResour
 // Choosing
 // ---------------------------------------------------------------------------
 
-ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly) const
+ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly, bool bZoneOnly) const
 {
 	const ANomadsUnit* Unit = GetUnit();
 	ANomadsResourcePatch* Best = nullptr;
 	float BestGap = Radius;
 	for (TActorIterator<ANomadsResourcePatch> It(GetWorld()); It; ++It)
 	{
-		if (It->GetStoredAmount(Type) <= 0 || (bLitOnly && !Unit->IsTargetLit(*It)))
+		if (It->GetStoredAmount(Type) <= 0 || (bLitOnly && !Unit->IsTargetLit(*It))
+			|| (bZoneOnly && !UNomadsCampsite::Get(this)->IsActorInside(*It)))
 		{
 			continue;
 		}
@@ -335,7 +343,7 @@ ANomadsResourcePatch* UNomadsSurvivalComponent::FindStockpileWith(ENomadsResourc
 	return Best;
 }
 
-ANomadsResource* UNomadsSurvivalComponent::FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly) const
+ANomadsResource* UNomadsSurvivalComponent::FindResourceWith(ENomadsResourceType Type, float Radius, float& OutGap, bool bLitOnly, bool bZoneOnly) const
 {
 	const FVector Here = GetUnit()->GetActorLocation();
 	ANomadsResource* Best = nullptr;
@@ -345,7 +353,9 @@ ANomadsResource* UNomadsSurvivalComponent::FindResourceWith(ENomadsResourceType 
 	{
 		// Work sites (points of interest) give nothing, so they never feed anyone.
 		if (!IsValid(*It) || It->GetResourceType() != Type || It->IsDepleted() || It->IsWorkSite()
-			|| (bLitOnly && !GetUnit()->IsTargetLit(*It)))
+			|| !GetUnit()->GetMemory()->Remembers(*It) // never straight to something undiscovered (MS4 T16)
+			|| (bLitOnly && !GetUnit()->IsTargetLit(*It))
+			|| (bZoneOnly && !UNomadsCampsite::Get(this)->IsActorInside(*It)))
 		{
 			continue;
 		}
@@ -387,6 +397,13 @@ ANomadsUnit* UNomadsSurvivalComponent::FindCarrierFor(ENomadsResourceType Type) 
 	return Best;
 }
 
+bool UNomadsSurvivalComponent::HasKnownSource(ENomadsResourceType Type) const
+{
+	float Gap = 0.0f;
+	return GetSupply(Type) > 0 || FindStockpileWith(Type, StockpileSeekRadius, Gap)
+		|| FindResourceWith(Type, ResourceSeekRadius, Gap) || FindCarrierFor(Type);
+}
+
 bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomadsSurvivalSource& OutSource, ANomadsResourcePatch*& OutPatch, ANomadsUnit*& OutCarrier,
 	ANomadsResource*& OutResource) const
 {
@@ -402,12 +419,14 @@ bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomads
 	}
 	float PatchGap = 0.0f;
 	float ResourceGap = 0.0f;
-	// At night, on its own: lit sources only (and a carrier close by). Urgently needy, it goes into the dark after all.
+	// At night, on its own: lit sources only (and a carrier close by). With a campsite zone, on its own: sources inside it.
+	// Urgently needy, it goes into the dark and out of the zone after all.
 	const bool bLitOnly = GetUnit()->MustStayInLight();
-	auto FindPlace = [&](bool bOnlyLit)
+	const bool bZoneOnly = GetUnit()->MustStayInZone();
+	auto FindPlace = [&](bool bOnlyLit, bool bOnlyZone)
 	{
-		ANomadsResourcePatch* Patch = FindStockpileWith(Type, StockpileSeekRadius, PatchGap, bOnlyLit);
-		ANomadsResource* Resource = FindResourceWith(Type, ResourceSeekRadius, ResourceGap, bOnlyLit);
+		ANomadsResourcePatch* Patch = FindStockpileWith(Type, StockpileSeekRadius, PatchGap, bOnlyLit, bOnlyZone);
+		ANomadsResource* Resource = FindResourceWith(Type, ResourceSeekRadius, ResourceGap, bOnlyLit, bOnlyZone);
 		if (Patch && (!Resource || PatchGap <= ResourceGap))
 		{
 			OutPatch = Patch;
@@ -422,7 +441,7 @@ bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomads
 		}
 		return false;
 	};
-	if (FindPlace(bLitOnly))
+	if (FindPlace(bLitOnly, bZoneOnly))
 	{
 		return true;
 	}
@@ -432,7 +451,7 @@ bool UNomadsSurvivalComponent::ChooseSourceFor(ENomadsResourceType Type, ENomads
 		OutSource = ENomadsSurvivalSource::Carrier;
 		return true;
 	}
-	if (bLitOnly && GetNeedAmount(Type) >= UrgentThreshold && FindPlace(false))
+	if ((bLitOnly || bZoneOnly) && GetNeedAmount(Type) >= UrgentThreshold && FindPlace(false, false))
 	{
 		return true;
 	}

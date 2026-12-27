@@ -8,6 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "ms2-world-hud-tests"))
 import game_driver as D
 import unreal as ue
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ms4-world-tests"))
+import camp_cheat
 
 NAV = ue.NavigationSystemV1
 PHASE = ue.NomadsJourneyPhase
@@ -70,7 +72,7 @@ async def body():
         await D.sleep(1.0)
         await check_map(tag, j, before)
 
-    patch = j.get_stockpile()
+    patch = camp_cheat.stockpile(j)
     stock = {k: patch.deposit(k, 12) for k in (ue.NomadsResourceType.WATER, ue.NomadsResourceType.PLANTS)}
     # On foot: pack, everyone to the south edge, arrive on (0, 1) at the north edge.
     refused = j.request_travel(ue.IntPoint(0, 0))

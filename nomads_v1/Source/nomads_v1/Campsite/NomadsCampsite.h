@@ -7,6 +7,9 @@
 #include "NomadsCampsite.generated.h"
 
 class AHUD;
+class ANomadsResource;
+class UInstancedStaticMeshComponent;
+class UStaticMesh;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FNomadsZoneChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FNomadsSiteEvent, ANomadsSite*, Site);
@@ -63,6 +66,9 @@ public:
 
 	// ---- Loose resources ----
 
+	/** Puts units on the ground near Location. More of the same on the same spot adds to what lies there. Null = it can't. */
+	UFUNCTION(BlueprintCallable, Category = "Campsite") ANomadsResource* DropLoose(ENomadsResourceType Type, int32 Count, const FVector& Location);
+
 	/** Seconds to pick up one unit. 0 = not a loose resource: it takes the usual time. */
 	UFUNCTION(BlueprintPure, Category = "Campsite") float GetPickUpSecondsPerUnit(const AActor* Resource) const;
 
@@ -80,7 +86,28 @@ protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
+	/** The zone changed: the edge is out of date. */
+	void ZoneChanged();
+	/** Works the edge out again if it is out of date. */
+	void UpdateEdge() const;
+	bool IsInCircle(const FVector& Point, float Radius, const ANomadsSite* Except = nullptr) const;
+	FVector OnGround(const FVector& Point) const;
+	/** The edge as a ribbon on the ground, once DA_NomadsCamp has a ZoneEdgeMaterial. */
+	void UpdateRibbon();
+	ANomadsResource* SpawnLoose(ENomadsResourceType Type, int32 Count, const FVector& Ground, UStaticMesh* PileLook, const FVector& PileScale);
+
 	UPROPERTY() TArray<TObjectPtr<ANomadsSite>> Sites;
 	FNomadsPaintedArea Painted;
 	bool bZoneShown = false;
+
+	/** Pairs of points on the ground, in chains. */
+	mutable TArray<FVector> Edge;
+	mutable bool bEdgeOld = true;
+
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Ribbon;
+	/** The engine's 100 x 100 cm plane. */
+	UPROPERTY() TObjectPtr<UStaticMesh> RibbonMesh;
+
+public:
+	UNomadsCampsite();
 };
