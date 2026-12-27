@@ -13,7 +13,9 @@ Paths are under `nomads_v1/Source/nomads_v1/`.
 - **Build 5:** `AI/NomadsSearchNodes.cpp` sets the tag itself. `t12_t14_site_search` 20/20 (real project, 21:43); it starts the nomad far from water and checks `it_searched_first`.
 - **Now:** QA asked for T14 and the site logic.
 - **Next:** QA's report; `t16_twenty` only when the Producer says so.
-- **Queued (21:47):** `t14_build_search.py` (Gym, real project, after World): a build job searching for rock and wood, 5 cases. Then send QA the result.
+- **`t14_build_search.py`** (Gym, real project), first run 25/31: the undiscovered is never gone for; zone first, stockpile first and "nothing to find" green. explore/remembered were a setup fault (no rock far enough), corrected; re-run queued behind QA.
+- **Bug sent to Behaviour:** a player-added builder that gives up searching waits where it is, outside the zone (`NomadsSiteNodes.cpp`, step 3).
+- **Minor, mine, left as is:** once all ground is seen, a waiting builder logs "Searching / Found no" every 2 min.
 - **Assumption:** "a remembered place" means the builder's own memory, not another nomad's.
 - **T16:** `t16_twenty.py` is ready, waits for the Producer's go.
 - **Files open:** none.

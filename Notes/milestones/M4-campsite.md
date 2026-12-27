@@ -60,7 +60,7 @@ Done when:   the zone ends when the tribe leaves; fires (out) and stockpiles are
 Your eye:    nothing.
 Don't:       what grows, spoils and decays stays as built in MS3.
 
-### T12 · Nomads build the sites · Must | working
+### T12 · Nomads build the sites · Must | testing
 Player sees: "After designation, nomads move to execute the build."
 Done when:   stockpile: no resources, 30 s* of work per storage slot (4 slots now = 2 min for one nomad). Campfire: 1 rock* and 2 wood* are brought first, then 30 s* of work. A build order has player order priority: it overrides what nomads chose for themselves. left-click selects a site, finished or not, and shows how many nomads answer it and the maximum; the maximum has a default per kind of site (setting, 3*), and the player can change it there with - and +; with a nomad selected, right-click on the site adds that nomad; who drops out is replaced and nothing delivered is lost; clicking a site shows what is missing and how far it is.
 Your eye:    is it easy to follow what they are doing?
@@ -184,6 +184,8 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:43 build 5 ready (27 s): a searching nomad kept turning back every 5 s, because `ST_Nomad` holds no `Unit.State.Searching` tag; the code sets it now. The site checks were green on build 4. QA tests T5 in the test copy, then Behaviour T12; Search and then World test in the real project.
 - 21:44 site logic and T14 with QA: Search's test 20 of 20 on build 5. Still missing for T14: a build job that sets off the search; Search writes that test now. T14 closes only with it.
 - 21:54 T5 passed QA, 42 of 42, no bugs.
+- 22:00 T14's build-job test: 25 of 31. One game bug, for build 6 (Behaviour, `NomadsSiteNodes.cpp`): a builder the player added gives up searching and then waits outside the zone for good. The other red checks come from the test's setup, says Search; it runs again.
+- 22:05 build 6 ready (26 s, after 3 min of waiting for QA's T14 test): a builder the player added goes back to its site after a failed search; nomads who stop short of their place at the fire try again. T12 with QA: Behaviour's test 30 of 30 on build 5. T6, T7 and rescue search: 23 of 24, the red one is the place at the fire.
 
 ## Ideas
 None yet.

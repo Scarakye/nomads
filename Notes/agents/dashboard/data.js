@@ -269,7 +269,7 @@ window.dashData({
     }
    ],
    "log": "a5b271da-ad1e-40c0-9f56-bb0fe72c7baf",
-   "tokens": 185043,
+   "tokens": 203986,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
@@ -723,24 +723,6 @@ window.dashData({
    ],
    "done": [
     {
-     "title": "Time & weather panel: test",
-     "start": "2026-12-22T21:44:05Z",
-     "min": null,
-     "end": "2026-12-22T21:46:28Z"
-    },
-    {
-     "title": "port 5 old test scripts to headless",
-     "start": "2026-12-23T00:00:01Z",
-     "min": null,
-     "end": "2026-12-23T00:14:56Z"
-    },
-    {
-     "title": "T3 stockpile: test (not built)",
-     "start": "2026-12-23T00:15:22Z",
-     "min": null,
-     "end": "2026-12-23T00:15:22Z"
-    },
-    {
      "title": "T2/T9 hud-world: test (not built)",
      "start": "2026-12-23T00:15:46Z",
      "min": null,
@@ -1075,15 +1057,34 @@ window.dashData({
      "start": "2026-12-27T21:40:14Z",
      "min": null,
      "end": "2026-12-27T21:53:41Z"
+    },
+    {
+     "title": "T4 campsite zone: test",
+     "start": "2026-12-27T21:54:04Z",
+     "min": null,
+     "end": "2026-12-27T21:56:06Z"
+    },
+    {
+     "title": "MS4 T12-T14 search: test",
+     "start": "2026-12-27T21:56:29Z",
+     "min": null,
+     "end": "2026-12-27T21:57:17Z"
+    },
+    {
+     "title": "T8 move on: test",
+     "start": "2026-12-27T21:57:51Z",
+     "min": null,
+     "end": "2026-12-27T21:58:40Z"
+    },
+    {
+     "title": "MS4 T12: test (script written, waiting for the Editor)",
+     "start": "2026-12-27T22:00:09Z",
+     "min": null,
+     "end": "2026-12-27T22:00:09Z"
     }
    ],
-   "log": "17150a9f-e091-4b6c-922a-7cc13c236dc4",
-   "tokens": 77626,
-   "current": {
-    "title": "T4 campsite zone: test",
-    "start": "2026-12-27T21:54:04Z",
-    "min": null
-   }
+   "log": "da14e57c-f306-4a03-91c3-9cc4c7fa4c12",
+   "tokens": 172072
   },
   {
    "id": "designer",
@@ -1223,7 +1224,7 @@ window.dashData({
     }
    ],
    "log": "3a453605-e454-482f-96e0-721d4b914c61",
-   "tokens": 197298,
+   "tokens": 208177,
    "current": {
     "title": "T3, T15, T8: test and fix",
     "start": "2026-12-27T21:43:49Z",
@@ -1237,10 +1238,6 @@ window.dashData({
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
    "queue": [
-    {
-     "title": "MS4 T5: mark the zone yourself",
-     "min": 9
-    },
     {
      "title": "MS4 T12: site panel",
      "min": 8
@@ -1271,8 +1268,12 @@ window.dashData({
     }
    ],
    "log": "c4c1ceb0-69c2-45b8-bac8-e1d8273447d8",
-   "tokens": 101968,
-   "waiting": "T12 panel QA, after Behaviour's T12"
+   "tokens": 126027,
+   "current": {
+    "title": "Run Behaviour's T13 and T8 tests",
+    "start": "2026-12-27T21:55:05Z",
+    "min": 25
+   }
   },
   {
    "id": "MS4 Behaviour",
@@ -1323,12 +1324,13 @@ window.dashData({
     }
    ],
    "log": "a4f74410-dae3-41f4-8060-69fec6072a32",
-   "tokens": 271002,
+   "tokens": 307474,
    "current": {
     "title": "T12 nomads build the sites",
     "start": "2026-12-27T21:16:28Z",
     "min": 42
-   }
+   },
+   "waiting": "QA: T12; the Producer: build 6"
   },
   {
    "id": "MS4 Search",
@@ -1364,7 +1366,7 @@ window.dashData({
     }
    ],
    "log": "3cef8bb7-4b40-46fb-940e-afb62483871e",
-   "tokens": 230218,
+   "tokens": 249411,
    "current": {
     "title": "Test a build job that searches (T14)",
     "start": "2026-12-27T21:46:04Z",
@@ -1372,9 +1374,14 @@ window.dashData({
    }
   }
  ],
- "updated": "2026-12-27T21:54:04Z",
+ "updated": "2026-12-27T22:05:48Z",
  "itemsAt": "2026-12-23T21:57:57Z",
- "editor": null,
+ "editor": {
+  "agent": "MS4 World",
+  "name": "MS4 World and zone",
+  "purpose": "verify_no_camp",
+  "since": "2026-12-27T22:05:34Z"
+ },
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -1930,18 +1937,11 @@ window.dashData({
    "group": "Game features"
   },
   {
-   "checked": "2026-12-27T21:07:12Z",
+   "checked": "2026-12-27T22:01:57Z",
    "seen": {
-    "NomadsCampsite": "4e4b283c6c",
-    "NomadsGameplayTags": "35a5f8b911",
-    "NomadsMemoryComponent": "9216fb44a6",
-    "NomadsSearchNodes": "0944d785bf",
-    "NomadsSite": "e8b0f5082a",
-    "NomadsSiteNodes": "69a2fa91c5",
-    "NomadsTimeWeather": "27fd76cd0b",
-    "NomadsUnit": "a9aeb4ba19",
-    "NomadsUnitSites": "8b4d42c1bd",
-    "NomadsUnitStateTreeNodes": "7faa134db8"
+    "NomadsSite": "bc75b46f6f",
+    "NomadsSiteNodes": "c11972308d",
+    "NomadsUnitSites": "69958f1022"
    },
    "path": "Notes/campsite-behaviour.md",
    "title": "Campsite behaviour",
@@ -2130,18 +2130,13 @@ window.dashData({
    "path": "Notes/campsite-zone.md",
    "kind": "status",
    "why": "Is this still true? Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/"
-  },
-  {
-   "path": "Notes/campsite-behaviour.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsSite, NomadsSiteNodes, NomadsUnitSites"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T21:44:57Z",
+  "changed": "2026-12-27T22:02:19Z",
   "targets": [
    {
     "id": "T1",
@@ -2171,7 +2166,7 @@ window.dashData({
     "id": "T5",
     "title": "Mark the zone yourself",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T6",
@@ -2195,7 +2190,7 @@ window.dashData({
     "id": "T12",
     "title": "Nomads build the sites",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T13",
@@ -2240,7 +2235,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "21:44 site logic and T14 with QA: Search's test 20 of 20 on build 5. Still missing for T14: a build job that sets off the search; Search writes that test now. T14 closes only with …"
+  "last": "22:03 build 6 queued behind QA's T14 test: a builder the player added goes back to its site after a failed search; nomads who stop short of their place at the fire try again. T12 …"
  },
  "coming": []
 });

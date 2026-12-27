@@ -1,30 +1,28 @@
 # Campsite behaviour (MS4: T12 without its panel, T13, T8's packing, T6, T7, T9, T10)
 
-Status 2026-12-27 21:36 UTC. Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
+Status 2026-12-27 22:00 UTC. Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
 
 ## Where it stands
-| Target | Code | Compiled | Tested |
-|---|---|---|---|
-| T12, T13, T8's packing, 5 s pick-up | written | build 3 | no |
-| T6 (my part), T7, rescue search (T16) | written | build 4 | no: `verify_t6_t7.py` is written, never run |
-| T9, T10 | not written: `WantsToSleep` answers "no", `Status/` untouched | | |
+| Target | Code | Compiled | Own test (`Notes/ms4-behaviour-tests/`) | QA |
+|---|---|---|---|---|
+| T12, 5 s pick-up | written | build 3 | `verify_t12`: 30 of 30 (build 5) | runs on build 6 (go given 22:04 UTC) |
+| T6 (my part), T7, rescue search (T16) | written | build 4 | `verify_t6_t7`: 23 of 24 (build 5): at a crowded fire some stop 1 m short of their place, fixed for build 6 | no |
+| T13, T8's packing | written | build 3 | `verify_t13`, `verify_t8_pack`: Build menu runs them in the real project | no |
+| T9, T10 | not written: `WantsToSleep` answers "no", `Status/` untouched | | | |
 
-- **`ST_Nomad`** has the states Building, Searching, AtFire and 5 new root checks, saved in the real project (`Notes/behaviour-tests/st_edit_ms4.py`, runs again without harm). The state tags of Building, Searching and AtFire are NOT in the asset, as with Rescuing: the script's "tag: True" is wrong. Their tasks set the state in code instead (`SetUnitState` in EnterState), so nothing is missing in the game.
-- **Tests running:** `verify_t12` waits for the test copy since 21:37 UTC (it needs both projects free, because the copy still holds build 2).
-- **Next, in this order:**
-  1. T12: in the PowerShell tool `& Notes/ms4-behaviour-tests/run.ps1 verify_t12`. It waits for the test copy, refreshes it, takes and releases the lock. The result is `nomads_v1/Saved/Logs/ms4b_t12.json` in the copy. The script has never run: a red check can be its own fault.
-  2. Ask QA for T12 (how: top of `Notes/qa.md`).
-  3. `run.ps1 verify_t6_t7` (T6, T7 and the rescue search), then ask QA for those.
-  4. T13: 3 days with 1 and with 3 fires. T8: several stockpiles, with World's `verify_move_on.py`. No script of mine exists for either.
-  5. T9 and T10, only after all Musts.
-- **Files open:** none. All code is in `Source/`; there is no copy elsewhere to merge.
-- **Agent board:** "T12 nomads build the sites" is still running; `done` once QA has passed it.
+- **Code ready for build 6** (not compiled): `FireRingGap` 170 instead of 130 cm (`RTS/NomadsUnitSites.cpp`) · up to 3 new tries to reach the place at the fire · a builder the player added walks back to its site to wait, also after a search that found nothing (Search's bug) (`AI/NomadsSiteNodes.h/.cpp`).
+- **All code is in `Source/`**, none lies outside it. Briefs that speak of build 3 or 4 are old messages from the queue: this section is newer.
+- **Tests running:** none of mine. QA has T12; Build menu has `verify_t13` and `verify_t8_pack`.
+- **Running a test:** in the PowerShell tool `& Notes/ms4-behaviour-tests/run.ps1 verify_t12`. It waits for the test copy, refreshes it, takes and releases the lock. Result: `nomads_v1/Saved/Logs/ms4b_t12.json` in the copy.
+- **`ST_Nomad`** has the states Building, Searching, AtFire and 5 new root checks, saved in the real project (`Notes/behaviour-tests/st_edit_ms4.py`, runs again without harm). The state tags of these three are NOT in the asset, as with Rescuing: the script's "tag: True" is wrong. Their tasks set the state in code instead (`SetUnitState` in EnterState), so nothing is missing in the game.
+- **Next, in this order:** QA's findings on T12 · after build 6 `verify_t6_t7` again, then ask QA for T6, T7 and the rescue search · game bugs from `verify_t13` and `verify_t8_pack`, then ask QA for those · a soak of 2 game days for T6 · T9 and T10, only after all Musts.
+- **Files open:** none. **Agent board:** "T12 nomads build the sites" is running; `done` once QA has passed it.
 
 ## What other lanes can use
 - **States (tags `Unit.State.*`):** Building, Searching, AtFire, Sleeping. **Order kind** `Build`, event `Unit.Order.Build`.
 - **`ANomadsUnit`:** `GetSite()`, `IsWorkingOnSite()`, `IsSiteJobFromPlayer()`, `GetSearch()`, `JoinSite(Site, bByPlayer)`, `LeaveSite()`, `PickNomadsForSite(Site)`, `ChooseDropOffTarget()` (a site or a stockpile). Animation slots `BuildAnimation` (empty = gather animation) and `SleepAnimation` (empty = sitting).
 - **Site and nomad:** the nomad's `GetSite()` is the truth. `ANomadsSite::AddNomad` checks, then calls `JoinSite`. `LeaveSite` calls the site's `RemoveNomad`, which must not call back. The site calls `PickNomadsForSite(this)` about once a second.
-- **Asked of Search:** `AddNomad` by the player on a nomad already at that site should call `JoinSite(this, true)`, so that the job becomes the player's. Search does it after build 3.
+- **Right-click on a nomad already at that site:** `AddNomad` calls `JoinSite(this, true)`, so the job becomes the player's (Search, build 4).
 - **`ST_Nomad` root checks, in order:** Should Rest, Rescue, Leave, Search, Build, Go To Fire, Return To Zone, Go To Light. Each must answer "no" while its own state runs, else that state restarts every tick. Return To Zone and Go To Light both lead to Wandering.
 
 ## T12: how it works (`RTS/NomadsUnitSites.cpp`, `AI/NomadsSiteNodes.cpp`)
@@ -50,7 +48,7 @@ Status 2026-12-27 21:36 UTC. Targets: `Notes/milestones/M4-campsite.md`. Numbers
 
 ## T7: evenings (`ClaimFirePlace`, `FNomadsSitByFireTask`)
 - In the dark every free nomad goes to a burning campfire of the campsite, also one that is resting by its own choice, gathering or watching.
-- Places: a ring of `PlacesPerFire` (8*) at `PlaceDistance` (250 cm*), nearest fire with room first. All full: rings further out, 130 cm* apart, up to 4.
+- Places: a ring of `PlacesPerFire` (8*) at `PlaceDistance` (250 cm*), nearest fire with room first. All full: rings further out, 170 cm* apart, up to 4.
 - It sits, faces the fire and recovers stamina until morning or until the fire is out. No place or no way: it tries again after 30 s*.
 - `IsSittingToRest()` is now also true at the fire. Without a zone the stroll in the light stays.
 
@@ -96,7 +94,7 @@ I call the site's functions below, and `FindKnown`, `GetExploreGoal`, `ShouldSea
 - Fetching from a stockpile comes before gathering.
 - A nomad that is alone with a collapsed one and knows no source goes searching instead of calling.
 - A nomad at the fire gets up to eat or drink at the same need as in its free time by day.
-- Picked nomads with nothing left to do leave the site quietly and are picked again for the work. One the player added stays and waits there.
+- Picked nomads with nothing left to do leave the site quietly and are picked again for the work. One the player added stays and waits beside the site.
 - In the evening nomads stop their own gathering and watching, also in the light. Bringing wood to a fire goes on.
 - When all places at every burning fire are taken, the rest sits as close as it can.
 

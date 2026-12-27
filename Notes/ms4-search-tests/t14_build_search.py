@@ -9,7 +9,7 @@ import ms2_common as M
 from ms2_common import ue, H, RT, pos, d2, state, lines, ground, near, place, res, until
 
 ZONE = 1500.0       # DA_NomadsCamp SiteRadius
-UNSEEN = 4000.0     # farther from the fire than this = not seen from the campsite (sight is about 30 m)
+UNSEEN = 3500.0    # farther from the fire than this = not seen from the campsite (sight is about 30 m)
 MATERIAL = (RT.ROCK, RT.WOOD)
 C = M.C
 
@@ -48,6 +48,23 @@ def remove_within(base, radius):
             r.destroy_actor()
 
 
+def far_from_the_rocks(u):
+    """A reachable spot with a rock and a tree as far off as the level allows: the Gym's rocks are close together."""
+    spots = [ue.NavigationSystemV1.get_random_reachable_point_in_radius(C["w"], pos(u), 20000.0) for _ in range(300)]
+    return max((p for p in spots if p), key=lambda p: min(max(d2(pos(r), p) for r in res(t)) for t in MATERIAL))
+
+
+async def far_scene(case):
+    """A scene whose fire has rock and wood only out of sight."""
+    base, u = await scene(case)
+    base = far_from_the_rocks(u)
+    place(u, ground(near(base, 300, 0)) or base)
+    remove_within(base, UNSEEN)
+    left = [len([r for r in material() if r.get_resource_type() == t]) for t in MATERIAL]
+    H.ok(case + "_rock_and_wood_exist_far_off", min(left) > 0, left)
+    return base, u
+
+
 async def build(case, base, u, timeout=900):
     """Designates the fire, adds the builder and watches it. Returns (site, states seen, things it went for, finished)."""
     site = ue.NomadsSite.designate(C["w"], ue.NomadsSiteKind.CAMPFIRE, base)
@@ -83,10 +100,7 @@ async def back_home(case, u):
 
 
 async def explore():
-    base, u = await scene("explore")
-    remove_within(base, UNSEEN)
-    left = [len([r for r in material() if r.get_resource_type() == t]) for t in MATERIAL]
-    H.ok("explore_rock_and_wood_exist_far_off", min(left) > 0, left)
+    base, u = await far_scene("explore")
     memory(u).forget_everything()
     site, states, targets, done = await build("explore", base, u)
     H.ok("explore_searched", "Searching" in states, states[:12])
@@ -96,8 +110,7 @@ async def explore():
 
 
 async def remembered():
-    base, u = await scene("remembered")
-    remove_within(base, UNSEEN)
+    base, u = await far_scene("remembered")
     memory(u).remember_everything()
     site, states, targets, done = await build("remembered", base, u)
     H.ok("remembered_no_exploring", "Searching" not in states, states[:12])
@@ -154,6 +167,8 @@ async def nothing():
         H.ok("nothing_log_says_so", any("Found no" in str(x) for x in lines(u, 20)), lines(u, 8))
         again = await until(lambda: state(u) == "Searching", 60)
         H.ok("nothing_no_new_search_at_once", not again, state(u))
+        home = await until(lambda: camp().is_inside(pos(u)), 120)
+        H.ok("nothing_waits_in_the_zone", home, "%.0f m from the fire" % (d2(pos(u), base) / 100.0))
     finally:
         speed(1)
         settings.set_editor_property("search_give_up_seconds", before)

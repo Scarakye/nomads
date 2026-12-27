@@ -108,10 +108,12 @@ async def rescue_search():
     await reset()
     C["sky"].set_hour(23.0)
     waters = res(RT.WATER)
-    H.R["numbers"]["water_away_m"] = round(min(d2(pos(r), SPOT["base"]) for r in waters) / 100) if waters else None
+    def dry(at): return min(d2(pos(r), at) - r.get_footprint_radius() for r in waters)
+    at = max((p for p in (SPOT["base"], SPOT["other"], SPOT["far"]) if p), key=dry)  # else someone sees water before a search is needed
+    H.R["numbers"]["water_away_m"] = round(dry(at) / 100)
     v, crowd = C["U"][-1], C["U"][:2]
-    place(v, SPOT["base"])
-    for i, u in enumerate(crowd): place(u, ground(near(SPOT["base"], 250, 90 + 180 * i)))
+    place(v, at)
+    for i, u in enumerate(crowd): place(u, ground(near(at, 250, 90 + 180 * i)))
     await H.sleep(0.5)
     for u in C["U"]: u.get_memory().forget_everything()
     knew = [any(u.get_memory().remembers(r) for r in waters) for u in crowd]

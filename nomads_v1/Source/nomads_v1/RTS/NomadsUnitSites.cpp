@@ -540,7 +540,7 @@ void ANomadsUnit::EndZoneWalk()
 namespace
 {
 	constexpr int32 FireRings = 4; // rings of places around a fire: the first is for sitting, the others for when it is full
-	constexpr double FireRingGap = 130.0; // cm from one ring to the next
+	constexpr double FireRingGap = 170.0; // cm from one ring to the next
 	constexpr int32 FirePathTries = 4;
 
 	bool IsBurningCampfire(const ANomadsSite* Site)

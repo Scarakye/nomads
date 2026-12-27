@@ -161,7 +161,8 @@ struct FNomadsSitByFireTaskData
 	FVector Place = FVector::ZeroVector;
 	FVector Fire = FVector::ZeroVector;
 	bool bSitting = false;
-	float Timer = 0.0f;
+	/** Ended its walk too far from its place: tries used. */
+	int32 Retries = 0;
 };
 
 /** Walks to the unit's own place around the fire, sits facing it and recovers stamina there (asleep when tired at night).

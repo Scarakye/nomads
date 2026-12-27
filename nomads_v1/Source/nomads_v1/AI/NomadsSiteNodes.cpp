@@ -65,7 +65,8 @@ namespace
 		return LeaveQuietly(Unit, BuildGiveUpSeconds);
 	}
 
-	EStateTreeRunStatus WaitAtSite(FNomadsBuildTaskData& Data)
+	/** Waits where it is, and looks again every BuildLookAgainSeconds. */
+	EStateTreeRunStatus WaitHere(FNomadsBuildTaskData& Data)
 	{
 		Data.Phase = BuildWaiting;
 		Data.Timer = 0.0f;
@@ -90,6 +91,18 @@ namespace
 			Data.MoveId = Patch ? Unit->StartMoveToPatch(Patch, Data.AimFraction) : FAIRequestID::InvalidRequest;
 		}
 		return Data.MoveId.IsValid();
+	}
+
+	/** Waits beside its site. A search may have ended far away: it walks back first (arriving asks for the next step again). */
+	EStateTreeRunStatus WaitAtSite(ANomadsUnit* Unit, FNomadsBuildTaskData& Data)
+	{
+		if (Unit->IsInSiteReach(Data.Site.Get()) || !StartBuildWalk(Unit, Data, BuildToSite))
+		{
+			return WaitHere(Data);
+		}
+		Unit->LogAction(NomadsTags::Unit_State_Building, FString::Printf(TEXT("Going back to the %s to wait (%.0f m)"), ANomadsUnit::GetSiteName(Data.Site.Get()),
+			FVector::Dist2D(Unit->GetActorLocation(), Data.Site->GetActorLocation()) / 100.0f), TEXT(" for"));
+		return EStateTreeRunStatus::Running;
 	}
 
 	/** One tick of a walk. Succeeded = there; Failed = every try used up. */
@@ -290,17 +303,17 @@ namespace
 			if (Search->ShouldSearch())
 			{
 				Unit->SetSiteClaim(Unknown, Unit->GetUnclaimedForSite(Site, Unknown));
-				return WaitAtSite(Data);
+				return WaitHere(Data); // for the tree, one tick
 			}
 			if (Unit->IsSiteJobFromPlayer())
 			{
-				return WaitAtSite(Data); // without a claim: someone else may know a place
+				return WaitAtSite(Unit, Data); // without a claim: someone else may know a place
 			}
 			return LeaveQuietly(Unit, UNomadsCampSettings::Get(Unit)->SearchRetrySeconds);
 		}
 
 		// 4. Others are bringing the rest. One the player added waits, the others go back to their own things.
-		return Unit->IsSiteJobFromPlayer() ? WaitAtSite(Data) : LeaveQuietly(Unit);
+		return Unit->IsSiteJobFromPlayer() ? WaitAtSite(Unit, Data) : LeaveQuietly(Unit);
 	}
 
 	EStateTreeRunStatus ArriveAtSite(ANomadsUnit* Unit, FNomadsBuildTaskData& Data)
@@ -481,7 +494,9 @@ bool FNomadsShouldGoToFireCondition::TestCondition(FStateTreeExecutionContext& C
 namespace
 {
 	constexpr float FireRetrySeconds = 30.0f; // no place, or no way to it: until the next try it lives as without a fire
-	constexpr float FireArrivedCm = 100.0f; // someone in the way: this close to its place will do
+	constexpr double FirePlaceCm = 60.0; // this close to its place counts as there
+	constexpr double FireNearCm = 250.0; // every try used up (others in the way): this close will do
+	constexpr int32 FireMaxRetries = 3;
 
 	bool IsNight(const ANomadsUnit* Unit)
 	{
@@ -501,7 +516,7 @@ EStateTreeRunStatus FNomadsSitByFireTask::EnterState(FStateTreeExecutionContext&
 	FInstanceDataType& Data = Context.GetInstanceData(*this);
 	Data.MoveId = FAIRequestID::InvalidRequest;
 	Data.bSitting = false;
-	Data.Timer = 0.0f;
+	Data.Retries = 0;
 	ANomadsUnit* Unit = GetSiteUnit(Data.AIController);
 	if (!Unit)
 	{
@@ -543,7 +558,17 @@ EStateTreeRunStatus FNomadsSitByFireTask::Tick(FStateTreeExecutionContext& Conte
 		{
 			return EStateTreeRunStatus::Running;
 		}
-		if (!bSucceeded && FVector::Dist2D(Unit->GetActorLocation(), Data.Place) > FireArrivedCm)
+		const double Gap = FVector::Dist2D(Unit->GetActorLocation(), Data.Place);
+		if (Gap > FirePlaceCm && Data.Retries < FireMaxRetries)
+		{
+			++Data.Retries;
+			Data.MoveId = Unit->StartMove(Data.Place);
+			if (Data.MoveId.IsValid())
+			{
+				return EStateTreeRunStatus::Running;
+			}
+		}
+		if (Gap > FireNearCm)
 		{
 			return GiveUpFire(Unit);
 		}

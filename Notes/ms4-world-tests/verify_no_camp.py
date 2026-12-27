@@ -24,6 +24,11 @@ async def body():
                 same = u.get_actor_location().distance(s[0]) < 50 and u.get_carried_total() == s[1]
                 s[0], s[1], s[2] = u.get_actor_location(), u.get_carried_total(), s[2] + 1 if same else 0
                 longest = max(longest, s[2])
+                if s[2] == 8:  # tell what it was doing, once per nomad and stop
+                    D.R.setdefault("still", []).append("%d %s: %s / %s, carries %d, stamina %.0f, hour %.1f, log: %s" % (
+                        seed, u.get_name(), u.get_action_kind(), u.get_action_source(), u.get_carried_total(),
+                        u.get_stamina(), D.GS.get_all_actors_of_class(D.C["w"], ue.NomadsTimeWeather)[0].get_editor_property("hour"),
+                        [str(e.export_text())[:110] for e in u.get_activity_log()[-3:]]))
         D.GS.set_global_time_dilation(D.C["w"], 1.0)
         D.ok("all_live_%d" % seed, len(nomads()) == len(tribe), "%d of %d" % (len(nomads()), len(tribe)))
         # Resting can take long: 8 samples = 320 game seconds without moving or a change in the bag.
