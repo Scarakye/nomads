@@ -24,26 +24,28 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-24, 00:15 UTC)
-- **MS1 is closed** and merged into `main` after the user's review (not pushed). 19 targets, 9 builds, about 6 h 35 min, no Codex handover, so that
-  handover has still not been proven in a real run.
-- **MS2** (`Notes/milestones/M2-second-milestone.md`): closed after the user's approval (2026-12-23). MS3 is a draft, planned by the Producer with the user. All 25 targets closed in 5 h 54 min, last test after 6 h 22 min.
-- **Fresh team before MS2** (`milestones.md`, step 6): done on 2026-12-23. 12 threads settled, 15 notes corrected against the code (spot-checked), the
-  Producer, the Codex Advisor and the Agent Manager replaced. QA (1150+ items) and the Milestone watch (430) keep their threads and get `freshContext`.
-  The Designer was refreshed at 15:33 UTC, once MS2 was running.
-  During MS2: new Producer 16:17, new Codex Advisor 16:05 and again 19:22 UTC (now on GPT-6.3 Astra). New Agent Manager 19:32 UTC. Newest Agent Manager and Dashboard Keeper: 2026-12-24 00:15 UTC, before MS3's "go".
-- **Fresh team before MS3:** done 2026-12-23 23:50 UTC. Only the Agent Manager and the Producer were due; no session to settle, no note older than its code.
-  The new Producer prepares "go" (`board.md`, "Next steps"). First check of the Milestone watch on MS3 shows whether its status-line fix works.
-- **The user is away from the PC since 2026-12-24 00:11 UTC** and answers from their phone: "can you ensure all requests can be completed from my phone?" The Producer has this, with how to ask. MS3 has no "go" yet; the user gives it to the Producer.
+## State (2026-12-27, 20:42 UTC)
+- **MS1 and MS2** are closed and in `main` (not pushed). 19 targets in about 6 h 35 min, 25 in 6 h 22 min.
+- **MS3** (`Notes/milestones/M3-third-milestone.md`): all 27 targets built and tested on 2026-12-24 in 7 h 15 min, 84 min of it a Claude limit (first real Codex handover: worked, T23). Committed on its branch, not approved, not merged:
+  "Forget the MS3 feedback for now" (user, 2026-12-27, from the Producer).
+- **MS4 "the campsite"** (`Notes/milestones/M4-campsite.md`): list final, no "go" yet. It branches from MS3's branch.
+- **Fresh team before MS4: running since 2026-12-27 20:41 UTC** (asked for by the Producer; steps: `milestones.md`, section 1, step 6). No commits, no game code, no Editor.
+  1. Agent Manager refreshed (this thread). The Designer's turn ended 20:41:30 UTC.
+  2. Notes: a Sonnet helper (child thread "Notes check before MS4") corrects the 21 notes older than their code. The two unsorted docs are sorted.
+  3. After the helper: settle MS3 lanes A, B and D, take them off the roster and the board. Leave the user's Tailscale thread.
+  4. Nobody is over the limit except QA, which starts with fresh memory anyway. The Producer (208k of 250k) has two questions open with the user (food and water in the fog; commit the notes), so it refreshes itself once they are answered, before the go check.
+  5. New Dashboard Keeper (id in the roster) with a full update, then links to the user and "team is fresh" to the Producer (also: it deletes `open-decisions.html`, ticked).
+- **First tries in MS4:** two new rules in `milestones.md` (user's yes, 2026-12-24): "The loop", step 3 (whoever changes a rule corrects its old checks) and "When Claude runs out of usage", step 5 (Codex runs the waiting tests).
+- From 2026-12-24 to 2026-12-26 Codex was to do all building work because Claude was low on tokens; that is over and removed from `roles.md`.
+- **The user was away from the PC from 2026-12-24 00:11 UTC** (whether they are back: `board.md`, or their own words) and answers from their phone: "can you ensure all requests can be completed from my phone?" The Producer has this, with how to ask.
 - **For when the user is back at the PC** (not before): MuseHub still starts with Windows (needs administrator rights: Task Manager, "Startup", or they allow the Windows pop-up) · the sleep test (2 below) · whether T3's alerts reached the phone.
-- **Before "go", told to the Producer:** start lanes A and D in fresh sessions (`ms3-a` 345k, `ms3-d` 255k), and refresh itself at the first build point (223k).
 - **To do when MS2 is finished** (the Producer delivers the review first):
   1. Done 2026-12-23, user's yes to all: refresh limit by real size (Claude 250k, Codex 160k) and the three drift fixes ("Dashboard"; one home per fact: Producer's skill, table at the top).
      Left: the Producer trims `board.md` to its limit (its next refresh reads the new rule).
   2. **Sleep test done 2026-12-23, failed:** waking from the phone over home Wi-Fi (Turn Off PC, "WOL Local") did nothing; the user used the power button. Windows' log: real sleep (S3) from 23:45:01, woken at 23:46:41 by the
      power button only. The Ethernet card may wake the PC and "Wake on Magic Packet" is on. So the wake signal didn't reach the PC, or the BIOS ignores it. Not checked: BIOS (MSI: "Resume By PCI-E Device" on, "ErP Ready" off),
      Tailscale on the phone catching the signal, the phone on another network than the PC. The user's own Tailscale thread has the background; ask the user before writing to it.
-  3. **Bring the user proposals for:** a test of T3's phone alert before they leave · testing the lane
+  3. **Bring the user proposals for:** an idle lane runs the old checks in the test copy before the final regression (lesson of 2026-12-24 08:36) · a test of T3's phone alert before they leave · testing the lane
      that waited longest first · a board group "Passed, waiting to be saved" (offered 2026-12-23, no answer yet).
 - **After MS2, notes that could go:** `art-morph-gen-tool-plan.md` (built; summary in `nomad-gen-tool.md`) · `unit-state-system-plan.md` and
   `unit-control-plan.md` (carried out; first move the resource Blueprint table, the rock collision lesson, unit and NavMesh sizes). Two outdated code
@@ -143,7 +145,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 apart by their command line, and refreshes the copy after a good build.
 Tried 2026-12-24 00:14 UTC: the full refresh with the new script (2 s), and `tests` while QA held the real project's Editor.
 **Proven in real use** (Producer's report, 2026-12-24 00:15 to 00:23 UTC): `build.sh` built without waiting while lane B's test ran in the copy (152/152 in 123 s), then refreshed the copy by itself in 1 s. MS3 tests in the copy.
-**To watch:** that build took 462 s for one touched file. The compiler used only about 17 s of CPU in the first 7 min and drive F: (a hard disk) was 74 % busy, so probably it was reading files not yet in memory (not proven). Compare with MS3's next builds.
+**One slow build:** that one took 462 s for one touched file. The compiler used only about 17 s of CPU in the first 7 min and drive F: (a hard disk) was 74 % busy, so probably it was reading files not yet in memory (not proven). MS3's builds, where its timeline gives a time: 10 to 86 s, so it didn't come back there.
 The agent board shows only the real project's Editor lock, not the copy's.
 On the table:
 peak memory per test run in `run_headless.ps1` · a test of T3's phone alert · a "Passed, waiting to be saved" group on the board.
@@ -181,11 +183,15 @@ No third test Editor (answered 2026-12-23).
 - **What it would save:** at most about 10 % of Claude's token use (a calculation: a fresh start at 250k everywhere). Use, unweighted by model: lanes A and B 38 %, QA 28 %, the Producers 26 %.
 
 ## Lessons
+- 2026-12-24 09:22 · MS3, Claude limit from 02:36 to 04:00 UTC: Codex had only one interrupted target to take over (T23, done at 02:41), then nothing ran for 78 min, although tests were waiting (T12, T16 to T18, lanes A, B, D).
+  User's yes, 2026-12-24: during a limit, Codex also runs the waiting tests, and QA judges the results afterwards. In `milestones.md`, "When Claude runs out of usage", step 5, and `milestone-watch.md` (untested).
+- 2026-12-24 08:36 · MS3's final regression took 80 min instead of 35: 37 old checks were red on purpose, because MS3 had changed the rules they test, and each had to be looked at. It also started at 06:40 UTC, while the lanes had
+  been idle since 05:45. User's yes, 2026-12-24: whoever builds a target that changes a rule also corrects the old checks for it. In `milestones.md`, "The loop", step 3 (untested).
 - 2026-12-24 · The user looked for "pick a look" on the board: the Producer and the Agent Manager had named it as their next step in several messages, but Codex's pictures didn't exist yet (QA held the Editor from 23:48 UTC). They
   also read MS3 as started: targets, cards and queues were on the board while the file said draft. Now: `dash.py coming` (greyed out on Your Actions), "getting ready, not started" in the Milestone heading, a line in the skills
   of the Producer, the Codex Advisor and the Agent Manager, and "go" in advance in `locks.md`.
 - 2026-12-23 · The Milestone watch answered "No milestone running" at least 3 times during MS2 (17:45, 20:18, 21:03 UTC): it searched for a line that is exactly `Status: running`, and the line had more words. At 17:45 it
-  missed the standstill that began at 17:40 and reported it at 18:01. Fixed in `milestone-watch.md` (not tested yet: try it on the next running milestone).
+  missed the standstill that began at 17:40 and reported it at 18:01. Fixed in `milestone-watch.md`; in MS3 its checks from 05:06 to 08:21 UTC all named the agents at work.
 - 2026-12-23 · MS2's waiting (Producer): build 2 was blocked for 97 min (16:41 to 18:18 UTC) by dead Editor processes, the last 38 min with everything stopped; after that, the queue for the one Editor and QA.
   Estimates were far off (Codex 2 h 50 min real against 9 h 30 to 17 h 55; lanes A and B had none per target). Now in `milestones.md`, "Lanes". One run only: check the "third" again after MS3.
   The Producer's three recommendations for MS3, passed on at the user's request, are all in there: a third of Codex's estimates, length by QA and Editor time, an estimate for every target.

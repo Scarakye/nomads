@@ -75,7 +75,7 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
   while Claude waits for a reset. Tell it to read "When Claude runs out of usage" at "go".
 - Put each lane's targets on the agent board with `dash.py queue`.
 - **Every target gets an estimate before "go"**, from the lane that builds it (`dash.py queue --min`). For Codex, plan with a third of its lowest number: in MS2 it needed
-  2 h 50 min against 9 h 30 min to 17 h 55 min. The run's length comes from Editor and QA time, not from writing: MS1 took 6 h 35 min for 19 targets, MS2 6 h 22 min for 25.
+  2 h 50 min against 9 h 30 min to 17 h 55 min. The run's length comes from Editor and QA time, not from writing: MS1 took 6 h 35 min for 19 targets, MS2 6 h 22 min for 25, MS3 7 h 15 min for 27 (84 min of it a Claude limit).
   In MS2, QA's turns came to about 3 h 20 min, lane B's to 1 h 40 min and lane A's to 56 min. Plan QA's final round at 35 min.
 - **The user follows the run on their phone.** The board's "Milestone" section reads this milestone file: `Status:`, each target heading
   (`### T1 · <name> · Must | <open, working, testing or closed>`, parked = `closed: parked: <why>`) and the last Timeline line. So change a target's state in the turn it
@@ -95,6 +95,9 @@ Feature sessions write code side by side. Builds and saving assets take turns in
 3. **Test and write.** QA tests the built targets one after another. Meanwhile the sessions fix reported bugs or write the next targets.
    A session that waits for QA and has a next target starts on it. The QA request names the build that has the feature, so newer code doesn't
    stop the test.
+   **A target that changes a rule** (user's yes, 2026-12-24): its lane also corrects the old checks that test the old rule, before "code ready". Find them by searching `Notes/*-tests/` and `Notes/qa-harness/` for the function, tag or number that
+   changed. Change only what the new rule makes wrong, and list each one in the QA request as `<check>: <old> → <new>, because <the user's words>`. QA compares that list with the user's words, so that no bug gets hidden. A red old check in
+   the final regression then points to a bug. In MS3, 37 old checks were red on purpose and the final test took 80 min instead of 35.
    Tests are the longest wait, because at most two Editors run at once, so shorten the queue: test scripts are written before the build is ready, and
    a build session with nothing left to write tests another session's work (never its own), with QA's harness.
    **Short test ready while another session looks for a cause?** That session needs the Editor in bursts, with thinking in between. Give the tester its "go" in
@@ -138,7 +141,7 @@ Afterwards the stall check wakes you; continue as in "The PC restarted". Needed 
 
 ## When Claude runs out of usage
 The user's rule (2026-12-22): "if Claude is about to run out of session usage, it may hand over to codex to complete the task". During a handover this
-section wins over `roles.md` and `locks.md`. Not proven yet: note in the Timeline how it went.
+section wins over `roles.md` and `locks.md`. First real run: MS3, 2026-12-24. T23 was handed back after 5 min, but then nothing ran for 78 min; step 5 is the answer to that.
 
 **Be ready for it, from "go" on:** a limit gives no warning and stops every Claude thread at once. So each Claude session writes in its feature note at
 every step: done · next · files open.
@@ -154,14 +157,20 @@ messages the Codex Advisor.
    stopped Claude thread may be deleted once its process is gone. Another lane's half-written file breaks the build: finish that target first.
 4. Writes into the feature note what was done and the test results, sets the target to `testing`, and adds to the Timeline
    `<time> <target> handed back`. Review, QA and the commit wait for Claude.
-5. Takes the next interrupted target. None left: back to its own lane. At 90 % in `usage_check.py`, Codex takes on nothing more and spends no credits.
+5. Takes the next interrupted target. None left: back to its own lane, and at the same time a specialist runs **the tests that are waiting** (user's yes, 2026-12-24):
+   - Which: every target marked `testing` whose test script is ready, and open QA requests. Not a target that this specialist built. Then the old checks (`run_regression.sh all 2`), if they haven't run on this build.
+   - Where: the test copy, with its lock (`locks.md`). It changes no game code and no test script.
+   - Results: in the Timeline, `<time> <target> tested by Codex on build <n>: <green>/<total>, <result file>`, red checks by name. The target stays `testing`. A red check in Codex's own target: Codex fixes it.
+   - Nothing left to test: Timeline `<time> waiting tests done`.
+   At 90 % in `usage_check.py`, Codex takes on nothing more and spends no credits.
 
 **After the reset** the stall check wakes the Producer, who reads the Timeline before anything else. A target that Codex hasn't handed back stays with
 Codex: tell its stopped Claude session so before that session continues. Handed-back targets get the review, QA and their commit.
+For a target Codex has tested, the QA request names the result file: QA judges the results, runs again only what is red, doubtful or built since, and closes the target.
 
 ## 3. Finishing
 When every Must and Stretch is closed, or everything left needs the user:
-1. Final build, then a full regression by QA (`run_regression.sh all 2`, two Editors at once, 9 min; the user's Editor must be closed). New bugs go through the loop once more.
+1. Final build, then a full regression by QA (`run_regression.sh all 2`, two Editors at once, 31 min in MS3; the user's Editor must be closed). New bugs go through the loop once more.
 2. `Notes/milestones/M<n>-review.html`, short lines, delivered with `dash.py deliver --kind playtest`:
    what to try, target by target (steps, what to judge, a picture if it is about looks) · parked targets with their options ·
    assumptions with where to change them · bugs still open · time worked and time waited · an "Anything else you noticed" box

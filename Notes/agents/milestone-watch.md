@@ -16,7 +16,8 @@ the task on and off; ids are in `roster.md`. Each check starts without memory of
      Claude limit until <time>. Take over the interrupted Claude targets of <milestone file>, following "When Claude runs out of usage" in Notes/producer/milestones.md.
      ```
      Then answer `Handover started` and stop.
-   - The line is there, a target it names isn't handed back yet, and no Codex thread is running: send the same message again and stop.
+   - The line is there, no Codex thread is running, and after that line either a target it names isn't handed back yet, or the Timeline has no `waiting tests done`: send the same message again and stop.
+     Not when `usage_check.py` shows Codex at 90 % or more.
    - Otherwise answer `Handover running` and stop.
 3. Call `t3_thread_list` with `settled: false`. Leave out yourself, the Agent Manager and the Dashboard Keeper.
 4. Compare with the clock (`date -u`). It is a **stall** if any of these is true:

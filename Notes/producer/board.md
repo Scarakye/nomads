@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-24 08:36 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-26 18:36 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
@@ -16,18 +16,15 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| MS3 D World maps | new `World/` code and `Lvl_World`, `DA_NomadsWorld`, `NomadsResource.*`, `NomadsGameMode.*`, `Notes/world-maps.md` | All targets tested by QA and committed. Idle |
-| MS3 A Behaviour | `NomadsUnit.*`, `AI/NomadsUnitStateTreeNodes.*`, `AI/NomadsGameplayTags.*`, `Survival/`, `Status/`, `Log/`, new `RTS/NomadsPace.*` and `RTS/NomadsCheats.*`, `ST_Nomad`, `Notes/nomad-behaviour.md` | All tested and committed. Idle |
-| MS3 B HUD, camera, flow | `UI/`, `SidePanel/`, `NomadsHUD.*`, `NomadsCameraPawn.*`, `Flow/`, `NomadsMemoryComponent.*`, `Lvl_Menu`, `DefaultEngine.ini` (start map), `Notes/hud-world.md` | All targets tested by lane A and committed. Idle. Review page `Notes/milestones/M3-review.html`: read and completed by the Producer, 30 checks, no T flags left. To do: fill in BUGS and TIME, deliver after the last .exe |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
 | Codex Advisor (lane C) | per target: table "Lane C" in the MS3 file, `Notes/art-*.md`, `Notes/look-dev.md` | All targets tested by QA and committed. Idle, except for an answer on T12. Also owns `NomadsDiscovery.*`, `NomadsTimeWeather.*` and the code files of T13, T16, T17 |
 | QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Final regression done, idle. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
-1. **MS3 review:** waits for the user's answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
-   a. Feedback goes to fresh fix sessions on the same branch, word for word. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
+0. **MS4 plan (current):** draft `Notes/milestones/M4-campsite.md`, shown to the user 2026-12-27. First answers in (2026-12-27): `Notes/design-briefs.md`, "Campsite zone and Build menu"; the Designer puts them into the bible. All questions answered, list final; "list final" sent to the Agent Manager. After "team is fresh": start the lane sessions for estimates only (the user waits for them) (no code before the user's "go"), then the go check. The user's Editor must be closed for it. MS3 feedback is on hold: "Forget the MS3 feedback for now" (user, 2026-12-27). They have played the MS3 build and have a lot of feedback.
+1. **MS3 review:** on hold by the user, see 0. Then waits for the user's answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
+   a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.
-   c. Tell the Agent Manager: 7 h 15 min for 27 targets, 84 min of it lost to Claude's limit. The final regression took 80 min, not 35, because old checks met new rules. 25 notes are marked as older than their code (`dash.py check`): for the "fresh team" step.
 2. **QA's run** (2026-12-24, build 3; details: `Notes/qa.md`, "Regression"): nearly all green, no game bug. The night rescue was a wrong test, corrected and green. Open:
    - Intermittent: `exit_move_order`, `t6_deliver_order_is_dropped_partway`. Lane A looks at them when it works on orders (T2).
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.

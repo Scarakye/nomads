@@ -1,0 +1,136 @@
+# Milestone 4 (MS4): the campsite
+
+Status: draft · written 2026-12-27 · branch `milestone/M4-campsite`, not created yet.
+Rules: `Notes/producer/milestones.md`. "Done when" is the Producer's draft for the user to correct. Numbers marked * are proposals to tune.
+The user's answers and building rules, word for word: `Notes/design-briefs.md`, "The user's answers (2026-12-27...)". **The target list is final** (all questions answered 2026-12-27).
+**Base:** the branch starts from `milestone/M3-third-milestone` (7 A: "MS3 as it is"). MS3 isn't approved, so it isn't merged into `main` for this.
+
+**Goal:** the user's "Player Story - Starting a new Journey" can be played from start to end: six nomads in an empty region, the player designates a campfire and a stockpile, the nomads build them, the player marks the campsite zone, and the tribe lives inside it.
+
+## Targets
+
+### T1 · Build button and menu · Must | open
+Player sees: "When I click 'Build' in the HUD, the options unroll": Campfire, Stockpile, Campsite zone.
+Done when:   the button opens and closes the menu; each option starts its tool; right-click or Esc stops a tool without giving nomads an order.
+Your eye:    does the menu fit the HUD, and is it clear?
+Don't:       no other buildings, no building costs.
+
+### T2 · Designate a campfire and a stockpile · Must | open
+Player sees: "When I choose one, a preview follows the mouse. When I click, the site is marked there." Free and instant, as many as I like.
+Done when:   the preview shows whether the spot is allowed; not on water, a slope, a resource or another site; the marked site is easy to tell from a finished one; removing it: T15.
+Your eye:    does placing feel good?
+Don't:       a marked site gives no light and stores nothing yet; generated campfires and stockpiles stay in the Gym.
+
+### T3 · A journey starts with nothing built · Must | open
+Player sees: "When I start a journey, six nomads stand in the middle of the region", with no campfire and no stockpile. The same in every region the tribe enters for the first time.
+Done when:   checked on 50 generated regions: no site, nomads near the middle on walkable ground, water and plants reachable; without a stockpile nomads keep their load and nobody gets stuck; without a fire they get through the first night.
+Your eye:    is it clear what to do first?
+Don't:       no tutorial.
+
+### T4 · The campsite zone · Must | open
+Player sees: "When I place a campfire or a stockpile, a zone appears around it."
+Done when:   a circle around each (radius 15 m*); circles that touch become one zone; every site has its own from the moment it is designated, however many there are; the edge shows while the Build menu is open.
+Your eye:    is the zone easy to see, day and night?
+Don't:       the zone is never a wall.
+
+### T5 · Mark the zone yourself · Must | open
+Player sees: "When I choose 'Campsite zone', I paint the area that belongs to it, and I can erase it."
+Done when:   painted ground is added to the circles; erasing doesn't touch the circles; the whole region can be marked; the zone stays when the game speed changes.
+Your eye:    does painting feel easy?
+Don't:       no price for a large zone yet.
+
+### T6 · Nomads live inside the zone · Must | open
+Player sees: "Without an order, nomads wander, gather, watch and rest inside the zone. They only leave when I order it."
+Done when:   over 2 game days nobody leaves by its own choice, except for an urgent need (80 %) or a rescue with no help inside, or a search (T14); an order leads out, and afterwards the nomad walks back in; with several stockpiles and fires it uses the nearest that fits; before the first site they live as today; a zone that changes under a nomad's feet doesn't stop it for good.
+Your eye:    does it look natural, not like a fence?
+Don't:       no exploring by themselves yet; boredom still breaks an order.
+
+### T7 · Evenings at the campfire · Must | open
+Player sees: "When night comes, nomads gather at the campfire and rest there."
+Done when:   at night every free nomad in the zone goes to the nearest burning fire with room and sits or rests there, each with its own place; a nomad with an order carries on; in the morning they go back to their day.
+Your eye:    does it feel like a tribe around a fire?
+Don't:       no morale or friendships yet.
+
+### T8 · The campsite when the tribe moves on · Must | open
+Player sees: "What I built is left behind", and the next region starts empty.
+Done when:   the zone ends when the tribe leaves; fires (out) and stockpiles are still there on the way back, as many as there were; unfinished sites are gone; packing before the move works with none, one and several stockpiles.
+Your eye:    nothing.
+Don't:       what grows, spoils and decays stays as built in MS3.
+
+### T12 · Nomads build the sites · Must | open
+Player sees: "After designation, nomads move to execute the build."
+Done when:   stockpile: no resources, 30 s* of work per storage slot (4 slots now = 2 min for one nomad). Campfire: 1 rock* and 2 wood* are brought first, then 30 s* of work. A build order has player order priority: it overrides what nomads chose for themselves. left-click selects a site, finished or not, and shows how many nomads answer it and the maximum; the maximum has a default per kind of site (setting, 3*), and the player can change it there with - and +; with a nomad selected, right-click on the site adds that nomad; who drops out is replaced and nothing delivered is lost; clicking a site shows what is missing and how far it is.
+Your eye:    is it easy to follow what they are doing?
+Don't:       no costs for stockpiles, no new resources.
+
+### T13 · The fire needs wood · Must | open
+Player sees: "For each day that the campfire burns, 1 additional wood is needed to burn for the next day. Nomads deliver to the campfire before the stockpile."
+Done when:   the 2 wood of the build cover the first day; each further day (20 min) uses 1 wood*; a nomad carrying wood or rock that a campfire needs brings it there first, the rest goes to the stockpile; nomads also fetch wood from a stockpile for it; without wood the fire goes out and gives no light, and burns again as soon as somebody brings wood; every fire in a region counts for itself. Checked over 3 days with 1 and with 3 fires.
+Your eye:    do you notice in time that a fire is running low?
+Don't:       a fire doesn't collect more than it needs for the next day*.
+
+### T14 · Search for missing rock and wood · Must | open
+Player sees: "If there is no rock or wood in the campsite, nomads leave it to explore, discover the resources, and then gather and use them."
+Done when:   material inside the zone or in a stockpile is used first; none there: a nomad goes to a place it remembers, else it explores unseen ground until it sees some; it never walks straight to a resource nobody has discovered; afterwards it returns to the zone; nothing in the whole region: it stops after a while and the log says so.
+Your eye:    does the search look like exploring, not like wandering lost?
+Don't:       exploring only for a site or a fire (GDD: exploring by personality comes later).
+
+### T15 · Remove a site · Must | open
+Player sees: "When I remove a stockpile that contains resources, they remain as loose objects on the ground."
+Done when:   any campfire or stockpile can be removed, finished or not; its circle leaves the zone, painted ground stays; loose resources keep type and amount and can be picked up; nomads never drop things off there; nothing gets lost or doubled; nomads on their way to it choose something else.
+Your eye:    are loose resources easy to see?
+Don't:       no refund for a campfire.
+
+### T16 · Food and water must be discovered too · Must | open
+Player sees: "One rule for everything": a hungry or thirsty nomad goes to what it sees or remembers, and otherwise explores.
+Done when:   an undiscovered plant or pond is never the goal, not for a rescue either; a remembered one is; knowing none, the nomad explores (T14's search) and drinks or eats when it finds something; on 20 generated regions, a tribe without orders finds water and food in time, or the report says how often it doesn't.
+Your eye:    is survival fair?
+Don't:       hunger and thirst keep their speed; supplies, stockpile and asking others stay as they are.
+
+### T9 · Warming up at the fire · Stretch | open
+Player sees: "When a nomad is cold, it warms up at the campfire."
+Done when:   Cold falls faster near the fire*; a cold nomad without an order goes there when the fire is in reach.
+Your eye:    nothing.
+Don't:       Cold gets no new effects.
+
+### T10 · Sleeping at night · Stretch | open
+Player sees: "At night, nomads lie down and sleep at the campfire."
+Done when:   a tired nomad sleeps by the fire at night, wakes in the morning, and wakes for an order, an urgent need or a rescue.
+Your eye:    the pose.
+Don't:       no dreams, no penalty for a short night.
+
+### T11 · The look of building · Stretch | open
+Player sees: the menu's icons, the preview and the edge of the zone look like part of the world.
+Done when:   T1, T2 and T4 use the art instead of their placeholders.
+Your eye:    all of it.
+Don't:       readability comes first.
+
+## Lanes (draft; estimates come from the lanes before "go")
+| Lane | Targets, in order | Waits for |
+|---|---|---|
+| World and zone | T4 (what "inside the zone" means comes first, everyone needs it), T3, T15, T8 | nothing |
+| Build menu | T1, T2, T5, and the site panel of T12 | T5 waits for T4 |
+| Behaviour | T12, T13, T14, T16, T6, T7, T9, T10 | T12 waits for the site code of T2, T6 for T4 |
+| Codex (art) | T11: icons first, then the preview and the edge | the edge waits for T4 |
+
+## Left out on purpose (in the GDD, later milestones)
+Nomads that explore by themselves · permanent buildings · regions that become barren or dangerous · seasons and biomes that change · combat, shelter, wild animals · morale, companionship, grief · disease · pets, cooking · random meetings · children and the next generation · several tribes in one save.
+
+## Assumptions
+- "30 seconds per slot" = per storage slot of a stockpile (`SlotCount`, 4 now). 30 s is the work of one nomad; two need half as long.
+- Building and feeding a fire count as "ordered, forced" (action tags), because the player designated the site: a nomad can get bored of it, and another takes over.
+- A build order overrides what nomads chose for themselves, but not another order the player gave a nomad directly. Necessary rests, meals and rescues still come first, as with every order.
+- A nomad the player adds by right-click always joins: if the site is at its maximum, the maximum goes up by one.
+- "Do not know where rock and wood exists": a nomad knows what it sees or remembers. What another nomad knows doesn't count yet.
+- Loose resources are gathered like any resource, also by a nomad's own choice inside the zone.
+- Worked out, not measured: at 3 min per gathered unit, 1 rock + 2 wood are about 9 min of gathering, shared by the nomads that help. A day is 20 min.
+
+## Timeline
+- Not started.
+
+## Ideas
+None yet.
+
+## Briefs
+For all targets: `Notes/design-briefs.md`, "Campsite zone and Build menu (2026-12-27)", the user's words unchanged.
+The user, 2026-12-27: "Forget the MS3 feedback for now, we'll move on to something different. I'd like you to read the new GDD file, specifically the sections called 'Game Loops' and 'Campsite Zone'. From that analysis, get the Designer to update the design bible and show me the plan for what to implement in the next milestone to achieve these targets."

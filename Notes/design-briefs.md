@@ -172,3 +172,66 @@ The user's answers on the page "Left out of MS3: your decisions". The user picke
 5. Longer limbs: "Leave it off"
 6. Four-legged cat: "Decide when you plan body types"
 7. Two old playtests (batch 3, weather panel): "Count them as approved"
+
+## Campsite zone and Build menu (2026-12-27)
+
+The user's words, unchanged, from the GDD ("Player Story - Starting a new Journey"):
+> * When the player starts a new journey, their six randomly generated nomads spawn in the middle of the region (a region is technically a single map, and many regions make up the world).
+> * In the player’s HUD, there is a ‘Build’ button. When clicked, it unrolls the options for (mostly) temporary sites that the player can designate to influence nomad behaviour. In future, there may be permanent buildings, but generally they are understood to only exist while nomads are occupying that region.
+> * The first “buildings” the player should place are a Campfire and a Stockpile. The Campfire is important for nomads to gather at night, warm up if they need to, spend time with each and sleep. The Stockpile is where nomads keep the resources they’re already carrying and drop off new resources that are gathered during their stay.
+> * Both the Campfire and the Stockpile generate a zone area around them when placed. For example: When a Campfire is placed, it designates an area with X radius around its centre that is marked as “campsite zone”. Within the campsite zone, nomads behave differently to outside the campsite zone (e.g. wandering freely vs. Intentionally exploring unknown areas).
+> * In addition to the automatically designated campsite zones (from placing Campfire and/or Stockpile), the player has an option in the ‘Build’ menu to set boundaries for the campsite zone. Initially, there may not be a disadvantage to setting the campsite zone to cover the entire region, but eventually there will be multiple tactical reasons why this should not be done (e.g. instruct nomads not to wander outside of the designated zone because that would put them in danger).
+> * Nomad behaviour: within the campsite zone, nomads will wander freely, rest or become idle wherever they want to, choose to perform tasks such as Watching or Gathering, eat/drink from the stockpile, withdraw from/deposit at the stockpile, haul resources to the stockpile, gather at the campsite at night, rest at the campsite, etc. It’s the safe area where safe actions can be performed (currently, that’s all actions that exist). Nomads will not exit the campsite zone unless ordered to. In future, there will be nomads with certain personality traits that lead them to explore outside of the campsite zone.
+> * Expected path for the player who has started a new journey: build a campfire, build a stockpile, and set the campsite zone to encompass both buildings as well as nearby resources that nomads should autonomously gather from.
+> * Player orders always override nomad behaviours — if the player instructs a nomad to leave the campsite to move or gather outside; the nomad will obey if no other need/instruction interrupts that order.
+
+How the Designer reads it, with the answers below (≈). The build plan: `Notes/milestones/M4-campsite.md`.
+- **For:** the player shapes where the tribe lives, without steering single nomads.
+- **Player does:** presses "Build", designates campfires and stockpiles (free, at once, as many as they like), then paints the zone around them and
+  the resources nomads should gather by themselves. The same brush erases.
+- **Nomads do:** they build what was designated. A stockpile takes only work; a campfire first needs rock and wood, and later wood for each day it burns.
+  They bring those to the campfire before anything goes to the stockpile. A build order counts as a player's order.
+- **Finding rock and wood:** first what is in the campsite. If there is none, nomads leave the zone. What lies in the fog they don't know: they explore
+  until they discover it, then gather it.
+- **The fire runs out of wood:** it goes out, and burns again as soon as someone brings wood.
+- **Removing a site:** always possible. What a removed stockpile held stays on the ground as loose objects: nomads can pick them up, but don't drop
+  anything off there by themselves.
+- **Zone:** each site makes a round one as soon as it is designated (radius: a setting). The painted area is added to those circles; it doesn't replace them.
+- **Inside:** nomads do everything they do today by their own choice. **Outside:** on an order, for a build order as above, or for an urgent need or a rescue with no help inside.
+  Afterwards they walk back in. Before anything is built, they roam anywhere.
+- **Marking the whole region is allowed.** It gets a price later, such as danger.
+- **When the tribe moves on:** campfires and stockpiles stay as remains, the zone ends. Every new region starts without them.
+- **Must not become:** a wall, or base building.
+- **Touches:** choosing a resource, delivering, wandering, watching, food and water, rescue, going to the light at night, generated regions, packing before a move.
+- **Named in the text, not in the game yet:** sleeping, and warming up or spending time at the fire. Nomads rest, and at night they go to the light.
+- **Later, says the user:** permanent buildings, personalities that explore outside, reasons to keep the zone small.
+
+### The user's answers (2026-12-27, typed to the Producer; what each letter meant: below)
+> 1. A
+> 2. A
+> 3. A
+> 4. Designating sites is free and instant for the player. After designation, nomads move to execute the build. For stockpiles, no resources are needed, nomads simply "work" on the area to create a stockpile (30 seconds per slot). For campfires, nomads need to bring 1 rock and 2 wood (both tuneable) and then work on the area once all resources are delivered, for 30 seconds. For each day that the campfire burns, 1 additional wood is needed to burn for the next day. Nomads deliver to the campfire before the stockpile.
+> 5. B
+> 6. A
+> 7. A
+>
+> GDD updates:
+> All ★
+
+As the user was asked, in the Producer's numbering and letters:
+1 A: with an urgent need, or a rescue, and help only outside the zone, a nomad goes out, then returns · 2 A: after an order outside, it walks back in · 3 A: before anything is built, nomads roam anywhere · 4: their own rule, above · 5 B: as many campfires and stockpiles per region as the player likes · 6 A: paint and erase with a brush (letters differ from the Designer's list: there it was B) · 7 A: MS4 builds on MS3 as it is, MS3 feedback is fixed later.
+"GDD updates: All ★": campsite = the whole zone · staying inside is a habit, never a wall · boredom can still break an order · after the tribe moves on, campfire and stockpile stay as remains, the zone ends · when a tribe dies: new nomads from the same tribe, or a new tribe (not in MS4) · "region" replaces "map" for one place.
+
+**Second round (2026-12-27).** The Producer asked: 1 may nomads leave the zone by themselves for the rock and wood of a site or fire · 2 the wood runs out (A: the fire goes out, and burns again once someone brings wood) · 3 when a site's zone begins (A: as soon as it is designated) · 4 can a finished site be removed. The user:
+> 1. Yes but only if there is no rock and wood within the campsite, and they do not know where rock and wood exists in fog of war. First they must move there to explore and discover the resources, then they can gather and use the. Build orders from the player have player order priority, so they override nomads' own decisions.
+> 2. A
+> 3. A
+> 4. Yes, and if a stockpile is removed while it contains resources, the resources remain as loose objects on the ground (can be picked up but nomads won't automatically drop things off there)
+
+**Third round (2026-12-27).** On the Producer's assumptions (at most 3 nomads answer one build order; a direct order isn't interrupted by a build order; urgent rests, meals and rescues come first; a nomad knows only what it has seen itself) and the Designer's question whether the fog rule also goes for food and water (A: yes, one rule for everything). The user:
+> Assumptions
+> - each build is selectable by the player (left click) and shows a default max number of nomads who are answering it. This default is tuneable to the specific build item. It can also be changed by the player. If the player selects a nomad and right clicks on the build item, the nomad is added.
+> - all other assumptions are correct
+>
+> Design bible clash
+> - A

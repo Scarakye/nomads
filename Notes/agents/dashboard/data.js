@@ -107,8 +107,13 @@ window.dashData({
      "end": "2026-12-23T23:25:40Z"
     }
    ],
-   "log": "0766b92f-a20e-463f-84a1-a364b5e876e4",
-   "tokens": 122961
+   "log": "27452c60-8a43-434d-97f2-b2cb71f05cde",
+   "tokens": 158667,
+   "current": {
+    "title": "Fresh team for MS4",
+    "start": "2026-12-27T20:41:35Z",
+    "min": null
+   }
   },
   {
    "id": "producer",
@@ -262,8 +267,8 @@ window.dashData({
      "end": "2026-12-24T08:34:44Z"
     }
    ],
-   "log": "58ce2cd3-4538-4629-b6d3-1796a04a88d9",
-   "tokens": 239067
+   "log": "b72c7f79-1bd9-417c-ba56-3c37413ea8b2",
+   "tokens": 208598
   },
   {
    "id": "build-manager",
@@ -669,9 +674,9 @@ window.dashData({
      "end": "2026-12-24T04:35:15Z"
     }
    ],
-   "log": "codex:01a2a5d0-4f5b-70b0-8d76-2ee195a941ac",
-   "tokens": 176235,
-   "waiting": "QA on generated maps and older wing setups, plus pond choice",
+   "log": "codex:01a2a664-db8a-7dd1-aa8f-875a525a2128",
+   "tokens": 112166,
+   "waiting": "the user's answer on the pond (T12)",
    "limit": 160000
   },
   {
@@ -689,8 +694,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "log": "903ece69-4f86-4251-b6c2-9ab0ffb62b1f",
-   "tokens": 106382
+   "log": "51e9b2aa-9ef4-4cde-8951-2eb5a05ee1f5",
+   "tokens": 101458
   },
   {
    "id": "qa",
@@ -1106,9 +1111,16 @@ window.dashData({
      "start": "2026-12-23T14:33:49Z",
      "min": null,
      "end": "2026-12-23T14:33:50Z"
+    },
+    {
+     "title": "GDD of 27 Dec: update the bible, brief for the campsite zone, questions",
+     "start": "2026-12-27T20:17:58Z",
+     "min": null,
+     "end": "2026-12-27T20:18:06Z"
     }
    ],
-   "items": 13
+   "log": "0b2e813d-ca04-46f0-b93c-f92ffeddd606",
+   "tokens": 190755
   },
   {
    "id": "milestone-watch",
@@ -1117,7 +1129,8 @@ window.dashData({
    "model": "GPT-6.2 Sol",
    "reports": "Producer",
    "queue": [],
-   "done": []
+   "done": [],
+   "waiting": "a milestone run (off now)"
   },
   {
    "id": "ms3-d",
@@ -1304,7 +1317,7 @@ window.dashData({
    "tokens": 220741
   }
  ],
- "updated": "2026-12-24T08:35:07Z",
+ "updated": "2026-12-27T20:45:54Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1400,8 +1413,10 @@ window.dashData({
    "title": "Time of day and weather",
    "group": "Art",
    "seen": {
-    "NomadsTimeWeather": "160d6ea251"
-   }
+    "NomadsTimeWeather": "27fd76cd0b"
+   },
+   "checked": "2026-12-27T20:45:53Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/nomad-behaviour.md",
@@ -1409,28 +1424,32 @@ window.dashData({
    "group": "Game features",
    "seen": {
     "NomadBipedAppearanceComponent": "402a8dda3a",
-    "NomadBipedRig": "1b08f88cd4",
+    "NomadBipedRig": "495d47e067",
     "NomadsActivityLogComponent": "1a840e1f36",
+    "NomadsCheats": "ae41aba391",
     "NomadsEnvProp": "67a6019ede",
-    "NomadsGameplayTags": "68068184b2",
+    "NomadsGameplayTags": "0a01598450",
+    "NomadsPace": "73a33b96a4",
     "NomadsRTSController": "2ffa4036ae",
-    "NomadsResource": "eb32590a72",
+    "NomadsResource": "09de85aa4c",
     "NomadsResourcePatch": "e04bcd9d94",
-    "NomadsStatusComponent": "f5bd85c0bf",
-    "NomadsSurvivalComponent": "debfc8d8c2",
-    "NomadsUnit": "f6d403f756",
-    "NomadsUnitStateTreeNodes": "7732a43177"
-   }
+    "NomadsStatusComponent": "b5f104e0f7",
+    "NomadsSurvivalComponent": "aea6f8cf47",
+    "NomadsUnit": "89dc35ca34",
+    "NomadsUnitStateTreeNodes": "fcb32721d6"
+   },
+   "checked": "2026-12-27T20:43:53Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/nomad-survival.md",
    "title": "Survival",
    "group": "Game features",
-   "checked": "2026-12-23T00:38:37Z",
-   "checkedBy": "behaviour-3",
+   "checked": "2026-12-27T20:45:09Z",
+   "checkedBy": "agent-manager",
    "seen": {
     "NomadsResourcePatch": "e04bcd9d94",
-    "NomadsSurvivalComponent": "debfc8d8c2"
+    "NomadsSurvivalComponent": "aea6f8cf47"
    }
   },
   {
@@ -1438,12 +1457,12 @@ window.dashData({
    "title": "Status effects",
    "group": "Game features",
    "seen": {
-    "NomadsResource": "eb32590a72",
+    "NomadsResource": "09de85aa4c",
     "NomadsStatusArea": "588c105197",
-    "NomadsStatusComponent": "f5bd85c0bf",
-    "NomadsUnit": "f6d403f756"
+    "NomadsStatusComponent": "b5f104e0f7",
+    "NomadsUnit": "89dc35ca34"
    },
-   "checked": "2026-12-23T22:00:42Z",
+   "checked": "2026-12-27T20:45:10Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1453,8 +1472,10 @@ window.dashData({
    "seen": {
     "NomadsKnowledgeComponent": "053921fce8",
     "NomadsKnowledgeTags": "7aabd87895",
-    "NomadsUnit": "f6d403f756"
-   }
+    "NomadsUnit": "89dc35ca34"
+   },
+   "checked": "2026-12-27T20:45:10Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/nomad-genetics.md",
@@ -1462,25 +1483,31 @@ window.dashData({
    "group": "Game features",
    "seen": {
     "NomadGeneticsComponent": "a19ee4488d",
-    "NomadGeneticsGenerator": "c5f0783560",
-    "NomadGeneticsTypes": "3710d5da5c"
-   }
+    "NomadGeneticsGenerator": "f972498225",
+    "NomadGeneticsTypes": "d9c3618f93"
+   },
+   "checked": "2026-12-27T20:45:13Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/nomad-gen-tool.md",
    "title": "Nomad Gen Tool",
    "group": "Game features",
    "seen": {
-    "NomadGenSession": "180c9e9247"
-   }
+    "NomadGenSession": "7850581962"
+   },
+   "checked": "2026-12-27T20:45:14Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/biped.md",
    "title": "Biped bodies",
    "group": "Game features",
    "seen": {
-    "NomadBipedRig": "1b08f88cd4"
-   }
+    "NomadBipedRig": "495d47e067"
+   },
+   "checked": "2026-12-27T20:45:14Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/morph-pilot.md",
@@ -1488,10 +1515,12 @@ window.dashData({
    "group": "Game features",
    "seen": {
     "NomadBipedAppearanceComponent": "402a8dda3a",
-    "NomadBipedRig": "1b08f88cd4",
-    "NomadsGameMode": "a2120cab5e",
+    "NomadBipedRig": "495d47e067",
+    "NomadsGameMode": "13f16927e9",
     "NomadsPortraitStudio": "e6f0867343"
-   }
+   },
+   "checked": "2026-12-27T20:45:14Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/portrait.md",
@@ -1508,8 +1537,12 @@ window.dashData({
    "group": "Game features",
    "seen": {
     "NomadsBarsWidget": "f3369eb3ff",
-    "NomadsHudWidget": "9a4970b62e"
-   }
+    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsIdButton": "3eadb840b2",
+    "NomadsUnit": "89dc35ca34"
+   },
+   "checked": "2026-12-27T20:45:52Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/interact-env.md",
@@ -1518,27 +1551,33 @@ window.dashData({
    "seen": {
     "NomadsEnvProp": "67a6019ede",
     "NomadsHighlight": "f72b80e377",
-    "NomadsResource": "eb32590a72"
-   }
+    "NomadsResource": "09de85aa4c"
+   },
+   "checked": "2026-12-27T20:45:11Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/timescale-cheat.md",
    "title": "Time scale cheat",
    "group": "Game features",
    "seen": {
-    "NomadsHudWidget": "9a4970b62e"
-   }
+    "NomadsHudWidget": "4c961dbfc5"
+   },
+   "checked": "2026-12-27T20:45:53Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/unit-state-system-plan.md",
    "title": "Unit state system",
    "group": "Game features",
    "seen": {
-    "NomadsResource": "eb32590a72",
+    "NomadsResource": "09de85aa4c",
     "NomadsResourcePatch": "e04bcd9d94",
     "NomadsResourcePile": "2db84bf283",
-    "NomadsUnit": "f6d403f756"
-   }
+    "NomadsUnit": "89dc35ca34"
+   },
+   "checked": "2026-12-27T20:45:12Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/environment-plan.md",
@@ -1561,10 +1600,12 @@ window.dashData({
    "title": "Gen Tool morph behaviour",
    "group": "Art",
    "seen": {
-    "NomadBipedRig": "1b08f88cd4",
-    "NomadGenSession": "180c9e9247",
-    "NomadGenToolWidget": "b80c000f64"
-   }
+    "NomadBipedRig": "495d47e067",
+    "NomadGenSession": "7850581962",
+    "NomadGenToolWidget": "98d0c6c868"
+   },
+   "checked": "2026-12-27T20:45:13Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/art-morph-implementation.md",
@@ -1590,9 +1631,11 @@ window.dashData({
    "group": "Art",
    "seen": {
     "NomadsEnvProp": "67a6019ede",
-    "NomadsResource": "eb32590a72",
+    "NomadsResource": "09de85aa4c",
     "NomadsResourcePatch": "e04bcd9d94"
-   }
+   },
+   "checked": "2026-12-27T20:45:11Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/material-test.md",
@@ -1622,8 +1665,10 @@ window.dashData({
    "title": "Unit size and RTS controls",
    "group": "Game features",
    "seen": {
-    "NomadsGameMode": "a2120cab5e"
-   }
+    "NomadsGameMode": "13f16927e9"
+   },
+   "checked": "2026-12-27T20:45:12Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/producer/testing-session-spec.md",
@@ -1652,9 +1697,11 @@ window.dashData({
    "title": "Time & weather cheat panel",
    "group": "Game features",
    "seen": {
-    "NomadsHudWidget": "9a4970b62e",
-    "NomadsTimeWeather": "160d6ea251"
-   }
+    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsTimeWeather": "27fd76cd0b"
+   },
+   "checked": "2026-12-27T20:45:53Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/agents/dashboard-keeper.md",
@@ -1711,10 +1758,15 @@ window.dashData({
    "title": "HUD and world (MS1 lane B)",
    "group": "Game features",
    "seen": {
-    "NomadsHudWidget": "9a4970b62e",
-    "NomadsMemoryComponent": "bc6dee2581",
-    "NomadsTimeWeather": "160d6ea251"
-   }
+    "NomadsCameraPawn": "c36f360df5",
+    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsMemoryComponent": "9216fb44a6",
+    "NomadsMenuGameMode": "8dac4d449a",
+    "NomadsTimeWeather": "27fd76cd0b",
+    "NomadsUnit": "89dc35ca34"
+   },
+   "checked": "2026-12-27T20:45:52Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/discovery-memory.md",
@@ -1777,6 +1829,20 @@ window.dashData({
    "path": "Notes/ms3-behaviour-tests/QA-lane-a.md",
    "title": "MS3 lane A: independent test",
    "group": "Testing"
+  },
+  {
+   "checked": "2026-12-27T20:18:56Z",
+   "seen": {},
+   "path": "Notes/milestones/M4-campsite.md",
+   "title": "MS4: the campsite (draft)",
+   "group": "Agents and planning"
+  },
+  {
+   "checked": "2026-12-27T20:42:32Z",
+   "seen": {},
+   "path": "Notes/build-tests/README.md",
+   "title": "Testing the packaged .exe",
+   "group": "Testing"
   }
  ],
  "actions": [
@@ -1802,10 +1868,7 @@ window.dashData({
    "at": "2026-12-24T08:34:45Z"
   }
  ],
- "unsorted": [
-  "Notes/build-tests/README.md",
-  "Notes/ms3-hud-tests/QA-lane-b.md"
- ],
+ "unsorted": [],
  "reserved": "MS3 review: open for the user",
  "reviewed": [
   {
@@ -1858,118 +1921,22 @@ window.dashData({
   {
    "path": "Notes/milestones/M2-review.html",
    "until": "MS3's review page is made from it"
-  }
- ],
- "attention": [
-  {
-   "path": "Notes/build-tests/README.md",
-   "kind": "unsorted",
-   "why": "Nobody has decided if this is living or transient"
   },
   {
    "path": "Notes/ms3-hud-tests/QA-lane-b.md",
-   "kind": "unsorted",
-   "why": "Nobody has decided if this is living or transient"
-  },
+   "until": "the user approves MS3"
+  }
+ ],
+ "attention": [
   {
    "path": "Notes/open-decisions.html",
    "kind": "reviewed",
    "why": "You ticked this, but producer has not deleted it"
   },
   {
-   "path": "Notes/art-global-time-weather-plan.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsTimeWeather"
-  },
-  {
-   "path": "Notes/nomad-behaviour.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadBipedRig, NomadsCheats, NomadsGameplayTags, NomadsPace, NomadsResource, NomadsStatusComponent, NomadsSurvivalComponent, NomadsUnit, NomadsUnitStateTreeNodes"
-  },
-  {
-   "path": "Notes/nomad-survival.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsSurvivalComponent"
-  },
-  {
-   "path": "Notes/nomad-status.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsResource, NomadsStatusComponent, NomadsUnit"
-  },
-  {
-   "path": "Notes/nomad-knowledge.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsUnit"
-  },
-  {
-   "path": "Notes/nomad-genetics.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadGeneticsGenerator, NomadGeneticsTypes"
-  },
-  {
-   "path": "Notes/nomad-gen-tool.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadGenSession"
-  },
-  {
-   "path": "Notes/biped.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadBipedRig"
-  },
-  {
-   "path": "Notes/morph-pilot.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadBipedRig, NomadsGameMode"
-  },
-  {
-   "path": "Notes/hud-features.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/interact-env.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsResource"
-  },
-  {
-   "path": "Notes/timescale-cheat.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/unit-state-system-plan.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsResource, NomadsUnit"
-  },
-  {
    "path": "Notes/tuning-values.md",
    "kind": "older",
    "why": "Its code changed since the note was last checked: NomadsDiscovery, NomadsHudWidget, NomadsTimeWeather"
-  },
-  {
-   "path": "Notes/art-morph-gen-tool-plan.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadBipedRig, NomadGenSession, NomadGenToolWidget"
-  },
-  {
-   "path": "Notes/env-import.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsResource"
-  },
-  {
-   "path": "Notes/unit-control-plan.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameMode"
-  },
-  {
-   "path": "Notes/weather-panel.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget, NomadsTimeWeather"
-  },
-  {
-   "path": "Notes/hud-world.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsCameraPawn, NomadsFlowWidgets, NomadsHudWidget, NomadsIdButton, NomadsMemoryComponent, NomadsMenuGameMode, NomadsSidePanelSource, NomadsTimeWeather, NomadsUnit, NomadsWorldMapWidget"
   },
   {
    "path": "Notes/discovery-memory.md",
@@ -1983,175 +1950,103 @@ window.dashData({
   }
  ],
  "milestone": {
-  "name": "MS3",
-  "path": "Notes/milestones/M3-third-milestone.md",
-  "status": "review",
-  "changed": "2026-12-24T08:34:42Z",
+  "name": "MS4",
+  "path": "Notes/milestones/M4-campsite.md",
+  "status": "draft",
+  "changed": "2026-12-27T20:41:31Z",
   "targets": [
    {
     "id": "T1",
-    "title": "Exhausted ends when the nomad has rested enough",
+    "title": "Build button and menu",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T2",
-    "title": "A bored nomad obeys a new order",
+    "title": "Designate a campfire and a stockpile",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T3",
-    "title": "A rescue that works",
+    "title": "A journey starts with nothing built",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T4",
-    "title": "The new pace of work",
+    "title": "The campsite zone",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T5",
-    "title": "Every nomad at its own pace",
+    "title": "Mark the zone yourself",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T6",
-    "title": "Cheats for actions and states",
+    "title": "Nomads live inside the zone",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T7",
-    "title": "Memories, better written",
+    "title": "Evenings at the campfire",
     "must": true,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T8",
-    "title": "Camera: slower, and never past the edge",
+    "title": "The campsite when the tribe moves on",
     "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T9",
-    "title": "Sight, memory and moonlight look different",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T10",
-    "title": "The particle campfire becomes the real one",
-    "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T11",
-    "title": "Reeds are a resource",
-    "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
     "id": "T12",
-    "title": "Pond without the odd lines",
-    "must": false,
-    "state": "closed"
+    "title": "Nomads build the sites",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T13",
-    "title": "Ears and horns as a default slot",
-    "must": false,
-    "state": "closed"
+    "title": "The fire needs wood",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T14",
-    "title": "No free place at a resource",
-    "must": false,
-    "state": "closed"
+    "title": "Search for missing rock and wood",
+    "must": true,
+    "state": "open"
    },
    {
     "id": "T15",
-    "title": "Joining a nomad that sits apart",
+    "title": "Remove a site",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T9",
+    "title": "Warming up at the fire",
     "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
-    "id": "T16",
-    "title": "Wings as a real trait",
+    "id": "T10",
+    "title": "Sleeping at night",
     "must": false,
-    "state": "closed"
+    "state": "open"
    },
    {
-    "id": "T17",
-    "title": "Each family's own version of the shared ears",
+    "id": "T11",
+    "title": "The look of building",
     "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T18",
-    "title": "A livelier four-legged cat",
-    "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T19",
-    "title": "No white outline at 06:00",
-    "must": false,
-    "state": "closed"
-   },
-   {
-    "id": "T20",
-    "title": "Generated maps",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T21",
-    "title": "A world of stitched maps",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T22",
-    "title": "Moving the tribe",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T23",
-    "title": "A map remembers",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T24",
-    "title": "Main menu and Start Journey",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T25",
-    "title": "Game over",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T26",
-    "title": "Tested art goes into the maps",
-    "must": true,
-    "state": "closed"
-   },
-   {
-    "id": "T27",
-    "title": "One .exe at the end",
-    "must": true,
-    "state": "closed"
+    "state": "open"
    }
   ],
-  "last": "08:35 UTC · The last .exe (T27) works: build 14, its own journey 5/5, no errors. All 27 targets closed. Review page delivered."
+  "last": "Not started."
  },
  "coming": []
 });
