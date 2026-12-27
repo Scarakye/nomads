@@ -1,8 +1,7 @@
 # World maps (MS3 lane D: T20, T21, T22, T23)
 
-Status (2026-12-24, 04:55 UTC): **T20 to T23 green in own tests on build 10, and the self-test `nomads.JourneyTest` 5/5 on build 11.** Targets and the user's words: `Notes/milestones/M3-third-milestone.md`.
+Status: **built, QA tested (T20 to T23, T26) and committed with MS3; waiting for the user's review.** Targets and the user's words: `Notes/milestones/M3-third-milestone.md`.
 - **Own tests:** build 11 (test copy): `nomads.JourneyTest` 5/5 (see "In the packaged .exe"). Build 10 (real project): `tier_rocks` 6/6, `thirst_tier` 4/4. Test copy, build 9: `check_seeds` 5/5 (450 maps on paper, 54 built), rocks on another height work. Build 8: `proof` 51/51, `swap_busy -Game` 21/21. Build 7, by Codex: `remember` 53/53 and a [longer check](../nomads_v1/Saved/handover/T23-build7/supplement.json) 66/66.
-- **Next:** QA, request below.
 - `run` = `powershell -ExecutionPolicy Bypass -File Notes/world-tests/run.ps1`; it takes and releases the test copy's lock itself.
 
 Numbers marked * are placeholders to tune.
@@ -15,24 +14,6 @@ Numbers marked * are placeholders to tune.
 - **Proven on build 10:** by orders, with the nomad arriving: rocks up and down, a pond from the plateau. The search finds a place at each of the 1799 things on 54 maps.
 - **Drinking uses the same search, also proven:** a nomad on a plateau with 78 % thirst, no water carried or stored anywhere and no order walks down to a pond and drinks (`thirst_tier`: thirst 78 to 3, the pond has 1 unit less).
 - **For test scripts:** the state "Gathering" already counts on the way there, also to something the nomad chose itself. Arrived = `get_working_resource()` is the thing that was ordered.
-
-## Request to QA: T20 to T23 (written 2026-12-24, not sent: the Producer says when)
-```
-Read .claude/skills/qa/SKILL.md and follow it.
-from: MS3 D World maps · thread: see Notes/agents/roster.md · request: test
-Feature: MS3 T20 generated maps, T21 stitched maps, T22 moving the tribe, T23 a map remembers · note: Notes/world-maps.md · what changed: all new
-The user asked for: the "Player sees" and "Done when" lines of T20 to T23 in Notes/milestones/M3-third-milestone.md
-Build: 11 (2026-12-24 04:41 UTC). Against build 10 only the self-test nomads.JourneyTest changed, not the game
-Files: World/*, RTS/NomadsGameMode.*, Resources/NomadsResource.*, Environment/NomadsTimeWeather.*, Memory/NomadsMemoryComponent.*; packing is lane A's (RTS/NomadsUnit.*, AI/NomadsUnitStateTreeNodes.*)
-```
-- **Most useful to test, because lane D's own scripts don't:**
-  - T22 with things going wrong: a nomad collapses while packing or walking (rescued first, or dies) · cancel while packing and while walking · empty stockpile · the last nomad dies on the way · a stuck nomad is put at the edge after 60 s*.
-  - T22: name, looks, needs, knowledge, log and bag are the same before and after, field by field.
-  - T21: over a longer stay on a map, no nomad ends up in the outer ring or off the map.
-  - T23 as the player sees it: walk away and back on foot (own scripts change map by cheat), explored areas are back in the fog, a body turns into a skeleton and dust while the tribe is there.
-  - The Gym still works as before: no journey there, resources and spawning unchanged.
-- **Can be reused:** `Notes/world-tests/`, `CheatGoToMap`, `CheatNewWorld`, `SkipDays`. Give every nomad its own goal and set the 4 boredom chances to 0, or a move check fails without a bug.
-- **Not testable by script:** whether the maps look good and different, and whether the black screen feels right.
 
 ## Approach
 1. **One level for the whole journey:** new `Lvl_World`, a copy of the Gym's light, look, NavMesh bounds and player start, without its ground and things. The Gym stays the test map.
@@ -50,7 +31,7 @@ Files: World/*, RTS/NomadsGameMode.*, Resources/NomadsResource.*, Environment/No
    and no nomad stands in a corner the camera can't show. Nothing to gather is placed in the ring; the tribe leaves and arrives just inside it.
 
 ## Interface (all in the first small build)
-New folder `Source/nomads_v1/World/`. Until a lane fills in its part, a simple stand-in works.
+Folder `Source/nomads_v1/World/`.
 ```cpp
 enum class ENomadsMapEdge : uint8 { North, East, South, West };               // North = +X, East = +Y
 enum class ENomadsJourneyPhase : uint8 { Loading, OnMap, Packing, Walking, ChangingMap, Over };
@@ -80,6 +61,7 @@ UNomadsJourneySubsystem : UTickableWorldSubsystem                             //
   // for tests
   bool CheatGoToMap(FIntPoint Map);                                           // any map, at once. Console: nomads.Map <north> <east>
   void GetLastChangeSeconds(float& OutTotal, float& OutNavMesh) const;
+  bool CheatNewWorld(int32 Seed);  void CheckLayouts(FirstSeed, Count, OutMaps, OutProblems) const;  FVector GetGatePoint(ENomadsMapEdge) const;
 
 FNomadsJourneyStats { int32 Days; int32 MapsVisited; TMap<ENomadsResourceType, int32> Gathered; TArray<FNomadsJourneyNomad> Nomads; }
 FNomadsJourneyNomad { FText Name; bool bDead; FText Cause; int32 DeathDay; }  // written down at the death. DeathDay counts like Days: 0 = first day, -1 = alive
@@ -92,45 +74,9 @@ FNomadsJourneyNomad { FText Name; bool bDead; FText Cause; int32 DeathDay; }  //
 - **Who decides when to leave:** the subsystem, once a second: everyone alive is ready and nobody is collapsed.
 - **Stuck nomad:** the 60 s* run only while `IsWalkingToLeave()` is true and the nomad gets no closer to its spot. They pause while it rests, eats, packs, helps or follows an order, and start again when it gets 1 m closer.
 
-### Lane A writes these lines for lane D (first build)
-The simple versions below are enough for the proof. Lane A replaces them for T22; names and meaning stay.
-```cpp
-// NomadsUnit.h, public. All four: UFUNCTION(BlueprintCallable, Category = "Unit|Journey")
-void BeginJourney();             // called once per living nomad, also a collapsed one: it must go on by itself after it gets up
-bool IsReadyToLeave() const;     // packed and at the edge
-bool IsWalkingToLeave() const;   // packed and walking to its spot right now. false while it rests, eats, packs, helps, follows an order or is down
-void EndJourney(bool bArrived);  // false = cancelled. true = called while the screen is black and it is held still, before its brain starts again
-void SetHeldStill(bool bHeld, bool bLog = true);   // existing. New: bLog false = no "Cheat: held still" / release line. Lane D uses it during the change
-// private
-bool bLeaving = false;
-
-// NomadsUnit.cpp
-#include "World/NomadsJourneySubsystem.h"
-void ANomadsUnit::BeginJourney()
-{
-	UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(this);
-	if (!Journey || IsDead()) { return; }
-	bLeaving = true;
-	if (!IsDown()) { MoveToLocation(Journey->GetLeaveSpot(this)); }
-}
-bool ANomadsUnit::IsReadyToLeave() const
-{
-	const UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(this);
-	return Journey && bLeaving && !IsDown() && Journey->IsAtLeaveEdge(this);
-}
-bool ANomadsUnit::IsWalkingToLeave() const { return bLeaving && !IsDown() && !IsReadyToLeave(); }
-void ANomadsUnit::EndJourney(bool bArrived)
-{
-	bLeaving = false;
-	ClearGatherTarget(); ClearMeetTarget(); ClearWatchTarget(); ClearDeliveryOrder();
-	ActiveOrderKind = QueuedOrderKind = SuspendedOrderKind = ENomadsOrderKind::None;
-	StopMove();
-}
-```
-| Call | Where exactly |
-|---|---|
-| `if (UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(this)) { Journey->NotifyDied(this, Cause); }` | `ANomadsUnit::Die`, after `SetActorTickEnabled(false)`, **before** the loop that looks for living nomads (it returns early). `bDead` must already be true. `Cause` = "Died of thirst", "Died of hunger" or "Killed (cheat)" |
-| `if (UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(Unit)) { Journey->NotifyGathered(Type, Taken); }` | `NomadsUnitStateTreeNodes.cpp`, gathering task, right after `Unit->AddCarried(Type, Taken);`. Nowhere else: eating from a plant and the quick grab of a rescue don't count as gathered |
+### The nomad's side
+`ANomadsUnit::BeginJourney`, `IsReadyToLeave`, `IsWalkingToLeave`, `EndJourney(bArrived)` and `SetHeldStill(bHeld, bLog)` are built: packing and leaving are in
+`Notes/nomad-behaviour.md`, "T22 as built". `ANomadsUnit::Die` calls `NotifyDied`; the gathering task calls `NotifyGathered` (eating from a plant and a rescue's quick grab don't count).
 
 **Lane B:** `Lvl_Menu` and its game mode, world map screen, game over screen, the black screen (from `OnPhaseChanged` ChangingMap to `OnMapReady`), which also swallows clicks: an order would wake a held nomad. A dead nomad's list row must not move the camera when its body is on another map.
 

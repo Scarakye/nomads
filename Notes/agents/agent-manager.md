@@ -24,17 +24,14 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-27, 20:42 UTC)
+## State (2026-12-27, 20:47 UTC)
 - **MS1 and MS2** are closed and in `main` (not pushed). 19 targets in about 6 h 35 min, 25 in 6 h 22 min.
 - **MS3** (`Notes/milestones/M3-third-milestone.md`): all 27 targets built and tested on 2026-12-24 in 7 h 15 min, 84 min of it a Claude limit (first real Codex handover: worked, T23). Committed on its branch, not approved, not merged:
   "Forget the MS3 feedback for now" (user, 2026-12-27, from the Producer).
-- **MS4 "the campsite"** (`Notes/milestones/M4-campsite.md`): list final, no "go" yet. It branches from MS3's branch.
-- **Fresh team before MS4: running since 2026-12-27 20:41 UTC** (asked for by the Producer; steps: `milestones.md`, section 1, step 6). No commits, no game code, no Editor.
-  1. Agent Manager refreshed (this thread). The Designer's turn ended 20:41:30 UTC.
-  2. Notes: a Sonnet helper (child thread "Notes check before MS4") corrects the 21 notes older than their code. The two unsorted docs are sorted.
-  3. After the helper: settle MS3 lanes A, B and D, take them off the roster and the board. Leave the user's Tailscale thread.
-  4. Nobody is over the limit except QA, which starts with fresh memory anyway. The Producer (208k of 250k) has two questions open with the user (food and water in the fog; commit the notes), so it refreshes itself once they are answered, before the go check.
-  5. New Dashboard Keeper (id in the roster) with a full update, then links to the user and "team is fresh" to the Producer (also: it deletes `open-decisions.html`, ticked).
+- **MS4 "the campsite"** (`Notes/milestones/M4-campsite.md`): list final (13 Must, 3 Stretch), no "go" yet. It branches from MS3's branch.
+- **Fresh team before MS4: done 2026-12-27, 20:41 to 20:47 UTC.** A Sonnet helper corrected the 21 notes older than their code in about 4 min (three spot checks against the code were right; Blueprint values not checked). MS3 lanes A, B and D
+  settled. New threads: Agent Manager, Producer, Dashboard Keeper. Codex Advisor (112k of 160k) and Designer (191k of 250k) were not due. QA is at 289k, but starts each request with fresh memory.
+- **Next:** the Producer collects MS4's estimates from new lane sessions, then the go check, then the user's "go".
 - **First tries in MS4:** two new rules in `milestones.md` (user's yes, 2026-12-24): "The loop", step 3 (whoever changes a rule corrects its old checks) and "When Claude runs out of usage", step 5 (Codex runs the waiting tests).
 - From 2026-12-24 to 2026-12-26 Codex was to do all building work because Claude was low on tokens; that is over and removed from `roles.md`.
 - **The user was away from the PC from 2026-12-24 00:11 UTC** (whether they are back: `board.md`, or their own words) and answers from their phone: "can you ensure all requests can be completed from my phone?" The Producer has this, with how to ask.

@@ -1,4 +1,4 @@
-# Discovery and memory (MS1 T18–19, MS2 T8 and T10)
+# Discovery and memory (MS1 T18–19, MS2 T8 and T10, MS3 T7, T9 and T23)
 
 The map shows what living nomads see now and dims places they remember. Everywhere else goes black. Each nomad keeps its own memories. The map combines them for the player. MS2 adds a softer fog edge, a blue map border and a grouped Memories tab. Independent T8 QA passed 55/55.
 
@@ -19,9 +19,11 @@ The map shows what living nomads see now and dims places they remember. Everywhe
 
 ## Drawing
 
-`PaintCircle` takes the brightest contribution where circles overlap. Seen cores have brightness 1, remembered cores 0.28 and unseen ground 0. The smooth falloff lies inside each circle and spans at most 60% of its radius. The mask fades towards the new values every frame over 0.4 s of real time. That lag only affects the picture.
+`PaintCircle` takes the strongest contribution where circles overlap, in three channels per cell: R = visibility (seen 1, remembered 0.35; also used by the map edge), G = ordinary sight, B = moonlit colour (only in the dark with moonlight on, outside a light; it fades out by `MoonColourRadius` and never widens vision). How bright remembered ground looks is the material's `RememberedBrightness` (0.28). The smooth falloff lies inside each circle and spans at most 60% of its radius. The mask fades towards the new values every frame over 0.4 s of real time. That lag only affects the picture.
 
-The grid covers the navigation bounds. At 32 cm per cell the Gym measured 407 × 307, or 124,949 bytes per changed `PF_G8` mask. Larger maps increase cell size to keep each side within 1024 cells. The saved `/Game/Nomads/Discovery/M_FogOfWar` runs after tone mapping. It projects the view ray onto Z = 0 to compare with `MapMin` and `MapSize`. The border blends over 50 cm either side. Visible ground inside the map takes priority over the blue fill. The flat projection matters if the ground height changes.
+The grid covers the navigation bounds. At 32 cm per cell the Gym measured 407 × 307 cells (4 bytes each, `PF_B8G8R8A8`). Larger maps increase cell size to keep each side within 1024 cells. The saved `/Game/Nomads/Discovery/M_FogOfWar` runs after tone mapping. It projects the view ray onto Z = 0 to compare with `MapMin` and `MapSize`. The border blends over 50 cm either side. Visible ground inside the map takes priority over the blue fill. The flat projection matters if the ground height changes.
+
+On a journey (`Notes/world-maps.md`) the picture is cleared when a map is ready (`ClearMapPicture`), and each nomad's memories of a map are taken out on leaving it and put back on return (`TakeMemories`, `RestoreMemories`).
 
 The original `Content/Python/NomadsDiscovery/setup_fog.py` refuses to overwrite the asset and lacks the blue border. Preserve the saved material when making changes. If loading fails, discovery logs the problem and reveals the map.
 
@@ -29,7 +31,7 @@ The original `Content/Python/NomadsDiscovery/setup_fog.py` refuses to overwrite 
 
 Use `ANomadsUnit::GetMemory()` for the component. `GetMemories()` returns individual entries, newest last sighting first, breaking ties by most recent first sighting. `Remembers(Actor)` and `ForgetEverything()` also operate per nomad.
 
-`GetSidePanelLines` groups by `GetPointName` and sorts the kinds alphabetically. Each row shows the count and the current horizontal distance to the nearest remembered bounds, rounded to metres. Where an amount is known, it belongs to that nearest entry alone. White means that entry is in sight, grey means it is remembered. First sightings are batched in the activity log, at most once every five seconds by default.
+`GetSidePanelLines` groups by `GetPointName` and sorts the kinds alphabetically. Each row is three aligned columns: "Tree:" · "Count: 6" · "Closest: 23 m" (horizontal distance to the nearest remembered bounds). Amounts are stored but not shown. White means the nearest entry is in sight, grey means it is remembered. First sightings are batched in the activity log, at most once every five seconds by default.
 
 `ANomadsDiscovery::Get(World)` exposes `IsSeenNow`, `GetVisionRadius`, `SetRevealAll` and `IsRevealAll`. The HUD's `RevealMapButton` bypasses fog without teaching every nomad the map. The static `CanSeePoint` and `CanSeeActor` helpers allow access if the map has no discovery actor.
 
@@ -46,6 +48,7 @@ The actor `NomadsDiscovery` is spawned at play start. Change it live in the Outl
 | Fade inside a circle | Fog > Edge Softness | 710 cm, capped at 60% of the radius |
 | Ground covered by one pixel at play start | Fog > Cell Size | 32 cm, increased for maps over 1024 cells wide or tall |
 | Fade time | Fog > Fade Seconds | 0.4 s |
+| Reach of the moonlit colour | Fog > Moon Colour Radius | 300 cm |
 | Start with everything visible | Cheat > Reveal All | off |
 | Shortest time between two "Remembers ..." log lines | `BP_NomadsUnit` > Memory > Log Pause Seconds | 5 s |
 | Outside map colour | `M_FogOfWar` → `VoidColour` | 0.145, 0.215, 0.29 |

@@ -1,5 +1,6 @@
 # Unit sizing and multi-unit control
 
+Carried out; current state: `Notes/nomad-behaviour.md` (orders), `Notes/biped.md` (bodies), `Notes/world-maps.md` (maps, camera).
 Agreed 2026-12-19. Status: built and in use; later features added to it (orders, HUD, biped bodies: see their notes).
 
 ## Unit size (approved)
@@ -24,7 +25,7 @@ C++ module `nomads_v1` (matches the existing `ActiveGameNameRedirects`). Engine 
 | `ANomadsRTSController` (PlayerController) | LMB click/drag select (Shift adds), LMB on a resource / stockpile / prop inspects it; RMB order (move, gather, stockpile, meet, rescue) |
 | `ANomadsCameraPawn` | Free RTS camera: WASD + screen-edge pan, wheel zoom, MMB-hold turn (left/right) and tilt (up/down, clamped −85°..−20°). MMB click (moved ≤ DragThreshold px) resets turn + tilt. Pan follows the turn |
 | `ANomadsHUD` | Draws the drag box and creates the UMG HUD (`UNomadsHudWidget`) |
-| `ANomadsGameMode` | Uses the classes above; spawns `NumTestUnits` units near the PlayerStart and gives each a random coat morph. Set only in `Lvl_Gym` World Settings |
+| `ANomadsGameMode` | Uses the classes above; `StartTribe()` spawns `NumTestUnits` units near the PlayerStart (`SpawnNomads`) and gives each a random coat morph. `Lvl_Gym` uses it in World Settings; `ANomadsWorldGameMode` (generated maps, `Notes/world-maps.md`) is its child and starts the tribe at the camp |
 
 - **Selection:** screen projection of each unit (no collision traces). Click = nearest unit within a pixel radius; drag = units inside the box.
 - **Move order:** trace cursor to ground (Visibility) → snap to NavMesh → build formation slots → snap each slot to NavMesh → assign units to slots.

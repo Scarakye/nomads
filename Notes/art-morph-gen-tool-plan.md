@@ -1,5 +1,7 @@
 # Morphs in the Nomad Gen Tool — built
 
+Carried out; current state: [Tool guide](nomad-gen-tool.md) (controls) and [morph-pilot.md](morph-pilot.md) (coats).
+
 [Tool guide](nomad-gen-tool.md) · [Coat art and swatches](art-morph-implementation.md) · [Runtime and fallback rules](morph-pilot.md)
 
 ## Designer controls
@@ -8,7 +10,7 @@ The palette and marking selectors show the requested coat. The status line repor
 
 | Control | Effect |
 | --- | --- |
-| Ears / horns | Legacy uses the baked head. Bare shows the clean head alone. Family Native, Crescent and LeafCrescent add one fitted set. A head swap keeps the request and displays Legacy if the fit fails. |
+| Ears / horns (one slot under Default parts) | Legacy uses the baked head. Bare shows the clean head alone. Family Native, Crescent and LeafCrescent add one fitted set. A head swap keeps the request and displays Legacy if the fit fails. |
 | Use as morph default | Copies the requested palette and marking to the configuration defaults. |
 | Morph roll weights | Sets relative chances by ID. Zero removes an entry. Negative and non-finite values are rejected. |
 | Randomise All | Rolls the name and body, then a single coat and one compatible head set. Refreshes the preview once. |
@@ -19,7 +21,7 @@ The selectors read the shared palette and marking library. The tool edits genera
 
 ## Generation rules
 
-`UNomadGenSession::RandomiseGenesSeeded` keeps the name and body random stream intact. It uses separate streams for the coat (`Seed ^ 0x4D4F5250`) and head set (`Seed ^ 0x54313901`). The same seed and unchanged inputs reproduce the choices. Body, coat and head set are ready before `OnGenesChanged`.
+`UNomadGenSession::RandomiseGenesSeeded` keeps the name and body random stream intact (the optional wing slot rolls on its own stream too). It uses separate streams for the coat (`Seed ^ 0x4D4F5250`) and head set (`Seed ^ 0x54313901`). The same seed and unchanged inputs reproduce the choices. Body, coat and head set are ready before `OnGenesChanged`.
 
 1. Start with valid configured defaults or Original. Draw the palette first using sorted eligible IDs and positive finite weights. With no weighted candidate, keep the default. Original ends the coat draw.
 2. Plain is always a candidate. Other markings need a mask on the library atlas and support from every visible part among the seven base choices. With no weighted candidate, keep an eligible default marking, otherwise use Plain.

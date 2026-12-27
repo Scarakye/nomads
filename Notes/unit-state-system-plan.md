@@ -1,6 +1,7 @@
 # Unit state system
 
-Agreed 2026-12-19. Status: built and in use. This is the first-version plan; the rules for needs, rest, orders and later states are in `Notes/nomad-behaviour.md`. Builds on `Notes/unit-control-plan.md`.
+Carried out; current state: `Notes/nomad-behaviour.md`.
+Agreed 2026-12-19. Status: built and in use. This is the first-version plan (its numbers are first-version too); the rules for needs, rest, orders and later states are in `Notes/nomad-behaviour.md`. Builds on `Notes/unit-control-plan.md`.
 
 ## Decisions (user)
 - **Tech:** StateTree, authored in the StateTree editor. C++ only adds new building blocks (tasks/conditions).

@@ -63,7 +63,7 @@ One tag per resource type / per point of interest / per status effect, created t
 Status: **BUILT + VERIFIED by PIE script, 17/17 checks passed** (2026-12-21, after behaviour-1's ST_Nomad edit; see "Batch 2 test log").
 Not yet seen by a human: the one-decimal list on screen (manual playtest below).
 Only `Knowledge/` touched (`NomadsKnowledgeComponent.h/.cpp`); no hooks requested; nothing else in the code base reads the old 2 %/s rate.
-Shared (cosmetic): knowledge list lines now show one decimal ("Gather Plants 0.4%") in the left-edge panel (HUD / `UI/` readers).
+Shared (cosmetic): knowledge list lines now show one decimal ("Gather Plants 0.4%") in the panel (today the Knowledge tab, bottom-right).
 Spec (batch 2): own task 1 % per 60 s · watching: an idle/wandering nomad within 500 cm of a
 working nomad gains 20 % of the worker's exp, same tag (**replaced in Batch 3**: only a nomad that chose to watch learns) ·
 shared: 2+ nomads working the same resource actor gain x1.1 each (flat).

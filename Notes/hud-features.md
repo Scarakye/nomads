@@ -1,6 +1,6 @@
 # HUD features
 
-How the in-game HUD is built, as of MS2 build 3 (2026-12-23). Newer parts (tabs, memories, resource portraits, what shows above a nomad, dead nomads, moonlight) are
+How the in-game HUD is built, as of MS3. Newer parts (tabs, memories, resource portraits, what shows above a nomad, dead nomads, moonlight, camera, menus, world map) are
 described in `Notes/hud-world.md`. Terms: "nomads" = player units, "resources" = gatherables.
 
 ## What exists (`Source/nomads_v1/`)
@@ -9,6 +9,8 @@ described in `Notes/hud-world.md`. Terms: "nomads" = player units, "resources" =
 | `UI/NomadsHudWidget.*` | `UNomadsHudWidget`: the whole HUD. Default layout built in code; polls every `RefreshInterval` (0.1 s). |
 | `UI/NomadsListRowWidget.*` | One row of the Nomads list (button + name; "· Dead" in grey). |
 | `UI/NomadsBarsWidget.*` | Stamina bar plus one bar per active effect. With name and task above a nomad, without them in the Character Panel. |
+| `UI/NomadsFlowWidgets.*`, `UI/NomadsWorldMapWidget.*` | Journey screens (main menu, black screen, game over, Esc panel) and the world map (MS3; `Notes/hud-world.md`). |
+| `UI/NomadsIdButton.*` | `UNomadsIdButton`: a button that reports its own number (action cheats, map cells). |
 | `RTS/NomadsHUD.*` | Creates the widget at BeginPlay (`HudWidgetClass`, empty = plain C++ class); draws the drag box. |
 | `RTS/NomadsRTSController.*` | `SelectAndFocusUnit(Unit)`: select only that nomad and glide the camera to it (`FocusDuration`, 0.5 s). |
 | `RTS/NomadsCameraPawn.*` | `FocusOnLocation(Point, Duration)`: the glide; panning by hand cancels it. The spring arm's camera lag adds a short tail. |
@@ -18,9 +20,11 @@ Assets: `/Game/Nomads/UI/WBP_NomadsHud` (child of `UNomadsHudWidget`), `/Game/No
 ## Layout
 - **Top left:** "Nomads" button and list (living nomads in number order, then the dead). A click on a name selects and glides; on a dead one it only glides. Green = the nomad shown.
 - **Next to it:** cheat buttons (F12 hides them): Min/Max Stamina, Hungry, Thirsty · Hold still · Freeze status · Random morph · Bar labels · All bars · Show whole map · Moonlight · Time
-  scale panel · Time & weather panel. They act on all selected nomads.
+  scale panel · Time & weather panel · Camera speed slider. They act on all selected nomads. A second column "Actions" has one button per `ENomadsCheat`
+  (`RTS/NomadsCheats.h`; `ANomadsUnit::DoCheat`), with a note when one is not possible now.
 - **Top right:** Character Panel: live portrait, name, task, bars with "45%/100%", "Hauling" and "Supply" (`InventoryText`).
-- **Bottom right:** info panel with tabs, grows upward, at most `MaxInfoLines` lines, then "+N more lines". Each line keeps its own colour.
+- **Bottom right:** info panel with tabs, grows upward, at most `MaxInfoLines` lines, then "+N more lines". Each line keeps its own colour; a line with `Columns`
+  set (`INomadsSidePanelSource`) is lined up in columns.
 - **Bottom left:** activity log of the shown nomad, newest at the bottom, always scrolls down on a new line.
 - Only the last selected nomad is shown. With a resource selected, the Character Panel shows that.
 

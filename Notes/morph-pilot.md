@@ -1,6 +1,6 @@
 # Coat morph pilot — built and verified in Unreal
 
-One coat applies to the whole visible biped in the Gym, Gen Tool and portrait. The shared library has **4 palettes, 4 markings and 29 paint profiles**. [Art and swatches](art-morph-implementation.md) · [Gen Tool controls](art-morph-gen-tool-plan.md) · [QA receipts](qa.md)
+One coat applies to the whole visible biped in the Gym, Gen Tool and portrait. The shared library has **4 palettes, 4 markings and 35 paint profiles**. [Art and swatches](art-morph-implementation.md) · [Gen Tool controls](art-morph-gen-tool-plan.md) · [QA receipts](qa.md)
 
 ## What the rig displays
 
@@ -12,9 +12,9 @@ One coat applies to the whole visible biped in the Gym, Gen Tool and portrait. T
 | --- | ---: | --- |
 | Seven base parts × Cat, Dog and Rabbit | 21 | Separate `SK_Biped_<Kit>_<Part>_Morph` copies under `/Game/Nomads/Biped/Morph` |
 | Head | 3 | `Cat_Bare`, `Dog_Bare`, `Rabbit_Bare` |
-| HeadAccessory | 5 | `Cat_Native`, `Dog_Native`, `Rabbit_Native`, `Crescent`, `LeafCrescent` |
+| HeadAccessory | 11 | `Cat_Native`, `Dog_Native`, `Rabbit_Native`, `Crescent`, `LeafCrescent`, and `<family>_Crescent` / `<family>_LeafCrescent` for each family (MS3 T17) |
 
-The last eight meshes under `/Game/Nomads/Biped/HeadSets` carry their own paint data. The three family rows in `DA_NomadBipedLookup` → Head Sets yield 12 fitted choices, including Bare. The lookup's Morph Library points to `DA_NomadMorphs`. DogFan wings have their own materials and study lookup, require the Legacy Cat head on the fitted mix and are disabled on the shared lookup. The Compact Cat display has its own baked coat.
+The meshes under `/Game/Nomads/Biped/HeadSets` carry their own paint data. The three family rows in `DA_NomadBipedLookup` → Head Sets yield 12 fitted choices, including Bare. The lookup's Morph Library points to `DA_NomadMorphs`. Wings (genetic Fan or the DogFan study) keep their own materials and take no coat. The study needs its own lookup and the Legacy Cat head, and is disabled on the shared lookup. The Compact Cat display has its own baked coat.
 
 ### Fallback and refresh
 
@@ -26,7 +26,7 @@ The last eight meshes under `/Game/Nomads/Biped/HeadSets` carry their own paint 
 
 ## Generation and controls
 
-`ANomadsGameMode::RandomiseMorphs` runs after `SpawnTestUnits`. It visits spawned and placed nomads in number order. Each stream uses `MorphSeed ^ 0x4D4F5250 ^ (index * 0x9E3779B1)`. Zero requests a fresh logged seed. Repeat it with the same ordered population, genes and configuration to reproduce the mix. Turning off the start roll leaves existing requests alone.
+`ANomadsGameMode::RandomiseMorphs` runs in `StartTribe`, after `SpawnNomads` (also on generated maps). It visits spawned and placed nomads in number order. Each stream uses `MorphSeed ^ 0x4D4F5250 ^ (index * 0x9E3779B1)`. Zero requests a fresh logged seed. Repeat it with the same ordered population, genes and configuration to reproduce the mix. Turning off the start roll leaves existing requests alone.
 
 `NomadMorph::Roll` picks a palette then an eligible marking. Eligibility uses the seven base choices before head-set expansion. Plain is a candidate. Other markings need a mask on the library atlas and support on every visible base profile. The display check above also covers fitted heads and accessories.
 
@@ -41,7 +41,7 @@ The last eight meshes under `/Game/Nomads/Biped/HeadSets` carry their own paint 
 | Palette colours (sRGB) | `DA_NomadMorphs` > Palettes > Coat / Light / Deep / Accent (bump Revision) | Lagoon, Orchid, Ember, Dusk |
 | Ink / eye glint | `DA_NomadMorphs` > Ink Color / Glint Color | #282038 / #FFFCF3 |
 | Markings (masks) | `DA_NomadMorphs` > Markings. `T_NomadMorph_*` | Plain, Star, Bloom, Tide |
-| Paint profile per part and trait | `DA_NomadMorphs` > Profiles | 29 rows including Head and HeadAccessory |
+| Paint profile per part and trait | `DA_NomadMorphs` > Profiles | 35 rows including Head and HeadAccessory |
 | Mask sharpness at distance | `M_Nomad_Morph` > `MaskMaxMip` | 3 |
 | Coat roughness | `M_Nomad_Morph` > `Roughness` | 0.8 |
 | A nomad's morph | console `nomads.Morph.Set Lagoon Star` (selected or all). Unit Details > Appearance > Morph. `SetMorph` | default Original |
@@ -63,13 +63,13 @@ The four skeletal UV channels are full. UV0 keeps the tangent layout, UV1 keeps 
 
 The four 3328 × 3328 masks use BC7, sRGB off and simple-average mips without streaming. Each triangle has a 32 px cell with 3 px padding. `M_Nomad_Morph` clamps the mip to 3 to limit colour bleeding across cells. The lit material uses roughness 0.8 and omits the Blender proof's emissive lift.
 
-**Do not run the original setup or destructive fallback checks against the shared library.** `Content/Python/NomadsMorph/morph_pilot.py` is a reference for the 21-copy pilot. Its `setup` and `pie_checks` paths call `fill_library`, which replaces the profile array with only the original 21 entries, including during restoration. Unreal Python property arrays are live views. Use isolated test data and verify all 29 profiles by value before and after any fault injection.
+**Do not run the original setup or destructive fallback checks against the shared library.** `Content/Python/NomadsMorph/morph_pilot.py` is a reference for the 21-copy pilot. Its `setup` and `pie_checks` paths call `fill_library`, which replaces the profile array with only the original 21 entries, including during restoration. Unreal Python property arrays are live views. Use isolated test data and verify all 35 profiles by value before and after any fault injection.
 
 ## Verification scope
 
 - [T19 build 3](ms2-anatomy-tests/verify_t19.py) passed **91/91**. The [fresh reload](../nomads_v1/Saved/MS2Anatomy/T19/Editor/verify.json) passed 42/42 including the original 21 rows and profiles plus eight new profiles. [Independent QA](../nomads_v1/Saved/QA/ms2-anatomy/t19.json) checked three families × three coats with unset head-set IDs, 256 seeded body and coat comparisons, all 12 fitted options, 36 clean swaps, walking and four portrait changes. These are old-style genes in memory. Historical saves, widget clicks, visual fit and tall-set portrait framing remain unverified.
 - [Gameplay random morphs](hud-morph-tests/verify_random_morph_headless.py) passed 13 checks with one skipped. PIE ignored the class-default change, so the flag-off case still needs a manual check. The [session test](morph-gen-tests/check_session_headless.py) passed 23/23 on transient data.
-- [T20 QA](ms2-anatomy-tests/verify_t20.py) passed 57/57 for the opt-in wing study. Wings are outside the 29 profiles.
+- [T20 QA](ms2-anatomy-tests/verify_t20.py) passed 57/57 for the opt-in wing study. Wings are outside the paint profiles.
 
 ### Original 21-copy pilot measurements
 

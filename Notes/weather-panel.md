@@ -15,7 +15,7 @@ settings to instantly apply the selected option in runtime."
   - **Weather:** Clear / Rain / Snow / Storm / Sand buttons (active one green), Intensity, Wind strength, Wind direction, Reduced effects toggle, Start sand funnel, Dry time, Melt time.
   - **Campfire:** Medium radius, Medium intensity (other fire sizes scale from them: `Notes/hud-world.md`).
   - **Reset to level start**.
-- Not in this panel: **Moonlight ON/OFF** is its own button in the cheats menu, and Reset leaves it as it is.
+- Not in this panel: **Moonlight ON/OFF** is its own button in the cheats menu (on at the start since MS3), and Reset leaves it as it is.
 - No time/weather actor in the level: panel shows "No time/weather in this level"; every handler is a safe no-op.
 - Left out on purpose (start-only): StartHour, StartWeather, StartWeatherIntensity, WeatherSeed, DefaultBlendSeconds, ClockKeys.
 
@@ -41,7 +41,7 @@ settings to instantly apply the selected option in runtime."
 `WBP_NomadsHud` -> Class Defaults -> **HUD|Weather Panel** (applies at next PIE start).
 | What | Field | Default |
 |---|---|---|
-| Panel position (X gap right of cheats menu, Y extra below top margin, px) | Weather Panel Offset | (240, 0) |
+| Panel position (X gap right of cheats menu, Y extra below top margin, px) | Weather Panel Offset | (390, 0) |
 | Panel width / max height before scrolling | Weather Panel Width / Max Height | 440 / 700 |
 | Open at game start | Weather Panel Starts Open | false |
 | Quick time buttons (hour) | Dawn / Noon / Dusk / Midnight Hour | 6 / 12 / 18 / 0 |
@@ -57,7 +57,7 @@ Code-only: label width 130 px, value width 64 px (`BuildWeatherPanel`).
 - A6 Reset = values at the end of BeginPlay (Hour = StartHour, start weather, config values), including the campfire sliders.
 - A7 A slider under the mouse is not moved by the live refresh (so the clock cannot fight the player's drag).
 - A8 Closing the panel leaves every setting in place (nothing is reset on close).
-- A9 Panel layout at 1080p (estimated, not seen): top y 16..~660, x ~434..874. Time-scale panel and log are at the bottom (log top ~y 750), cheat column ends x ~410. Not eye-checked.
+- A9 Panel layout at 1080p (estimated, not seen): top y 16..~660, x ~584..1024. Time-scale panel and log are at the bottom (log top ~y 750); since MS3 there are two cheat columns. Not eye-checked.
 
 ## Eye-check list (user, after the build)
 1. Open the panel: no overlap with cheat column, Nomads list, log, time-scale panel, right-hand panels (all open, 1080p). F12 hides it.

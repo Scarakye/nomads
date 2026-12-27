@@ -105,15 +105,16 @@ window.dashData({
      "start": "2026-12-23T23:07:31Z",
      "min": null,
      "end": "2026-12-23T23:25:40Z"
+    },
+    {
+     "title": "Fresh team for MS4",
+     "start": "2026-12-27T20:41:35Z",
+     "min": null,
+     "end": "2026-12-27T20:47:26Z"
     }
    ],
    "log": "27452c60-8a43-434d-97f2-b2cb71f05cde",
-   "tokens": 158667,
-   "current": {
-    "title": "Fresh team for MS4",
-    "start": "2026-12-27T20:41:35Z",
-    "min": null
-   }
+   "tokens": 186062
   },
   {
    "id": "producer",
@@ -267,8 +268,8 @@ window.dashData({
      "end": "2026-12-24T08:34:44Z"
     }
    ],
-   "log": "b72c7f79-1bd9-417c-ba56-3c37413ea8b2",
-   "tokens": 208598
+   "log": "91de4f32-793a-43c9-abfb-558d73acffb6",
+   "tokens": 134473
   },
   {
    "id": "build-manager",
@@ -694,8 +695,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "log": "51e9b2aa-9ef4-4cde-8951-2eb5a05ee1f5",
-   "tokens": 101458
+   "log": "6d5b4e34-5297-41c1-8d27-a22804e64eeb",
+   "tokens": 101139
   },
   {
    "id": "qa",
@@ -1120,7 +1121,7 @@ window.dashData({
     }
    ],
    "log": "0b2e813d-ca04-46f0-b93c-f92ffeddd606",
-   "tokens": 190755
+   "tokens": 196034
   },
   {
    "id": "milestone-watch",
@@ -1133,191 +1134,34 @@ window.dashData({
    "waiting": "a milestone run (off now)"
   },
   {
-   "id": "ms3-d",
-   "name": "MS3 D World",
+   "id": "MS4 World",
+   "name": "MS4 World and zone",
    "group": "feature",
-   "model": "Opus 5.6",
+   "model": "Opus 5.6 high",
    "reports": "Producer",
    "queue": [],
-   "done": [
-    {
-     "title": "Build 1: interface, stand-ins and proof code",
-     "start": "2026-12-24T01:21:05Z",
-     "min": 5,
-     "end": "2026-12-24T01:33:02Z"
-    },
-    {
-     "title": "T23: a map remembers (code), tests on build 3",
-     "start": "2026-12-24T01:50:38Z",
-     "min": null,
-     "end": "2026-12-24T02:01:17Z"
-    },
-    {
-     "title": "Tests on build 6: remember, check_seeds, proof, swap_busy",
-     "start": "2026-12-24T02:23:51Z",
-     "min": null,
-     "end": "2026-12-24T04:08:32Z"
-    },
-    {
-     "title": "Test build 8: seeds, proof, walk to the edge",
-     "start": "2026-12-24T04:08:32Z",
-     "min": null,
-     "end": "2026-12-24T04:10:52Z"
-    },
-    {
-     "title": "World map tests on build 8",
-     "start": "2026-12-24T04:10:52Z",
-     "min": 20,
-     "end": "2026-12-24T04:18:28Z"
-    },
-    {
-     "title": "Fix: order to a rock on a plateau (T20)",
-     "start": "2026-12-24T04:18:56Z",
-     "min": null,
-     "end": "2026-12-24T04:22:18Z"
-    },
-    {
-     "title": "Rock fix: re-test on build 9",
-     "start": "2026-12-24T04:22:18Z",
-     "min": 8,
-     "end": "2026-12-24T04:30:22Z"
-    },
-    {
-     "title": "T27: self-test command for the .exe",
-     "start": "2026-12-24T04:30:53Z",
-     "min": null,
-     "end": "2026-12-24T04:34:06Z"
-    },
-    {
-     "title": "Test build 10: ponds from a plateau, self-test",
-     "start": "2026-12-24T04:35:07Z",
-     "min": 10,
-     "end": "2026-12-24T04:39:57Z"
-    },
-    {
-     "title": "Self-played journey on build 11 (goal 5/5)",
-     "start": "2026-12-24T04:41:51Z",
-     "min": null,
-     "end": "2026-12-24T04:53:25Z"
-    },
-    {
-     "title": "Journey self-test on build 11: 5/5",
-     "start": "2026-12-24T04:53:25Z",
-     "min": null,
-     "end": "2026-12-24T04:53:26Z"
-    }
-   ],
-   "log": "44f4f08d-9d9f-42da-b28a-78f5f9f5cf71",
-   "tokens": 142037
+   "done": []
   },
   {
-   "id": "ms3-b",
-   "name": "MS3 B HUD and flow",
+   "id": "MS4 Menu",
+   "name": "MS4 Build menu",
    "group": "feature",
-   "model": "Sonnet 5.6 medium",
+   "model": "Opus 5.6 high",
    "reports": "Producer",
    "queue": [],
-   "done": [
-    {
-     "title": "Build 1 headers + T8 camera (code ready)",
-     "start": "2026-12-24T01:27:11Z",
-     "min": null,
-     "end": "2026-12-24T02:16:44Z"
-    },
-    {
-     "title": "Flow test on build 8 (T24, T25, T22, T7)",
-     "start": "2026-12-24T04:18:56Z",
-     "min": 4,
-     "end": "2026-12-24T04:21:16Z"
-    },
-    {
-     "title": "Test the behaviour work (T2, T3, T4, T14, T15, T22)",
-     "start": "2026-12-24T04:39:40Z",
-     "min": null,
-     "end": "2026-12-24T05:39:16Z"
-    },
-    {
-     "title": "Draft the MS3 review page",
-     "start": "2026-12-24T05:39:16Z",
-     "min": null,
-     "end": "2026-12-24T05:40:50Z"
-    }
-   ]
+   "done": []
   },
   {
-   "id": "ms3-a",
-   "name": "MS3 A Behaviour",
+   "id": "MS4 Behaviour",
+   "name": "MS4 Behaviour",
    "group": "feature",
-   "model": "Sonnet 5.6 medium",
+   "model": "Opus 5.6 high",
    "reports": "Producer",
    "queue": [],
-   "done": [
-    {
-     "title": "Build 1 done on my side: test script and ST_Nomad script (T22)",
-     "start": "2026-12-24T01:25:52Z",
-     "min": 25,
-     "end": "2026-12-24T01:36:27Z"
-    },
-    {
-     "title": "T3 written for build 2; waiting: build 2, Editor for ST_Nomad",
-     "start": "2026-12-24T01:36:27Z",
-     "min": null,
-     "end": "2026-12-24T01:41:29Z"
-    },
-    {
-     "title": "MS3 T22 packing + T2-T4 tests",
-     "start": "2026-12-24T01:41:29Z",
-     "min": 20,
-     "end": "2026-12-24T01:43:22Z"
-    },
-    {
-     "title": "MS3 behaviour tests in the test copy",
-     "start": "2026-12-24T01:43:22Z",
-     "min": 15,
-     "end": "2026-12-24T01:46:46Z"
-    },
-    {
-     "title": "T22 review fixes: code ready for build 3",
-     "start": "2026-12-24T01:46:46Z",
-     "min": null,
-     "end": "2026-12-24T01:46:46Z"
-    },
-    {
-     "title": "Test build 6: packing (T22), T2, T3, T14, T15",
-     "start": "2026-12-24T02:16:51Z",
-     "min": null,
-     "end": "2026-12-24T04:05:15Z"
-    },
-    {
-     "title": "Test build 8: packing (T22), bored and rescue (T2, T3)",
-     "start": "2026-12-24T04:05:15Z",
-     "min": null,
-     "end": "2026-12-24T04:08:31Z"
-    },
-    {
-     "title": "T4: soak over 2 game days",
-     "start": "2026-12-24T04:21:34Z",
-     "min": null,
-     "end": "2026-12-24T04:30:53Z"
-    },
-    {
-     "title": "T4: 2-day soak on build 9",
-     "start": "2026-12-24T04:30:53Z",
-     "min": 10,
-     "end": "2026-12-24T04:39:15Z"
-    },
-    {
-     "title": "Test the screens and camera (T24, T25, T6, T7, T8, T22)",
-     "start": "2026-12-24T04:40:27Z",
-     "min": null,
-     "end": "2026-12-24T08:30:07Z"
-    }
-   ],
-   "log": "279165d1-2cc9-44d3-8d05-af6f3fe85988",
-   "tokens": 220741
+   "done": []
   }
  ],
- "updated": "2026-12-27T20:45:54Z",
+ "updated": "2026-12-27T20:47:56Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1590,10 +1434,12 @@ window.dashData({
    "title": "Tuning values",
    "group": "Game features",
    "seen": {
-    "NomadsDiscovery": "f87df01960",
-    "NomadsHudWidget": "9a4970b62e",
-    "NomadsTimeWeather": "160d6ea251"
-   }
+    "NomadsDiscovery": "8b8936b4c5",
+    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsTimeWeather": "27fd76cd0b"
+   },
+   "checked": "2026-12-27T20:46:46Z",
+   "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/art-morph-gen-tool-plan.md",
@@ -1772,10 +1618,10 @@ window.dashData({
    "path": "Notes/discovery-memory.md",
    "title": "Discovery and memory",
    "group": "Game features",
-   "checked": "2026-12-23T15:54:55Z",
-   "checkedBy": "codex-advisor",
+   "checked": "2026-12-27T20:46:04Z",
+   "checkedBy": "agent-manager",
    "seen": {
-    "NomadsDiscovery": "f87df01960"
+    "NomadsDiscovery": "8b8936b4c5"
    }
   },
   {
@@ -1791,26 +1637,26 @@ window.dashData({
    "group": "Agents and planning"
   },
   {
-   "checked": "2026-12-24T04:53:27Z",
+   "checked": "2026-12-27T20:46:17Z",
    "seen": {
     "NomadsGameMode": "13f16927e9",
     "NomadsJourneySelfTest": "0efee0ccd2",
-    "NomadsJourneySubsystem": "d7f4ec5de3",
+    "NomadsJourneySubsystem": "b1c06e6d16",
     "NomadsMap": "66a00fb3ff",
     "NomadsMapGenerator": "092e441906",
     "NomadsMapStatusArea": "d5725c188c",
     "NomadsMemoryComponent": "9216fb44a6",
     "NomadsResource": "09de85aa4c",
     "NomadsTimeWeather": "27fd76cd0b",
-    "NomadsUnit": "f0f0458980",
-    "NomadsUnitStateTreeNodes": "cb65ec35e0",
+    "NomadsUnit": "89dc35ca34",
+    "NomadsUnitStateTreeNodes": "fcb32721d6",
     "NomadsWorldData": "bc4b6e794f",
     "NomadsWorldGameMode": "c14eb89bce"
    },
    "path": "Notes/world-maps.md",
    "title": "World maps",
    "group": "Game features",
-   "checkedBy": "ms3-d"
+   "checkedBy": "agent-manager"
   },
   {
    "checked": "2026-12-24T02:28:52Z",
@@ -1870,13 +1716,7 @@ window.dashData({
  ],
  "unsorted": [],
  "reserved": "MS3 review: open for the user",
- "reviewed": [
-  {
-   "path": "Notes/open-decisions.html",
-   "by": "producer",
-   "at": "2026-12-24T00:16:54Z"
-  }
- ],
+ "reviewed": [],
  "held": [
   {
    "path": "Notes/art-gym-vegetation-batch3.md",
@@ -1929,31 +1769,16 @@ window.dashData({
  ],
  "attention": [
   {
-   "path": "Notes/open-decisions.html",
-   "kind": "reviewed",
-   "why": "You ticked this, but producer has not deleted it"
-  },
-  {
-   "path": "Notes/tuning-values.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsDiscovery, NomadsHudWidget, NomadsTimeWeather"
-  },
-  {
-   "path": "Notes/discovery-memory.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsDiscovery"
-  },
-  {
-   "path": "Notes/world-maps.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsJourneySubsystem, NomadsUnit, NomadsUnitStateTreeNodes"
+   "path": "Notes/producer/board.md",
+   "kind": "links",
+   "why": "Points to missing files: Notes/build-menu.md, Notes/campsite-behaviour.md, Notes/campsite-zone.md"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "draft",
-  "changed": "2026-12-27T20:41:31Z",
+  "changed": "2026-12-27T20:45:54Z",
   "targets": [
    {
     "id": "T1",
@@ -2024,6 +1849,12 @@ window.dashData({
    {
     "id": "T15",
     "title": "Remove a site",
+    "must": true,
+    "state": "open"
+   },
+   {
+    "id": "T16",
+    "title": "Food and water must be discovered too",
     "must": true,
     "state": "open"
    },

@@ -190,9 +190,13 @@ How the Designer reads it, with the answers below (≈). The build plan: `Notes/
 - **Player does:** presses "Build", designates campfires and stockpiles (free, at once, as many as they like), then paints the zone around them and
   the resources nomads should gather by themselves. The same brush erases.
 - **Nomads do:** they build what was designated. A stockpile takes only work; a campfire first needs rock and wood, and later wood for each day it burns.
-  They bring those to the campfire before anything goes to the stockpile. A build order counts as a player's order.
-- **Finding rock and wood:** first what is in the campsite. If there is none, nomads leave the zone. What lies in the fog they don't know: they explore
-  until they discover it, then gather it.
+  They bring those to the campfire before anything goes to the stockpile.
+- **Build orders:** they count as a player's order, but don't interrupt an order given directly to a nomad. Urgent rests, meals and rescues come first.
+- **Who builds:** each site has a maximum number of nomads, with a default per kind of site. Left-click selects the site and shows the maximum, and the
+  player can change it. With a nomad selected, right-click on the site adds that nomad.
+- **Finding rock and wood:** first what is in the campsite. If there is none, nomads leave the zone.
+- **One rule for everything, food and water too:** a nomad goes to what it sees or remembers itself. If it knows of nothing, it explores until it
+  discovers some.
 - **The fire runs out of wood:** it goes out, and burns again as soon as someone brings wood.
 - **Removing a site:** always possible. What a removed stockpile held stays on the ground as loose objects: nomads can pick them up, but don't drop
   anything off there by themselves.

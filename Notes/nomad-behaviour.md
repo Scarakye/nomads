@@ -2,7 +2,7 @@
 
 **Batch 2 (session behaviour-1, 2026-12-21): gathering 60 s, haul slowdown, new stamina/rest rules, eat/drink at resources. See "Batch 2" at the end.**
 
-Session nomad-behaviour, started 2026-12-20. Status: **built, committed and part of MS1 (closed 2026-12-23).** Later sections replace earlier ones; the present state is in "MS2 lane A" at the bottom, the next step in "MS3 state".
+Session nomad-behaviour, started 2026-12-20. Status: **built, committed and part of MS1 (closed 2026-12-23).** The MS3 sections at the top describe the present state and win over everything below; below them, later sections replace earlier ones.
 Builds on `Notes/nomad-survival.md` (round 1: eat, drink, supplies, give / request). Numbers are placeholders.
 
 # MS3 state (read this first)
@@ -306,25 +306,25 @@ Open `BP_NomadsUnit` → Class Defaults (Unit) or select a component → Details
 | What | Where (Details category) | Value | Current |
 |---|---|---|---|
 | Stamina max | Unit → "Unit\|Stamina" `MaxStamina` | | 100 |
-| Stamina drain, walking | "Unit\|Stamina" `StaminaDrainPerSecond` | per s | 10 |
-| Stamina drain, gathering | "Unit\|Gathering" `GatherStaminaDrainPerSecond` | per s | 5 |
+| Stamina drain, walking | "Unit\|Stamina" `StaminaDrainPerSecond` | per s | 0.4 |
+| Stamina drain, gathering | "Unit\|Gathering" `GatherStaminaDrainPerSecond` | per s | 0.4 |
 | Tired (an autonomous nomad then rests; an order is never interrupted) | "Unit\|Stamina" `TiredFraction` | share of max | 0.25 |
 | Waiting order starts at | "Unit\|Stamina" `ResumeOrderFraction` (move-type) / `ResumeGatherOrderFraction` (gather) | share of max | 0.5 / 1.0 |
-| Rest speed | "Unit\|Stamina" `StaminaRegenPerSecond` | per s | **5** (batch 2; was 25) = 0→100 % in 20 s |
+| Rest speed | "Unit\|Stamina" `StaminaRegenPerSecond` | per s | 1.25 (MS3) = 0→100 % in 80 s |
 | Stop-resting threshold (no queued order) | "Unit\|Stamina" `RestUntilFraction` (autonomous nomads) | share of max | 1.0 (full) |
-| Gather time per unit | "Unit\|Gathering" `GatherSecondsPerUnit` | s | **60** (batch 2; was 1) |
+| Gather time per unit | "Unit\|Gathering" `GatherSecondsPerUnit` | s | 180 (MS3) |
 | Walk speed by how full the bag is | "Unit\|Movement" `HaulSpeedBands` | share of normal | see "Batch 3", Where to tune |
 | Normal walk speed (empty bag) | `BP_NomadsUnit` → Character Movement → `Max Walk Speed` | cm/s | 400 |
 | Eat / drink straight from a Water / Plants resource within | Survival → "Survival\|Help" `ResourceSeekRadius` (batch 2, new) | cm | 10000 |
 | Thirsty/Hungry build-up (passive) | Status component → "Status" `EffectConfigs` → Hungry / Thirsty → `PassiveRisePerSecond` | %/s | Hungry 0.05, Thirsty 0.08 |
 | Hungry/Thirsty in a status area | same entry, `BuildPerSecond` (× area `TimeMultiplier`) | %/s | 3 |
-| Hungry/Thirsty act-on-own threshold | Survival component → "Survival" `ActThreshold` | % | 50 |
+| Hungry/Thirsty act-on-own threshold | Survival component → "Survival" `ActThreshold` | % | 75 |
 | Urgent threshold (interrupts work) | "Survival" `UrgentThreshold` | % | 80 |
-| Stop eating/drinking below | "Survival" `StopBelow` | % | 10 |
-| Relief per unit eaten/drunk | "Survival" `RestorePerUnit` | % | 25 (`UseSeconds` 1 s) |
+| Stop eating/drinking below | "Survival" `StopBelow` | % | 30 |
+| Relief per unit eaten/drunk | "Survival" `RestorePerUnit` | % | 75 (`UseSeconds` 1 s) |
 | Hungry/Thirsty decay | none (they only fall by eating/drinking) | | — |
 | Cold / Hot / Wet / Poisoned / Burned / Insane | Status component `EffectConfigs` → effect → fields below | | see next table |
-Other: Survival supply `MaxSupplyPerType` 2, `RetryCooldown` 5 s; Unit `CarryCapacity` 10 ("Unit\|Gathering").
+Other: Survival supply `MaxSupplyPerType` 2, `RetryCooldown` 5 s; Unit `CarryCapacity` 3 ("Unit\|Gathering"). Each nomad's own pace multiplies these ("Where to tune (MS3)").
 ST_Nomad → Surviving → task *Unit: Survive* → `Stand Gap` 15 cm (batch 2, new: gap to a resource's edge when walking there to eat / drink).
 
 `EffectConfigs` per effect (columns = field names; times in s, amounts in %; there is no separate "need threshold" for these):
@@ -351,7 +351,7 @@ Batch 2 spec: Gathering, Stamina and resting, Survival. Batch mode: decide small
 Status: **built, PIE-script verified (see "Test results") and committed. Rest and haul numbers were changed by Batch 3.**
 
 ## What changes (plain words)
-1. **Gathering:** 1 unit every **60 s**. Work done towards the next unit is **kept on the nomad** through rests and meals
+1. **Gathering:** 1 unit every **180 s** (60 s before MS3; times each nomad's own pace). Work done towards the next unit is **kept on the nomad** through rests and meals
    (lost only when its job changes), else a tired nomad could never finish a unit (see D1).
 2. **Haul slowdown:** in bands, see "Batch 3", Item 2.
    Bag = hauled units / `CarryCapacity`; the personal supply doesn't count. Applied whenever the bag changes.
@@ -360,9 +360,9 @@ Status: **built, PIE-script verified (see "Test results") and committed. Rest an
    - **0 % = exhausted:** stops whatever it does (orders too) and rests. The order it was carrying out is **queued**;
      orders given while exhausted replace it (latest wins), and it starts again at the level in "Batch 3", Item 4. No queued order
      → rests to 100 %. Label `(exhausted)`; the Resting `next:` line shows the queued order.
-   - **Rest speed 5/s** (0 → 100 in 20 s). Stamina scale is 0..`MaxStamina` (100), so 5 points/s.
+   - **Rest speed 1.25/s** (0 → 100 in 80 s; times each nomad's own pace). Stamina scale is 0..`MaxStamina` (100).
 4. **Survival:** a Thirsty / Hungry nomad can walk to a **Water / Plants resource** and drink / eat straight from it:
-   1 unit per sip / bite (resource `Amount` −1, existing shrink / removal at 0), relief 25 %, 1 s each (as today).
+   1 unit per sip / bite (resource `Amount` −1, existing shrink / removal at 0), relief 75 %, 1 s each.
 
 ## Decisions (tie-break: simpler option) — for review
 - **D1** Gather progress lives on the nomad (`GetGatherProgress`). Why: gathering drains 5 stamina/s, so from full a
@@ -386,10 +386,8 @@ Status: **built, PIE-script verified (see "Test results") and committed. Rest an
   nomad is working at (Gathering + in reach), same definition as K3.
 
 ## Numbers to watch (placeholders, user tunes)
-- Ordered gatherer: works 100 → 0 % (20 s), rests 0 → 100 % (20 s): ≈ 120 s per unit.
-  Own-choice gatherer: 25 ↔ 100 % (15 s work / 15 s rest) ≈ 120 s per unit.
-- Full bag = 120 cm/s (haul bands, "Batch 3"); walking drains 10/s.
-- Exhausted ordered walker: about 5 s walking / 10 s resting until it arrives. Comes from walk drain 10/s, regen 5/s, resume 50 %.
+- Current work and rest times: "T4: the arithmetic" above (work and walk drain 0.4/s, rest 1.25/s, 180 s per unit).
+- Full bag = 120 cm/s (haul bands, "Batch 3", at the base walk speed).
 
 ## Files (one header batch)
 `RTS/NomadsUnit.h/.cpp` · `AI/NomadsUnitStateTreeNodes.h/.cpp`
@@ -441,8 +439,8 @@ Dropped: the Producer's extra item (footprint from the collision instead of the 
 
 ## Observations for the user (no change made)
 - A nomad with its own gather job eats / drinks only once the need is urgent (≥ `UrgentThreshold` 80 %): Resting → Gathering
-  skips Idle, and Gathering's *Has Survival Need* is Urgent Only. Not new, but now visible: nomads at thirst 60-76 % kept
-  gathering. Idle nomads act at 50 % (`ActThreshold`). Exceptions: after an ordered delivery (MS1 T3), and at night from
+  skips Idle, and Gathering's *Has Survival Need* is Urgent Only. Idle nomads act at 75 % (`ActThreshold`, close to the
+  urgent 80 %). Exceptions: after an ordered delivery (MS1 T3), and at night from
   lit sources (MS1 T5).
 
 # Batch 3 (session behaviour-2, started 2026-12-22)
@@ -488,8 +486,8 @@ order (`ConsumeAtPatch`). interact-2 decides the controller side.
 
 ## Item 2: haul slowdown in bands + deliver order
 - `HaulSpeedBands` (Unit\|Movement, list, read in order; first band whose `Up To Fullness` covers the bag wins):
-  ≤ 20 % → 1.0 · ≤ 50 % → 0.85 · ≤ 80 % → 0.6 · ≤ 100 % → 0.3. Bag = carried / `CarryCapacity` (10), supply not counted.
-  So with 10 slots: 0-2 units full speed, 3-5 = 340 cm/s, 6-8 = 240, 9-10 = 120 (base 400). `MinHaulSpeedFraction` UNUSED.
+  ≤ 20 % → 1.0 · ≤ 50 % → 0.85 · ≤ 80 % → 0.6 · ≤ 100 % → 0.3. Bag = carried / `CarryCapacity` (3), supply not counted.
+  So with 3 slots: empty = full speed, 1 unit = 340 cm/s, 2 = 240, 3 = 120 (base 400, times the nomad's own pace). `MinHaulSpeedFraction` UNUSED.
 - `OrderDeliverToStockpile(AActor*)` (signature above): sets a one-trip delivery flag + the stockpile, sends
   `Unit.Order.Deliver`. *Unit: Is Carry Full* passes while the flag is on, so the existing **Deliver** state runs with a
   part load; *Drop Off* goes to the ordered stockpile (`ChooseDropOffPatch`: ordered one if it can take something, else
@@ -602,7 +600,7 @@ No ST_Nomad change (the existing Consume event and Surviving state are reused).
 
 ## Stockpile: deliver, then eat or drink
 - RMB with a loaded bag → delivery as in Batch 3 → *Unit: Drop Off* calls `StartMealAfterDelivery(Patch)` → a need at or
-  above `ActThreshold` → event `Unit.Order.Consume` → Surviving → back to the gather job (kept), else Idle.
+  above `ActThreshold` (75 %) → event `Unit.Order.Consume` → Surviving → back to the gather job (kept), else Idle.
 - Meal source: the stockpile, else the personal supply, else (MS2 T3) the nearest other stockpile, plant or water within 100 m, or a carrier. Only the needier of Water / Plants (same as the empty-bag order).
 - Counts as part of the order: tired doesn't interrupt it; if exhausted it rests and resumes, job still kept.
 - Only an ORDERED delivery does this; a full-bag trip of the nomad's own and the empty-bag order are unchanged.
@@ -619,12 +617,12 @@ No ST_Nomad change (the existing Consume event and Surviving state are reused).
 ## Where to tune (MS1 T3)
 | What | Where | Default |
 |---|---|---|
-| Need level that makes it eat / drink after a delivery | BP_NomadsUnit → Survival `ActThreshold` | 50 % |
+| Need level that makes it eat / drink after a delivery | BP_NomadsUnit → Survival `ActThreshold` | 75 % |
 | Gather animation (looped, 1x) | BP_NomadsUnit → Unit\|Animation `GatherAnimation` | `A_Biped_Gather` |
 | Collapse pose | Unit\|Animation `CollapsedAnimation` | `A_Biped_Collapse` |
 
 ## Assumptions (for review)
-- One need per delivery (the higher one), even if both are 50 %+.
+- One need per delivery (the higher one), even if both are above `ActThreshold`.
 - Work sites (POIs) don't play the grab: the target is about the four resource types.
 - A partly accepted delivery (stockpile full) can still be followed by a meal; the leftover stays in the bag.
 
@@ -649,7 +647,7 @@ review (2026-12-23): "Yes, late is better than never" = stays as it is. Also in:
 - Hungry or Thirsty at 100 % → **collapses** from any state (orders, "held" too). Job, orders and gift dropped; bag and supply stay.
   It can be selected but ignores orders. The tree is stopped; `GetUp` restarts it.
 - Who helps, the 10 s hand-over, waiting and calling: replaced by MS2 T4, see "MS2 lane A" at the end.
-- It takes 1 unit from its supply or bag, else fetches from a stockpile, and hands it over. Need −25 %. Both needs at 100 % → two trips.
+- A helper takes 1 unit from its supply or bag, else fetches from a stockpile, plant or water, and hands it over. Need −75 %. Both needs at 100 % → one bringer per need (MS3, "T3 as built").
 - No help in 180 s → **dies**. Body stays: no selection, orders, collision, brain or ticks (except the pose).
 - RMB on a collapsed nomad = rescue order for all selected, any distance; the gather job is kept and resumed.
 - A finished delivery / meal / rescue order now falls back to the ordered gather job (before, it counted as the nomad's own choice).
@@ -668,12 +666,12 @@ review (2026-12-23): "Yes, late is better than never" = stays as it is. Also in:
 | Time to die | Survival\|Collapse `CollapseSecondsToDeath` | 180 s |
 | Who notices, time to hand over | see "MS2 lane A" | |
 | Wait after a failed rescue | Survival `RetryCooldown` | 5 s |
-| Relief from the one unit | Survival `RestorePerUnit` | 25 % |
+| Relief from the one unit | Survival `RestorePerUnit` | 75 % |
 | Collapse pose | Unit\|Animation `CollapsedAnimation` (empty = resting animation) | `A_Biped_Collapse` |
 | Close enough to hand over | ST_Nomad → Rescuing → Unit: Rescue `GiveReach` | 120 cm |
 
 ## Assumptions (for review; where to change)
-- A1 Helpers bring only supply, bag or stockpile units, not from a lake or plant, so a nomad can die beside a lake · `FindRescueSupply`.
+- A1 Replaced by MS3 T3: helpers also grab 1 unit from a plant or water · `FindRescueSupply`.
 - A2 Its own supply doesn't save a collapsed nomad · `Collapse`.
 - A3 The dropped order doesn't come back after a rescue · `Collapse`.
 - A4 Each unit restarts the 180 s · `GiveRescueUnit`.
@@ -700,8 +698,8 @@ review (2026-12-23): "Yes, late is better than never" = stays as it is. Also in:
 
 ## Why the tribe starved (round 1)
 Nomads only looked 15 m for water and food. Lvl_Gym has one lake, 8–15 m from the spawn and up to 60 m from the plants where they end up,
-and both stockpiles start empty, so they never drank. Both ranges are now 100 m. Needs rise at the same speed for everyone, and there is no
-setting for a random start or rate, so they still get thirsty in the same second.
+and both stockpiles start empty, so they never drank. Both ranges are now 100 m. (Since MS3 each nomad has its own rates and start needs:
+`Pace`.)
 
 # MS1 T5 (session behaviour-3, started 2026-12-23): night light
 **Done:** code (`.cpp` only: `RTS/NomadsUnit.cpp`, `AI/NomadsUnitStateTreeNodes.cpp`, `Survival/NomadsSurvivalComponent.cpp`). Built, committed, closed with MS1.
@@ -712,7 +710,7 @@ setting for a random start or rate, so they still get thirsty in the same second
   also when tired. Exhausted (0 % stamina) rests where it stands first.
 - Inside it strolls, rests, watches and takes only lit work. Its own job in the dark is **paused, not dropped**, and goes on in the morning;
   same for a full bag with the stockpile in the dark. Lit = the resource's or stockpile's nearest point to the light.
-- Need 50–79 %: lit sources, own supply or a carrier close by. 80 %+ and none of those: goes into the dark, then comes back.
+- Need 75–79 %: lit sources, own supply or a carrier close by. 80 %+ and none of those: goes into the dark, then comes back.
 - No walkable path to the light: the "heading to the light" line is written once that night; it keeps retrying quietly.
 - Fixed (round 1): a nomad just past the lit edge could freeze there. Wandering took a nearby resource the moment it started, which ended the
   step before it could walk. Outside the light at night it no longer takes work until it is inside · `MayPickUpWork`.
@@ -753,7 +751,7 @@ Every action has two tags, worked out from the current state when asked (never s
 `get_action_source()` = Autonomous / Ordered · `get_action_kind()` = Survival / Enrichment / Forced (`ENomadsActionSource`, `ENomadsActionKind`).
 One function decides both: `ANomadsUnit::GetActionTags`. A new action gets its tags there.
 - **Ordered** only while doing the very thing asked (a meal, rest or delivery on the way is Autonomous).
-- **Survival:** resting, eating, drinking, rescuing, going to the light; gathering Water while Thirsty or Plants while Hungry (50 %+);
+- **Survival:** resting, eating, drinking, rescuing, going to the light; gathering Water while Thirsty or Plants while Hungry (`ActThreshold`+);
   an ordered delivery while needy (a meal follows); meeting someone who can spare what it needs.
 - An ordered gather reads Ordered / Forced while gathering (fixed in round 1, build 7).
 - **Forced:** otherwise, while an order is active or waiting. **Enrichment:** otherwise.
@@ -765,8 +763,9 @@ One function decides both: `ANomadsUnit::GetActionTags`. A new action gets its t
   picks up no job by itself; orders work as always.
 - Before resting by its own choice, with a nomad within 5 m: sometimes walks 5–10 m to a freer spot first ("Wants some space").
 - **Label:** the task text gets " (bored)", like " (tired)" ("Wandering (tired, bored)"), from the moment it is bored until `BoredPauseSeconds`
-  is over (a bored delivery: at least until it arrives) or it gets a new order. Both texts are built in `NomadsUnit.cpp`: `GetTaskText`
+  is over (a bored delivery: at least until it arrives). Both texts are built in `NomadsUnit.cpp`: `GetTaskText`
   (floating header above each nomad, character panel "Task:") and `UpdateStateLabel` (3D debug label). The nomad list shows names only.
+  Since MS3 T2 a new order no longer removes "(bored)" (it stays its 60 s) and an order given while bored rolls no boredom.
 - Each nomad has two hidden factors (patience, space), visible only in the Details panel during play.
 
 ## Where to tune (T6; BP_NomadsUnit → Unit\|Boredom)
@@ -781,14 +780,14 @@ One function decides both: `ANomadsUnit::GetActionTags`. A new action gets its t
 | How much nomads differ (0 = all the same) | `PersonalityVariation` | 0.5 |
 
 ## Assumptions (for review; where to change)
-- Decided by the user (2026-12-23): rescuing is Survival; a need counts as Survival from 50 % (`ActThreshold`) · `GetActionTags`.
+- Decided by the user (2026-12-23): rescuing is Survival; a need counts as Survival from 50 % (`ActThreshold`, which was 50 then and is 75 since MS3) · `GetActionTags`.
 - A10 Resting, eating and drinking count as Survival even when ordered without a need (they never bore either way).
 - A11 1 in 4 split evenly; space also 1 in 4; own jobs bore too · settings above.
 - A23 The moment for orders and watching = 10–90 % of the expected time (straight-line walk, or watching time) · `RollActionBoredom`.
   Work sites have no end, so `OtherBoredSeconds` caps it.
 - A24 A delivery the nomad makes before an order (tagged Forced) has no roll of its own; only the gather job's deliver-part roll.
 - A25 "Meets or wanders by own choice": wandering and idling have nothing to drop; nomads do not meet by themselves.
-- A26 A refused order (deliver with an empty bag) leaves "(bored)" on; an order ends the word but not the no-own-job pause · `ReleaseHold`.
+- A26 An order ends neither the word "(bored)" nor the no-own-job pause (MS3 T2).
 - A chance set to 0 is never and set to 1 is always, whatever the nomad's factor · `PersonalChance`.
 - A part delivery that gets interrupted (night, order) is not retried; the load stays in the bag · Drop Off `ExitState`.
 - The walk for space gives no rest (stamina refills once it stops) · `FNomadsRestTask::Tick`.
@@ -886,14 +885,13 @@ StateTree: no new tags, states or transitions in MS2; `ST_Nomad` was not edited.
 condition *Unit: Should Rescue* do more than in MS1. An order still enters through its `Unit.Order.*` event.
 
 ## T4: rescue
-- Once per second every nomad checks: do I **see** a collapsed one (same sight as the fog: 15 m, 4 m in the dark), or **hear** someone call
-  for one (40 m)? Then it goes, whatever it does: gathering, eating, tired, resting, ordered. Everyone who notices goes.
-  Not: down, held, out of stamina, already helping, or urgently hungry / thirsty itself (80 %+) with nothing to give.
-- **Has something** (supply, bag; a stockpile only if nobody else is bringing something): helps for 10 s, the target gets 1 unit.
-- **Has nothing:** waits about 2 m away, faces the target and calls. It stops calling while help is on the way, and helps as soon as it can.
+- Who goes: replaced by MS3 ("T3 as built"): the collapsed nomad picks one bringer per missing thing and at most one caller, from those who
+  see it (15 m, 4 m in the dark) or hear the call (40 m). A picked one goes whatever it does: gathering, eating, tired, resting, ordered.
+- **Bringer:** helps for 10 s (the time to die stands still meanwhile), the target gets 1 unit.
+- **Caller:** waits about 2 m away, faces the target and calls.
 - **Afterwards** a player order goes on where it was ("Order paused to help"), a gather job too. Its own strolling or watching starts afresh.
 - A new order during a rescue: starts after the hand-over ("Helping first, then: ..."); while it only waits, it obeys at once.
-- Code: `FindRescueTarget` (who notices), `SuspendOrder` / `ResumeSuspendedOrder`, task *Unit: Rescue*.
+- Code: `PickHelpers` (who is picked), `FindRescueTarget` (who picked me), `SuspendOrder` / `ResumeSuspendedOrder`, task *Unit: Rescue*.
 
 ## T3: needs with nothing at hand
 After an ordered delivery: stockpile → own supply → nearest other stockpile, plant or water (100 m) → carrier → back to the job. `ChooseMealAfterDelivery`.
@@ -933,12 +931,11 @@ away they step closer and stop working meanwhile (`FNomadsHarvestTask`, up to 4 
 **Facing:** a nomad turns to its resource all through its work, not only on arrival (`FNomadsHarvestTask::Tick`). Reason: once, in 1 of 2 QA runs on
 build 2, samples showed gathering with the back to a rock (40 of 889, about 2 s if it was one nomad). **Cause not found:** 3 probe runs with 776 arrivals
 never showed it again. Not seen in 3 runs on build 3, which doesn't prove it gone. If it returns, `verify_t2_gather.py` writes who, where and what (`away_log`).
-**Open:** "gave up on ..." after 4 tries, 1 to 11 times per T2 run, mostly at crowded small rocks and grass; ordered jobs are dropped too. The 4 tries
-can be used up within 0.2 s, so it never waits for a free place. Cause not proven; not changed (`FNomadsMoveToResourceTask`).
+Since MS3 T14 a crowded resource no longer just drops the job ("T14, T15 as built"; a shrinking rock still does).
 
 ## T12: personal hunger and thirst
-Each nomad rolls two fixed speeds at the start, one for hunger and one for thirst, within ±15 %. `UNomadsStatusComponent::GetNeedSpeed` is the
-one place to plug in traits, knowledge and personality later. Only the slow rise over time is scaled, not a Hungry or Thirsty area.
+Each nomad rolls its own hunger and thirst speed at the start (since MS3 part of `Pace`, ±20 %). `UNomadsStatusComponent::GetNeedSpeed` reads
+`ANomadsUnit::GetRate`, where traits, knowledge and personality plug in later. Only the slow rise over time is scaled, not a Hungry or Thirsty area.
 
 ## T11: resting near someone
 Resting by its own choice, a nomad first asks: is there someone in sight that I can still reach on my stamina? 30 %: it sits down 1.8 m from
@@ -969,27 +966,25 @@ sum at the end. The "Heading to Rock" line is replaced by the first unit.
 | Size of a rock with 1 unit left | resource Blueprints `MinShrinkScale` | 0.4 (was 0.2) |
 | How close a nomad must be to gather | Unit\|Gathering `GatherReach` | 60 cm |
 | Extra room around a fire | campfire Blueprints `BlockerMargin` | 0 cm |
-| How much nomads differ in hunger and thirst | Status `NeedSpeedVariation` | 0.15 |
+| How much nomads differ in hunger and thirst | Unit\|Pace `Pace` → `Variation` (Status `NeedSpeedVariation` is unused) | 0.2 |
 | Chance to rest near someone | Unit\|Boredom `RestNearChance` | 0.3 |
 | How far from them it sits | Unit\|Boredom `RestNearDistance` | 180 cm |
 | Fade between animations | Appearance `PoseBlendSeconds` | 0.2 s |
 
 ## MS2 assumptions (what · why · where to change it)
-- M1 Everyone who notices comes, also with nothing to give · "drops everything" · `FindRescueTarget`.
-- M2 Only one nomad fetches from a stockpile, but all who carry something help · else the whole tribe walks to the stockpile · `CanBringHelp`.
-- M3 Nothing to give and 80 %+ hungry or thirsty itself: it leaves to eat first · else one collapse pulls the tribe down · `FindRescueTarget`.
-- M4 Someone who waits doesn't fetch from a lake or plant · your rule says wait and call (MS1 A1 stays) · `FindRescueSupply`.
-- M5 The 180 s keep running during the hand-over, so help can come too late · fewest changes · `UpdateCollapse`.
+- M1, M2, M4 (who comes, who fetches) replaced by MS3 T3 · `PickHelpers`.
+- M3 A nomad 80 %+ hungry or thirsty is never the caller, but may still bring or fetch (MS3) · `PickHelpers`.
+- M5 The 180 s stand still during the hand-over (MS3 T3) · `UpdateCollapse`.
 - M6 A new order never cuts a hand-over, but does end the waiting · a life first, yet you stay in control · `QueueIfMustRest`.
 - M7 An out-of-stamina helper rests to the end, then helps · as in MS1 · `WantsToRest`.
 - M8 Rocks end at 40 % of their size instead of 20 % · the last units vanished between the nomads · `MinShrinkScale`.
 - M9 A nomad that finds no room beside a small rock drops the job, ordered or not · it can't stand in reach · `StayBeside`.
 - M10 With no fog of war on a map, sight is `RescueRange` (now 1500 cm) · fallback only.
 - M11 Also fixed: a boredom chance of 100 % is now always (the random number can be exactly 1) · T9 · `RollBoredom`.
-- M12 Hunger and thirst have separate speeds per nomad · more variety · `GetNeedSpeed`.
+- M12 Hunger and thirst have separate speeds per nomad · more variety · `GetRate`.
 - M13 T11's 30 % counts only when someone is in sight and can be reached on the stamina left · else it would sit down halfway · `PickRestCompanion`.
-- M14 T11 picks the nearest nomad standing or sitting still, someone walking only if there is nobody else · they'd be gone · `PickRestCompanion`.
-- M15 "Work time" is 60 s for every unit today, as all nomads work equally fast · it will differ once that does · `FNomadsHarvestTask`.
+- M14 T11 picks a sitting nomad first (MS3 T15), then one standing still, someone walking only if there is nobody else · `PickRestCompanion`.
+- M15 "Work time" is 180 s divided by the nomad's own gather pace (MS3) · `FNomadsHarvestTask`.
 - M16 A gather spell without a finished unit writes no result line · you asked for lines only when something is gathered · `OnStateChanged`.
 - M17 Handing over stops the giver for 1 s, also during an order · else the clip can't be seen · `PlayGive`.
 - M18 Eating at a stockpile shows the eating clip; Take is only for supplies it carries away · `TryPickUpSupplies`.

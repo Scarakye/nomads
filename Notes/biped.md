@@ -6,10 +6,10 @@ The designer approved the moving shoulder join. Cat, Dog and Rabbit now mix on o
 
 - `BP_NomadsUnit` and `EUW_NomadGenTool` use `/Game/Nomads/Data/DA_NomadGeneticsProof` and `DA_NomadBipedLookup`. The tool uses `NomadBiped::ProofConfigPath` and `LookupPath`. The main `DA_NomadGenetics` stays separate.
 - `NomadBiped::GetParts()` returns Torso, Head, left and right arms, left and right legs, Tail. `NomadBiped::Resolve` takes the lowest filled gene slot per part and finds its mesh by part and trait. Each proof part has one guaranteed slot. The lookup has 21 base rows.
-- T19 adds `HeadAccessoryId` on the primary Head gene. The eighth visual role, `HeadAccessory`, draws one combined set on a clean head. Bare leaves the clean head alone. An empty ID, Legacy or a missing fit shows the intact head with its original ears. A failed fit reports the problem and keeps the request. The generator still rolls seven body parts.
+- T19 adds `HeadAccessoryId` on the primary Head gene. The eighth visual role, `HeadAccessory`, draws one combined set on a clean head. Bare leaves the clean head alone. An empty ID, Legacy or a missing fit shows the intact head with its original ears. A failed fit reports the problem and keeps the request. The generator rolls seven body parts plus an optional Wings gene.
 - `FNomadBipedRig::Apply` chooses original or painted meshes and sets the coat and outline. Torso leads the pose. Six body followers and one optional accessory follower copy it. Reapplying rebuilds bone maps and clears empty meshes, visibility, material overrides and outline state. A limb or head swap keeps the stride. A torso replacement during walking restores the clip position and rate.
 - `UNomadBipedAppearanceComponent` assembles existing genes and listens for `OnGenesGenerated`. Assign its lookup to enable the body. `GetAppearance()`, `RefreshAppearance()`, `HasBipedBody()`, `SetMorph` and `RandomiseMorph` expose the runtime path. Missing meshes are logged once per part and trait. The Gen Tool refreshes on gene changes and shows missing choices in its message line.
-- The shared lookup has `DogFan` disabled. Only a rig built with an enabled study lookup can create the separate T20 wing component. The [Gym displays](art-quadruped-anatomy-plan.md) have no unit logic.
+- Wings (MS3 T16): `DA_NomadBipedLookup` → `WingSets[Fan]` holds the pair mesh, its folded pose and one Chest mount per torso. A rig built with a lookup that has wing sets (or an enabled study) gets one extra wing component; `ApplyWings` shows it for a Wings gene, with outline and in portraits. Swapping the lookup on a live rig isn't supported. The shared lookup has the MS2 study (`DogFan`) disabled. The [Gym displays](art-quadruped-anatomy-plan.md) have no unit logic.
 
 ## Playback
 
@@ -39,14 +39,15 @@ The torso runs `UNomadBipedAnimInstance`. On a state, clip or pose-loop change, 
 | Mesh offset / yaw vs capsule | `DA_NomadBipedLookup` > Rig > Mesh Offset, Mesh Yaw | 0 / -90 deg |
 | Which units get a biped | `BP_NomadsUnit` > Appearance > Lookup | `DA_NomadBipedLookup` |
 | Which genes the units roll | `BP_NomadsUnit` > Genetics > Config | `DA_NomadGeneticsProof` |
-| Proof gene rules | `DA_NomadGeneticsProof` (or tool tabs) | 7 parts x 1 guaranteed slot, Cat/Dog/Rabbit weight 1 |
+| Proof gene rules | `DA_NomadGeneticsProof` (or tool tabs) | 7 parts x 1 guaranteed slot, Cat/Dog/Rabbit weight 1; Wings 1 optional slot, Fan 20 % |
 | Species colour (Original look only, overridden by [morphs](morph-pilot.md)) | `/Game/Nomads/Biped/MI_Nomad_Cat / _Dog / _Rabbit` > `Tint` | Cat (0.85,0.42,0.12), Dog (0.32,0.22,0.14) dark grey-brown, Rabbit (0.55,0.65,0.85) |
 | Preview orbit speed | Console var `Nomads.Preview.OrbitSpeed` (live) | 0.3 deg per pixel |
 | Preview pan speed | `Nomads.Preview.PanSpeed` (live) | 0.002 x distance per pixel |
 | Preview exposure | `Nomads.Preview.ExposureEV100` (live) | 1.0 fixed (higher = darker) |
 | Preview key light / sky fill | `Nomads.Preview.KeyLight` / `Nomads.Preview.SkyLight` (read when the tab opens) | 3.14 / 1.0 |
 | Preview camera limits | `FNomadPreviewClient` in `NomadGenToolWidget.cpp` (code) | distance 1-10 x half-height, pitch -80..60, pan within 1.5 x half-height |
-| Head sets | `DA_NomadBipedLookup` > Head Sets | Three host rows, with clean head, native ears and two shared alternatives |
+| Head sets | `DA_NomadBipedLookup` > Head Sets | Three host rows, with clean head, native ears and the family's versions of Crescent and LeafCrescent |
+| Wings | `DA_NomadBipedLookup` > WingSets | `Fan` |
 | Fade | Unit appearance > Pose Blend Seconds | 0.2 s |
 | Walk variant | Unit > Loaded Walk Fullness | 0.5 of capacity, with at least one item |
 

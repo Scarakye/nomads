@@ -14,7 +14,7 @@ Last updated: 2026-12-24 (MS3, build 14)
 | Drain while gathering | Unit\|Gathering → `GatherStaminaDrainPerSecond` | 0.4/s |
 | Becomes tired below (an autonomous nomad then rests) | Unit\|Stamina → `TiredFraction` | 0.25 (25 %) |
 | Rest speed | Unit\|Stamina → `StaminaRegenPerSecond` | 1.25/s (0 → 100 % in 80 s) |
-| Exhausted (collapse-tired) nomad counts as tired again above | Unit\|Stamina → `ExhaustedUntilFraction` | 0.05 (5 %) |
+| Exhausted (ran out at 0 % stamina) turns into tired above; the rest goes on | Unit\|Stamina → `ExhaustedUntilFraction` | 0.05 (5 %) |
 | Stops resting at (own-choice rest) | Unit\|Stamina → `Rest Until (Autonomous)` (`RestUntilFraction`) | 1.0 (100 %); keep ≥ 1 % above `TiredFraction` |
 | A waiting move-type order starts at | Unit\|Stamina → `Rest Until After Order: Move` | 50 % |
 | A waiting gather order starts at | Unit\|Stamina → `Rest Until After Order: Gather` | 100 % |
@@ -193,10 +193,10 @@ All on the HUD widget class `UNomadsHudWidget`: open `/Game/Nomads/UI/WBP_Nomads
 |---|---|---|
 | Slots per body part (total) | `Content/Nomads/Data/DA_NomadGenetics` > Body Parts > [part] > Body Part > Slot Count; or tool: Slot Chances > "slots" | Head 3, arms/legs 2, Tail 1, Wings 1, Passives 3, Extra Limbs 4 |
 | Default slots per part (always filled) | `DA_NomadGenetics` > Body Parts > [part] > Default Slots; or tool: Slot Chances > "default" | Head/arms/legs 1, others 0 |
-| Extra slot fill chance (%) | `DA_NomadGenetics` > Body Parts > [part] > Extra Chance Tiers (From Extra Slot + Chance Percent); or tool: Slot Chances, one % per extra slot | Head 70, 35; arms/legs 50; Tail 50; Wings 20 (Fan only); Passives 60/30/15; Extra Limbs 25/25/10/10 |
+| Extra slot fill chance (%) | `DA_NomadGenetics` > Body Parts > [part] > Extra Chance Tiers (From Extra Slot + Chance Percent); or tool: Slot Chances, one % per extra slot | Head 70, 35; arms/legs 50; Tail 50; Wings 20; Passives 60/30/15; Extra Limbs 25/25/10/10 |
 | Trait pool + weights per part | `DA_NomadGenetics` > Body Parts > [part] > Pool (Trait Id, Weight); or tool: All Traits > Weight / slot-type dropdown | all weights 1 (dummy animal pools) |
 | Trait name / Exclusive vs Additive | `DA_NomadGenetics` > Traits (Id, Display Name, Kind); or tool: All Traits | dummy list |
-| Which parts are Default / Extra parts | Code only: `GetPartGroup` in `Genetics/NomadGeneticsTypes.h` | Default = Head, arms, legs |
+| Which parts are Default / Extra parts | Code only: `GetPartGroup` in `Genetics/NomadGeneticsTypes.h` | Default = Head, Torso, arms, legs, Ears / horns |
 | Chance edits take effect in game | Tool: **Save to asset** (the game reads the saved asset) | - |
 Values marked as the dummy set are from `PopulateDummyData`; the asset may differ if edited since (the tool shows the live numbers).
 
@@ -208,7 +208,7 @@ Values marked as the dummy set are from `PopulateDummyData`; the asset may diffe
 | Authored walk speed (playback = speed / this) | `DA_NomadBipedLookup` → Rig → Authored Walk Speed | 175 cm/s (set on import; old placeholder 400 cm/s was unit speed, not clip speed) |
 | Standing below this speed | `DA_NomadBipedLookup` → Rig → Standing Speed Threshold | 10 cm/s |
 | Mesh offset / yaw vs capsule | `DA_NomadBipedLookup` → Rig → Mesh Offset, Mesh Yaw | 0 / -90 deg |
-| Which units get a biped | `BP_NomadsUnit` → Appearance → Lookup | not set yet |
+| Which units get a biped | `BP_NomadsUnit` → Appearance → Lookup | `DA_NomadBipedLookup` (asset) |
 | Which genes the units roll | `BP_NomadsUnit` → Genetics → Config | `DA_NomadGeneticsProof` |
 | Proof gene rules | `DA_NomadGeneticsProof` (or tool tabs) | 7 parts × 1 guaranteed slot, Cat/Dog/Rabbit weight 1; Wings: 1 optional slot, Fan, 20 % |
 | Species colour (Tint) | `/Game/Nomads/Biped/MI_Nomad_Cat` / `_Dog` / `_Rabbit` → Tint | Cat (0.85,0.42,0.12), Dog (0.32,0.22,0.14), Rabbit (0.55,0.65,0.85) |
@@ -300,7 +300,7 @@ All on `BP_NomadsUnit` → Components → **Knowledge** → Details.
 | Palette colours (sRGB) | `DA_NomadMorphs` > Palettes > Coat / Light / Deep / Accent (bump Revision) | Lagoon, Orchid, Ember, Dusk |
 | Ink / eye glint | `DA_NomadMorphs` > Ink Color / Glint Color | #282038 / #FFFCF3 |
 | Markings (masks) | `DA_NomadMorphs` > Markings; `T_NomadMorph_*` | Plain, Star, Bloom, Tide |
-| Which painted copy per part + trait | `DA_NomadMorphs` > Profiles | 21 rows |
+| Which painted copy per part + trait | `DA_NomadMorphs` > Profiles | 35 rows (asset) |
 | Mask sharpness at distance | `M_Nomad_Morph` > `MaskMaxMip` | 3 |
 | Coat roughness | `M_Nomad_Morph` > `Roughness` | 0.8 |
 | A nomad's morph | console `nomads.Morph.Set Lagoon Star`; unit Details > Appearance > Morph | default Original |

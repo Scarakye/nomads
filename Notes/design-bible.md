@@ -53,8 +53,8 @@ The names are the user's "ideas for pillars" (GDD). The explanations are put tog
 - Nomads differ: genes, personality and age will shape how each one behaves. (GDD; batch 3 feedback)
 - "Uncovering new information is core gameplay." (GDD)
 - The player sees only what living nomads see or remember. When a nomad dies, what only it knew is lost. (≈, confirmed 2026-12-23)
-- Nomads don't know what lies in the fog of war either. "First they must move there to explore and discover the resources, then they can gather
-  and use" them. (campsite answers; said about rock and wood)
+- Nomads don't know what lies in the fog of war either, and that goes for everything, food and water too. A nomad goes to what it sees or
+  remembers. If it knows of nothing, it must first "explore and discover". (campsite answers)
 - The world tells the player what is happening before the UI does. The screen stays "clean and visually pleasing". (GDD, ≈)
 - The campsite is the whole campsite zone: the tribe's "temporary base". The player chooses where, and game mechanics will reward a good place
   and keeping stockpile and campfire together. (review; campsite answers)
@@ -106,7 +106,7 @@ the stable part. (review)
     Placeholder examples: Lazy, Altruistic, Fearful. (review)
 
 ## Sources
-GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, rough. "GDD" = the export of 2026-12-22; those sections are unchanged in the export of 2026-12-27, which adds "Game Loops" ("GDD, 2026-12-27"). Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = "Batch 3 feedback (2026-12-22)" in `Notes/design-briefs.md`. MS1 answers = "The user's answers" in `Notes/milestones/M1-first-milestone.md`. Action tags = "Action tags and boredom" in `Notes/design-briefs.md`. Campsite answers = "The user's answers (2026-12-27...)" and "Second round" in `Notes/design-briefs.md`. MS1 review = "Briefs" in `Notes/milestones/M2-second-milestone.md`.
+GDD = `I:\My Drive\GD Projects\Nomads\Nomads - GDD.md`, rough. "GDD" = the export of 2026-12-22; those sections are unchanged in the export of 2026-12-27, which adds "Game Loops" ("GDD, 2026-12-27"). Briefs, and review (the user's corrections of 2026-12-22) = `Notes/design-briefs.md`. Batch 3 feedback = "Batch 3 feedback (2026-12-22)" in `Notes/design-briefs.md`. MS1 answers = "The user's answers" in `Notes/milestones/M1-first-milestone.md`. Action tags = "Action tags and boredom" in `Notes/design-briefs.md`. Campsite answers = "The user's answers (2026-12-27...)" "Second round" and "Third round" in `Notes/design-briefs.md`. MS1 review = "Briefs" in `Notes/milestones/M2-second-milestone.md`.
 The rest was typed by the user in T3 threads, 19–22 December 2026: first brief ("Character, Camera, Controls"), gathering brief ("Unit state
 system for nomads"), art chat ("Stylised creature art direction", "Producer | Chat GPT"), body parts chat ("Modular nomad body parts"),
 batch 2 brief ("Producer | Claude (2)"), batch 2 art brief ("Producer/Advisor | Codex"), night answer ("Lead Producer | Claude").

@@ -7,16 +7,16 @@ In the Unreal Content Browser, right-click `/Game/Nomads/Tools/EUW_NomadGenTool`
 ## Nomad
 
 - Type a name or use **Random name** for a placeholder. **Randomise All** rolls a name, body, morph and head set. **Clear All** clears genes, including the head request, while keeping the name and preview morph.
-- Select a slot to see its pool, weights and blocked choices. Click a trait to replace the occupant or use **Clear this slot**. Slot numbers start at 1. `[D]` marks a default slot. Extra slots show their fill chance. The proof starts with one default slot each on Head, Torso, four limbs and Tail.
+- Select a slot to see its pool, weights and blocked choices. Click a trait to replace the occupant or use **Clear this slot**. Slot numbers start at 1. `[D]` marks a default slot. Extra slots show their fill chance. The proof starts with one default slot each on Head, Torso, four limbs and Tail, plus one optional Wings slot (Fan, 20 %).
 - Drag to orbit, middle-drag to pan, use the wheel or W/S to zoom and A/D or Q/E to turn. F or **Reset camera** resets the view. The preview uses the shared rig and lookup. A missing mesh is reported in the message line.
 - A manual pick needs a known trait in the part's pool. The other slots on that part cannot repeat it or hold a second exclusive. Weight zero is allowed by hand. Default slots block additives whenever the pool has a positive-weight exclusive. With multiple defaults this is stricter than generation, which can use an additive once the exclusive has been taken.
 - The warning shows the first problem and total count. `ValidateNomad` checks slots, default flags, duplicates, exclusivity, pool membership and missing traits. Its empty-default check uses pool size. A clean result alone cannot prove that a build can roll or that its meshes fit.
 
 ### Ears / horns
 
-Pick a head first. The menu always offers **Legacy** on an existing head. With a compatible torso and lookup, it also offers **Bare**, that family's **Native** set, **Crescent** and **LeafCrescent**. These are mutually exclusive choices. The shared sets fit Cat, Dog and Rabbit. See [stored IDs and fit rules](nomad-genetics.md#ears-and-horns).
+Ears / horns is one fixed slot under Default parts (1 slot, 1 default). Pick a head first. Its list always offers **Legacy** on an existing head. With a compatible torso and lookup, it also offers **Bare**, that family's **Native** set, **Crescent** and **LeafCrescent**. These are mutually exclusive choices. The shared sets fit Cat, Dog and Rabbit. See [stored IDs and fit rules](nomad-genetics.md#ears-and-horns).
 
-Choosing a set updates the primary head gene and refreshes the preview. Replacing the head in the same slot preserves its request. A Cat with `Cat_Native` switched to Dog reads `Cat_Native (showing Legacy)`. Returning to Cat restores the original request. Clearing the slot removes the request. Selecting Legacy stores an unset ID. The separate `HeadAccessory` render key has no row in Slot Chances or All Traits.
+Choosing a set updates the primary head gene and refreshes the preview. Replacing the head in the same slot preserves its request. A Cat with `Cat_Native` switched to Dog reads `Cat_Native (showing Legacy)`. Returning to Cat restores the original request. **Reset to Legacy** (or clearing the head slot) removes the request. Selecting Legacy stores an unset ID. Slot Chances shows a fixed, read-only row for it; All Traits has none.
 
 ### Morph
 
@@ -54,11 +54,11 @@ print(s.get_editor_property("genes"), s.get_editor_property("morph"))
 
 For the same config and lookup, the body uses the given seed, the coat uses `Seed ^ 0x4D4F5250`, and the head set uses `Seed ^ 0x54313901`. Adding head sets leaves the body and coat sequences intact. The name is untouched. Normal game generation uses an independent fresh head-set seed.
 
-Python uses zero-based slots. Inspect `get_slot_views()`, `get_pool_views(part, slot)` and `get_trait_rows(-1, -1)` before editing. `try_pick_trait` replaces a body trait. `set_slot_counts` and `set_extra_slot_chance` edit the config. `get_extra_chance_percent` takes the index after the default slots. The head-set chooser methods are plain C++ and unavailable through session Python.
+Python uses zero-based slots. Inspect `get_slot_views()`, `get_pool_views(part, slot)` and `get_trait_rows(-1, -1)` before editing. `try_pick_trait` replaces a body trait, and on the `HeadAccessory` part picks an ears / horns set. `set_slot_counts` and `set_extra_slot_chance` edit the config. `get_extra_chance_percent` takes the index after the default slots. `SetHeadSet` and `GetHeadSetOptions` are plain C++; from Python use the `HeadAccessory` slot.
 
 ## Implementation and coverage
 
 - `Source/nomads_v1/Tools/NomadGenSession.*` holds the preview and config snapshot. It shares `Genetics/NomadGeneticsGenerator.*` with gameplay. Saving requires the Editor. The Slate window lives in `Source/nomads_v1Editor/Private/NomadGenToolWidget.*`. A class redirect in `Config/DefaultEngine.ini` resolves the widget asset's old parent.
 - [Pool and slot checks](../nomads_v1/Content/Nomads/Tools/test_gen_round2.py) cover the dummy setup. [Morph session checks](morph-gen-tests/check_session.py) use transient data for seeded parity, pool order, reset and invalid selections.
 - [Build 3 QA](qa.md) passed 91/91 [T19 checks](ms2-anatomy-tests/verify_t19.py). All 256 weighted preview seeds reproduced the pre-head-set body and coat hashes, and all 12 family/set combinations appeared. Coverage alone cannot establish equal frequency.
-- Manual checks remain for clicking the combo and reading its label, inspecting crown joins, outlines and colours at game and close distances, and checking tall LeafCrescent framing in the portrait. Headless session tests do not exercise these interactions.
+- Manual checks remain for clicking the Ears / horns slot and reading its label, inspecting crown joins, outlines and colours at game and close distances, and checking tall LeafCrescent framing in the portrait. Headless session tests do not exercise these interactions.

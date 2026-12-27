@@ -7,8 +7,8 @@ The rest of the light system (night behaviour, exposure values, campfires, moonl
 Code: `Environment/NomadsTimeWeather.h/.cpp`. Each playing world has exactly one owner of time and weather.
 
 - **Setup per map:** an authored `NomadsTimeWeather` actor is used if the map has one, otherwise one is created. A second one is removed with a log warning. It drives the map's sun, sky light and fog. With several of a kind, assign them on the actor or tag one of each `NomadsGlobalLight`; otherwise the lights stay as authored.
-- **Clock:** starts at 12:00, a day is 1200 s (20 minutes) at normal speed. Holding the clock leaves the weather running.
-- **Night:** sun and sky light go to zero from 20:00, so the ground outside a light is black. Bounced light and reflections go off in full darkness, and the nomads' outline fades out, so no lit edges float in the dark. Moonlight is optional (cheat button, off by default).
+- **Clock:** starts at 12:00, a day is 1200 s (20 minutes) at normal speed. Holding the clock leaves the weather running. `GetDaysElapsed()` counts days on the game clock and `SkipDays(Days)` lets them pass at once (MS3).
+- **Night:** daylight from sun and sky light goes to zero from 20:00. Moonlight is on by default (MS3 T9; cheat button): a dim blue light, `MoonStrength` 0.15, that doesn't count as daylight. With it off, the ground outside a light is black, bounced light and reflections go off in full darkness, and the nomads' outline fades out.
 - **Exposure:** held. It follows the clock and the weather, never the picture.
 - **Weather:** clear, rain, snow, storm, sand. A change blends over 8 s, starting from whatever is on screen, also halfway through another change.
 - **Ground:** wet ground gets up to 16 % darker and shinier, and dries in about 20 s. Snow covers up to half of the flat ground colours, not the ramp's face, and melts in about 45 s. Works on terrain whose material comes from `M_TerrainProof`.
@@ -55,7 +55,7 @@ The clock values are `Clock Keys` on the actor. The weather values are in the co
 - Checks not done: the 7 hours x 5 weathers picture sheet, two generated maps, 50 nomads in a storm. GPU times by day, at night and in rain are in `Notes/hud-world.md`.
 
 ## Changed from the plan
-- The plan had a weak moon and a minimum of sky light at night. The user wanted unlit ground to disappear, so both are zero.
+- The plan had a weak moon and a minimum of sky light at night. The user wanted unlit ground to disappear, so both were zero; since MS3 T9 the moonlight is on at the start again.
 - The plan let the exposure adapt within a narrow range. It flickered while panning, so it is held.
 
 ## Gym check, 2026-12-22 (before the exposure change)

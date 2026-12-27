@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-26 18:36 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-27 20:47 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
@@ -10,26 +10,27 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 - **MS3 build 14** is the current build (2026-12-24 08:08 UTC: lane A's fixes after the final regression). The test copy has it too. The last one the user approved: MS2 build 3.
 - **Batch 3 and the weather panel are approved** (user, 2026-12-23: "Count them as approved").
 - **Editor slot and builds:** the lock files in `locks/` are the truth; rules: `locks.md` and `CLAUDE.md`.
-
-- **The user is away from the PC, on the phone** (2026-12-24 00:11 UTC, "I can answer from my phone but I won't be at my PC"), until they say they are back. Every question fits a short reply in this chat ("1A 2B"), with a ★; pictures on Your Actions. For when they are back at the PC: Windows asks once to let the .exe through the firewall (`Tools/Build/Allow-Firewall.ps1`; the game works without it); may delete `F:/UnrealProjects/NomadsBuilds/002_*` (incomplete).
+- **The user** was away from the PC, on the phone, since 2026-12-24 00:11 UTC. They have played the MS3 build since, but have not said they are back. Every question fits a short reply in this chat ("1A 2B"), with a ★. At the PC: Windows asks once to let the .exe through the firewall (`Tools/Build/Allow-Firewall.ps1`; the game works without it); may delete `F:/UnrealProjects/NomadsBuilds/002_*` (incomplete).
 
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
+| MS4 World and zone | for now only `Notes/campsite-zone.md` | Estimates for T4, T3, T15, T8. No code before "go" |
+| MS4 Build menu | for now only `Notes/build-menu.md` | Estimates for T1, T2, T5, T12's panel. No code before "go" |
+| MS4 Behaviour | for now only `Notes/campsite-behaviour.md` | Estimates for T12, T13, T14, T16, T6, T7, T9, T10. No code before "go" |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
 | Codex Advisor (lane C) | per target: table "Lane C" in the MS3 file, `Notes/art-*.md`, `Notes/look-dev.md` | All targets tested by QA and committed. Idle, except for an answer on T12. Also owns `NomadsDiscovery.*`, `NomadsTimeWeather.*` and the code files of T13, T16, T17 |
 | QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Final regression done, idle. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
-0. **MS4 plan (current):** draft `Notes/milestones/M4-campsite.md`, shown to the user 2026-12-27. First answers in (2026-12-27): `Notes/design-briefs.md`, "Campsite zone and Build menu"; the Designer puts them into the bible. All questions answered, list final; "list final" sent to the Agent Manager. After "team is fresh": start the lane sessions for estimates only (the user waits for them) (no code before the user's "go"), then the go check. The user's Editor must be closed for it. MS3 feedback is on hold: "Forget the MS3 feedback for now" (user, 2026-12-27). They have played the MS3 build and have a lot of feedback.
-1. **MS3 review:** on hold by the user, see 0. Then waits for the user's answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
+0. **MS4 plan (current):** `Notes/milestones/M4-campsite.md`, list final (13 Must, 3 Stretch), "list final" sent to the Agent Manager. The user has not said "go". Team is fresh, notes committed. Now: lane sessions give estimates only, no code (user: "Let me know when you've got estimates") → go check, with the user's Editor closed → "go" → branch from `milestone/M3-third-milestone`.
+1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.
 2. **QA's run** (2026-12-24, build 3; details: `Notes/qa.md`, "Regression"): nearly all green, no game bug. The night rescue was a wrong test, corrected and green. Open:
    - Intermittent: `exit_move_order`, `t6_deliver_order_is_dropped_partway`. Lane A looks at them when it works on orders (T2).
    - Moving the game DLL aside was refused by the permission check on 2026-12-23: only with the user's OK.
-3. **MS3 planning:** Codex's work took about a third of its lowest estimate. Plan by Editor and QA time.
-4. MS1 and MS2 leftovers: move the lasting parts of `M1-first-milestone.md` and `M2-second-milestone.md` (its "Review round 1" is quoted by MS3) into the feature notes, then delete them; delete `refs/ms1/*`. Also `Notes/playtest-batch.html`, then `Notes/art-gym-vegetation-batch3.md` (finished, but `dash.py delete` refuses: the Producer skill names the first as the page for future batches, and that page mentions the second).
+3. MS1 and MS2 leftovers: move the lasting parts of `M1-first-milestone.md` and `M2-second-milestone.md` (its "Review round 1" is quoted by MS3) into the feature notes, then delete them; delete `refs/ms1/*`. Also `Notes/playtest-batch.html`, then `Notes/art-gym-vegetation-batch3.md` (finished, but `dash.py delete` refuses: the Producer skill names the first as the page for future batches, and that page mentions the second).
 
 ## Areas (hand out as claims)
 - **HUD:** `UI/`, `Content/Nomads/UI/`, `RTS/NomadsHUD.*`, `RTS/NomadsCameraPawn.*`, `SidePanel/`, `BP_NomadsGameMode`

@@ -1,10 +1,10 @@
 # HUD and world (lane B)
 
-Status (2026-12-24): MS1 and MS2 built and approved. **MS3 running: see "MS3 progress".** T numbers in "MS2 progress" are MS2's, below it MS1's.
+Status: MS1 and MS2 built and approved. **MS3 built, tested and committed, waiting for the user's review: see "MS3 progress".** T numbers in "MS2 progress" are MS2's, below it MS1's.
 Terms: "nomads" = player units, "resources" = gatherables.
 
 ## MS3 progress
-**Now:** built (build 8, 2026-12-24 04:04 UTC), own checks green, waiting for QA. Flow test 42/42 on build 8 (2026-12-24, test copy), including the walk to the edge, black screen and arrival. **Files open:** none.
+**Now:** built, QA tested and committed. **Files open:** none.
 
 | Target | State (own checks) |
 |---|---|
@@ -14,26 +14,13 @@ Terms: "nomads" = player units, "resources" = gatherables.
 | T22 world map | Green: panel, refusal, packing count, cancel, black screen, arrival |
 | T24, T25 | Green: menu, Esc panel, game over, back, clean second journey |
 
-**Next:** QA.
-
-**Review page (drafted 2026-12-24, not delivered):** `Notes/milestones/M3-review.html`, 25 checks. Pictures in `nomads_v1/Saved/MS3Review/` (copies, so test runs don't overwrite them). For the Producer: drop the `T` flag of closed checks ("still being tested"), fill the `BUGS` and `TIME` blocks.
+**Review page:** `Notes/milestones/M3-review.html`.
 
 **For the user's review:** on arrival the tribe stands at the bottom edge of the screen (the camera stops at the map edge), so a nomad can be behind the activity log. Seen in `flow_worldmap_arrived` (test copy, `nomads_v1/Saved/QA/ms3-hud/`).
 **By hand (no script can):** hold the camera-rotate button and press Esc: the panel stays closed, the cursor is free after letting go.
 
-### QA request (written, not sent: QA is on the art batches)
-```
-Read .claude/skills/qa/SKILL.md and follow it.
-from: MS3 B HUD, camera, flow · thread: mcp:launch:16fbcb465d480750a362ec2e7a9daf7aeeaa092d472f18b851e48f7e928b5003 · request: test
-Feature: MS3 lane B (T6 panel, T7, T8, T22 world map screen, T24, T25) · note: Notes/hud-world.md · what changed: menu, game over, Esc panel, world map screen, cheat actions panel, memory columns, slower camera that never shows past the edge
-The user asked for: T6 "with a nomad selected, buttons for: kill, collapse, exhausted, tired, bored; eat, drink, call, help, give, take, drop off, rest, walk loaded, walk tired, get up" · T7 "each line reads `Burned area: Count: 3 Closest: 10 m`, as three clear fields" · T8 "all camera movement is 30 %* slower, with a speed slider in the cheats. On a full screen, at every zoom, turn and tilt, the edge of the map never comes into view" · T22 "they open a world map and pick a neighbouring map" · T24 "the game starts in the main menu; 'Start Journey' loads the first map with 6 random nomads. 'Quit' too" · T25 "the last nomad dies: a screen with a short summary of the journey, and a button back to the main menu"
-Build: 2026-12-24 04:04 UTC (build 8)
-Files: UI/NomadsFlowWidgets.*, UI/NomadsWorldMapWidget.*, UI/NomadsHudWidget.*, UI/NomadsIdButton.*, RTS/NomadsCameraPawn.*, Flow/NomadsMenuGameMode.*, Memory/NomadsMemoryComponent.cpp, SidePanel/NomadsSidePanelSource.h, Config/DefaultEngine.ini
-Own scripts: Notes/ms3-hud-tests/ verify_ms3_flow.py, verify_t8_camera.py
-```
-
 **Measured (T8):** at tilt 22 the camera is at about 8 m whatever the zoom; at 30 about 19 to 22 m; at 40 about 28 to 33 m; from 55 the full 36 m.
-**Wide windows (T8, lane A's bug, fixed in source 2026-12-24, not built or tested yet):** where even the closest zoom would show more ground than the map has, `GetShownPitch` tilts the camera down until it fits (per turn angle). 16:9 is unchanged.
+**Wide windows (T8, lane A's bug, fixed; passed in build 12):** where even the closest zoom would show more ground than the map has, `GetShownPitch` tilts the camera down until it fits (per turn angle). 16:9 is unchanged.
 
 **Built this way (differs from the plan or worth knowing):**
 - The journey screens are widgets of their own that read the journey every frame. Lane D's events aren't needed.
@@ -219,13 +206,13 @@ Tried, no gain: shadows, reflections, post-processing and effects at High. Slowe
   nomad back. Stockpile and campfire show nothing.
   - `ANomadsPortraitStudio::ShowResource(Actor)` copies the visible static meshes, fits them to the picture when first shown (so
     shrinking stays visible).
-- **Dead nomads** (`ANomadsUnit::IsDead()`): stay in the list as "<name> · Dead", greyed, below the living; a click glides the camera to the body
+- **Dead nomads** (`ANomadsUnit::IsDead()`): stay in the list as "<name> · Dead", greyed, below the living; a click glides the camera to the body (not to one on another map)
   and keeps the selection. Left out of the panels and the overhead bars.
 - **Above a nomad** (T18): name, task and bars show only when it is selected, the nearest one within 30 px of the cursor, or in urgent need
   (thirst or hunger from 80 %). Cheat "All bars" (`AllBarsButton`) shows them on every living nomad.
 - **Names of things** (T9, T10): `UNomadsMemoryComponent::GetPointName(Actor)` = what the player calls it: "Tree", "Rock", "Grass", "Water", "Stockpile"...
   Used by the portrait name, the Memories tab and the "Remembers Tree" log line. The line below the portrait keeps the type: "Resource: Wood".
-- **Memories tab** (T10): one line per name: "Tree · 6 seen · nearest 23 m · 8 left".
+- **Memories tab** (T10; format since MS3 T7): one line per name in three aligned columns: "Tree:" · "Count: 6" · "Closest: 23 m".
 - **Moonlight** (T14): cheat button "Moonlight" (`MoonlightButton`). It doesn't count as daylight: nomads still find it dark.
 
 - **Compact time panel (T10):** `Notes/timescale-cheat.md`.
@@ -275,7 +262,7 @@ The time/weather actor is spawned at play start, so its values persist only thro
 | T1: two render settings lowered, VSync always on | 60 Hz needs every frame under 16.7 ms | `Config/DefaultScalability.ini`, `Config/DefaultEngine.ini` |
 | T14, changed by MS3 T9: moonlight is on at the start; it is a dim blue sun, 15 % of noon, falling at 50 degrees (chosen from pictures at 20, 30, 40 and 60 %) | the user compares both | `NomadsTimeWeather` > Clock > Moonlight, Moon Strength, Moon Tint |
 | T9, T10: Wood is called "Tree", Plants "Grass"; Rock and Water keep their name | each type has one kind of object so far | `GetPointName` in `Memory/NomadsMemoryComponent.cpp` |
-| T10: "left" is the nearest one's amount; lines sorted by name; white = the nearest is in view | lines sorted by distance would swap places while walking | `GetSidePanelLines`, same file |
+| T10: lines sorted by name; white = the nearest is in view | lines sorted by distance would swap places while walking | `GetSidePanelLines`, same file |
 | T18: name and task above the nomad hide together with the bars | they are one widget, and the goal is a clean screen | `UpdateOverheadPositions` in `UI/NomadsHudWidget.cpp`; cheat "All bars" |
 | T18: urgent = thirst or hunger from 80 % | the level at which a nomad interrupts its work | `UrgentThreshold` on the survival component |
 | T5: the row says "<name> · Dead"; living rows still show only the name | the list has no task column | `RefreshName` in `UI/NomadsListRowWidget.cpp`; grey: Look > Dead Text Color |

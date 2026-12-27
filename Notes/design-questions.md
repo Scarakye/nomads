@@ -7,10 +7,7 @@ Decided on 2026-12-27: see "Campsite zone and Build menu" there.
 ## For you to confirm
 For the Designer: ask in short, plain sentences, one point each. The user found a table with many quick questions "too difficult for me to read".
 
-1. Nomads don't know where undiscovered rock and wood are (user, 2026-12-27). Does the same go for food and water? Today a hungry or thirsty nomad
-   walks straight to the nearest plant or water within 100 m, also when nobody has seen it yet.
-   - A ★ Yes, the same rule for everything: it goes to what it sees or remembers, else it explores. Exploring early matters more, and a tribe that knows no water can die.
-   - B No, hunger and thirst keep their "instinct". Safer, but nomads then know more than the player.
+Nothing now.
 
 ## Built without your decision
 Agents chose these in batch 3. They stay as they are, and nobody should treat them as your decisions. The Designer asks about one only when it matters.
