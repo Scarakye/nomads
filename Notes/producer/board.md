@@ -24,7 +24,7 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 0. **MS4:** the user's Editor stays closed. Every lane's message carries: "Run `dash.py start` when you begin a target and `dash.py done` when it is finished, in the same turn." At every build point: one message to the Dashboard Keeper for a full update.
    - **Build 4 is ready** (21:35). **Test copy, in this order:** Search, Behaviour, World (T3, T15, T8). QA tests the Build menu in the real project. T16's 20 regions (27 min) run only when nobody else waits for the copy.
    - **Build 5:** fixes from these tests, when the lanes report "code ready".
-   - Codex makes the zone's edge now, and World binds it when T4 has passed QA; slot owners bind Codex's art after QA (`Notes/art-ms4.md`).
+   - Codex's zone edge is ready: World binds it when T4 has passed QA, and checks it live (T4's Timeline line). Codex waits for T10; slot owners bind Codex's art after QA (`Notes/art-ms4.md`).
 1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.

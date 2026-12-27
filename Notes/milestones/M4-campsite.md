@@ -178,6 +178,7 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:35 build 4 ready, at the first try (42 s): T6, T7, rescue search, `AddNomad`, searches for a job or a rescue may leave the zone. The test copy still holds build 2, because Search's test started there seconds too early; Search refreshes it. Order in the copy: Search, Behaviour, World. QA tests T1 and T2 in the real project.
 - 21:36 T4 with QA: World's own test 14 of 14 on build 2. Codex starts the zone's edge now instead of after QA; it goes into the game once QA has passed T4.
 - 21:40 T1 and T2 passed QA, 104 of 104, no bugs. World binds the see-through preview. Search tests on build 4 in the copy, then Behaviour and World.
+- 21:40 Codex's zone edge `M_ZoneEdge` is made and imported (gold dashes, readable at noon and midnight in a staged check). World sets `ZoneEdgeMaterial` once QA has passed T4, then checks painting and erasing, slopes, joins, and that it shows only with the menu open.
 
 ## Ideas
 None yet.
