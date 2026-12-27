@@ -125,6 +125,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 
 - 2026-12-23 · "yes to the CLAUDE.md line": one build at a time, never while an Editor is open on the same copy of the project.
 
+- 2026-12-27 · "Don't forget to keep the dashboard updated during milestone work": the Producer asks the Dashboard Keeper for a full update at every build point (`milestones.md`, "Lanes"). First used in MS4; check there that it happens.
+
 ## For the user to confirm
 1. Whether feature sessions report only to the Producer (current default, one paid wake-up per report) or to both.
 2. One line in `CLAUDE.md` pointing every agent at the roster. Until then only agents that read the board see it.

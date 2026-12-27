@@ -19,7 +19,9 @@ Last checked against T3: 2026-12-27 20:47 UTC. Item counts: see the agent board.
 Earlier sessions are settled; what they know is in the feature notes. The Producer adds a row per session it starts.
 | Session | Thread id | Model | Note | State |
 |---|---|---|---|---|
-| none yet (MS4's lanes come next) | | | | |
+| MS4 World and zone | `mcp:96793e4c-e30f-4138-a17a-1ac69bdd47b3` | Opus 5.6 high | `Notes/campsite-zone.md` | Estimates only, no code before "go" |
+| MS4 Build menu | `mcp:adb2df0a-a7f4-4d28-8c94-afecbfd9725a` | Opus 5.6 high | `Notes/build-menu.md` | Estimates only, no code before "go" |
+| MS4 Behaviour | `mcp:7ec63d55-e0fc-478e-aad7-80c28c149fc9` | Opus 5.6 high | `Notes/campsite-behaviour.md` | Estimates only, no code before "go" |
 
 ## The user's own threads
 Not agents of this team: leave them alone unless the user asks.

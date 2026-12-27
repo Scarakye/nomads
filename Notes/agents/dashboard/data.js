@@ -114,7 +114,7 @@ window.dashData({
     }
    ],
    "log": "27452c60-8a43-434d-97f2-b2cb71f05cde",
-   "tokens": 186062
+   "tokens": 191197
   },
   {
    "id": "producer",
@@ -269,7 +269,7 @@ window.dashData({
     }
    ],
    "log": "91de4f32-793a-43c9-abfb-558d73acffb6",
-   "tokens": 134473
+   "tokens": 167761
   },
   {
    "id": "build-manager",
@@ -312,7 +312,12 @@ window.dashData({
    "group": "standing",
    "model": "GPT-6.3 Astra high",
    "reports": "Producer, you for art",
-   "queue": [],
+   "queue": [
+    {
+     "title": "MS4 T11: the look of building",
+     "min": 52
+    }
+   ],
    "done": [
     {
      "title": "Refresh Advisor before MS2",
@@ -676,7 +681,7 @@ window.dashData({
     }
    ],
    "log": "codex:01a2a664-db8a-7dd1-aa8f-875a525a2128",
-   "tokens": 112166,
+   "tokens": 128037,
    "waiting": "the user's answer on the pond (T12)",
    "limit": 160000
   },
@@ -1139,8 +1144,35 @@ window.dashData({
    "group": "feature",
    "model": "Opus 5.6 high",
    "reports": "Producer",
-   "queue": [],
-   "done": []
+   "queue": [
+    {
+     "title": "Step 1: interface (zone question, list of sites, settings)",
+     "min": 11
+    },
+    {
+     "title": "T4: the campsite zone",
+     "min": 20
+    },
+    {
+     "title": "T3: a journey starts with nothing built",
+     "min": 27
+    },
+    {
+     "title": "T15: remove a site",
+     "min": 19
+    },
+    {
+     "title": "T8: the campsite when the tribe moves on",
+     "min": 27
+    },
+    {
+     "title": "Old test scripts for the empty start",
+     "min": 14
+    }
+   ],
+   "done": [],
+   "log": "66658dfc-9e06-4935-b1de-bfc2f5e36630",
+   "tokens": 234095
   },
   {
    "id": "MS4 Menu",
@@ -1148,8 +1180,31 @@ window.dashData({
    "group": "feature",
    "model": "Opus 5.6 high",
    "reports": "Producer",
-   "queue": [],
-   "done": []
+   "queue": [
+    {
+     "title": "MS4 step 0: shared site headers",
+     "min": 5
+    },
+    {
+     "title": "MS4 T1: Build button and menu",
+     "min": 7
+    },
+    {
+     "title": "MS4 T2: designate a campfire and a stockpile",
+     "min": 15
+    },
+    {
+     "title": "MS4 T5: mark the zone yourself",
+     "min": 9
+    },
+    {
+     "title": "MS4 T12: site panel",
+     "min": 8
+    }
+   ],
+   "done": [],
+   "log": "9557341a-d195-4623-ae5c-d92082f8bd89",
+   "tokens": 211082
   },
   {
    "id": "MS4 Behaviour",
@@ -1157,11 +1212,59 @@ window.dashData({
    "group": "feature",
    "model": "Opus 5.6 high",
    "reports": "Producer",
+   "queue": [
+    {
+     "title": "T12 Nomads build the sites (without the panel)",
+     "min": 42
+    },
+    {
+     "title": "T13 The fire needs wood",
+     "min": 16
+    },
+    {
+     "title": "T8 Packing at several stockpiles (my part)",
+     "min": 6
+    },
+    {
+     "title": "T14 Search for missing rock and wood",
+     "min": 17
+    },
+    {
+     "title": "T16 Food and water must be discovered",
+     "min": 22
+    },
+    {
+     "title": "T6 Nomads live inside the zone",
+     "min": 15
+    },
+    {
+     "title": "T7 Evenings at the campfire",
+     "min": 11
+    },
+    {
+     "title": "T9 Warming up at the fire (Stretch)",
+     "min": 6
+    },
+    {
+     "title": "T10 Sleeping at night (Stretch)",
+     "min": 11
+    }
+   ],
+   "done": [],
+   "log": "fd94141d-9737-4fac-8610-78290af236fa",
+   "tokens": 293426
+  },
+  {
+   "id": "MS4 Search",
+   "name": "MS4 Search and sites",
+   "group": "feature",
+   "model": "Sonnet 5.6 medium",
+   "reports": "Producer",
    "queue": [],
    "done": []
   }
  ],
- "updated": "2026-12-27T20:47:56Z",
+ "updated": "2026-12-27T20:59:43Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1689,6 +1792,39 @@ window.dashData({
    "path": "Notes/build-tests/README.md",
    "title": "Testing the packaged .exe",
    "group": "Testing"
+  },
+  {
+   "checked": "2026-12-27T20:50:24Z",
+   "seen": {
+    "NomadsHUD": "3bdfda0f85",
+    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsRTSController": "2ffa4036ae"
+   },
+   "path": "Notes/build-menu.md",
+   "title": "Build menu",
+   "group": "Game features"
+  },
+  {
+   "checked": "2026-12-27T20:50:43Z",
+   "seen": {
+    "NomadsHUD": "3bdfda0f85",
+    "NomadsJourneySubsystem": "b1c06e6d16",
+    "NomadsMap": "66a00fb3ff",
+    "NomadsResourcePatch": "e04bcd9d94"
+   },
+   "path": "Notes/campsite-zone.md",
+   "title": "Campsite zone",
+   "group": "Game features"
+  },
+  {
+   "checked": "2026-12-27T20:51:47Z",
+   "seen": {
+    "NomadsMemoryComponent": "9216fb44a6",
+    "NomadsTimeWeather": "27fd76cd0b"
+   },
+   "path": "Notes/campsite-behaviour.md",
+   "title": "Campsite behaviour",
+   "group": "Game features"
   }
  ],
  "actions": [
@@ -1697,26 +1833,27 @@ window.dashData({
    "title": "Pick a look: sight, memory and moonlight",
    "kind": "other",
    "by": "codex-advisor",
-   "at": "2026-12-24T00:14:51Z"
+   "at": "2026-12-24T00:14:51Z",
+   "ticked": true
   },
   {
    "path": "nomads_v1/Saved/MS3Pond/review.html",
    "title": "MS3 pond ripples",
    "kind": "other",
    "by": "codex-advisor",
-   "at": "2026-12-24T02:19:34Z"
-  },
-  {
-   "path": "Notes/milestones/M3-review.html",
-   "title": "MS3 review",
-   "kind": "playtest",
-   "by": "producer",
-   "at": "2026-12-24T08:34:45Z"
+   "at": "2026-12-24T02:19:34Z",
+   "ticked": true
   }
  ],
  "unsorted": [],
- "reserved": "MS3 review: open for the user",
- "reviewed": [],
+ "reserved": "",
+ "reviewed": [
+  {
+   "path": "Notes/milestones/M3-review.html",
+   "by": "producer",
+   "at": "2026-12-27T20:59:42Z"
+  }
+ ],
  "held": [
   {
    "path": "Notes/art-gym-vegetation-batch3.md",
@@ -1769,16 +1906,21 @@ window.dashData({
  ],
  "attention": [
   {
-   "path": "Notes/producer/board.md",
+   "path": "Notes/milestones/M3-review.html",
+   "kind": "reviewed",
+   "why": "You ticked this, but producer has not deleted it"
+  },
+  {
+   "path": "Notes/milestones/M4-campsite.md",
    "kind": "links",
-   "why": "Points to missing files: Notes/build-menu.md, Notes/campsite-behaviour.md, Notes/campsite-zone.md"
+   "why": "Points to missing files: Notes/art-ms4.md"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
-  "status": "draft",
-  "changed": "2026-12-27T20:45:54Z",
+  "status": "running",
+  "changed": "2026-12-27T20:59:42Z",
   "targets": [
    {
     "id": "T1",
@@ -1877,7 +2019,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "Not started."
+  "last": "20:59 \"go\" from the user. Lanes start with the shared headers."
  },
  "coming": []
 });

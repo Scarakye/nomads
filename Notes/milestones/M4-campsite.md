@@ -1,6 +1,6 @@
 # Milestone 4 (MS4): the campsite
 
-Status: draft · written 2026-12-27 · branch `milestone/M4-campsite`, not created yet.
+Status: running · branch `milestone/M4-campsite` · started 2026-12-27 20:59 UTC, on the user's "Then go".
 Rules: `Notes/producer/milestones.md`. "Done when" is the Producer's draft for the user to correct. Numbers marked * are proposals to tune.
 The user's answers and building rules, word for word: `Notes/design-briefs.md`, "The user's answers (2026-12-27...)". **The target list is final** (all questions answered 2026-12-27).
 **Base:** the branch starts from `milestone/M3-third-milestone` (7 A: "MS3 as it is"). MS3 isn't approved, so it isn't merged into `main` for this.
@@ -105,13 +105,28 @@ Done when:   T1, T2 and T4 use the art instead of their placeholders.
 Your eye:    all of it.
 Don't:       readability comes first.
 
-## Lanes (draft; estimates come from the lanes before "go")
-| Lane | Targets, in order | Waits for |
-|---|---|---|
-| World and zone | T4 (what "inside the zone" means comes first, everyone needs it), T3, T15, T8 | nothing |
-| Build menu | T1, T2, T5, and the site panel of T12 | T5 waits for T4 |
-| Behaviour | T12, T13, T14, T16, T6, T7, T9, T10 | T12 waits for the site code of T2, T6 for T4 |
-| Codex (art) | T11: icons first, then the preview and the edge | the edge waits for T4 |
+## Lanes
+| Lane | Targets, in order | Files | Waits for |
+|---|---|---|---|
+| World and zone (`Notes/campsite-zone.md`) | T4, T3, T15, T8 | `Campsite/NomadsCampsite`, `Campsite/NomadsCampSettings` + `DA_NomadsCamp`, `Resources/NomadsLooseResource`, `World/NomadsMap*`, `NomadsJourneySubsystem`, `Resources/NomadsResourcePatch`, `RTS/NomadsGameMode` | nothing |
+| Build menu (`Notes/build-menu.md`) | first `ANomadsSite`, then T1, T2, T5, T12's panel | `Campsite/NomadsPaintedArea`, `Campsite/NomadsBuildTool`, `UI/NomadsBuildMenuWidget`, `UI/NomadsSitePanelWidget`, `UI/NomadsHudWidget`, `RTS/NomadsHUD`, `RTS/NomadsRTSController` | the shared headers; T5 for T4 |
+| Behaviour (`Notes/campsite-behaviour.md`) | T12, T13, T8's packing, T6, T7, T9, T10 | `RTS/NomadsUnit.*` and its second code file, `AI/NomadsUnitStateTreeNodes.*`, `AI/NomadsGameplayTags.*`, `AI/NomadsSiteNodes.*`, `ST_Nomad`, `Status/NomadsStatusComponent.*` | the shared headers |
+| Search and sites (starts at "go"; plan: "Split" in `Notes/campsite-behaviour.md`) | the site's logic (T12, T13), T14, T16, T6 in `Survival/` | `Campsite/NomadsSite.*` after the first build, `Search/*`, `AI/NomadsSearchNodes.*`, `Survival/*`, `Memory/*` | the shared headers |
+| Codex (art) | T11: icons first, then the preview, sites and the edge | new assets only, below | the edge waits for T4 |
+
+**First step, all four Claude lanes:** each writes only its own headers, with empty functions that return harmless values, and reports "headers ready". The Producer makes one build. Until then no other game code: test scripts and investigation only.
+Header owners: Build menu `NomadsSite`, `NomadsPaintedArea` · World `NomadsCampsite`, `NomadsCampSettings` (all lanes' settings, also the maximum number of nomads) · Search `NomadsSearchComponent` · Behaviour Unit, tags, states. Names: the "interface" sections of the three plans; where they differ, Behaviour's list for `ANomadsSite` wins (`GetMissing(Type)`, `Deliver`, `AddWork`, `IsBurning`, `GetFuel`/`SetFuel`, `RemoveNomad`, `GetNomads`, `AddNomad(Unit, bByPlayer)`), and World adds `IsActorInside`.
+**Settled by the Producer:** site settings live in `DA_NomadsCamp` · Build menu is the only writer of the controller, the HUD widget and `NomadsHUD.cpp`, and adds World's one call there · Build menu writes `ANomadsSite`, Search and sites owns it after the first build · campfires and stockpiles that stand in a level (the Gym) make no zone and need no wood.
+
+### Estimates (minutes: writing or making · Editor and builds · QA)
+- Without waiting and fix rounds. Editor and QA times are partly guesses.
+- **World:** 23 · 57 · 38 = 118. **Build menu:** 17 · 27 · 21 = 65. **Behaviour and Search, Musts:** 48 · 81 · 40 = 169, plus 27 unattended (T16 on 20 regions). **T9, T10:** 6 · 11 · 7 = 24.
+- **Whole run (the Producer's guess):** 5 to 7 h, with fix rounds and the final regression. MS1 6 h 35 min, MS2 6 h 22 min, MS3 7 h 15 min.
+- **Old checks that turn red on purpose:** T3 10 scripts, T16 2 certain and 10 possible, Build menu 0 (from reading, not run).
+- **Codex T11** (without builds, queues, fixes): 27–48 · 13–23 · 12–22. Icons 6–10 · 2–4 · 2–3; preview 6–10 · 3–5 · 3–5; unfinished sites 7–13 · 4–7 · 3–6; zone edge 8–15 · 4–7 · 4–8.
+  Claims (new assets only, no shared code or levels): `/Game/Nomads/UI/MS4/Build/T_*`, `/Game/Nomads/Environment/MS4/Build/` (`M_Preview*`, `SM_Site*`, `M_Site*`, `M_ZoneEdge*`), `Notes/art-ms4.md`.
+  Needs from Build menu: icon sizes, four texture slots, both footprints and pivots, whether a spot is allowed, site state, selection, whether the menu is open; assets bound for the cook, placeholders kept until ready.
+  Needs from World: the merged circles + painted boundary, ground heights or a mask with bounds, updates on edit, removal and travel. World owns the edge's geometry and material binding.
 
 ## Left out on purpose (in the GDD, later milestones)
 Nomads that explore by themselves · permanent buildings · regions that become barren or dangerous · seasons and biomes that change · combat, shelter, wild animals · morale, companionship, grief · disease · pets, cooking · random meetings · children and the next generation · several tribes in one save.
@@ -125,8 +140,11 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - Loose resources are gathered like any resource, also by a nomad's own choice inside the zone.
 - Worked out, not measured: at 3 min per gathered unit, 1 rock + 2 wood are about 9 min of gathering, shared by the nomads that help. A day is 20 min.
 
+- Painting the zone needs many strokes, so the paint and erase tool stays on until right-click, Esc or another choice. Only Campfire and Stockpile return to the menu after a click.
+- Closed on 2026-12-27, the user's answers are under "Briefs".
+
 ## Timeline
-- Not started.
+- 20:59 "go" from the user. Lanes start with the shared headers.
 
 ## Ideas
 None yet.
@@ -134,3 +152,6 @@ None yet.
 ## Briefs
 For all targets: `Notes/design-briefs.md`, "Campsite zone and Build menu (2026-12-27)", the user's words unchanged.
 The user, 2026-12-27: "Forget the MS3 feedback for now, we'll move on to something different. I'd like you to read the new GDD file, specifically the sections called 'Game Loops' and 'Campsite Zone'. From that analysis, get the Designer to update the design bible and show me the plan for what to implement in the next milestone to achieve these targets."
+
+**Answers before "go" (the user, 2026-12-27):** "1. A 2. A 3. A. Assumptions - gym assets ok - build tool: return to build menu after a click (i.e. expect the player to select a different build item) - RMB click on a finish stockpile still means deliver: yes. Then go"
+What was asked: 1 A sites only on ground the nomads see or remember (T2) · 2 A coming back to old fires and stockpiles: they are the campsite again, circles return, painted ground doesn't, fires stay out until someone brings wood (T8) · 3 A picking up a loose resource takes 5 s per unit (T15) · "gym assets": campfires and stockpiles that stand in the Gym make no zone and need no wood · "build tool" (T1, T2): after a click on the ground the tool ends and the open menu is back; the Producer had proposed that it stays on.

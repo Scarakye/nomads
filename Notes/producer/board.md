@@ -1,12 +1,12 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-27 20:47 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-27 21:02 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
 ## State
-- **MS1 and MS2 are closed** and in `main`. **MS3 is in review** since 2026-12-24 08:35 UTC, branch `milestone/M3-third-milestone`: the run is over, so autonomous and batch mode are off. Targets, lanes, estimates and progress: `Notes/milestones/M3-third-milestone.md`.
+- **MS1 and MS2 are closed** and in `main`. **MS3 is in review** since 2026-12-24 08:35 UTC, branch `milestone/M3-third-milestone`: the run is over, its feedback is on hold. **MS4 is running: autonomous and batch mode are on** until its review page is delivered or the user says stop. Targets, lanes, estimates and progress: `Notes/milestones/M3-third-milestone.md`.
 - **MS3 build 14** is the current build (2026-12-24 08:08 UTC: lane A's fixes after the final regression). The test copy has it too. The last one the user approved: MS2 build 3.
 - **Batch 3 and the weather panel are approved** (user, 2026-12-23: "Count them as approved").
 - **Editor slot and builds:** the lock files in `locks/` are the truth; rules: `locks.md` and `CLAUDE.md`.
@@ -15,15 +15,16 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| MS4 World and zone | for now only `Notes/campsite-zone.md` | Estimates for T4, T3, T15, T8. No code before "go" |
-| MS4 Build menu | for now only `Notes/build-menu.md` | Estimates for T1, T2, T5, T12's panel. No code before "go" |
-| MS4 Behaviour | for now only `Notes/campsite-behaviour.md` | Estimates for T12, T13, T14, T16, T6, T7, T9, T10. No code before "go" |
+| MS4 World and zone | the MS4 file, "Lanes" | T4, T3, T15, T8 |
+| MS4 Build menu | the MS4 file, "Lanes" | site class first, then T1, T2, T5, T12's panel |
+| MS4 Behaviour | the MS4 file, "Lanes" | T12, T13, T8's packing, T6, T7, T9, T10 |
+| MS4 Search and sites | the MS4 file, "Lanes" | site logic, T14, T16, T6 in `Survival/` |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
-| Codex Advisor (lane C) | per target: table "Lane C" in the MS3 file, `Notes/art-*.md`, `Notes/look-dev.md` | All targets tested by QA and committed. Idle, except for an answer on T12. Also owns `NomadsDiscovery.*`, `NomadsTimeWeather.*` and the code files of T13, T16, T17 |
+| Codex Advisor | T11's new assets (list: the MS4 file, "Estimates"), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | T11 |
 | QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Final regression done, idle. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
-0. **MS4 plan (current):** `Notes/milestones/M4-campsite.md`, list final (13 Must, 3 Stretch), "list final" sent to the Agent Manager. The user has not said "go". Team is fresh, notes committed. Now: lane sessions give estimates only, no code (user: "Let me know when you've got estimates") → go check, with the user's Editor closed → "go" → branch from `milestone/M3-third-milestone`.
+0. **MS4 is running** since 2026-12-27 20:59 UTC, on the user's "Then go". Everything about it: `Notes/milestones/M4-campsite.md`. The user's Editor stays closed. Every lane's message carries: "Run `dash.py start` when you begin a target and `dash.py done` when it is finished, in the same turn." At every build point: one message to the Dashboard Keeper for a full update.
 1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.

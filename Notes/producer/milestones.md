@@ -80,6 +80,7 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
 - **The user follows the run on their phone.** The board's "Milestone" section reads this milestone file: `Status:`, each target heading
   (`### T1 · <name> · Must | <open, working, testing or closed>`, parked = `closed: parked: <why>`) and the last Timeline line. So change a target's state in the turn it
   changes, and keep that format. At every build point, also clear what is no longer true on the board: `wait` lines, finished tasks, old queue entries.
+  Then ask the Dashboard Keeper for a full update (how: `Notes/agents/dashboard-keeper.md`): one message per build point, and one when the run ends (user, 2026-12-27: "Don't forget to keep the dashboard updated during milestone work"). The Agent Manager is woken by its report and settles what the keeper can't.
 - **Before you end any turn, go through the lanes.** A lane that is idle and could start something: start it. Its next target is blocked: take
   another one that fits, then a Stretch. Nothing fits: write `<lane> idle: <why>` in the Timeline.
 
