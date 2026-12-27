@@ -4,6 +4,7 @@
 #include "Campsite/NomadsCampsite.h"
 #include "Campsite/NomadsSite.h"
 #include "EngineUtils.h"
+#include "Environment/NomadsTimeWeather.h"
 #include "Log/NomadsActivityLogComponent.h"
 #include "NomadsGameplayTags.h"
 #include "NomadsResourcePatch.h"
@@ -12,8 +13,6 @@
 #include "StateTreeExecutionContext.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(NomadsSiteNodes)
-
-// Sit By Fire is still empty: nothing enters its state yet.
 
 namespace
 {
@@ -479,16 +478,97 @@ bool FNomadsShouldGoToFireCondition::TestCondition(FStateTreeExecutionContext& C
 	return bGo != Data.bInvert;
 }
 
+namespace
+{
+	constexpr float FireRetrySeconds = 30.0f; // no place, or no way to it: until the next try it lives as without a fire
+	constexpr float FireArrivedCm = 100.0f; // someone in the way: this close to its place will do
+
+	bool IsNight(const ANomadsUnit* Unit)
+	{
+		const TActorIterator<ANomadsTimeWeather> Sky(Unit->GetWorld());
+		return Sky && Sky->IsDark();
+	}
+
+	EStateTreeRunStatus GiveUpFire(ANomadsUnit* Unit)
+	{
+		Unit->DelayFire(FireRetrySeconds);
+		return EStateTreeRunStatus::Failed;
+	}
+}
+
 EStateTreeRunStatus FNomadsSitByFireTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
-	return EStateTreeRunStatus::Failed;
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	Data.MoveId = FAIRequestID::InvalidRequest;
+	Data.bSitting = false;
+	Data.Timer = 0.0f;
+	ANomadsUnit* Unit = GetSiteUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	Unit->SetUnitState(NomadsTags::Unit_State_AtFire);
+	Unit->SetWalkingToRest(true); // sits only once it is there
+	if (!Unit->ClaimFirePlace(Data.Place, Data.Fire))
+	{
+		return GiveUpFire(Unit);
+	}
+	Data.MoveId = Unit->StartMove(Data.Place);
+	if (!Data.MoveId.IsValid())
+	{
+		return GiveUpFire(Unit);
+	}
+	Unit->LogAction(NomadsTags::Unit_State_AtFire, FString::Printf(TEXT("Night: going to the campfire (%.0f m)"),
+		FVector::Dist2D(Unit->GetActorLocation(), Data.Fire) / 100.0f), TEXT(" for"));
+	return EStateTreeRunStatus::Running;
 }
 
 EStateTreeRunStatus FNomadsSitByFireTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
 {
-	return EStateTreeRunStatus::Failed;
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetSiteUnit(Data.AIController);
+	if (!Unit)
+	{
+		return EStateTreeRunStatus::Failed;
+	}
+	// Morning, or this fire is out or gone: back to its day, or to another fire (the root check asks again).
+	if (!IsNight(Unit) || !Unit->IsFireBurning())
+	{
+		return EStateTreeRunStatus::Succeeded;
+	}
+	if (!Data.bSitting)
+	{
+		bool bSucceeded = false;
+		if (!Unit->HasMoveFinished(Data.MoveId, bSucceeded))
+		{
+			return EStateTreeRunStatus::Running;
+		}
+		if (!bSucceeded && FVector::Dist2D(Unit->GetActorLocation(), Data.Place) > FireArrivedCm)
+		{
+			return GiveUpFire(Unit);
+		}
+		Unit->StopMove();
+		Unit->SetWalkingToRest(false);
+		Unit->FaceTowards(Data.Fire);
+		Data.bSitting = true;
+		Unit->LogAction(NomadsTags::Unit_State_AtFire, TEXT("Sitting by the campfire"), TEXT(" for"));
+	}
+	Unit->AddStamina(Unit->GetStaminaRegenPerSecond() * DeltaTime);
+	return EStateTreeRunStatus::Running;
 }
 
 void FNomadsSitByFireTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetSiteUnit(Data.AIController);
+	if (!Unit)
+	{
+		return;
+	}
+	bool bSucceeded = false;
+	if (Data.MoveId.IsValid() && !Unit->HasMoveFinished(Data.MoveId, bSucceeded))
+	{
+		Unit->StopMove();
+	}
+	Unit->ClearFirePlace(); // its place is free for someone else
 }

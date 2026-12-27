@@ -9,13 +9,13 @@ The user's answers and building rules, word for word: `Notes/design-briefs.md`, 
 
 ## Targets
 
-### T1 · Build button and menu · Must | working
+### T1 · Build button and menu · Must | testing
 Player sees: "When I click 'Build' in the HUD, the options unroll": Campfire, Stockpile, Campsite zone.
 Done when:   the button opens and closes the menu; each option starts its tool; right-click or Esc stops a tool without giving nomads an order.
 Your eye:    does the menu fit the HUD, and is it clear?
 Don't:       no other buildings, no building costs.
 
-### T2 · Designate a campfire and a stockpile · Must | working
+### T2 · Designate a campfire and a stockpile · Must | testing
 Player sees: "When I choose one, a preview follows the mouse. When I click, the site is marked there." Free and instant, as many as I like.
 Done when:   the preview shows whether the spot is allowed; not on water, a slope, a resource or another site; the marked site is easy to tell from a finished one; removing it: T15.
 Your eye:    does placing feel good?
@@ -33,7 +33,7 @@ Done when:   a circle around each (radius 15 m*); circles that touch become one 
 Your eye:    is the zone easy to see, day and night?
 Don't:       the zone is never a wall.
 
-### T5 · Mark the zone yourself · Must | working
+### T5 · Mark the zone yourself · Must | testing
 Player sees: "When I choose 'Campsite zone', I paint the area that belongs to it, and I can erase it."
 Done when:   painted ground is added to the circles; erasing doesn't touch the circles; the whole region can be marked; the zone stays when the game speed changes.
 Your eye:    does painting feel easy?
@@ -45,7 +45,7 @@ Done when:   over 2 game days nobody leaves by its own choice, except for an urg
 Your eye:    does it look natural, not like a fence?
 Don't:       no exploring by themselves yet; boredom still breaks an order.
 
-### T7 · Evenings at the campfire · Must | open
+### T7 · Evenings at the campfire · Must | working
 Player sees: "When night comes, nomads gather at the campfire and rest there."
 Done when:   at night every free nomad in the zone goes to the nearest burning fire with room and sits or rests there, each with its own place; a nomad with an order carries on; in the morning they go back to their day.
 Your eye:    does it feel like a tribe around a fire?
@@ -170,6 +170,8 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:26 build 3 started: T12, T13, T8, 5 s pick-up. Codex's art checks are done; it waits for T4 to pass (zone edge).
 - 21:27 build 3 ready, passed at once. Not smoke-checked, and **the test copy still holds build 2**: World was testing there, so whoever has the copy next runs `sync_test_copy.py` first. No target has been through QA yet.
 - 21:28 Producer and lane Behaviour refreshed (memory over the limit).
+- 21:29 T1, T2, T5 with QA. The lane's own test on build 2: 187 of 188; the red one is the empty `GhostMaterial`, which World sets to `M_PreviewSite` in `DA_NomadsCamp` once QA has passed T2.
+- 21:35 build 4 ready, at the first try (42 s): T6, T7, rescue search, `AddNomad`, searches for a job or a rescue may leave the zone. The test copy still holds build 2, because Search's test started there seconds too early; Search refreshes it. Order in the copy: Search, Behaviour, World. QA tests T1 and T2 in the real project.
 
 ## Ideas
 None yet.

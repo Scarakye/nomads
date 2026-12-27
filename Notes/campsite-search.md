@@ -8,7 +8,8 @@ Paths are under `nomads_v1/Source/nomads_v1/`.
 - **Old checks:** the 2 certain ones are corrected (`thirst_tier.py`).
 - **Now (21:26 UTC):** `t12_t14_site_search` queued in the background; it starts when the test copy's lock is free (art captures, up to 15 min).
 - **Next:** fix what it finds, then `t16_twenty` (-TimeoutSec 2400, only when the copy is free and no build is announced), then QA.
-- **To fix when no `build.lock` (asked by Behaviour):** `NomadsSite.cpp` `AddNomad`: for a nomad already on the site, call `Unit->JoinSite(this, true)` when `bByPlayer`, so a right-click makes it the player's.
+- **For build 4, not compiled (asked by Behaviour):** `NomadsSite.cpp` `AddNomad`: a right-click on a nomad the site picked itself now makes it the player's.
+- **For build 4, not compiled (Behaviour's wish):** a search with a job want set, or during a rescue, may leave the zone (`GetExploreGoal`).- **Queued:** `t12_t14_site_search`, starts after build 4 (21:34) once the test copy is free. Stay out of `Source/` until the Producer reports the build.
 - **Files open:** none.
 
 ## Interface for Behaviour
@@ -39,7 +40,7 @@ Root On Tick -> Searching with condition *Unit: Should Search*, ranked below Res
 ## Search as built
 - Seen ground: a grid (cell, give-up and retry times in `DA_NomadsCamp`), ticked off within the fog-of-war sight radius. Next goal: unseen reachable cell, ahead preferred.
 - Need search: Thirsty / Hungry >= 75 % and no known source. Below 80 %: not on an order (build order is fine), not in the dark, only inside the zone. A give-up is per type; one inside the zone doesn't block an urgent search.
-- **Open (Behaviour):** a rescuer that knows no source doesn't search yet; it would need a `SetJobWant` in the rescue and a tree transition out of Rescuing.
+- **Rescue:** a rescuer that knows no source explores inside Behaviour's Rescuing task, using `SetJobWant` and `GetExploreGoal` (`ShouldSearch` stays "no").
 - **Old checks:** `thirst_tier.py` now calls `remember_everything()` (2 certain). The 10 possible ones: run first, then fix only the red ones.
 
 ## Assumptions

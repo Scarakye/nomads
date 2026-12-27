@@ -7,7 +7,7 @@ Last checked against T3: 2026-12-27 20:47 UTC. Item counts: see the agent board.
 | Role | Thread id | Model | Skill · note | Reports to | State |
 |---|---|---|---|---|---|
 | Agent Manager | `mcp:4182263b-c211-4541-ba5e-9a75c02463fd` | Opus 5.6 high | `agent-manager` · `Notes/agents/agent-manager.md` | User | Live |
-| Producer (lead) | `mcp:launch:45b9c9381d05a150621014342382b5d847fd0497d840e98cbc4198dc51fee151` | Opus 5.6 | `producer` · `Notes/producer/board.md` | User | Live |
+| Producer (lead) | `mcp:dda5013e-2e8e-48a1-b8c9-3930a0f48814` | Opus 5.6 | `producer` · `Notes/producer/board.md` | User | Live |
 | Build Manager | `mcp:launch:b080013f5e39c049466d60f6471a7771e1b81f2c106bcbcf3468bf30b67b2cb5` | Sonnet 5.5 | `build-manager` · `Notes/build-manager.md` | Producer | Idle |
 | Codex Advisor (art, tech art) | `mcp:launch:5cb53e7da85c476810eec10b117bd8a26d7725b8f75e5a4787064283056fa441` | GPT-6.3 Astra | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Live |
 | Designer | `mcp:launch:4d64b52ed6bc718602b80b43ed074399410e2a475e029d12eb1dd840229fdab7` | Opus 5.6 high | `designer` · `Notes/design-bible.md`, `Notes/design-questions.md` | User | Live |

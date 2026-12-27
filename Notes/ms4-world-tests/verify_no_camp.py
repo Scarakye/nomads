@@ -1,5 +1,7 @@
 # T3: one day and night with no campfire and no stockpile, at 16x: everyone lives and nobody gets stuck.
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m4 import *
 
 SPEED = 16.0

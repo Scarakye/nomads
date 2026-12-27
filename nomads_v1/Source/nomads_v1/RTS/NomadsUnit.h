@@ -385,6 +385,8 @@ public:
 	/** Outside without a reason: walk back in. Read by the StateTree condition "Unit: Should Return To Zone". */
 	UFUNCTION(BlueprintPure, Category = "Unit|Zone")
 	bool ShouldReturnToZone() const;
+	/** There is a zone and it stands outside. */
+	bool IsOutsideZone() const;
 	void BeginZoneWalk();
 	void EndZoneWalk();
 
@@ -397,6 +399,10 @@ public:
 	/** Claims a free place around the nearest burning fire with room; all taken = as close as it can. False = no fire. */
 	bool ClaimFirePlace(FVector& OutPlace, FVector& OutFire);
 	void ClearFirePlace() { FireSite = nullptr; FirePlace = INDEX_NONE; }
+	/** The fire it has claimed a place at still burns. */
+	bool IsFireBurning() const;
+	/** Could not get to its place: no new try for this long. */
+	void DelayFire(float Seconds);
 	/** The place at this fire it has claimed; INDEX_NONE = none there. */
 	int32 GetFirePlace(const ANomadsSite* Fire) const { return FireSite.Get() == Fire ? FirePlace : INDEX_NONE; }
 
@@ -462,6 +468,10 @@ public:
 
 	/** A rescue failed: don't choose another one for the Survival component's RetryCooldown. */
 	void DelayRescue();
+
+	/** A rescuer that knows no source looks for one (MS4 T16). False for a while after a search that found nothing. */
+	bool MaySearchForRescue() const;
+	void NoteRescueSearchFailed();
 
 	/** A helper could not reach this stockpile / plant / water while fetching for this collapsed nomad. */
 	void MarkRescueSourceFailed(const AActor* Source) { FailedRescueSources.AddUnique(Source); }
@@ -1318,6 +1328,7 @@ private:
 	float CollapsedSeconds = 0.0f;
 	float NextRescueCheckTime = 0.0f;
 	float RescueRetryTime = 0.0f;
+	float RescueSearchRetryTime = 0.0f;
 	TWeakObjectPtr<ANomadsUnit> RescueTarget;
 
 	// --- Noticing and helping (MS2 T4) ---

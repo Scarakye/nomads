@@ -3,7 +3,7 @@
 Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
 Paths are below `nomads_v1/Source/nomads_v1/`. New folder `Campsite/`, shared with the other lanes.
 
-**Done:** T4, T3, `DA_NomadsCamp`, loose resources, `RemoveSite`, old scripts corrected for T3. **Next:** after build 2, run `ms4-world-tests/t8_patch.py` from `Source/nomads_v1` (T8, dry run passed), delete the patch, then tests and QA. **Files open:** none.
+**Done:** T4, T3, `DA_NomadsCamp`, loose resources, `RemoveSite`, T8 (in build 3), old scripts corrected for T3. **Now:** testing T4, T3, T15, T8 in the test copy, waiting for build 4 there. **Next:** QA requests, then bind Codex's assets. **Files open:** none.
 
 ## Interface
 ```cpp
@@ -48,7 +48,7 @@ ANomadsGameMode::CampSettings                           // holds the asset (Gym 
 
 ## Tests
 `Notes/ms4-world-tests/`: `verify_zone` (T4), `verify_start` (T3, 50 starts), `verify_no_camp` (T3, day and night), `verify_remove` (T15), `verify_move_on` (T8).
-Run in the test copy: `run.ps1 <script>`. Not run yet. They need Build menu's `Designate`/`Finish`. `CheatPlaceSite` is the cheat they use.
+Run in the test copy: `run.ps1 <script>`. They need Build menu's `Designate`/`Finish`. `CheatPlaceSite` is the cheat they use.
 
 ## Old checks changed for T3 (for the QA request; not run yet)
 - `world-tests/check_seeds`: campfire and stockpile on every map → none. `ms3-world-qa-tests/verify_world_t22`: `t22_new_stockpile_is_empty` → `t22_new_region_has_no_stockpile`.

@@ -1,5 +1,7 @@
 # T4: a circle per site, touching circles are one zone, any number of sites, the edge exists.
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m4 import *
 
 

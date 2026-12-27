@@ -1,7 +1,7 @@
 # Build menu (MS4: T1, T2, T5, site panel of T12)
 
-Status: **T1, T2, T5 and T12's panel are written, not built or tested yet** (build 2 needed: new files and controller/HUD header changes).
-**Done:** headers · all code · test script `Notes/ms4-menu-tests/` (run.sh, not run). **Next:** after build 2: run the test, then QA. **Files open:** none.
+Status: **built (build 2) and script-tested: 187/188** (2026-12-27). The red one: `GhostMaterial` is empty; `M_PreviewSite` is imported and gets assigned in `DA_NomadsCamp` after T2 passes QA.
+**Done:** T1, T2, T5, T12 panel code · test `Notes/ms4-menu-tests/` (`bash run.sh verify_ms4_menu real "..."`). **Next:** QA reports (T1+T2, T5); T12 panel QA after Behaviour's T12. **Files open:** none.
 Paths are under `nomads_v1/Source/nomads_v1/`. New code goes in a new folder `Campsite/`, shared with the other two lanes.
 
 ## Plan per target (minutes)
@@ -52,6 +52,15 @@ Sites only on ground the nomads see or remember · after a click that places a s
 - Selected site = whatever `SelectEnvironmentActor` last got, through `ANomadsSite::FindFor` (the site itself, its finished fire or stockpile, or a pile on it). One source, so the panel can't disagree with the outline.
 - Right-click on a site with nomads: `AddNomad(Unit, true)` each; refused nomads walk there. A finished stockpile skips this and delivers.
 - `Finish()` registers a new fire with `ANomadsTimeWeather`, then calls `NotifySiteFinished`.
+
+## Playtest list (no script can press these)
+- Build button: opens and closes the menu; the options unroll upwards; it fits the HUD and the icons read clearly.
+- Campfire / Stockpile: the preview follows the mouse, green = allowed, red = not. A left click places one and the open menu is back.
+- Right-click and Esc (Esc in the .exe) put a tool away and give nomads no order. Esc without a tool opens the Esc panel.
+- Campsite zone: hold and drag to paint; a fast stroke has no gaps; Erase does the reverse; the ring shows the brush.
+- Left-click a marked or finished site: its panel shows. - and + change the maximum.
+- With nomads selected, right-click a marked site: they join. Right-click a finished stockpile: they deliver.
+- Clicking any menu button or panel never orders or deselects nomads behind it.
 
 ## Assumptions
 - Paint and erase stay on until right-click, Esc or another choice.

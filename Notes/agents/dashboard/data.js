@@ -114,7 +114,7 @@ window.dashData({
     }
    ],
    "log": "27452c60-8a43-434d-97f2-b2cb71f05cde",
-   "tokens": 213673
+   "tokens": 223260
   },
   {
    "id": "producer",
@@ -268,8 +268,8 @@ window.dashData({
      "end": "2026-12-24T08:34:44Z"
     }
    ],
-   "log": "91de4f32-793a-43c9-abfb-558d73acffb6",
-   "tokens": 277515,
+   "log": "a5b271da-ad1e-40c0-9f56-bb0fe72c7baf",
+   "tokens": 149379,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
@@ -687,7 +687,7 @@ window.dashData({
     }
    ],
    "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
-   "tokens": 105665,
+   "tokens": 108779,
    "limit": 160000
   },
   {
@@ -705,8 +705,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "log": "c3e9ec7a-fe0a-4081-9f3e-cda393174fa8",
-   "tokens": 89891
+   "log": "f2afc705-3b8a-4174-b428-dcac275c3e53",
+   "tokens": 106136
   },
   {
    "id": "qa",
@@ -1064,8 +1064,13 @@ window.dashData({
      "end": "2026-12-24T08:01:41Z"
     }
    ],
-   "log": "a3d67e48-de58-4619-8fa5-6550e4b4eb2f",
-   "tokens": 289099
+   "log": "c7e949ec-9a09-4c8d-a54b-52f058f3a6dc",
+   "tokens": 205820,
+   "current": {
+    "title": "MS4 T1+T2 build menu: test",
+    "start": "2026-12-27T21:28:49Z",
+    "min": null
+   }
   },
   {
    "id": "designer",
@@ -1193,7 +1198,7 @@ window.dashData({
     }
    ],
    "log": "3a453605-e454-482f-96e0-721d4b914c61",
-   "tokens": 143423,
+   "tokens": 160469,
    "current": {
     "title": "T4: campsite zone, test and fix",
     "start": "2026-12-27T21:25:27Z",
@@ -1236,15 +1241,17 @@ window.dashData({
      "start": "2026-12-27T21:16:16Z",
      "min": 3,
      "end": "2026-12-27T21:20:48Z"
+    },
+    {
+     "title": "Test T1, T2, T5 after build 2",
+     "start": "2026-12-27T21:25:09Z",
+     "min": 8,
+     "end": "2026-12-27T21:28:30Z"
     }
    ],
    "log": "a115305c-aa1e-4d28-82f2-cfe046d3b35c",
-   "tokens": 242982,
-   "current": {
-    "title": "Test T1, T2, T5 after build 2",
-    "start": "2026-12-27T21:25:09Z",
-    "min": 8
-   }
+   "tokens": 257218,
+   "waiting": "QA: T1+T2, T5"
   },
   {
    "id": "MS4 Behaviour",
@@ -1295,7 +1302,7 @@ window.dashData({
     }
    ],
    "log": "a4f74410-dae3-41f4-8060-69fec6072a32",
-   "tokens": 358649,
+   "tokens": 202990,
    "current": {
     "title": "T12 nomads build the sites",
     "start": "2026-12-27T21:16:28Z",
@@ -1330,7 +1337,7 @@ window.dashData({
     }
    ],
    "log": "3cef8bb7-4b40-46fb-940e-afb62483871e",
-   "tokens": 122873,
+   "tokens": 140066,
    "current": {
     "title": "Test site logic and search (T14)",
     "start": "2026-12-27T21:25:34Z",
@@ -1338,7 +1345,7 @@ window.dashData({
    }
   }
  ],
- "updated": "2026-12-27T21:27:05Z",
+ "updated": "2026-12-27T21:34:49Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -2088,16 +2095,6 @@ window.dashData({
    "why": "Its code changed since the note was last checked: NomadsBuildMenuWidget, NomadsBuildTool, NomadsCampsite, NomadsHUD, NomadsHudWidget, NomadsPaintedArea, NomadsRTSController, NomadsSite"
   },
   {
-   "path": "Notes/build-menu.md",
-   "kind": "status",
-   "why": "Is this still true? Status: **T1, T2, T5 and T12's panel are written, not built or tested yet** (build 2 needed: new files and controller/HU"
-  },
-  {
-   "path": "Notes/campsite-zone.md",
-   "kind": "links",
-   "why": "Points to missing files: ms4-world-tests/t8_patch.py"
-  },
-  {
    "path": "Notes/campsite-zone.md",
    "kind": "older",
    "why": "Its code changed since the note was last checked: NomadsCampSettings, NomadsCampsite, NomadsSite"
@@ -2110,26 +2107,26 @@ window.dashData({
   {
    "path": "Notes/campsite-behaviour.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsCampsite, NomadsMemoryComponent, NomadsSearchNodes, NomadsSite, NomadsSiteNodes, NomadsUnit, NomadsUnitSites, NomadsUnitStateTreeNodes"
+   "why": "Its code changed since the note was last checked: NomadsSite, NomadsSiteNodes, NomadsUnitSites"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T21:26:29Z",
+  "changed": "2026-12-27T21:34:35Z",
   "targets": [
    {
     "id": "T1",
     "title": "Build button and menu",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T2",
     "title": "Designate a campfire and a stockpile",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T3",
@@ -2147,7 +2144,7 @@ window.dashData({
     "id": "T5",
     "title": "Mark the zone yourself",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T6",
@@ -2159,7 +2156,7 @@ window.dashData({
     "id": "T7",
     "title": "Evenings at the campfire",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T8",
@@ -2216,7 +2213,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "21:26 build 3 started: T12, T13, T8, 5 s pick-up. Codex's art checks are done; it waits for T4 to pass (zone edge)."
+  "last": "21:35 build 4 started: T6, T7, rescue search, right-click on a nomad the site had already picked."
  },
  "coming": []
 });

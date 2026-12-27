@@ -141,7 +141,8 @@ bool ANomadsSite::AddNomad(ANomadsUnit* Unit, bool bByPlayer)
 	}
 	if (Unit->GetSite() == this && Nomads.Contains(Unit))
 	{
-		return true;
+		// Picked by the site already: a right-click still has to make it the player's.
+		return !bByPlayer || Unit->JoinSite(this, true);
 	}
 	const int32 Count = GetNomadCount();
 	// A finished fire needs only one nomad to bring its wood.

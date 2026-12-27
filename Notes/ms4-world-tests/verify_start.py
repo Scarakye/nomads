@@ -1,5 +1,7 @@
 # T3: 50 new regions: nothing built, six nomads near the middle on walkable ground, water and plants reachable.
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m4 import *
 
 NAV = ue.NavigationSystemV1

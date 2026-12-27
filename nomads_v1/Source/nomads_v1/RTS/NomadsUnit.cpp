@@ -1,4 +1,6 @@
 #include "NomadsUnit.h"
+#include "Campsite/NomadsCampSettings.h"
+#include "Campsite/NomadsCampsite.h"
 #include "nomads_v1.h"
 #include "NomadsUnitAIController.h"
 #include "NavigationSystem.h"
@@ -696,7 +698,8 @@ bool ANomadsUnit::TryChooseWatchTarget()
 	const bool bStayInLight = MustStayInLight();
 	for (TActorIterator<ANomadsUnit> It(World); It; ++It)
 	{
-		if (*It == this || !It->GetWorkingResource() || (bStayInLight && !IsTargetLit(*It))) // never walks into the dark to watch
+		// Never walks into the dark, or out of the campsite zone, to watch.
+		if (*It == this || !It->GetWorkingResource() || (bStayInLight && !IsTargetLit(*It)) || !MayChooseTarget(*It))
 		{
 			continue;
 		}
@@ -783,7 +786,7 @@ ANomadsResource* ANomadsUnit::FindNearestResource(float Radius) const
 				continue;
 			}
 			const float DistSq = FVector::DistSquared2D(Here, It->GetClosestPointTo(Here));
-			if (DistSq <= BestDistSq)
+			if (DistSq <= BestDistSq && MayChooseTarget(*It)) // the zone check last: it is the expensive one
 			{
 				BestDistSq = DistSq;
 				Best = *It;
@@ -889,7 +892,7 @@ ANomadsResourcePatch* ANomadsUnit::FindNearestPatch() const
 			continue;
 		}
 		const float DistSq = FVector::DistSquared2D(GetActorLocation(), It->GetActorLocation());
-		if (DistSq < BestDistSq)
+		if (DistSq < BestDistSq && MayChooseTarget(*It)) // without an order it doesn't leave the zone to deliver (MS4 T6)
 		{
 			BestDistSq = DistSq;
 			Best = *It;
@@ -1167,7 +1170,9 @@ bool ANomadsUnit::WantsToRest() const
 	// Tired doesn't stop a rescue under way either.
 	return bExhausted || QueuedOrderKind != ENomadsOrderKind::None
 		|| (IsTired() && !bLeaving && GetActiveOrder() == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing
-			&& !bGoingToLight && !ShouldGoToLight()); // at night it walks to the light first, then rests
+			&& UnitState != NomadsTags::Unit_State_AtFire // it rests there anyway (MS4 T7)
+			&& !bGoingToLight && !ShouldGoToLight() // at night it walks to the light first, then rests
+			&& !ShouldGoToFire() && !ShouldReturnToZone() && !(bGoingToZone && IsOutsideZone())); // the same with the fire and the zone
 }
 
 float ANomadsUnit::GetRestTargetFraction(ENomadsOrderKind ForOrder) const
@@ -1281,7 +1286,8 @@ UAnimSequence* ANomadsUnit::GetRestingAnimation() const
 
 bool ANomadsUnit::IsSittingToRest() const
 {
-	return UnitState == NomadsTags::Unit_State_Resting && !bWalkingToRest && GetVelocity().Size2D() <= 10.0f;
+	return (UnitState == NomadsTags::Unit_State_Resting || UnitState == NomadsTags::Unit_State_AtFire)
+		&& !bWalkingToRest && GetVelocity().Size2D() <= 10.0f;
 }
 
 void ANomadsUnit::FaceTowards(const FVector& Location)
@@ -2090,6 +2096,30 @@ void ANomadsUnit::PickHelpers()
 				}
 			}
 			bSomeoneMustFetch |= !Best || bBestFetches;
+			if (!Best)
+			{
+				// Nobody has any or knows where to get it: one goes and looks (MS4 T16). The same one goes on; the one who
+				// calls, and the one who looks for the other thing, only when there is no one else.
+				BestScore = TNumericLimits<double>::Max();
+				for (const TPair<ANomadsUnit*, FString>& Candidate : Candidates)
+				{
+					const ANomadsUnit* Other = Candidate.Key;
+					const bool bBusyForPlayer = Other->QueuedOrderKind != ENomadsOrderKind::None
+						|| (Other->GetActiveOrder() != ENomadsOrderKind::None && !Other->IsRescuing(this) && Other->SiteJob.Get() == nullptr);
+					if (bBusyForPlayer || Other->Survival->IsUrgent() || !Other->MaySearchForRescue())
+					{
+						continue;
+					}
+					const double Score = FVector::Dist2D(GetActorLocation(), Other->GetActorLocation())
+						+ (Other == RescueCaller.Get() ? 1.0e6 : 0.0) + (Other == OtherBringer ? 2.0e6 : 0.0) - (Other == Slot.Get() ? 1.0e7 : 0.0);
+					if (Score < BestScore)
+					{
+						BestScore = Score;
+						Best = Candidate.Key;
+						BestHow = Candidate.Value;
+					}
+				}
+			}
 		}
 		Slot = Best;
 		if (Best && !Best->IsRescuing(this))
@@ -2206,6 +2236,19 @@ void ANomadsUnit::ResumeSuspendedOrder()
 	ResumeOrder(Kind);
 }
 
+bool ANomadsUnit::MaySearchForRescue() const
+{
+	return GetSearch() && GetWorld() && GetWorld()->GetTimeSeconds() >= RescueSearchRetryTime;
+}
+
+void ANomadsUnit::NoteRescueSearchFailed()
+{
+	if (GetWorld())
+	{
+		RescueSearchRetryTime = GetWorld()->GetTimeSeconds() + UNomadsCampSettings::Get(this)->SearchRetrySeconds;
+	}
+}
+
 void ANomadsUnit::DelayRescue()
 {
 	if (const UWorld* World = GetWorld())
@@ -2247,7 +2290,8 @@ bool ANomadsUnit::ShouldGoToLight() const
 	// Cheap checks first: this runs every tick for every nomad (the tree's "Should Go To Light").
 	// A rest that began exhausted runs to its end before the walk to the light (MS3 T1: its length stays the same).
 	if (bExhausted || bLeaving || (bRestFromExhaustion && UnitState == NomadsTags::Unit_State_Resting) || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < LightRetryTime
-		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing || !MustStayInLight())
+		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing
+		|| UnitState == NomadsTags::Unit_State_AtFire || !MustStayInLight())
 	{
 		return false;
 	}
@@ -2289,7 +2333,7 @@ bool ANomadsUnit::IsTargetLit(const AActor* Target) const
 
 bool ANomadsUnit::CanDoGatherJob() const
 {
-	if (!HasGatherTarget())
+	if (!HasGatherTarget() || !MayChooseTarget(GatherTarget.Get())) // a job outside the zone needs an order (MS4 T6)
 	{
 		return false;
 	}
@@ -2589,6 +2633,7 @@ ANomadsUnit* ANomadsUnit::PickRestCompanion(FVector& OutSpot) const
 	}
 	// Places around them, the one on this nomad's own side first. Not on top of anyone, at night only lit ones.
 	const ANomadsTimeWeather* Sky = MustStayInLight() ? GetTimeWeather() : nullptr;
+	const UNomadsCampsite* Zone = MustStayInZone() ? UNomadsCampsite::Get(this) : nullptr;
 	const FVector Centre = Best->GetActorLocation();
 	const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
 	const double FirstAngle = FMath::Atan2(Here.Y - Centre.Y, Here.X - Centre.X);
@@ -2598,7 +2643,8 @@ ANomadsUnit* ANomadsUnit::PickRestCompanion(FVector& OutSpot) const
 		FVector Spot = Centre + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0) * RestNearDistance;
 		Spot.Z -= GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 		FNavLocation NavPoint;
-		if (!NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(30.0, 30.0, 100.0)) || (Sky && !Sky->IsLit(NavPoint.Location)))
+		if (!NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(30.0, 30.0, 100.0)) || (Sky && !Sky->IsLit(NavPoint.Location))
+			|| (Zone && !Zone->IsInside(NavPoint.Location)))
 		{
 			continue;
 		}
@@ -2643,6 +2689,7 @@ bool ANomadsUnit::PickSpaceSpot(FVector& OutSpot)
 		return false;
 	}
 	const ANomadsTimeWeather* Sky = MustStayInLight() ? GetTimeWeather() : nullptr; // at night: lit spots only
+	const UNomadsCampsite* Zone = MustStayInZone() ? UNomadsCampsite::Get(this) : nullptr;
 	const float MaxDistance = FMath::Max(SpaceMaxDistance, SpaceMinDistance);
 	bool bFound = false;
 	for (int32 Try = 0; Try < 12; ++Try)
@@ -2650,7 +2697,8 @@ bool ANomadsUnit::PickSpaceSpot(FVector& OutSpot)
 		FNavLocation Candidate;
 		if (!NavSys->GetRandomReachablePointInRadius(Here, MaxDistance, Candidate)
 			|| FVector::Dist2D(Here, Candidate.Location) < SpaceMinDistance
-			|| (Sky && !Sky->IsLit(Candidate.Location)))
+			|| (Sky && !Sky->IsLit(Candidate.Location))
+			|| (Zone && !Zone->IsInside(Candidate.Location)))
 		{
 			continue;
 		}

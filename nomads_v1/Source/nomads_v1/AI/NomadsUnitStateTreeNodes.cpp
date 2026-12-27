@@ -1,6 +1,7 @@
 #include "NomadsUnitStateTreeNodes.h"
 #include "nomads_v1.h"
 #include "AIController.h"
+#include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "NomadsGameplayTags.h"
 #include "NomadsUnit.h"
@@ -14,6 +15,7 @@
 #include "World/NomadsJourneySubsystem.h"
 #include "Campsite/NomadsCampsite.h"
 #include "Campsite/NomadsSite.h"
+#include "Search/NomadsSearchComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(NomadsUnitStateTreeNodes)
 
@@ -112,7 +114,8 @@ namespace
 	bool MayPickUpWork(const ANomadsUnit* Unit)
 	{
 		return !Unit->IsCarryFull() && !Unit->IsBoredPause() && !(Unit->HasGatherTarget() && !Unit->CanDoGatherJob())
-			&& !(Unit->MustStayInLight() && !Unit->IsTargetLit(Unit));
+			&& !(Unit->MustStayInLight() && !Unit->IsTargetLit(Unit))
+			&& !(Unit->MustStayInZone() && Unit->IsOutsideZone()); // the same with the walk back into the campsite (MS4 T6)
 	}
 }
 
@@ -124,6 +127,12 @@ EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Co
 	if (!NavSys)
 	{
 		return EStateTreeRunStatus::Failed;
+	}
+
+	// A job outside the zone is over with the order that led there (MS4 T6). Kept, it would block every new one.
+	if (Unit->HasGatherTarget() && !Unit->MayChooseTarget(Unit->GetGatherTarget()))
+	{
+		Unit->ClearGatherTarget();
 	}
 
 	// Already standing near a resource? Take it as the job straight away.
@@ -155,6 +164,47 @@ EStateTreeRunStatus FNomadsWanderTask::EnterState(FStateTreeExecutionContext& Co
 			{
 				Unit->LogAction(NomadsTags::Unit_State_Wandering, FString::Printf(TEXT("Getting dark: heading to the light (%.0f m)"), FVector::Dist2D(Origin, Light) / 100.0f), TEXT(" for"));
 			}
+		}
+	}
+	else if (Unit->MustStayInZone())
+	{
+		// Life inside the campsite zone (MS4 T6): stroll in it; from outside, walk back in where it is nearest.
+		const UNomadsCampsite* Camp = UNomadsCampsite::Get(Unit);
+		const bool bOutside = Unit->IsOutsideZone();
+		if (bOutside)
+		{
+			// Two metres past the edge if that is still inside, else it would stop right on the line.
+			FVector Goal = Camp->GetClosestPointInside(Origin);
+			const FVector Deeper = Goal + (Goal - Origin).GetSafeNormal2D() * 200.0;
+			Goal = Camp->IsInside(Deeper) ? Deeper : Goal;
+			if (NavSys->ProjectPointToNavigation(Goal, Point, FVector(100.0, 100.0, 1000.0)) && Camp->IsInside(Point.Location))
+			{
+				const UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(Unit, Origin, Point.Location, Unit);
+				bFound = Path && Path->IsValid() && !Path->IsPartial();
+			}
+		}
+		for (int32 Try = 0; Try < 5 && !bFound; ++Try)
+		{
+			FVector Candidate;
+			if (!Camp->FindRandomPointInside(Origin, MaxRadius, Candidate))
+			{
+				break;
+			}
+			Point.Location = Candidate;
+			bFound = bOutside || Try == 4 || FVector::Dist2D(Origin, Candidate) >= Data.MinRadius;
+		}
+		if (bFound)
+		{
+			Unit->BeginZoneWalk(); // also for a stroll: a way from one part of the zone to another may lead outside
+			if (bOutside)
+			{
+				Unit->LogAction(NomadsTags::Unit_State_Wandering, FString::Printf(TEXT("Walking back to the campsite (%.0f m)"),
+					FVector::Dist2D(Origin, Point.Location) / 100.0f), TEXT(" for"));
+			}
+		}
+		else if (bOutside)
+		{
+			Unit->BeginZoneWalk(); // no way in: ExitState starts the pause before the next try
 		}
 	}
 	else
@@ -217,6 +267,7 @@ void FNomadsWanderTask::ExitState(FStateTreeExecutionContext& Context, const FSt
 	StopIfStillMoving(Unit, Data.MoveId);
 	if (Unit)
 	{
+		Unit->EndZoneWalk();
 		Unit->EndLightWalk();
 	}
 }
@@ -1673,6 +1724,7 @@ namespace
 	constexpr uint8 RescueWaiting = 4;
 	constexpr uint8 RescueTaking = 5;
 	constexpr uint8 RescueToResource = 6;
+	constexpr uint8 RescueSearching = 7; // it should bring something nobody knows a source of (MS4 T16)
 	constexpr float RescueGrabGap = 15.0f; // cm to the plant's / water's edge, as when eating there
 	constexpr int32 RescueMaxRetries = 3;
 
@@ -1807,6 +1859,81 @@ namespace
 		return EStateTreeRunStatus::Running;
 	}
 
+	/** Walks to the next place it hasn't seen. False = there is none left. */
+	bool SearchOnForRescue(ANomadsUnit* Unit, FNomadsRescueTaskData& Data)
+	{
+		UNomadsSearchComponent* Search = Unit->GetSearch();
+		if (!Search->GetExploreGoal(Data.Goal))
+		{
+			return false;
+		}
+		Data.MoveId = Unit->StartMove(Data.Goal);
+		if (!Data.MoveId.IsValid())
+		{
+			Search->MarkSeen(Data.Goal); // another one next time
+		}
+		return true;
+	}
+
+	void EndRescueSearch(ANomadsUnit* Unit, FNomadsRescueTaskData& Data, bool bGaveUp)
+	{
+		if (Data.Phase != RescueSearching)
+		{
+			return;
+		}
+		Data.Phase = RescueToWait;
+		Unit->StopMove();
+		Data.MoveId = FAIRequestID::InvalidRequest;
+		if (UNomadsSearchComponent* Search = Unit->GetSearch())
+		{
+			Search->EndSearch(bGaveUp);
+			Search->ClearJobWant();
+		}
+		if (bGaveUp)
+		{
+			Unit->NoteRescueSearchFailed();
+		}
+	}
+
+	/** Picked to bring something nobody knows a source of: look for one. It stays in Rescuing, so the rescue is never lost. */
+	bool StartRescueSearch(ANomadsUnit* Unit, const ANomadsUnit* Target, FNomadsRescueTaskData& Data)
+	{
+		UNomadsSearchComponent* Search = Unit->GetSearch();
+		if (!Search || !Unit->MaySearchForRescue())
+		{
+			return false;
+		}
+		for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants })
+		{
+			if (Target->GetRescueBringer(Type) != Unit)
+			{
+				continue;
+			}
+			Data.Type = Type;
+			Search->SetJobWant(Type);
+			ENomadsResourceType Wanted;
+			if (!Search->GetWanted(Wanted))
+			{
+				Search->ClearJobWant(); // given up on it a moment ago
+				Unit->NoteRescueSearchFailed();
+				return false;
+			}
+			Search->BeginSearch();
+			Data.Phase = RescueSearching;
+			Data.SearchTime = 0.0f;
+			if (SearchOnForRescue(Unit, Data))
+			{
+				Unit->SetRescueStage(ENomadsRescueStage::OnTheWay, false);
+				Unit->GetSurvival()->SetActivity(FString::Printf(TEXT("searching for %s for %s"),
+					*ANomadsResource::GetResourceTypeName(Type), *Target->GetNomadName().ToString()));
+				return true;
+			}
+			EndRescueSearch(Unit, Data, true); // everything seen already
+			return false;
+		}
+		return false;
+	}
+
 	EStateTreeRunStatus StartRescueTrip(ANomadsUnit* Unit, const ANomadsUnit* Target, FNomadsRescueTaskData& Data)
 	{
 		UNomadsSurvivalComponent* Survival = Unit->GetSurvival();
@@ -1820,6 +1947,10 @@ namespace
 			if (!StaysForRescue(Unit, Target))
 			{
 				return LeaveRescueToOthers(Unit, Target);
+			}
+			if (StartRescueSearch(Unit, Target, Data))
+			{
+				return EStateTreeRunStatus::Running;
 			}
 			Unit->SetRescueStage(ENomadsRescueStage::OnTheWay, false);
 			Survival->SetActivity(FString::Printf(TEXT("going to %s"), *Target->GetNomadName().ToString()));
@@ -1897,6 +2028,41 @@ EStateTreeRunStatus FNomadsRescueTask::Tick(FStateTreeExecutionContext& Context,
 	}
 
 	bool bSucceeded = false;
+	if (Data.Phase == RescueSearching)
+	{
+		Data.SearchTime += DeltaTime;
+		Data.Timer += DeltaTime;
+		if (Data.Timer >= 0.5f)
+		{
+			Data.Timer = 0.0f;
+			ENomadsResourceType Type;
+			ANomadsResourcePatch* Patch = nullptr;
+			ANomadsResource* Resource = nullptr;
+			// Found some, or someone else brings it now: choose again.
+			if (Target->GetRescueBringer(Data.Type) != Unit || CanBringHelp(Unit, Target, Type, Patch, Resource))
+			{
+				EndRescueSearch(Unit, Data, false);
+				return StartRescueTrip(Unit, Target, Data);
+			}
+			if (Survival->IsUrgent())
+			{
+				Unit->LogAction(NomadsTags::Unit_State_Rescuing, FString::Printf(TEXT("Had to stop helping %s: too hungry or thirsty itself"), *Target->GetNomadName().ToString()), TEXT(" after"));
+				return FailRescue(Unit);
+			}
+		}
+		UNomadsSearchComponent* Search = Unit->GetSearch();
+		const bool bStopped = !Data.MoveId.IsValid() || Unit->HasMoveFinished(Data.MoveId, bSucceeded);
+		if (bStopped && Data.MoveId.IsValid())
+		{
+			Search->MarkSeen(Data.Goal);
+		}
+		if (Data.SearchTime >= Search->GetMaxSearchSeconds() || ((bStopped || Search->HasSeen(Data.Goal)) && !SearchOnForRescue(Unit, Data)))
+		{
+			EndRescueSearch(Unit, Data, true); // then it waits beside the target, like before
+			return StartRescueTrip(Unit, Target, Data);
+		}
+		return EStateTreeRunStatus::Running;
+	}
 	if (Data.Phase == RescueToWait || Data.Phase == RescueWaiting)
 	{
 		Data.Timer += DeltaTime;
@@ -2047,8 +2213,12 @@ EStateTreeRunStatus FNomadsRescueTask::Tick(FStateTreeExecutionContext& Context,
 
 void FNomadsRescueTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
 {
-	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (Unit)
+	{
+		EndRescueSearch(Unit, Data, false);
+	}
 	StopIfStillMoving(Unit, Data.MoveId);
 	if (Unit)
 	{

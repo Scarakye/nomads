@@ -1,5 +1,7 @@
 # T8: finished fires (out) and stockpiles are there on the way back; unfinished sites and the zone are gone.
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m4 import *
 
 

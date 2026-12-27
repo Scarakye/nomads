@@ -1,5 +1,7 @@
 # T15: a removed stockpile leaves its contents as loose resources; nothing lost or doubled; its circle goes.
 import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from m4 import *
 
 

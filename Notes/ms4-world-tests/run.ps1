@@ -20,7 +20,11 @@ try {
 		'-RenderOffscreen', '-ResX=1280', '-ResY=720', '-unattended', '-nosplash', '-nosound', '-NoSteam', "-abslog=$out\$Name.log")
 	$p = Start-Process "C:\Program Files\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -ArgumentList $args_ -PassThru -WindowStyle Hidden
 	$t = 0
-	while ($t -lt $TimeoutSec -and -not $p.HasExited) { Start-Sleep 2; $t += 2 }
+	while ($t -lt $TimeoutSec -and -not $p.HasExited) {
+		Start-Sleep 2; $t += 2
+		# A script that fails while loading never quits the Editor: don't wait for the time limit.
+		if ((Test-Path "$out\$Name.log") -and (Select-String -Path "$out\$Name.log" -Pattern 'LogPython: Error: Traceback' -Quiet)) { "SCRIPT FAILED to load"; break }
+	}
 	if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; "STOPPED after $t s" } else { "exited after ~$t s" }
 } finally {
 	Remove-Item "$locks\editor.lock" -Force

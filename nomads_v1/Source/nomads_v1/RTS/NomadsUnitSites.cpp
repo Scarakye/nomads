@@ -6,9 +6,12 @@
 #include "Campsite/NomadsCampsite.h"
 #include "Campsite/NomadsSite.h"
 #include "Components/CapsuleComponent.h"
+#include "Algo/Sort.h"
 #include "Components/StateTreeAIComponent.h"
 #include "EngineUtils.h"
+#include "Environment/NomadsTimeWeather.h"
 #include "Log/NomadsActivityLogComponent.h"
+#include "NavigationPath.h"
 #include "NavigationSystem.h"
 #include "NomadsGameplayTags.h"
 #include "NomadsResourcePatch.h"
@@ -461,14 +464,202 @@ bool ANomadsUnit::HasPackedAt(const ANomadsResourcePatch* Patch) const
 
 // --- Living inside the zone ---------------------------------------------------------------------------------------
 
-bool ANomadsUnit::MustStayInZone() const { return false; }
-bool ANomadsUnit::MayChooseTarget(const AActor* Target) const { return true; }
-bool ANomadsUnit::ShouldReturnToZone() const { return false; }
-void ANomadsUnit::BeginZoneWalk() {}
-void ANomadsUnit::EndZoneWalk() {}
+bool ANomadsUnit::MustStayInZone() const
+{
+	// Like MustStayInLight: only a nomad acting on its own. An order (running or waiting for a rest) and a site job lead out.
+	if (IsDown() || bLeaving || GetActiveOrder() != ENomadsOrderKind::None || QueuedOrderKind != ENomadsOrderKind::None)
+	{
+		return false;
+	}
+	const UNomadsCampsite* Camp = UNomadsCampsite::Get(this);
+	return Camp && Camp->HasZone();
+}
+
+bool ANomadsUnit::MayChooseTarget(const AActor* Target) const
+{
+	return !MustStayInZone() || UNomadsCampsite::Get(this)->IsActorInside(Target);
+}
+
+bool ANomadsUnit::IsOutsideZone() const
+{
+	const UNomadsCampsite* Camp = UNomadsCampsite::Get(this);
+	return Camp && !Camp->IsInside(GetActorLocation()); // without a zone everything is inside
+}
+
+bool ANomadsUnit::ShouldReturnToZone() const
+{
+	// Every tick for every nomad, so the cheap checks come first. A need, a rescue and a search may lead out;
+	// a rest once begun runs to its end; at night the light decides (a fire of the campsite is always inside the zone).
+	if (bExhausted || bGoingToZone || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < ZoneRetryTime
+		|| UnitState == NomadsTags::Unit_State_Resting || UnitState == NomadsTags::Unit_State_Consuming
+		|| UnitState == NomadsTags::Unit_State_Rescuing || UnitState == NomadsTags::Unit_State_Searching
+		|| UnitState == NomadsTags::Unit_State_AtFire || !MustStayInZone() || MustStayInLight())
+	{
+		return false;
+	}
+	// Working: only the target decides, else a nomad at the edge swings back and forth (a pond that lies across it).
+	if (UnitState == NomadsTags::Unit_State_Gathering && HasGatherTarget())
+	{
+		return !MayChooseTarget(GatherTarget.Get());
+	}
+	if (UnitState == NomadsTags::Unit_State_Watching && WatchTarget.IsValid())
+	{
+		return !MayChooseTarget(WatchTarget.Get());
+	}
+	if (UnitState == NomadsTags::Unit_State_Delivering)
+	{
+		if (const AActor* Target = ChooseDropOffTarget())
+		{
+			return !MayChooseTarget(Target);
+		}
+	}
+	return IsOutsideZone();
+}
+
+void ANomadsUnit::BeginZoneWalk()
+{
+	bGoingToZone = true;
+}
+
+void ANomadsUnit::EndZoneWalk()
+{
+	if (!bGoingToZone)
+	{
+		return;
+	}
+	bGoingToZone = false;
+	// Still outside (no way in, interrupted, or the zone has changed meanwhile): a moment's pause, else it retries every tick.
+	if (GetWorld() && IsOutsideZone())
+	{
+		ZoneRetryTime = GetWorld()->GetTimeSeconds() + (Survival ? Survival->GetRetryCooldown() : 5.0f);
+	}
+}
 
 // --- At the campfire ----------------------------------------------------------------------------------------------
 
-bool ANomadsUnit::ShouldGoToFire() const { return false; }
-bool ANomadsUnit::ClaimFirePlace(FVector& OutPlace, FVector& OutFire) { return false; }
+namespace
+{
+	constexpr int32 FireRings = 4; // rings of places around a fire: the first is for sitting, the others for when it is full
+	constexpr double FireRingGap = 130.0; // cm from one ring to the next
+	constexpr int32 FirePathTries = 4;
+
+	bool IsBurningCampfire(const ANomadsSite* Site)
+	{
+		return IsValid(Site) && Site->GetKind() == ENomadsSiteKind::Campfire && Site->IsFinished() && Site->IsBurning();
+	}
+}
+
+bool ANomadsUnit::ShouldGoToFire() const
+{
+	// Every tick for every nomad. "Free" is the same as in the zone: no order, no site job.
+	if (bExhausted || !GetWorld() || GetWorld()->GetTimeSeconds() < FireRetryTime
+		|| UnitState == NomadsTags::Unit_State_AtFire || (UnitState == NomadsTags::Unit_State_Resting && bRestFromExhaustion)
+		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing
+		|| UnitState == NomadsTags::Unit_State_Searching || !MustStayInZone())
+	{
+		return false;
+	}
+	const ANomadsTimeWeather* Sky = GetTimeWeather();
+	if (!Sky || !Sky->IsDark())
+	{
+		return false;
+	}
+	for (const ANomadsSite* Site : UNomadsCampsite::Get(this)->GetSites())
+	{
+		if (IsBurningCampfire(Site))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool ANomadsUnit::IsFireBurning() const
+{
+	return IsBurningCampfire(FireSite.Get());
+}
+
+void ANomadsUnit::DelayFire(float Seconds)
+{
+	if (GetWorld())
+	{
+		FireRetryTime = GetWorld()->GetTimeSeconds() + Seconds;
+	}
+}
+
+bool ANomadsUnit::ClaimFirePlace(FVector& OutPlace, FVector& OutFire)
+{
+	ClearFirePlace();
+	const UNomadsCampsite* Camp = UNomadsCampsite::Get(this);
+	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	if (!Camp || !NavSys)
+	{
+		return false;
+	}
+	const FVector Here = GetActorLocation();
+	TArray<ANomadsSite*> Fires = Camp->GetSites().FilterByPredicate([](const ANomadsSite* Site) { return IsBurningCampfire(Site); });
+	Algo::Sort(Fires, [Here](const ANomadsSite* A, const ANomadsSite* B)
+	{
+		return FVector::DistSquared2D(Here, A->GetActorLocation()) < FVector::DistSquared2D(Here, B->GetActorLocation());
+	});
+
+	// The nearest fire with room in its first ring; every first ring full: as close as it can, further out.
+	const UNomadsCampSettings* Settings = UNomadsCampSettings::Get(this);
+	const int32 PerRing = FMath::Max(1, Settings->PlacesPerFire);
+	int32 PathTries = FirePathTries;
+	for (int32 Ring = 0; Ring < FireRings; ++Ring)
+	{
+		const int32 First = PerRing * Ring * (Ring + 1) / 2;
+		const int32 Count = PerRing * (Ring + 1);
+		const double Distance = Settings->PlaceDistance + Ring * FireRingGap;
+		for (ANomadsSite* Fire : Fires)
+		{
+			TSet<int32> Taken;
+			for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
+			{
+				if (*It != this && !It->IsDead())
+				{
+					Taken.Add(It->GetFirePlace(Fire));
+				}
+			}
+			const FVector Centre = Fire->GetActorLocation();
+			TArray<TPair<double, int32>> Free; // distance, place
+			TMap<int32, FVector> Where;
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				if (Taken.Contains(First + Index))
+				{
+					continue;
+				}
+				const double Angle = 2.0 * UE_DOUBLE_PI * Index / Count;
+				const FVector Spot = Centre + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0) * Distance;
+				FNavLocation NavPoint;
+				if (NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(40.0, 40.0, 200.0)))
+				{
+					Free.Emplace(FVector::DistSquared2D(Here, NavPoint.Location), First + Index);
+					Where.Add(First + Index, NavPoint.Location);
+				}
+			}
+			Free.Sort([](const TPair<double, int32>& A, const TPair<double, int32>& B) { return A.Key < B.Key; });
+			for (const TPair<double, int32>& Place : Free)
+			{
+				if (--PathTries < 0)
+				{
+					return false; // checking a path costs time: try again later
+				}
+				const UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(this, Here, Where[Place.Value], this);
+				if (Path && Path->IsValid() && !Path->IsPartial())
+				{
+					FireSite = Fire;
+					FirePlace = Place.Value;
+					OutPlace = Where[Place.Value];
+					OutFire = Centre;
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
 bool ANomadsUnit::WantsToSleep() const { return false; }

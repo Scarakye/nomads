@@ -671,6 +671,9 @@ struct FNomadsRescueTaskData
 	uint8 Phase = 0;
 	float Timer = 0.0f;
 	int32 Retries = 0;
+	/** Knows no source: where it is looking now, and for how long already (MS4 T16). */
+	FVector Goal = FVector::ZeroVector;
+	float SearchTime = 0.0f;
 };
 
 /** Helps the unit's rescue target (MS3 T3). The collapsed nomad picks who brings what and who calls: a bringer uses its

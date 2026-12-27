@@ -190,11 +190,12 @@ bool UNomadsSearchComponent::GetExploreGoal(FVector& OutGoal)
 		return false;
 	}
 
-	// A need that is not urgent yet keeps the search inside the campsite zone (MS4 T6). A job may leave it.
+	// A need that is not urgent yet keeps the search inside the campsite zone (MS4 T6). A job or a rescue may leave it.
 	const UNomadsCampsite* Zone = UNomadsCampsite::Get(this);
 	const UNomadsSurvivalComponent* Survival = Unit->GetSurvival();
+	const bool bForOthers = JobWant.IsSet() || Unit->GetUnitState() == NomadsTags::Unit_State_Rescuing;
 	ENomadsResourceType Need;
-	bZoneOnly = Zone && Zone->HasZone() && Survival && GetNeedWanted(Need)
+	bZoneOnly = !bForOthers && Zone && Zone->HasZone() && Survival && GetNeedWanted(Need)
 		&& Survival->GetNeedAmount(Need) < Survival->GetUrgentThreshold();
 
 	const FBox Map = NavData->GetBounds();
