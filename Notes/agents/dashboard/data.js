@@ -114,7 +114,7 @@ window.dashData({
     }
    ],
    "log": "27452c60-8a43-434d-97f2-b2cb71f05cde",
-   "tokens": 204004
+   "tokens": 213673
   },
   {
    "id": "producer",
@@ -269,12 +269,13 @@ window.dashData({
     }
    ],
    "log": "91de4f32-793a-43c9-abfb-558d73acffb6",
-   "tokens": 248274,
+   "tokens": 277515,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
     "min": null
-   }
+   },
+   "waiting": "Codex's check pictures in the test copy; then World's tests"
   },
   {
    "id": "build-manager",
@@ -321,33 +322,9 @@ window.dashData({
     {
      "title": "MS4 T11: the look of building",
      "min": 52
-    },
-    {
-     "title": "MS4 building animation",
-     "min": null
-    },
-    {
-     "title": "MS4 campfire low on wood and out",
-     "min": null
-    },
-    {
-     "title": "MS4 loose resources on the ground",
-     "min": null
     }
    ],
    "done": [
-    {
-     "title": "T23 Stockpile clips (offline)",
-     "start": "2026-12-23T15:38:03Z",
-     "min": 35,
-     "end": "2026-12-23T15:38:32Z"
-    },
-    {
-     "title": "T23 Stockpile clips (offline)",
-     "start": "2026-12-23T15:38:32Z",
-     "min": null,
-     "end": "2026-12-23T15:40:01Z"
-    },
     {
      "title": "T25 Getting up clips (offline)",
      "start": "2026-12-23T15:40:01Z",
@@ -695,15 +672,22 @@ window.dashData({
      "start": "2026-12-27T21:17:27Z",
      "min": 15,
      "end": "2026-12-27T21:17:48Z"
+    },
+    {
+     "title": "Import art pieces 1 to 5",
+     "start": "2026-12-27T21:17:48Z",
+     "min": null,
+     "end": "2026-12-27T21:26:20Z"
+    },
+    {
+     "title": "Check pictures of the new art in the game (test copy)",
+     "start": "2026-12-27T21:26:21Z",
+     "min": null,
+     "end": "2026-12-27T21:27:04Z"
     }
    ],
    "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
-   "tokens": 89300,
-   "current": {
-    "title": "Import art pieces 1 to 5",
-    "start": "2026-12-27T21:17:48Z",
-    "min": null
-   },
+   "tokens": 105665,
    "limit": 160000
   },
   {
@@ -721,8 +705,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "log": "effd6b00-823d-41cb-8d87-656515387226",
-   "tokens": 108556
+   "log": "c3e9ec7a-fe0a-4081-9f3e-cda393174fa8",
+   "tokens": 89891
   },
   {
    "id": "qa",
@@ -1200,14 +1184,20 @@ window.dashData({
      "start": "2026-12-27T21:19:07Z",
      "min": 27,
      "end": "2026-12-27T21:20:42Z"
+    },
+    {
+     "title": "T8 campsite when the tribe moves on",
+     "start": "2026-12-27T21:20:42Z",
+     "min": 27,
+     "end": "2026-12-27T21:25:27Z"
     }
    ],
-   "log": "695c9c6a-7cf4-498f-9a3a-8b47677492b1",
-   "tokens": 299823,
+   "log": "3a453605-e454-482f-96e0-721d4b914c61",
+   "tokens": 143423,
    "current": {
-    "title": "T8 campsite when the tribe moves on",
-    "start": "2026-12-27T21:20:42Z",
-    "min": 27
+    "title": "T4: campsite zone, test and fix",
+    "start": "2026-12-27T21:25:27Z",
+    "min": 15
    }
   },
   {
@@ -1249,8 +1239,12 @@ window.dashData({
     }
    ],
    "log": "a115305c-aa1e-4d28-82f2-cfe046d3b35c",
-   "tokens": 234400,
-   "waiting": "build 2"
+   "tokens": 242982,
+   "current": {
+    "title": "Test T1, T2, T5 after build 2",
+    "start": "2026-12-27T21:25:09Z",
+    "min": 8
+   }
   },
   {
    "id": "MS4 Behaviour",
@@ -1301,7 +1295,7 @@ window.dashData({
     }
    ],
    "log": "a4f74410-dae3-41f4-8060-69fec6072a32",
-   "tokens": 295962,
+   "tokens": 358649,
    "current": {
     "title": "T12 nomads build the sites",
     "start": "2026-12-27T21:16:28Z",
@@ -1335,12 +1329,16 @@ window.dashData({
      "end": "2026-12-27T21:20:52Z"
     }
    ],
-   "log": "1f4b8d1e-2bdb-459a-be87-eef8dbe2cafd",
-   "tokens": 305080,
-   "waiting": "build 2"
+   "log": "3cef8bb7-4b40-46fb-940e-afb62483871e",
+   "tokens": 122873,
+   "current": {
+    "title": "Test site logic and search (T14)",
+    "start": "2026-12-27T21:25:34Z",
+    "min": 10
+   }
   }
  ],
- "updated": "2026-12-27T21:22:54Z",
+ "updated": "2026-12-27T21:27:05Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -2096,6 +2094,11 @@ window.dashData({
   },
   {
    "path": "Notes/campsite-zone.md",
+   "kind": "links",
+   "why": "Points to missing files: ms4-world-tests/t8_patch.py"
+  },
+  {
+   "path": "Notes/campsite-zone.md",
    "kind": "older",
    "why": "Its code changed since the note was last checked: NomadsCampSettings, NomadsCampsite, NomadsSite"
   },
@@ -2107,14 +2110,14 @@ window.dashData({
   {
    "path": "Notes/campsite-behaviour.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsCampsite, NomadsMemoryComponent, NomadsSearchNodes, NomadsSite, NomadsSiteNodes, NomadsUnit, NomadsUnitStateTreeNodes"
+   "why": "Its code changed since the note was last checked: NomadsCampsite, NomadsMemoryComponent, NomadsSearchNodes, NomadsSite, NomadsSiteNodes, NomadsUnit, NomadsUnitSites, NomadsUnitStateTreeNodes"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T21:22:07Z",
+  "changed": "2026-12-27T21:26:29Z",
   "targets": [
    {
     "id": "T1",
@@ -2162,7 +2165,7 @@ window.dashData({
     "id": "T8",
     "title": "The campsite when the tribe moves on",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T12",
@@ -2174,7 +2177,7 @@ window.dashData({
     "id": "T13",
     "title": "The fire needs wood",
     "must": true,
-    "state": "open"
+    "state": "working"
    },
    {
     "id": "T14",
@@ -2213,7 +2216,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "21:21 Codex's 17 assets are imported, bound to no slot yet; captures follow after build 2. Commit with git add -f: .gitignore hides Content/Nomads/UI/MS4/Build/ and …"
+  "last": "21:26 build 3 started: T12, T13, T8, 5 s pick-up. Codex's art checks are done; it waits for T4 to pass (zone edge)."
  },
  "coming": []
 });

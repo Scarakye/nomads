@@ -69,6 +69,11 @@ public:
 	/** Puts units on the ground near Location. More of the same on the same spot adds to what lies there. Null = it can't. */
 	UFUNCTION(BlueprintCallable, Category = "Campsite") ANomadsResource* DropLoose(ENomadsResourceType Type, int32 Count, const FVector& Location);
 
+	/** A heap exactly where it was, for a map the tribe comes back to. */
+	ANomadsResource* RestoreLoose(ENomadsResourceType Type, int32 Count, const FVector& Location, UStaticMesh* PileLook, const FVector& PileScale);
+	/** The map is being left: takes every site, heap and painted cell away. The journey has written down what stays. */
+	void ClearMap();
+
 	/** Seconds to pick up one unit. 0 = not a loose resource: it takes the usual time. */
 	UFUNCTION(BlueprintPure, Category = "Campsite") float GetPickUpSecondsPerUnit(const AActor* Resource) const;
 

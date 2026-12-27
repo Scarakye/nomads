@@ -28,6 +28,8 @@ project folder `F:/UnrealProjects/Nomads`. All board changes go through `python 
    - Live top-level thread that is not in the roster, or a roster row whose thread is gone: report it.
 3. **Check the notes.** Run `dash.py check`. You may fix only a link to a file that has clearly moved (same name, exactly one
    match in the project). Report everything else, with the owner if the roster names one.
+   **While a milestone runs** (`Status: running` in the newest `Notes/milestones/` file), notes behind their code and ticked pages not deleted yet are normal: give only their number.
+   Milestone watch "completed" is normal too: it works for a moment every 15 minutes.
 4. **Finish** with a report of at most 5 lines: changed · needs the Agent Manager. If nothing needs a decision, write
    `Board is current.` and stop.
 

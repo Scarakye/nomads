@@ -51,7 +51,7 @@ Done when:   at night every free nomad in the zone goes to the nearest burning f
 Your eye:    does it feel like a tribe around a fire?
 Don't:       no morale or friendships yet.
 
-### T8 · The campsite when the tribe moves on · Must | open
+### T8 · The campsite when the tribe moves on · Must | working
 Player sees: "What I built is left behind", and the next region starts empty.
 Done when:   the zone ends when the tribe leaves; fires (out) and stockpiles are still there on the way back, as many as there were; unfinished sites are gone; packing before the move works with none, one and several stockpiles.
 Your eye:    nothing.
@@ -63,7 +63,7 @@ Done when:   stockpile: no resources, 30 s* of work per storage slot (4 slots no
 Your eye:    is it easy to follow what they are doing?
 Don't:       no costs for stockpiles, no new resources.
 
-### T13 · The fire needs wood · Must | open
+### T13 · The fire needs wood · Must | working
 Player sees: "For each day that the campfire burns, 1 additional wood is needed to burn for the next day. Nomads deliver to the campfire before the stockpile."
 Done when:   the 2 wood of the build cover the first day; each further day (20 min) uses 1 wood*; a nomad carrying wood or rock that a campfire needs brings it there first, the rest goes to the stockpile; nomads also fetch wood from a stockpile for it; without wood the fire goes out and gives no light, and burns again as soon as somebody brings wood; every fire in a region counts for itself. Checked over 3 days with 1 and with 3 fires.
 Your eye:    do you notice in time that a fire is running low?
@@ -167,6 +167,9 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:22 build 2 started: T1, T2, T3, T4, T5, T14, T15, T16, the site's logic and panel, T6 in `Survival/`. Without Behaviour's T12, which goes into build 3. All other code was written 6 min after build 1.
 - 21:21 Codex's 17 assets are imported, bound to no slot yet; captures follow after build 2. **Commit with `git add -f`:** `.gitignore` hides `Content/Nomads/UI/MS4/Build/` and `Content/Nomads/Environment/MS4/Build/` (10 assets). `ST_Nomad` and `DA_NomadsCamp` are saved.
 - 21:24 build 2 ready (first try failed on two missing includes in headers). Lanes test their own targets first, then QA: World and then Search in the test copy, Build menu in the real project. Behaviour finishes T12 and World applies T8 for build 3.
+- 21:26 build 3 started: T12, T13, T8, 5 s pick-up. Codex's art checks are done; it waits for T4 to pass (zone edge).
+- 21:27 build 3 ready, passed at once. Not smoke-checked, and **the test copy still holds build 2**: World was testing there, so whoever has the copy next runs `sync_test_copy.py` first. No target has been through QA yet.
+- 21:28 Producer and lane Behaviour refreshed (memory over the limit).
 
 ## Ideas
 None yet.

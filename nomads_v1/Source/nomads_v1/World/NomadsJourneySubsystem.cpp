@@ -2,6 +2,7 @@
 
 #include "Campsite/NomadsCampSettings.h"
 #include "Campsite/NomadsCampsite.h"
+#include "Resources/NomadsLooseResource.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
@@ -700,10 +701,10 @@ void UNomadsJourneySubsystem::SaveMap()
 	FMapRecord& Record = Records.FindOrAdd(CurrentMap);
 	// Everything is written anew, except the parts of units that are still owed.
 	TArray<float> Owed = MoveTemp(Record.Owed);
-	const float SpoilOwed = Record.SpoilOwed;
+	TMap<FIntPoint, float> SpoilOwed = MoveTemp(Record.SpoilOwed);
 	Record = FMapRecord();
 	Record.Owed = MoveTemp(Owed);
-	Record.SpoilOwed = SpoilOwed;
+	Record.SpoilOwed = MoveTemp(SpoilOwed);
 	Record.LeftOnDay = GetDay();
 
 	const TArray<FNomadsMapThing>& Things = MapActor->GetLayout().Things;
@@ -715,12 +716,35 @@ void UNomadsJourneySubsystem::SaveMap()
 		Record.Amounts.Add(Resource ? Resource->GetAmount() : (bRunsOut ? 0 : -1));
 	}
 
-	if (const ANomadsResourcePatch* Patch = GetStockpile())
+	// What the tribe built and left lying. Each gets a thing number after the layout's, for the memories.
+	UNomadsCampsite* Camp = UNomadsCampsite::Get(this);
+	TMap<TObjectKey<AActor>, int32> CampNumbers;
+	if (Camp)
 	{
-		for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+		for (const ANomadsSite* Site : Camp->GetSites())
 		{
-			Record.Stock.Add(Type, Patch->GetStoredAmount(Type));
+			AActor* Built = Site->GetFinishedActor();
+			if (!Built)
+			{
+				continue;
+			}
+			FSiteRecord& Saved = Record.Sites.AddDefaulted_GetRef();
+			Saved.Kind = Site->GetKind();
+			Saved.Location = Site->GetActorLocation();
+			if (const ANomadsResourcePatch* Patch = Cast<ANomadsResourcePatch>(Built))
+			{
+				for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+				{
+					Saved.Stock.Add(Type, Patch->GetStoredAmount(Type));
+				}
+			}
+			CampNumbers.Add(TObjectKey<AActor>(Built), Things.Num() + Record.Sites.Num() - 1);
 		}
+	}
+	for (TActorIterator<ANomadsLooseResource> It(GetWorld()); It; ++It)
+	{
+		Record.Loose.Add({ It->GetResourceType(), It->GetAmount(), It->GetActorLocation(), It->GetPileLook(), It->GetPileScale() });
+		CampNumbers.Add(TObjectKey<AActor>(*It), Things.Num() + Record.Sites.Num() + Record.Loose.Num() - 1);
 	}
 
 	for (const ANomadsUnit* Nomad : GetNomads(/*bAliveOnly*/ true))
@@ -735,8 +759,17 @@ void UNomadsJourneySubsystem::SaveMap()
 				{
 					Known.Add(Index, Pair.Value);
 				}
+				else if (const int32* Number = CampNumbers.Find(Pair.Key))
+				{
+					Known.Add(*Number, Pair.Value);
+				}
 			}
 		}
+	}
+
+	if (Camp)
+	{
+		Camp->ClearMap();
 	}
 }
 
@@ -772,22 +805,16 @@ void UNomadsJourneySubsystem::RestoreMap()
 		}
 	}
 
-	if (ANomadsResourcePatch* Patch = GetStockpile())
+	TArray<AActor*> LayoutThings;
+	for (int32 i = 0; i < Things.Num(); ++i)
 	{
-		for (const TPair<ENomadsResourceType, int32>& Stored : Record.Stock)
-		{
-			int32 Count = Stored.Value;
-			if (Stored.Key == ENomadsResourceType::Plants)
-			{
-				// What is really left, with parts of units. A unit goes only once all of it has spoiled.
-				const double Exact = FMath::Max<double>(0.0, Stored.Value - Record.SpoilOwed) * FMath::Pow(1.0 - Data->PlantsSpoilPerDay, DaysAway);
-				Count = FMath::CeilToInt32(Exact - Tolerance);
-				Record.SpoilOwed = static_cast<float>(FMath::Max(0.0, Count - Exact));
-			}
-			Patch->Deposit(Stored.Key, Count);
-		}
+		LayoutThings.Add(MapActor->GetThing(i));
 	}
+	RestoreMemoriesOf(Record, 0, LayoutThings);
+}
 
+void UNomadsJourneySubsystem::RestoreMemoriesOf(const FMapRecord& Record, int32 First, const TArray<AActor*>& Things)
+{
 	for (const ANomadsUnit* Nomad : GetNomads(/*bAliveOnly*/ true))
 	{
 		const TMap<int32, FNomadsMemory>* Known = Record.Memories.Find(TObjectKey<ANomadsUnit>(Nomad));
@@ -799,13 +826,64 @@ void UNomadsJourneySubsystem::RestoreMap()
 		TMap<TObjectKey<AActor>, FNomadsMemory> Back;
 		for (const TPair<int32, FNomadsMemory>& Pair : *Known)
 		{
-			if (AActor* Thing = MapActor->GetThing(Pair.Key))
+			if (Things.IsValidIndex(Pair.Key - First) && Things[Pair.Key - First])
 			{
-				Back.Add(TObjectKey<AActor>(Thing), Pair.Value);
+				Back.Add(TObjectKey<AActor>(Things[Pair.Key - First]), Pair.Value);
 			}
 		}
 		Memory->RestoreMemories(MoveTemp(Back));
 	}
+}
+
+int32 UNomadsJourneySubsystem::SpoilPlants(int32 Count, const FVector& Place, FMapRecord& Record, double DaysAway) const
+{
+	// What is really left, with parts of units. A unit goes only once all of it has spoiled.
+	float& Owed = Record.SpoilOwed.FindOrAdd(FIntPoint(FMath::RoundToInt(Place.X / 100.0), FMath::RoundToInt(Place.Y / 100.0)));
+	const double Exact = FMath::Max<double>(0.0, Count - Owed) * FMath::Pow(1.0 - Data->PlantsSpoilPerDay, DaysAway);
+	const int32 Left = FMath::CeilToInt32(Exact - 1e-4);
+	Owed = static_cast<float>(FMath::Max(0.0, Left - Exact));
+	return Left;
+}
+
+void UNomadsJourneySubsystem::RestoreCamp()
+{
+	FMapRecord& Record = Records.FindOrAdd(CurrentMap);
+	UNomadsCampsite* Camp = UNomadsCampsite::Get(this);
+	if (!Camp || (Record.Sites.IsEmpty() && Record.Loose.IsEmpty()))
+	{
+		return;
+	}
+	const double DaysAway = FMath::Max(0.0, GetDay() - Record.LeftOnDay);
+	TArray<AActor*> Back;
+	for (const FSiteRecord& Saved : Record.Sites)
+	{
+		ANomadsSite* Site = ANomadsSite::Designate(this, Saved.Kind, Saved.Location);
+		if (Site)
+		{
+			Site->Finish();
+			Site->SetFuel(0.0f); // out until somebody brings wood
+		}
+		else
+		{
+			UE_LOG(LogNomads, Warning, TEXT("Journey: a site at %s could not be put back"), *Saved.Location.ToCompactString());
+		}
+		AActor* Built = Site ? Site->GetFinishedActor() : nullptr;
+		if (ANomadsResourcePatch* Patch = Cast<ANomadsResourcePatch>(Built))
+		{
+			for (const TPair<ENomadsResourceType, int32>& Stored : Saved.Stock)
+			{
+				Patch->Deposit(Stored.Key, Stored.Key == ENomadsResourceType::Plants
+					? SpoilPlants(Stored.Value, Saved.Location, Record, DaysAway) : Stored.Value);
+			}
+		}
+		Back.Add(Built);
+	}
+	for (const FLooseRecord& Saved : Record.Loose)
+	{
+		const int32 Count = Saved.Type == ENomadsResourceType::Plants ? SpoilPlants(Saved.Amount, Saved.Location, Record, DaysAway) : Saved.Amount;
+		Back.Add(Count > 0 ? Camp->RestoreLoose(Saved.Type, Count, Saved.Location, Saved.PileLook.Get(), Saved.PileScale) : nullptr);
+	}
+	RestoreMemoriesOf(Record, MapActor->GetLayout().Things.Num(), Back);
 }
 
 void UNomadsJourneySubsystem::UpdateBodies()
@@ -885,6 +963,7 @@ void UNomadsJourneySubsystem::FinishChange(bool bNavMeshDone)
 	}
 	else
 	{
+		RestoreCamp();
 		const TArray<ANomadsUnit*> Nomads = GetNomads(/*bAliveOnly*/ true);
 		bAnyoneAlive = !Nomads.IsEmpty();
 		for (ANomadsUnit* Nomad : Nomads)

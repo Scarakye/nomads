@@ -5,7 +5,10 @@ Paths are under `nomads_v1/Source/nomads_v1/`.
 
 ## Progress
 - **Done (code ready):** site logic · search (`Search/*`, `AI/NomadsSearchNodes.*`) · food and water only from discovered sources, zone sources first (`Survival/*`) · `RememberEverything()` and ground forgotten on a map change (`Memory/*`).
-- **Next:** after build 2: `ms4-search-tests/run.ps1` with `t12_t14_site_search` (-TimeoutSec 500) and `t16_twenty` (2400); both syntax-checked only. Then the old checks, QA.
+- **Old checks:** the 2 certain ones are corrected (`thirst_tier.py`).
+- **Now (21:26 UTC):** `t12_t14_site_search` queued in the background; it starts when the test copy's lock is free (art captures, up to 15 min).
+- **Next:** fix what it finds, then `t16_twenty` (-TimeoutSec 2400, only when the copy is free and no build is announced), then QA.
+- **To fix when no `build.lock` (asked by Behaviour):** `NomadsSite.cpp` `AddNomad`: for a nomad already on the site, call `Unit->JoinSite(this, true)` when `bByPlayer`, so a right-click makes it the player's.
 - **Files open:** none.
 
 ## Interface for Behaviour

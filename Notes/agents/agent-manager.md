@@ -182,6 +182,8 @@ No third test Editor (answered 2026-12-23).
 - **What it would save:** at most about 10 % of Claude's token use (a calculation: a fresh start at 250k everywhere). Use, unweighted by model: lanes A and B 38 %, QA 28 %, the Producers 26 %.
 
 ## Lessons
+- 2026-12-27 21:26 · MS4: the Producer, new at 20:46 UTC, stood at 273k 40 min later, and lane Behaviour (new at 20:48) at 340k, still inside its first big target. `dash.py` tells them, but neither had refreshed. At build 2 the Agent Manager
+  asked the Producer to refresh. Watch: how fast a lane fills in one target, and whether the Producer checks sizes at every build point.
 - 2026-12-24 09:22 · MS3, Claude limit from 02:36 to 04:00 UTC: Codex had only one interrupted target to take over (T23, done at 02:41), then nothing ran for 78 min, although tests were waiting (T12, T16 to T18, lanes A, B, D).
   User's yes, 2026-12-24: during a limit, Codex also runs the waiting tests, and QA judges the results afterwards. In `milestones.md`, "When Claude runs out of usage", step 5, and `milestone-watch.md` (untested).
 - 2026-12-24 08:36 · MS3's final regression took 80 min instead of 35: 37 old checks were red on purpose, because MS3 had changed the rules they test, and each had to be looked at. It also started at 06:40 UTC, while the lanes had

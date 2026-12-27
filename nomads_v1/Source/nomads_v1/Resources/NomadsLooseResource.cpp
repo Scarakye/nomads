@@ -12,6 +12,8 @@ void ANomadsLooseResource::Init(ENomadsResourceType Type, int32 Count, UStaticMe
 {
 	ResourceType = Type;
 	Amount = Count;
+	PileMesh = PileLook;
+	PileSize = PileScale;
 
 	if (PileLook && !Art)
 	{

@@ -30,6 +30,7 @@
 #include "Environment/NomadsTimeWeather.h"
 #include "Discovery/NomadsDiscovery.h"
 #include "World/NomadsJourneySubsystem.h"
+#include "Campsite/NomadsSite.h"
 
 ANomadsUnit::ANomadsUnit()
 {
@@ -368,6 +369,10 @@ void ANomadsUnit::ConsumeAtPatch(ANomadsResourcePatch* Patch)
 	}
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
+	if (!bResumingOrder)
+	{
+		LeaveSite(); // the player wants something else
+	}
 	OrderPatch = Patch;
 	bMealAfterDelivery = false;
 	ClearGatherTarget(); // eating / drinking replaces any gather job
@@ -421,6 +426,7 @@ namespace
 		case ENomadsOrderKind::Deliver: return NomadsTags::Unit_State_Delivering;
 		case ENomadsOrderKind::Rescue:  return NomadsTags::Unit_State_Rescuing;
 		case ENomadsOrderKind::Leave:   return NomadsTags::Unit_State_Leaving;
+		case ENomadsOrderKind::Build:   return NomadsTags::Unit_State_Building;
 		default:                        return FGameplayTag();
 		}
 	}
@@ -465,6 +471,11 @@ void ANomadsUnit::GatherResource(ANomadsResource* Resource)
 	}
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
+	bGatheringForSite = false; // before LeaveSite: ordered to the very same resource, the work done stays
+	if (!bResumingOrder)
+	{
+		LeaveSite(); // the player wants something else
+	}
 	if (Resource != GatherTarget.Get())
 	{
 		// A new job starts from scratch; the same job keeps its work.
@@ -518,6 +529,7 @@ void ANomadsUnit::SetGatherTarget(ANomadsResource* Resource)
 		bHasStandPoint = false; // the old resource's spot (see GatherResource)
 	}
 	GatherTarget = Resource;
+	bGatheringForSite = false;
 	bGatherJobOrdered = false; // chosen by the nomad itself (e.g. spotted while wandering)
 	if (bNewJob && Resource)
 	{
@@ -545,6 +557,10 @@ void ANomadsUnit::MeetNomad(ANomadsUnit* Target)
 	}
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
+	if (!bResumingOrder)
+	{
+		LeaveSite(); // the player wants something else
+	}
 	MeetTarget = Target;
 	ClearGatherTarget(); // an order replaces any gather job
 	ClearDeliveryOrder();
@@ -590,6 +606,10 @@ void ANomadsUnit::OrderDeliverToStockpile(AActor* Stockpile)
 		return;
 	}
 	ReleaseHold();
+	if (!bResumingOrder)
+	{
+		LeaveSite(); // the player wants something else
+	}
 	ClearMeetTarget();
 	DeliverPatch = Patch;
 	// The gather job is kept: Deliver > Succeeded + Has Gather Job -> Approach, so it goes back to work afterwards.
@@ -1068,6 +1088,10 @@ FText ANomadsUnit::GetTaskText() const
 	{
 		Text = Survival->GetActivityText();
 	}
+	if (UnitState == NomadsTags::Unit_State_Building && SiteJob.IsValid() && SiteJob->IsFinished())
+	{
+		Text = TEXT("Feeding the fire");
+	}
 	if (bHeldStill)
 	{
 		Text = TEXT("Held"); // cheat: hold still
@@ -1219,6 +1243,10 @@ UAnimSequence* ANomadsUnit::GetPoseAnimation(bool& bOutLoop) const
 	{
 		return GetGatherAnimation();
 	}
+	if (bWorkingOnSite && !bHeldStill)
+	{
+		return BuildAnimation.IsNull() ? GetGatherAnimation() : LoadAnim(BuildAnimation);
+	}
 	if (bConsuming)
 	{
 		return LoadAnim(ConsumeAnimation);
@@ -1328,9 +1356,17 @@ ENomadsOrderKind ANomadsUnit::GetActiveOrder() const
 	// A gather order lasts as long as the ordered job (delivery trips and meals included). The others end in SetUnitState.
 	if (ActiveOrderKind == ENomadsOrderKind::Gather)
 	{
-		return bGatherJobOrdered && HasGatherTarget() ? ENomadsOrderKind::Gather : ENomadsOrderKind::None;
+		if (bGatherJobOrdered && HasGatherTarget())
+		{
+			return ENomadsOrderKind::Gather;
+		}
 	}
-	return ActiveOrderKind;
+	else if (ActiveOrderKind != ENomadsOrderKind::None)
+	{
+		return ActiveOrderKind;
+	}
+	// A site job lasts through everything in between (MS4 T12). While it waits for a rest it isn't being carried out.
+	return SiteJob.IsValid() && QueuedOrderKind == ENomadsOrderKind::None ? ENomadsOrderKind::Build : ENomadsOrderKind::None;
 }
 
 void ANomadsUnit::BecomeExhausted()
@@ -1490,6 +1526,16 @@ void ANomadsUnit::ResumeOrder(ENomadsOrderKind Kind)
 			AddLogEntry(TEXT("Queued order dropped: nobody left to rescue"));
 		}
 		break;
+	case ENomadsOrderKind::Build:
+		if (SiteJob.IsValid())
+		{
+			AddLogEntry(FString::Printf(TEXT("Resuming order: %s"), *DescribeOrder(Kind)));
+			if (UStateTreeAIComponent* Brain = GetRunningBrain())
+			{
+				Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Build);
+			}
+		}
+		break;
 	default:
 		break;
 	}
@@ -1513,6 +1559,8 @@ FString ANomadsUnit::DescribeOrder(ENomadsOrderKind Kind) const
 		return TEXT("deliver to the stockpile");
 	case ENomadsOrderKind::Leave:
 		return TEXT("leave");
+	case ENomadsOrderKind::Build:
+		return FString::Printf(TEXT("%s the %s"), SiteJob.IsValid() && SiteJob->IsFinished() ? TEXT("feed") : TEXT("build"), GetSiteName(SiteJob.Get()));
 	default:
 		return TEXT("nothing");
 	}
@@ -1530,6 +1578,7 @@ void ANomadsUnit::SetHeldStill(bool bHeld, bool bLog)
 		return;
 	}
 	bHeldStill = true;
+	LeaveSite();
 	SuspendedOrderKind = ENomadsOrderKind::None;
 	// Stop the brain (no more wandering / eating / auto-gather) and the walk in progress.
 	if (UStateTreeAIComponent* Brain = GetRunningBrain())
@@ -1622,6 +1671,10 @@ void ANomadsUnit::MoveToLocation(const FVector& Goal)
 	}
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
+	if (!bResumingOrder)
+	{
+		LeaveSite(); // the player wants something else
+	}
 	OrderGoal = Goal;
 	ClearGatherTarget(); // a move order replaces any gather job
 	ClearMeetTarget();
@@ -1782,6 +1835,7 @@ void ANomadsUnit::DropEverything()
 	}
 	StopMove();
 	bHeldStill = false;
+	LeaveSite(); // someone else takes over
 	ClearGatherTarget();
 	bGatherJobOrdered = false;
 	ClearMeetTarget();
@@ -1819,6 +1873,7 @@ void ANomadsUnit::GetUp()
 void ANomadsUnit::Die(const TCHAR* CheatCause)
 {
 	const bool bThirst = Survival->GetNeedAmount(ENomadsResourceType::Water) >= Survival->GetCollapseThreshold();
+	LeaveSite();
 	bDead = true;
 	bCollapsed = false;
 	const FString Cause = CheatCause ? CheatCause : bThirst ? TEXT("Died of thirst") : TEXT("Died of hunger");
@@ -1904,6 +1959,10 @@ void ANomadsUnit::RescueNomad(ANomadsUnit* Target)
 	}
 	const bool bWasAutonomous = GetActiveOrder() == ENomadsOrderKind::None; // read before this order changes anything
 	ReleaseHold();
+	if (!bResumingOrder)
+	{
+		LeaveSite(); // the player wants something else
+	}
 	RescueTarget = Target;
 	ClearMeetTarget();
 	ClearDeliveryOrder(); // the gather job is kept: it goes back to it afterwards
@@ -2110,7 +2169,7 @@ void ANomadsUnit::SuspendOrder()
 	const bool bWasWaiting = QueuedOrderKind != ENomadsOrderKind::None;
 	const ENomadsOrderKind Kind = bWasWaiting ? QueuedOrderKind : GetActiveOrder();
 	QueuedOrderKind = ENomadsOrderKind::None;
-	if (Kind != ENomadsOrderKind::None && Kind != ENomadsOrderKind::Rescue && (Kind != ENomadsOrderKind::Gather || bWasWaiting))
+	if (Kind != ENomadsOrderKind::None && Kind != ENomadsOrderKind::Rescue && ((Kind != ENomadsOrderKind::Gather && Kind != ENomadsOrderKind::Build) || bWasWaiting))
 	{
 		SuspendedOrderKind = Kind;
 		bSuspendedWasWaiting = bWasWaiting;
@@ -2120,7 +2179,7 @@ void ANomadsUnit::SuspendOrder()
 		}
 		AddLogEntry(FString::Printf(TEXT("Order paused to help: %s"), *DescribeOrder(Kind)));
 	}
-	// An ordered gather job under way is kept as it is: the tree goes back to it by itself.
+	// An ordered gather job or a site job under way is kept as it is: the tree goes back to it by itself.
 	ActiveOrderKind = !bWasWaiting && bGatherJobOrdered && HasGatherTarget() ? ENomadsOrderKind::Gather : ENomadsOrderKind::None;
 }
 
@@ -2200,8 +2259,8 @@ bool ANomadsUnit::ShouldGoToLight() const
 	}
 	if (UnitState == NomadsTags::Unit_State_Delivering)
 	{
-		const ANomadsResourcePatch* Patch = ChooseDropOffPatch();
-		return !(Patch && IsTargetLit(Patch));
+		const AActor* Target = ChooseDropOffTarget();
+		return !(Target && IsTargetLit(Target));
 	}
 	return !GetTimeWeather()->IsLit(GetActorLocation());
 }
@@ -2238,11 +2297,11 @@ bool ANomadsUnit::CanDoGatherJob() const
 	{
 		return true;
 	}
-	// A full bag means the next step is the stockpile, so that is what has to be lit.
+	// A full bag means the next step is the stockpile (or a site that needs it), so that is what has to be lit.
 	if (IsCarryFull())
 	{
-		const ANomadsResourcePatch* Patch = ChooseDropOffPatch();
-		return Patch && IsTargetLit(Patch);
+		const AActor* Target = ChooseDropOffTarget();
+		return Target && IsTargetLit(Target);
 	}
 	return IsTargetLit(GatherTarget.Get());
 }
@@ -2298,7 +2357,7 @@ void ANomadsUnit::RollBoredom()
 	bBoredDelivers = false;
 	ActionBoredIn = -1.0f; // a work site's timer of an earlier job must not drop this one
 	const ANomadsResource* Resource = GatherTarget.Get();
-	if (!HasGatherTarget() || (bGatherJobOrdered && IsBoredPause()))
+	if (!HasGatherTarget() || ((bGatherJobOrdered || SiteJob.IsValid()) && IsBoredPause()))
 	{
 		return; // no job, or ordered while bored: that order is carried out (MS3 T2)
 	}
@@ -2346,7 +2405,8 @@ bool ANomadsUnit::GetsBoredNow()
 	BoredUntil = GetWorld()->GetTimeSeconds() + BoredPauseSeconds;
 	AddLogEntry(FString::Printf(TEXT("Got bored of gathering %s: %s%s"), *ANomadsResource::GetResourceTypeName(Type),
 		bBoredDelivery ? *FString::Printf(TEXT("delivering %s"), *UnitBagSummary(this)) : TEXT("wandering off"),
-		bGatherJobOrdered ? TEXT(" (dropped your order)") : TEXT("")));
+		bGatherJobOrdered ? TEXT(" (dropped your order)") : SiteJob.IsValid() ? TEXT(" (left the building to the others)") : TEXT("")));
+	LeaveSite();
 	ClearGatherTarget();
 	bGatherJobOrdered = false;
 	return true;
@@ -2357,7 +2417,8 @@ void ANomadsUnit::GetActionTags(ENomadsActionSource& OutSource, ENomadsActionKin
 	// Who: ordered only while it does the very thing asked for. A meal, rest or delivery on the way there is its own.
 	const ENomadsOrderKind Order = GetActiveOrder();
 	// (StateForOrder has no gather entry on purpose: a gather job outlives its state, see SetUnitState.)
-	const FGameplayTag OrderedState = Order == ENomadsOrderKind::Gather ? FGameplayTag(NomadsTags::Unit_State_Gathering) : StateForOrder(Order);
+	const FGameplayTag OrderedState = Order == ENomadsOrderKind::Gather || (Order == ENomadsOrderKind::Build && IsGatheringForSite())
+		? FGameplayTag(NomadsTags::Unit_State_Gathering) : StateForOrder(Order);
 	OutSource = Order != ENomadsOrderKind::None && UnitState == OrderedState
 		? ENomadsActionSource::Ordered : ENomadsActionSource::Autonomous;
 	const bool bMovingWithTribe = bLeaving && UnitState == NomadsTags::Unit_State_Leaving;
@@ -2456,6 +2517,10 @@ bool ANomadsUnit::GetsBoredOfAction(float DeltaSeconds)
 	{
 		What = TEXT("working at the ") + ANomadsResource::GetResourceTypeName(GatherTarget->GetResourceType());
 	}
+	else if (UnitState == NomadsTags::Unit_State_Building)
+	{
+		What = FString(TEXT("building the ")) + GetSiteName(SiteJob.Get());
+	}
 	BoredUntil = GetWorld()->GetTimeSeconds() + BoredPauseSeconds;
 	// The dropped action's line must not end in "took ...". Gathering, delivering and meeting keep theirs open: the state
 	// change turns "Heading to ..." into what happened.
@@ -2465,13 +2530,15 @@ bool ANomadsUnit::GetsBoredOfAction(float DeltaSeconds)
 		ActivityLog->CloseLine(UnitState);
 	}
 	AddLogEntry(FString::Printf(TEXT("Got bored of %s: wandering off%s"), *What,
-		ActionBoredOrder != ENomadsOrderKind::None ? TEXT(" (dropped your order)") : TEXT("")));
+		ActionBoredOrder == ENomadsOrderKind::Build ? TEXT(" (left it to the others)")
+		: ActionBoredOrder != ENomadsOrderKind::None ? TEXT(" (dropped your order)") : TEXT("")));
 
 	// Drop it. The bag stays as it is; a kept gather job goes too, else it would walk straight back to work.
 	if (ActionBoredOrder != ENomadsOrderKind::None)
 	{
 		ActiveOrderKind = ENomadsOrderKind::None;
 	}
+	LeaveSite();
 	if (UnitState == NomadsTags::Unit_State_Gathering || UnitState == NomadsTags::Unit_State_Delivering)
 	{
 		ClearGatherTarget();
@@ -2649,6 +2716,8 @@ void ANomadsUnit::BeginJourney()
 	}
 	bLeaving = true;
 	bPacked = false;
+	PackedAt.Reset();
+	LeaveSite();
 	if (IsDown())
 	{
 		return; // it goes by itself once it is up again
@@ -2686,10 +2755,13 @@ void ANomadsUnit::EndJourney(bool bArrived)
 {
 	bLeaving = false;
 	bPacked = false;
+	PackedAt.Reset();
 	if (!bArrived)
 	{
 		return; // cancelled: the task ends by itself, a meal, rescue or single order under way goes on
 	}
+	LeaveSite();
+	SiteRetryTime = 0.0f;
 	ClearGatherTarget();
 	ClearMeetTarget();
 	ClearWatchTarget();

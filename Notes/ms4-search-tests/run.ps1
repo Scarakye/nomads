@@ -15,6 +15,8 @@ if (@(Get-Process UnrealEditor, UnrealEditor-Cmd -ErrorAction SilentlyContinue).
 if (-not $Real) {
 	python "$PSScriptRoot\..\qa-harness\sync_test_copy.py" tests
 	if ($LASTEXITCODE -ne 0) { exit 2 }
+	# Somebody may have taken the lock while the scripts were copied.
+	if (Test-Path "$locks\editor.lock") { "BUSY: a lock is held in $root"; exit 2 }
 }
 $out = "$root\nomads_v1\Saved\SearchTests"
 New-Item -ItemType Directory -Force $out | Out-Null

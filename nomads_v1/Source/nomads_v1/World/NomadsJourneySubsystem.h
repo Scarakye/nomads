@@ -8,6 +8,8 @@
 #include "NomadsJourneySubsystem.generated.h"
 
 class ANomadsMap;
+class UStaticMesh;
+enum class ENomadsSiteKind : uint8;
 class ANomadsResourcePatch;
 class ANomadsTimeWeather;
 class ANomadsUnit;
@@ -125,6 +127,23 @@ private:
 		float Seconds = 0.0f;
 	};
 
+	/** A finished campfire or stockpile the tribe left behind (T8). Unfinished sites are not kept. */
+	struct FSiteRecord
+	{
+		ENomadsSiteKind Kind;
+		FVector Location = FVector::ZeroVector;
+		TMap<ENomadsResourceType, int32> Stock;
+	};
+	/** A heap left on the ground. */
+	struct FLooseRecord
+	{
+		ENomadsResourceType Type;
+		int32 Amount = 0;
+		FVector Location = FVector::ZeroVector;
+		TWeakObjectPtr<UStaticMesh> PileLook;
+		FVector PileScale = FVector::OneVector;
+	};
+
 	/** One visited map, as the tribe left it. Things go by their number in the layout: the actors themselves are gone. */
 	struct FMapRecord
 	{
@@ -134,9 +153,10 @@ private:
 		TArray<int32> Amounts;
 		/** Per thing: the part of a unit (below 1) that has grown but doesn't show yet. Kept from visit to visit, so many short absences add up. */
 		TArray<float> Owed;
-		TMap<ENomadsResourceType, int32> Stock;
-		/** The same for the stored plants: the part of a unit that has spoiled but is still counted. */
-		float SpoilOwed = 0.0f;
+		TArray<FSiteRecord> Sites;
+		TArray<FLooseRecord> Loose;
+		/** Per stockpile or heap of plants, by its place: the part of a unit that has spoiled but is still counted. */
+		TMap<FIntPoint, float> SpoilOwed;
 		TMap<TObjectKey<ANomadsUnit>, TMap<int32, FNomadsMemory>> Memories;
 	};
 
@@ -170,6 +190,12 @@ private:
 	void SaveMap();
 	/** Puts the current map back to how it was left, plus what the days away have changed. */
 	void RestoreMap();
+	/** Campfires, stockpiles and heaps. Needs the NavMesh, so it runs when the map change finishes. */
+	void RestoreCamp();
+	/** Gives the nomads back what they knew about these things; Things[i] is thing number First + i. */
+	void RestoreMemoriesOf(const FMapRecord& Record, int32 First, const TArray<AActor*>& Things);
+	/** What is left of stored or heaped plants after DaysAway. */
+	int32 SpoilPlants(int32 Count, const FVector& Place, FMapRecord& Record, double DaysAway) const;
 	/** Bodies on this map: as they are, then a skeleton, then dust. The ones on other maps are hidden. */
 	void UpdateBodies();
 	void FinishChange(bool bNavMeshDone);

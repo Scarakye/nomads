@@ -80,7 +80,7 @@ async def body():
         H.ok("t2_%s_unfinished" % s.get_name(), not s.is_finished() and s.get_finished_actor() is None)
 
     # T5: paint and erase. The zone itself is the World lane's.
-    campsite = ue.SubsystemBlueprintLibrary.get_world_subsystem(w, ue.NomadsCampsite)
+    campsite = ue.NomadsCampsite.get(w)
     far = flat(start, 3500.0, 3500.0)  # outside every site's circle
     ctrl.start_build_tool(TOOL.PAINT_ZONE)
     was_inside = campsite.is_inside(far)
@@ -107,6 +107,27 @@ async def body():
             H.ok("t12_has_" + name, widget_of(w, ue.NomadsSitePanelWidget, name) is not None)
         ctrl.select_unit(nomads[0], False)
         H.ok("t12_selecting_a_nomad_drops_the_site", ctrl.get_selected_site() is None)
+
+    # Art slots: the imported icons and the see-through material.
+    found = ue.WidgetLibrary.get_all_widgets_of_class(w, menu, False)
+    for name in ("build_icon", "campfire_icon", "stockpile_icon", "zone_icon", "erase_icon"):
+        H.ok("art_" + name, bool(found) and found[0].get_editor_property(name) is not None)
+    settings = ue.load_asset("/Game/Nomads/Data/DA_NomadsCamp")
+    H.ok("art_ghost_material_set", settings is not None and settings.get_editor_property("ghost_material") is not None,
+         "empty = the preview is solid, not see-through")
+
+    # Finish (Behaviour and Search build on it): the real building appears and leads back to its site.
+    for s in sites(w):
+        name = s.get_kind().name
+        s.finish()
+        built = s.get_finished_actor()
+        H.ok("finish_%s_builds" % name, s.is_finished() and built is not None)
+        if built:
+            H.ok("finish_%s_found_from_building" % name, ue.NomadsSite.find_for(built) == s)
+            ctrl.select_environment_actor(built)
+            H.ok("finish_%s_building_selects_site" % name, ctrl.get_selected_site() == s)
+            ctrl.select_site(s)
+    await H.sleep(1.0)
 
     ue.AutomationLibrary.take_high_res_screenshot(1920, 1080, OUT + "menu.png")
     await H.sleep(3.0)

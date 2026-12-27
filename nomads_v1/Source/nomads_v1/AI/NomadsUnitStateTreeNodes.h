@@ -271,7 +271,7 @@ struct FNomadsDropOffTaskData
 	/** The load is dropped and the order to eat / drink was sent: wait for the tree to switch. */
 	bool bWaitingForMeal = false;
 
-	uint8 Phase = 0; // 0 = walk, 1 = putting down, 2 = taking supplies along (named in the .cpp)
+	uint8 Phase = 0; // named in the .cpp
 	TWeakObjectPtr<ANomadsResourcePatch> Patch; // where it was dropped
 	TWeakObjectPtr<ANomadsSite> Site; // a campfire that needs something in the bag comes first (MS4 T13)
 };

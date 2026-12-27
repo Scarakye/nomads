@@ -24,6 +24,14 @@ public:
 	 */
 	void Init(ENomadsResourceType Type, int32 Count, UStaticMesh* Art, UStaticMesh* PileLook, const FVector& PileScale);
 
+	/** For the map record: the stored pile's mesh and size it was made with (null = none). */
+	UStaticMesh* GetPileLook() const { return PileMesh; }
+	FVector GetPileScale() const { return PileSize; }
+
 	/** More of the same, dropped on the same spot. */
 	void AddUnits(int32 Count);
+
+private:
+	UPROPERTY() TObjectPtr<UStaticMesh> PileMesh;
+	FVector PileSize = FVector::OneVector;
 };

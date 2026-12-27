@@ -12,6 +12,8 @@
 #include "StateTreeExecutionContext.h"
 #include "EngineUtils.h"
 #include "World/NomadsJourneySubsystem.h"
+#include "Campsite/NomadsCampsite.h"
+#include "Campsite/NomadsSite.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(NomadsUnitStateTreeNodes)
 
@@ -507,6 +509,15 @@ namespace
 		return false;
 	}
 
+	/** A builder looks for another one next, instead of walking to the same one again and again. */
+	void NoteFailedForSite(ANomadsUnit* Unit, const ANomadsResource* Resource)
+	{
+		if (Unit->IsGatheringForSite())
+		{
+			Unit->NoteNoRoom(Resource);
+		}
+	}
+
 	/** Gives this resource up for something else, and leaves it out of its own choices for a while. */
 	EStateTreeRunStatus DoSomethingElse(ANomadsUnit* Unit, const ANomadsResource* Resource)
 	{
@@ -580,12 +591,14 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::EnterState(FStateTreeExecutionCon
 		}
 		UE_LOG(LogNomads, Log, TEXT("%s gave up on %s: no reachable spot around it."), *Unit->GetName(), *Resource->GetName());
 		Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Couldn't reach %s: no spot to stand on (gave up the job)"), *JobTypeName(Unit)), TEXT(" after"));
+		NoteFailedForSite(Unit, Resource);
 		Unit->ClearGatherTarget();
 		return EStateTreeRunStatus::Failed;
 	}
 	Data.BestGap = DistanceToSpot(Unit);
 	Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Heading to %s (%s, %.0f m)"), *JobTypeName(Unit),
-		Unit->IsGatherJobOrdered() ? TEXT("ordered") : TEXT("own choice"), Data.BestGap / 100.0f), TEXT(" for"));
+		Unit->IsGatheringForSite() ? *FString::Printf(TEXT("for the %s"), ANomadsUnit::GetSiteName(Unit->GetSite()))
+			: Unit->IsGatherJobOrdered() ? TEXT("ordered") : TEXT("own choice"), Data.BestGap / 100.0f), TEXT(" for"));
 	return EStateTreeRunStatus::Running;
 }
 
@@ -600,6 +613,11 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::Tick(FStateTreeExecutionContext& 
 	if (!Unit->HasGatherTarget())
 	{
 		Unit->ClearGatherTarget(); // someone else emptied it on the way
+		return EStateTreeRunStatus::Failed;
+	}
+	if (Unit->IsSiteNeedCovered())
+	{
+		Unit->ClearGatherTarget(); // others have brought enough meanwhile
 		return EStateTreeRunStatus::Failed;
 	}
 	if (Unit->AreFeetHeld())
@@ -683,6 +701,7 @@ EStateTreeRunStatus FNomadsMoveToResourceTask::Tick(FStateTreeExecutionContext& 
 		*Unit->GetName(), *Resource->GetName(), Data.Retries,
 		FVector::Dist2D(Unit->GetActorLocation(), Resource->GetClosestPointTo(Unit->GetActorLocation())) - Unit->GetCapsuleComponent()->GetScaledCapsuleRadius());
 	Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Couldn't reach %s after %d tries (gave up the job)"), *JobTypeName(Unit), Data.Retries), TEXT(" after"));
+	NoteFailedForSite(Unit, Resource);
 	Unit->ClearGatherTarget(); // no reachable spot: give up the job
 	return EStateTreeRunStatus::Failed;
 }
@@ -789,6 +808,11 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 		Unit->ClearGatherTarget(); // ran out (maybe another nomad took the last unit): job done
 		return EStateTreeRunStatus::Succeeded;
 	}
+	if (Unit->IsSiteNeedCovered())
+	{
+		Unit->ClearGatherTarget(); // its site needs no more: back there with it
+		return EStateTreeRunStatus::Succeeded;
+	}
 	if (Unit->AreFeetHeld())
 	{
 		return EStateTreeRunStatus::Running; // hands and feet are busy: no work meanwhile
@@ -811,7 +835,7 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 
 	// The work done is kept on the unit, so a rest or a meal in between doesn't lose a nearly finished unit.
 	float Progress = Unit->GetGatherProgress() + DeltaTime;
-	const float SecondsPerUnit = FMath::Max(0.05f, Unit->GetGatherSecondsPerUnit());
+	const float SecondsPerUnit = FMath::Max(0.05f, Unit->GetSecondsPerUnitOf(Unit->GetGatherTarget()));
 	while (Progress >= SecondsPerUnit)
 	{
 		if (Unit->IsCarryFull())
@@ -823,22 +847,29 @@ EStateTreeRunStatus FNomadsHarvestTask::Tick(FStateTreeExecutionContext& Context
 		ANomadsResource* Resource = Unit->GetGatherTarget();
 		const ENomadsResourceType Type = Resource->GetResourceType(); // read before taking: the last unit removes it
 		const bool bLastUnit = Resource->GetAmount() <= 1;
+		const UNomadsCampsite* Camp = UNomadsCampsite::Get(Unit);
+		const bool bLoose = Camp && Camp->GetPickUpSecondsPerUnit(Resource) > 0.0f;
 		const int32 Taken = Resource->TakeUnits(1);
 		// One line per unit (MS2 T9): it replaces the "Heading to ..." line. Closed, so nothing rewrites it later.
-		Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("Gathered 1 %s (%.0f s of work)"),
-			*ANomadsResource::GetResourceTypeName(Type), SecondsPerUnit), TEXT(""), true);
+		Unit->LogAction(NomadsTags::Unit_State_Gathering, FString::Printf(TEXT("%s 1 %s (%.0f s of work)"),
+			bLoose ? TEXT("Picked up") : TEXT("Gathered"), *ANomadsResource::GetResourceTypeName(Type), SecondsPerUnit), TEXT(""), true);
 		if (UNomadsActivityLogComponent* Log = Unit->GetActivityLog())
 		{
 			Log->CloseLine(NomadsTags::Unit_State_Gathering);
 		}
 		Unit->AddCarried(Type, Taken);
-		if (UNomadsJourneySubsystem* Journey = UNomadsJourneySubsystem::Get(Unit))
+		if (UNomadsJourneySubsystem* Journey = bLoose ? nullptr : UNomadsJourneySubsystem::Get(Unit)) // loose: it was counted when it was gathered
 		{
 			Journey->NotifyGathered(Type, Taken);
 		}
 		if (bLastUnit)
 		{
 			Unit->ClearGatherTarget(); // also resets the progress
+			return EStateTreeRunStatus::Succeeded;
+		}
+		if (Unit->IsSiteNeedCovered())
+		{
+			Unit->ClearGatherTarget();
 			return EStateTreeRunStatus::Succeeded;
 		}
 		if (Unit->GetsBoredNow())
@@ -865,6 +896,9 @@ namespace
 	constexpr uint8 DropWalk = 0;
 	constexpr uint8 DropPutDown = 1;
 	constexpr uint8 DropTake = 2;
+	constexpr uint8 DropToSite = 3; // a site needs something in the bag (MS4 T13): that comes first, the rest goes on to the stockpile
+	constexpr uint8 DropAtSite = 4;
+	constexpr float DropStandGap = 15.0f;
 
 	/** The load is down. When that movement is over: a meal (after an ORDERED delivery), or supplies to take along. */
 	EStateTreeRunStatus ContinueDelivery(ANomadsUnit* Unit, FNomadsDropOffTaskData& Data)
@@ -903,6 +937,74 @@ namespace
 		Unit->DropOffAll(Patch);
 		return ContinueDelivery(Unit, Data);
 	}
+
+	EStateTreeRunStatus StartPatchDelivery(ANomadsUnit* Unit, FNomadsDropOffTaskData& Data)
+	{
+		Data.Phase = DropWalk;
+		Data.Site = nullptr;
+		ANomadsResourcePatch* Patch = Unit->ChooseDropOffPatch(); // the ordered stockpile, else the nearest with room
+		if (!Patch)
+		{
+			Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't deliver: no stockpile has room"), TEXT(" after"));
+			return EStateTreeRunStatus::Failed; // no patch in the level, or all full
+		}
+		if (Unit->IsInDropOffReach(Patch))
+		{
+			return DeliverAt(Unit, Patch, Data);
+		}
+
+		// Aims for the near side of the patch (not its centre, where the piles are).
+		Data.MoveId = Unit->StartMoveToPatch(Patch, Data.AimFraction);
+		if (!Data.MoveId.IsValid())
+		{
+			Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't deliver: no path to the stockpile"), TEXT(" after"));
+			return EStateTreeRunStatus::Failed;
+		}
+		Unit->LogAction(NomadsTags::Unit_State_Delivering, FString::Printf(TEXT("Heading to stockpile to deliver %s (%.0f m)"), *BagSummary(Unit),
+			FVector::Dist2D(Unit->GetActorLocation(), Patch->GetActorLocation()) / 100.0f), TEXT(" for"));
+		return EStateTreeRunStatus::Running;
+	}
+
+	/** Does the site still lack something in the bag? */
+	bool DoesSiteNeedBag(const ANomadsUnit* Unit, const ANomadsSite* Site)
+	{
+		for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+		{
+			if (Unit->GetCarriedAmount(Type) > 0 && Site->GetMissing(Type) > 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** To a site that needs something in the bag, else to the stockpile. After a site: the rest. */
+	EStateTreeRunStatus StartDelivery(ANomadsUnit* Unit, FNomadsDropOffTaskData& Data)
+	{
+		const bool bBeenAtSite = Data.Phase == DropAtSite;
+		if (Unit->GetCarriedTotal() == 0)
+		{
+			return EStateTreeRunStatus::Succeeded; // nothing (left) to deliver
+		}
+		ANomadsSite* Site = Unit->IsDeliveryOrdered() ? nullptr : Unit->FindSiteForBag();
+		if (Site)
+		{
+			Data.MoveId = Unit->StartMoveToSite(Site, DropStandGap);
+			if (Data.MoveId.IsValid())
+			{
+				Data.Site = Site;
+				Data.Phase = DropToSite;
+				Unit->LogAction(NomadsTags::Unit_State_Delivering, FString::Printf(TEXT("Heading to the %s with %s (%.0f m)"), ANomadsUnit::GetSiteName(Site),
+					*BagSummary(Unit), FVector::Dist2D(Unit->GetActorLocation(), Site->GetActorLocation()) / 100.0f), TEXT(" for"));
+				return EStateTreeRunStatus::Running;
+			}
+		}
+		if (bBeenAtSite && !Unit->ChooseDropOffPatch())
+		{
+			return EStateTreeRunStatus::Succeeded; // no stockpile, but there is room in the bag again: back to work
+		}
+		return StartPatchDelivery(Unit, Data);
+	}
 }
 
 EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
@@ -918,46 +1020,7 @@ EStateTreeRunStatus FNomadsDropOffTask::EnterState(FStateTreeExecutionContext& C
 		return EStateTreeRunStatus::Failed;
 	}
 	Unit->ClearStandPoint(); // leaving the resource: free the spot for other nomads
-	if (Unit->GetCarriedTotal() == 0)
-	{
-		return EStateTreeRunStatus::Succeeded; // nothing to deliver
-	}
-	ANomadsResourcePatch* Patch = Unit->ChooseDropOffPatch(); // the ordered stockpile, else the nearest with room
-	if (!Patch)
-	{
-		Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't deliver: no stockpile has room"), TEXT(" after"));
-		return EStateTreeRunStatus::Failed; // no patch in the level, or all full
-	}
-	if (Unit->IsInDropOffReach(Patch))
-	{
-		return DeliverAt(Unit, Patch, Data);
-	}
-
-	// Aim for the near side of the patch (not its centre, where the piles are).
-	const FVector Centre = Patch->GetActorLocation();
-	FVector Dir = (Unit->GetActorLocation() - Centre).GetSafeNormal2D();
-	if (Dir.IsNearlyZero())
-	{
-		Dir = FVector::ForwardVector;
-	}
-	FVector Aim = Centre + Dir * Patch->GetRadius() * Data.AimFraction;
-	if (const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(Unit->GetWorld()))
-	{
-		FNavLocation NavPoint;
-		if (NavSys->ProjectPointToNavigation(Aim, NavPoint, FVector(100.0f, 100.0f, 200.0f)))
-		{
-			Aim = NavPoint.Location;
-		}
-	}
-	Data.MoveId = Unit->StartMove(Aim);
-	if (!Data.MoveId.IsValid())
-	{
-		Unit->LogAction(NomadsTags::Unit_State_Delivering, TEXT("Couldn't deliver: no path to the stockpile"), TEXT(" after"));
-		return EStateTreeRunStatus::Failed;
-	}
-	Unit->LogAction(NomadsTags::Unit_State_Delivering, FString::Printf(TEXT("Heading to stockpile to deliver %s (%.0f m)"), *BagSummary(Unit),
-		FVector::Dist2D(Unit->GetActorLocation(), Aim) / 100.0f), TEXT(" for"));
-	return EStateTreeRunStatus::Running;
+	return StartDelivery(Unit, Data);
 }
 
 EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
@@ -968,6 +1031,27 @@ EStateTreeRunStatus FNomadsDropOffTask::Tick(FStateTreeExecutionContext& Context
 		return EStateTreeRunStatus::Running;
 	}
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
+	if (Unit && Data.Phase == DropAtSite)
+	{
+		return Unit->IsPlayingAction() ? EStateTreeRunStatus::Running : StartDelivery(Unit, Data);
+	}
+	if (Unit && Data.Phase == DropToSite)
+	{
+		ANomadsSite* Site = Data.Site.Get();
+		if (!Site || !DoesSiteNeedBag(Unit, Site))
+		{
+			return StartDelivery(Unit, Data); // removed, or someone else was faster
+		}
+		if (Unit->IsInSiteReach(Site))
+		{
+			Unit->StopMove();
+			Unit->DropOffAtSite(Site);
+			Data.Phase = DropAtSite;
+			return EStateTreeRunStatus::Running;
+		}
+		bool bEnded = false;
+		return Unit->HasMoveFinished(Data.MoveId, bEnded) ? StartPatchDelivery(Unit, Data) : EStateTreeRunStatus::Running; // no way there
+	}
 	if (Unit && Data.Phase != DropWalk)
 	{
 		return ContinueDelivery(Unit, Data);
@@ -1005,6 +1089,10 @@ void FNomadsDropOffTask::ExitState(FStateTreeExecutionContext& Context, const FS
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	StopIfStillMoving(Unit, Data.MoveId);
+	if (Unit)
+	{
+		Unit->ClearStandPoint(); // its place at a site
+	}
 	// Sustained = a new delivery order re-entered this same state: keep that order's flag.
 	if (Unit && Transition.ChangeType != EStateTreeStateChangeType::Sustained)
 	{
@@ -1019,7 +1107,8 @@ bool FNomadsIsCarryFullCondition::TestCondition(FStateTreeExecutionContext& Cont
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	const ANomadsUnit* Unit = GetUnit(Data.AIController);
 	// A delivery order (player, RMB on a stockpile) counts as full, so the Deliver state runs with a part load.
-	const bool bFull = Unit && (Unit->IsCarryFull() || Unit->IsDeliveryOrdered() || Unit->IsBoredDelivery());
+	// A builder goes by its site's needs, not by its bag (MS4 T12).
+	const bool bFull = Unit && ((Unit->IsCarryFull() && !Unit->GetSite()) || Unit->IsDeliveryOrdered() || Unit->IsBoredDelivery());
 	return bFull != Data.bInvert;
 }
 
@@ -1066,22 +1155,7 @@ namespace
 	/** Walks towards the near side of the patch (like Drop Off). Returns the move id (invalid if it could not start). */
 	FAIRequestID StartMoveToPatch(ANomadsUnit* Unit, const ANomadsResourcePatch* Patch, float AimFraction)
 	{
-		const FVector Centre = Patch->GetActorLocation();
-		FVector Dir = (Unit->GetActorLocation() - Centre).GetSafeNormal2D();
-		if (Dir.IsNearlyZero())
-		{
-			Dir = FVector::ForwardVector;
-		}
-		FVector Aim = Centre + Dir * Patch->GetRadius() * AimFraction;
-		if (const UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(Unit->GetWorld()))
-		{
-			FNavLocation NavPoint;
-			if (NavSys->ProjectPointToNavigation(Aim, NavPoint, FVector(100.0f, 100.0f, 200.0f)))
-			{
-				Aim = NavPoint.Location;
-			}
-		}
-		return Unit->StartMove(Aim);
+		return Unit->StartMoveToPatch(Patch, AimFraction);
 	}
 
 	/** "drinking" / "eating" for the label. */
@@ -2020,13 +2094,13 @@ namespace
 		return Mode == ENomadsPackMode::SupplyOnly || Unit->GetCarriedTotal() == 0;
 	}
 
-	/** Nomads that share what is left in the stockpile: alive, leaving and not packed yet (the asking one included). */
-	int32 CountUnpacked(const UWorld* World)
+	/** Nomads that share what is left in this stockpile: alive, leaving and not packed there yet (the asking one included). */
+	int32 CountUnpacked(const UWorld* World, const ANomadsResourcePatch* Patch)
 	{
 		int32 Count = 0;
 		for (TActorIterator<ANomadsUnit> It(World); It; ++It)
 		{
-			Count += It->IsLeaving() && !It->HasPacked() && !It->IsDead() ? 1 : 0;
+			Count += It->IsLeaving() && !It->HasPacked() && !It->HasPackedAt(Patch) && !It->IsDead() ? 1 : 0;
 		}
 		return FMath::Max(1, Count);
 	}
@@ -2035,7 +2109,7 @@ namespace
 	void PackFrom(ANomadsUnit* Unit, ANomadsResourcePatch* Patch, ENomadsPackMode Mode)
 	{
 		UNomadsSurvivalComponent* Survival = Unit->GetSurvival();
-		const int32 Sharing = CountUnpacked(Unit->GetWorld());
+		const int32 Sharing = CountUnpacked(Unit->GetWorld(), Patch);
 		FString Packed;
 		FVector Pile = FVector::ZeroVector;
 		for (const ENomadsResourceType Type : { ENomadsResourceType::Water, ENomadsResourceType::Plants, ENomadsResourceType::Wood, ENomadsResourceType::Rock })
@@ -2079,6 +2153,81 @@ namespace
 		Data.MoveId = Journey->IsAtLeaveEdge(Unit) ? FAIRequestID::InvalidRequest : Unit->StartMove(Journey->GetLeaveSpot(Unit));
 		return EStateTreeRunStatus::Running;
 	}
+
+	/** Is it worth a visit after the first stockpile: does it hold something there is still room for? */
+	bool HasRoomForStock(const ANomadsUnit* Unit, const ANomadsResourcePatch* Patch, ENomadsPackMode Mode)
+	{
+		const UNomadsSurvivalComponent* Survival = Unit->GetSurvival();
+		for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+		{
+			if (Patch->GetStoredAmount(Type) > 0
+				&& ((Mode == ENomadsPackMode::AsMuchAsPossible && !Unit->IsCarryFull())
+					|| (Survival && UNomadsSurvivalComponent::IsSupplyType(Type) && Survival->GetSupply(Type) < Survival->GetMaxSupply())))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The next stockpile to pack at (MS4 T8): those with water or plants first, then the nearest. Null = done. */
+	ANomadsResourcePatch* FindNextPackStop(const ANomadsUnit* Unit, const UNomadsJourneySubsystem* Journey)
+	{
+		TArray<ANomadsResourcePatch*> Stockpiles;
+		Stockpiles.Add(Journey->GetStockpile());
+		if (const UNomadsCampsite* Camp = UNomadsCampsite::Get(Unit))
+		{
+			for (const ANomadsSite* Site : Camp->GetSites())
+			{
+				Stockpiles.AddUnique(IsValid(Site) ? Cast<ANomadsResourcePatch>(Site->GetFinishedActor()) : nullptr);
+			}
+		}
+		const ENomadsPackMode Mode = Journey->GetPackMode();
+		const bool bFirst = !Unit->HasPackedAnywhere(); // the bag goes down there, so there is room for everything
+		ANomadsResourcePatch* Best = nullptr;
+		double BestScore = TNumericLimits<double>::Max();
+		for (ANomadsResourcePatch* Patch : Stockpiles)
+		{
+			if (!IsValid(Patch) || Unit->HasPackedAt(Patch) || (bFirst ? HasNothingToPack(Unit, Patch, Mode) : !HasRoomForStock(Unit, Patch, Mode)))
+			{
+				continue;
+			}
+			const bool bFood = Patch->GetStoredAmount(ENomadsResourceType::Water) > 0 || Patch->GetStoredAmount(ENomadsResourceType::Plants) > 0;
+			const double Score = FVector::Dist2D(Unit->GetActorLocation(), Patch->GetActorLocation()) + (bFood ? 0.0 : 1000000.0);
+			if (Score < BestScore)
+			{
+				BestScore = Score;
+				Best = Patch;
+			}
+		}
+		return Best;
+	}
+
+	/** On to the next stockpile, or to the edge when there is none (left). */
+	EStateTreeRunStatus WalkToNextStop(ANomadsUnit* Unit, const UNomadsJourneySubsystem* Journey, FNomadsLeaveTaskData& Data)
+	{
+		while (ANomadsResourcePatch* Patch = Unit->HasPacked() ? nullptr : FindNextPackStop(Unit, Journey))
+		{
+			Data.Patch = Patch;
+			Data.Phase = LeaveToStockpile;
+			Data.MoveId = FAIRequestID::InvalidRequest;
+			Data.Timer = 0.0f;
+			Data.RetryWait = 0.0f;
+			Data.Closest = TNumericLimits<float>::Max();
+			if (!Unit->IsInDropOffReach(Patch))
+			{
+				Data.MoveId = StartMoveToPatch(Unit, Patch, Data.AimFraction);
+				if (!Data.MoveId.IsValid())
+				{
+					Unit->NotePackedAt(Patch); // no way there: leave with what it has
+					continue;
+				}
+			}
+			Unit->LogAction(NomadsTags::Unit_State_Leaving, TEXT("Packing for the move"), TEXT(" for"));
+			return EStateTreeRunStatus::Running;
+		}
+		return WalkToEdge(Unit, Journey, Data);
+	}
 }
 
 EStateTreeRunStatus FNomadsLeaveTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
@@ -2098,28 +2247,11 @@ EStateTreeRunStatus FNomadsLeaveTask::EnterState(FStateTreeExecutionContext& Con
 	// Set here, not only by the tree's "Set State" task: without this state "Should Leave" stays true and restarts the walk every tick.
 	Unit->SetUnitState(NomadsTags::Unit_State_Leaving);
 	Unit->ClearStandPoint();
-	ANomadsResourcePatch* Patch = Unit->HasPacked() ? nullptr : Journey->GetStockpile();
-	if (Patch && HasNothingToPack(Unit, Patch, Journey->GetPackMode()))
+	if (!Unit->HasPacked() && !Unit->HasPackedAnywhere() && Journey->GetStockpile() && !FindNextPackStop(Unit, Journey))
 	{
 		Unit->AddLogEntry(TEXT("Nothing to pack in the stockpile"));
-		Patch = nullptr;
 	}
-	if (Patch)
-	{
-		Data.Patch = Patch;
-		Data.Phase = LeaveToStockpile;
-		if (!Unit->IsInDropOffReach(Patch))
-		{
-			Data.MoveId = StartMoveToPatch(Unit, Patch, Data.AimFraction);
-			if (!Data.MoveId.IsValid())
-			{
-				return WalkToEdge(Unit, Journey, Data); // no way to the stockpile: leave with what it has
-			}
-		}
-		Unit->LogAction(NomadsTags::Unit_State_Leaving, TEXT("Packing for the move"), TEXT(" for"));
-		return EStateTreeRunStatus::Running;
-	}
-	return WalkToEdge(Unit, Journey, Data);
+	return WalkToNextStop(Unit, Journey, Data);
 }
 
 EStateTreeRunStatus FNomadsLeaveTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
@@ -2138,7 +2270,7 @@ EStateTreeRunStatus FNomadsLeaveTask::Tick(FStateTreeExecutionContext& Context, 
 	case LeaveToStockpile:
 		if (!Patch)
 		{
-			return WalkToEdge(Unit, Journey, Data);
+			return WalkToNextStop(Unit, Journey, Data);
 		}
 		if (!Unit->IsInDropOffReach(Patch))
 		{
@@ -2172,10 +2304,11 @@ EStateTreeRunStatus FNomadsLeaveTask::Tick(FStateTreeExecutionContext& Context, 
 				}
 			}
 			Unit->AddLogEntry(TEXT("Couldn't reach the stockpile: leaving without packing there"));
-			return WalkToEdge(Unit, Journey, Data);
+			Unit->NotePackedAt(Patch);
+			return WalkToNextStop(Unit, Journey, Data);
 		}
 		Unit->StopMove();
-		if (Journey->GetPackMode() == ENomadsPackMode::AsMuchAsPossible)
+		if (Journey->GetPackMode() == ENomadsPackMode::AsMuchAsPossible && !Unit->HasPackedAnywhere())
 		{
 			Unit->DropOffAll(Patch); // the bag goes down first, so that everyone gets a fair share of it
 		}
@@ -2190,13 +2323,13 @@ EStateTreeRunStatus FNomadsLeaveTask::Tick(FStateTreeExecutionContext& Context, 
 		if (Patch)
 		{
 			PackFrom(Unit, Patch, Journey->GetPackMode());
-			Unit->SetPacked(); // now, not after the take movement: the others' shares must not count this one
+			Unit->NotePackedAt(Patch); // now, not after the take movement: the others' shares must not count this one
 		}
 		Data.Phase = LeaveTaking;
 		return EStateTreeRunStatus::Running;
 
 	case LeaveTaking:
-		return Unit->IsPlayingAction() ? EStateTreeRunStatus::Running : WalkToEdge(Unit, Journey, Data);
+		return Unit->IsPlayingAction() ? EStateTreeRunStatus::Running : WalkToNextStop(Unit, Journey, Data);
 
 	default: // LeaveToEdge: walk to the own spot and wait there
 		if (Journey->IsAtLeaveEdge(Unit))

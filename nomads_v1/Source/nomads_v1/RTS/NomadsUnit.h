@@ -302,8 +302,8 @@ public:
 	bool HasPacked() const { return bPacked; }
 	void SetPacked() { bPacked = true; }
 	/** Done with this stockpile (packed there, or no way to it). With several it goes on to the next (MS4 T8). */
-	void NotePackedAt(const ANomadsResourcePatch* Patch) { PackedAt.AddUnique(Patch); }
-	bool HasPackedAt(const ANomadsResourcePatch* Patch) const { return PackedAt.Contains(Patch); }
+	void NotePackedAt(const ANomadsResourcePatch* Patch);
+	bool HasPackedAt(const ANomadsResourcePatch* Patch) const;
 	bool HasPackedAnywhere() const { return PackedAt.Num() > 0; }
 	/** Should it (go back to) leaving now? Read by the StateTree condition "Unit: Should Leave". */
 	bool ShouldLeave() const;

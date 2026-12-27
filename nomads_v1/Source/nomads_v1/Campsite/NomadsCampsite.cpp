@@ -561,6 +561,43 @@ ANomadsResource* UNomadsCampsite::DropLoose(ENomadsResourceType Type, int32 Coun
 	return SpawnLoose(Type, Count, Ground, nullptr, FVector::OneVector);
 }
 
+ANomadsResource* UNomadsCampsite::RestoreLoose(ENomadsResourceType Type, int32 Count, const FVector& Location, UStaticMesh* PileLook, const FVector& PileScale)
+{
+	return SpawnLoose(Type, Count, Location, PileLook, PileScale);
+}
+
+void UNomadsCampsite::ClearMap()
+{
+	const TArray<ANomadsSite*> Gone = GetSites();
+	Sites.Reset();
+	Painted.Clear();
+	for (ANomadsSite* Site : Gone)
+	{
+		AActor* Built = Site->GetFinishedActor();
+		if (Cast<ANomadsResourcePatch>(Built))
+		{
+			// A stockpile doesn't take its piles along.
+			for (TActorIterator<ANomadsResourcePile> It(GetWorld()); It; ++It)
+			{
+				if (It->GetOwner() == Built)
+				{
+					It->Destroy();
+				}
+			}
+		}
+		if (Built)
+		{
+			Built->Destroy();
+		}
+		Site->Destroy();
+	}
+	for (TActorIterator<ANomadsLooseResource> It(GetWorld()); It; ++It)
+	{
+		It->Destroy();
+	}
+	ZoneChanged();
+}
+
 float UNomadsCampsite::GetPickUpSecondsPerUnit(const AActor* Resource) const
 {
 	return Cast<ANomadsLooseResource>(Resource) ? UNomadsCampSettings::Get(this)->PickUpSecondsPerUnit : 0.0f;

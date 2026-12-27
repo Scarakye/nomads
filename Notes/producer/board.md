@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-27 21:02 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-27 21:28 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
@@ -25,6 +25,9 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 
 ## Next steps
 0. **MS4 is running** since 2026-12-27 20:59 UTC, on the user's "Then go". Everything about it: `Notes/milestones/M4-campsite.md`. The user's Editor stays closed. Every lane's message carries: "Run `dash.py start` when you begin a target and `dash.py done` when it is finished, in the same turn." At every build point: one message to the Dashboard Keeper for a full update.
+   - **Who tests where (from build 2 on):** World, then Search, in the test copy; Build menu in the real project (saves nothing). T16's 20 regions (27 min) run only when nobody else waits for the copy.
+   - **Behaviour (340k) gets a fresh session** now that T12 is "code ready": T13 is written too; the new one takes QA's findings, T6, T7 and the rescue search (partly written outside `Source/`), then T9, T10.
+   - **Build 3 is ready (21:27), the test copy still holds build 2** until somebody syncs it. Now: Search edits `AddNomad` (right-click on a nomad already picked) · Behaviour and Search test T12 and T13 · Codex starts the zone's edge when T4 has passed QA · slot owners bind Codex's art after QA (list: `Notes/art-ms4.md`).
 1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.
