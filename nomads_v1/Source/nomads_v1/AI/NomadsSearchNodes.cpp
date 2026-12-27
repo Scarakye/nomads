@@ -1,5 +1,6 @@
 #include "NomadsSearchNodes.h"
 
+#include "AI/NomadsGameplayTags.h"
 #include "AIController.h"
 #include "NomadsUnit.h"
 #include "Search/NomadsSearchComponent.h"
@@ -51,6 +52,8 @@ EStateTreeRunStatus FNomadsSearchTask::EnterState(FStateTreeExecutionContext& Co
 	{
 		return EStateTreeRunStatus::Failed;
 	}
+	// Set here, not only in ST_Nomad: without it the walk back to the zone takes a searching nomad for a free one.
+	Unit->SetUnitState(NomadsTags::Unit_State_Searching);
 	Search->BeginSearch();
 	if (!NomadsSearchNodesPrivate::WalkOn(*Unit, *Search, Data))
 	{

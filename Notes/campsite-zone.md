@@ -3,7 +3,7 @@
 Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
 Paths are below `nomads_v1/Source/nomads_v1/`. New folder `Campsite/`, shared with the other lanes.
 
-**Done:** T4 (own test 14/14, QA asked for build 4), T3, `DA_NomadsCamp`, loose resources, `RemoveSite`, T8 (in build 3), old scripts corrected for T3. **Next:** after Behaviour's turn in the test copy, run T3 (`verify_start`, `verify_no_camp`), T15 (`verify_remove`), T8 (`verify_move_on`); then QA; then bind Codex's assets. **Files open:** none.
+**Done:** T4 (own test 14/14, QA asked for build 4), T3, `DA_NomadsCamp` (`GhostMaterial` = `M_PreviewSite`, saved 2026-12-27; T2 passed QA), loose resources, `RemoveSite`, T8 (in build 3), old scripts corrected for T3. **Next:** after Behaviour's turn in the test copy, run T3 (`verify_start`, `verify_no_camp`), T15 (`verify_remove`), T8 (`verify_move_on`); then QA; bind `LooseMeshes` after T15, the fires after T13, `ZoneEdgeMaterial` after T4. **Files open:** none.
 
 ## Interface
 ```cpp

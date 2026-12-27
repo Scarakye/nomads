@@ -8,9 +8,9 @@ Offline production for parts 1–5 ran 27 December 2026, 21:00–21:11 UTC. Sour
 
 The import specialist saved all **17 new assets for parts 1–5** in the real project and reloaded them in a fresh rendered Editor. See the [package list](../nomads_v1/Saved/MS4Art/Install/packages.txt) and [reload receipt](../nomads_v1/Saved/MS4Art/Install/verify-before-212109.json). No binding, gameplay or level changes.
 
-**Part 6 · zone edge.** World passed its own 14 checks. At 21:36 UTC the Producer cleared the new material for import. World owns the connection to `ZoneEdgeMaterial` after independent QA. Aim for a broken warm gold line with a dark border that stays flat on the ground.
+**Part 6 · zone edge.** World passed its own 14 checks. The Producer cleared import at 21:36 UTC. The specialist saved and reloaded [M_ZoneEdge](../nomads_v1/Saved/MS4Art/Edge/verify.json) in the real project and released the Editor at 21:40:35 UTC. World owns the connection to `ZoneEdgeMaterial` after independent QA.
 
-**Producer commit check.** The project's `Build/` ignore rule hides ten of the new packages. When committing, explicitly include the five named assets in each of the two Build folders below with `git add -f -- <exact paths>`. Check the staged list for all 17. Future zone materials in that folder will need the same care.
+**Producer commit check.** The project's `Build/` ignore rule hides eleven of the 18 new packages. Include the five icons, preview, four stages and `nomads_v1/Content/Nomads/Environment/MS4/Build/M_ZoneEdge.uasset` explicitly with `git add -f -- <exact paths>` when committing. The package list above covers parts 1–5 only.
 
 ## Imported assets and owner checks
 
@@ -23,6 +23,17 @@ Paths start at `/Game/Nomads/`. All material and mesh assignments to gameplay sl
 | World and Search | `Environment/MS4/Campfire/SM_Campfire_Medium_{Low,Out}`. Both 182 cm across. Keep gameplay bounds and clear any inherited material overrides. |
 | World | `Environment/MS4/Loose/SM_Loose_{Plants,Wood,Rock,Water}`. Use unit scale. Each pickup has one convex hull. |
 | World, Build menu and Search | `Environment/MS4/Build/M_PreviewSite`, `SM_SiteCampfire_{01,02}`, `SM_SiteStockpile_{01,02}`. Use the preview until first work or delivery, then switch to the stage's own material. Preserve selection through gaps. |
+| World | `Environment/MS4/Build/M_ZoneEdge`. Set `DA_NomadsCamp.ZoneEdgeMaterial` after T4 passes QA. No new mesh or code required. |
+
+## Zone edge in Unreal · 21:37–21:41 UTC
+
+[Day and night comparison](../nomads_v1/Saved/MS4Art/Edge/ZoneEdge.png) · [World handoff](../nomads_v1/Saved/MS4Art/Edge/README.md)
+
+[Noon](../nomads_v1/Saved/MS4Art/Edge/noon_game.png) · [midnight](../nomads_v1/Saved/MS4Art/Edge/midnight_game.png) · [near join](../nomads_v1/Saved/MS4Art/Edge/noon_close.png) · [far view](../nomads_v1/Saved/MS4Art/Edge/noon_far.png) · [test setup](../nomads_v1/Saved/MS4Art/Edge/proof.json) · [measurements](../nomads_v1/Saved/MS4Art/Edge/measure.json).
+
+The two overlapping sites produced a single outer boundary. The Gym test drew all 128 segments from `GetZoneEdge` on a temporary instanced mesh with the map revealed and clear weather. The test used 55° pitch at 8, 25 and 36 m. At 25 m the gold strokes raised median brightness by 46.5 at noon and 137.5 at midnight on a 0–255 scale. The spaces between strokes changed by 0 and 0.7 respectively. The dark border helps on pale ground. At 36 m in daylight the line is finer and easier to lose around campfire light.
+
+Two joins in the supplied geometry had 39 and 46 cm of open space. They blend with the 58 cm dash gaps in this example. After binding, check painted corners, terrain slopes, joins during edits and movement, and that closing Build hides the line. This test did not exercise those gameplay paths.
 
 ## Build 2 visual checks
 
@@ -41,7 +52,7 @@ Paths start at `/Game/Nomads/`. All material and mesh assignments to gameplay sl
 | 3 · T13 and T8 | Low wood and cold ash must be distinct from a full fire at play zoom. | [Full, low, out comparison](../nomads_v1/Saved/MS4Art/Fire/FireStates.png), [FBX checks](../nomads_v1/Saved/MS4Art/Fire/validation.json). Identical stone positions, 182 cm span. Keep the original blocker and registration height. See the half-scale test above. |
 | 4 · T15 | Loose resources must read differently from stored or growing ones. | [Stored and loose](../nomads_v1/Saved/MS4Art/Loose/Loose.png) and [offline checks](../nomads_v1/Saved/MS4Art/Loose/verification.json). Cut leaves, crossed logs, split stones, stoppered flask. Positions at 2 m spacing are illustrative. Check actual pickup, scale and selection on removal. |
 | 5 · T2 and T12 | Indicate valid and blocked placement, then show construction progress. | [Placement study](../nomads_v1/Saved/MS4Art/Preview/Preview.png), [construction stages](../nomads_v1/Saved/MS4Art/Stages/SiteStages.png) and [binding guide](../nomads_v1/Saved/MS4Art/Stages/README.md). All four FBXs passed reimport with zero vertex drift. Medium fire at unit scale. Stockpile XY scale is patch radius in cm divided by 310, Z stays 1. Keep selection through the gaps. |
-| 6 · T4 | Mark the merged boundary while Build is open, including at night. | Material and day/night checks in progress. |
+| 6 · T4 | Mark the merged boundary while Build is open, including at night. | Saved and checked in staged PIE. See Zone edge in Unreal. |
 | 7 · T10 | Lie down and sleep. | Only if T10 starts |
 
 ## Where to tune
@@ -52,7 +63,7 @@ Paths start at `/Game/Nomads/`. All material and mesh assignments to gameplay sl
 | Motion | Behaviour owns BuildAnimation and SleepAnimation on the nomad. |
 | Camp and resources | [World](campsite-zone.md) owns DA_NomadsCamp. CampfireLowMesh and CampfireOutMesh replace the whole 182 cm medium hearth. Search and sites scales down flame and light for low and hides flame, embers and light for out. LooseMeshes maps resource types to mesh references. |
 | Sites | GhostMaterial uses Color and Opacity, unlit translucency and custom depth for selection. The first delivery or work replaces the untouched ghost with stage 1. CampfireStageMeshes and StockpileStageMeshes have their own materials. |
-| Zone | World supplies instanced planes 25 cm wide. V crosses the edge. U in metres is instance value 0 plus UV.x times instance value 1. Use Color and Opacity, unlit translucent, no fogging, instanced mesh support. See the World note. |
+| Zone | `M_ZoneEdge` defaults to linear `Color` (1, 0.73, 0.25) and `Opacity` 0.96. [Shader](../nomads_v1/Saved/MS4Art/Edge/edge.hlsl) uses 1.42 m rounded marks every 2 m and a 4.5 cm dark edge. World supplies 25 cm wide planes. Verified UV.x runs along the plane and UV.y crosses it. Distance in metres is instance value 0 plus UV.x times instance value 1. Unlit translucent, fogging off, instancing enabled. |
 
 ## Decisions and checks
 

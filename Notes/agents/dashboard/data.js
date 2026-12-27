@@ -269,7 +269,7 @@ window.dashData({
     }
    ],
    "log": "a5b271da-ad1e-40c0-9f56-bb0fe72c7baf",
-   "tokens": 165861,
+   "tokens": 174517,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
@@ -325,12 +325,6 @@ window.dashData({
     }
    ],
    "done": [
-    {
-     "title": "T25 Getting up clips (offline)",
-     "start": "2026-12-23T15:40:01Z",
-     "min": 55,
-     "end": "2026-12-23T15:40:50Z"
-    },
     {
      "title": "T24 Everyday clips (offline)",
      "start": "2026-12-23T15:40:50Z",
@@ -684,15 +678,16 @@ window.dashData({
      "start": "2026-12-27T21:26:21Z",
      "min": null,
      "end": "2026-12-27T21:27:04Z"
+    },
+    {
+     "title": "MS4 part 6 · campsite zone edge, noon and midnight",
+     "start": "2026-12-27T21:37:11Z",
+     "min": 12,
+     "end": "2026-12-27T21:41:35Z"
     }
    ],
    "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
-   "tokens": 120743,
-   "current": {
-    "title": "MS4 part 6 · campsite zone edge, noon and midnight",
-    "start": "2026-12-27T21:37:11Z",
-    "min": 12
-   },
+   "tokens": 129874,
    "limit": 160000
   },
   {
@@ -1076,7 +1071,7 @@ window.dashData({
     }
    ],
    "log": "3d6afad4-4509-4a0d-8564-495d72246784",
-   "tokens": 117479,
+   "tokens": 146155,
    "current": {
     "title": "MS4 T5 paint zone: test",
     "start": "2026-12-27T21:40:14Z",
@@ -1221,7 +1216,7 @@ window.dashData({
     }
    ],
    "log": "3a453605-e454-482f-96e0-721d4b914c61",
-   "tokens": 174053,
+   "tokens": 180021,
    "waiting": "Test copy after Behaviour: T3, T15, T8"
   },
   {
@@ -1231,10 +1226,6 @@ window.dashData({
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
    "queue": [
-    {
-     "title": "MS4 T2: designate a campfire and a stockpile",
-     "min": 15
-    },
     {
      "title": "MS4 T5: mark the zone yourself",
      "min": 9
@@ -1269,7 +1260,7 @@ window.dashData({
     }
    ],
    "log": "c4c1ceb0-69c2-45b8-bac8-e1d8273447d8",
-   "tokens": 95193,
+   "tokens": 98658,
    "waiting": "QA: T5"
   },
   {
@@ -1356,7 +1347,7 @@ window.dashData({
     }
    ],
    "log": "3cef8bb7-4b40-46fb-940e-afb62483871e",
-   "tokens": 155811,
+   "tokens": 156296,
    "current": {
     "title": "Test site logic and search (T14)",
     "start": "2026-12-27T21:25:34Z",
@@ -1365,14 +1356,9 @@ window.dashData({
    "waiting": "World and Behaviour finish with the test copy, then its site and search test on build 4"
   }
  ],
- "updated": "2026-12-27T21:40:20Z",
+ "updated": "2026-12-27T21:41:35Z",
  "itemsAt": "2026-12-23T21:57:57Z",
- "editor": {
-  "agent": "codex-advisor",
-  "name": "Codex Advisor",
-  "purpose": "MS4 M_ZoneEdge create and reload",
-  "since": "2026-12-27T21:39:15.4239455Z"
- },
+ "editor": null,
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -2139,19 +2125,19 @@ window.dashData({
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T21:36:52Z",
+  "changed": "2026-12-27T21:40:55Z",
   "targets": [
    {
     "id": "T1",
     "title": "Build button and menu",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T2",
     "title": "Designate a campfire and a stockpile",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T3",
@@ -2238,7 +2224,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "21:36 T4 with QA: World's own test 14 of 14 on build 2. Codex starts the zone's edge now instead of after QA; it goes into the game once QA has passed T4."
+  "last": "21:40 Codex's zone edge M_ZoneEdge is made and imported (gold dashes, readable at noon and midnight in a staged check). World sets ZoneEdgeMaterial once QA has passed T4, then …"
  },
  "coming": []
 });

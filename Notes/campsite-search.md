@@ -9,7 +9,9 @@ Paths are under `nomads_v1/Source/nomads_v1/`.
 - **Now (21:26 UTC):** `t12_t14_site_search` queued in the background; it starts when the test copy's lock is free (art captures, up to 15 min).
 - **Next:** fix what it finds, then `t16_twenty` (-TimeoutSec 2400, only when the copy is free and no build is announced), then QA.
 - **For build 4, not compiled (asked by Behaviour):** `NomadsSite.cpp` `AddNomad`: a right-click on a nomad the site picked itself now makes it the player's.
-- **For build 4, not compiled (Behaviour's wish):** a search with a job want set, or during a rescue, may leave the zone (`GetExploreGoal`).- **Queued (21:36):** refresh the test copy to build 4, then `t12_t14_site_search` (first in the copy). The earlier run was on build 2 and was stopped. Fixes go into build 5: tell the Producer "code ready".
+- **For build 4, not compiled (Behaviour's wish):** a search with a job want set, or during a rescue, may leave the zone (`GetExploreGoal`).- **Build 4 run (21:41):** site logic green. Search bug: `ST_Nomad` holds no `Unit.State.Searching` tag, so the walk back to the zone interrupted the search every 5 s.
+- **Fix, code ready for build 5:** `AI/NomadsSearchNodes.cpp` sets the tag itself. The test now starts the nomad 90 m from water and checks `it_searched_first`.
+- **Next:** re-run after build 5, then `t16_twenty`, then QA.
 - **Files open:** none.
 
 ## Interface for Behaviour

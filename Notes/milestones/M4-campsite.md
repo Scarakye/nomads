@@ -179,6 +179,7 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:36 T4 with QA: World's own test 14 of 14 on build 2. Codex starts the zone's edge now instead of after QA; it goes into the game once QA has passed T4.
 - 21:40 T1 and T2 passed QA, 104 of 104, no bugs. World binds the see-through preview. Search tests on build 4 in the copy, then Behaviour and World.
 - 21:40 Codex's zone edge `M_ZoneEdge` is made and imported (gold dashes, readable at noon and midnight in a staged check). World sets `ZoneEdgeMaterial` once QA has passed T4, then checks painting and erasing, slopes, joins, and that it shows only with the menu open.
+- 21:43 build 5 ready (27 s): a searching nomad kept turning back every 5 s, because `ST_Nomad` holds no `Unit.State.Searching` tag; the code sets it now. The site checks were green on build 4. QA tests T5 in the test copy, then Behaviour T12; Search and then World test in the real project.
 
 ## Ideas
 None yet.
