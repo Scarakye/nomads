@@ -897,3 +897,17 @@ void ANomadsRTSController::UpdateCameraRotate()
 	const float PitchSign = bInvertPitch ? 1.0f : -1.0f;
 	CameraPawn->Rotate(Moved.X * RotateDegreesPerPixel, Moved.Y * PitchDegreesPerPixel * PitchSign);
 }
+
+// ---------------------------------------------------------------------------
+// Build menu (MS4). Empty until the first header build is in.
+// ---------------------------------------------------------------------------
+
+bool ANomadsRTSController::IsBuildMenuOpen() const { return false; }
+void ANomadsRTSController::SetBuildMenuOpen(bool bOpen) {}
+ENomadsBuildTool ANomadsRTSController::GetBuildTool() const { return ENomadsBuildTool::None; }
+void ANomadsRTSController::StartBuildTool(ENomadsBuildTool Tool) {}
+void ANomadsRTSController::StopBuildTool() {}
+bool ANomadsRTSController::UseBuildToolAt(FVector Point) { return false; }
+bool ANomadsRTSController::CanPlaceSiteAt(ENomadsSiteKind Kind, FVector Point) const { return false; }
+void ANomadsRTSController::SelectSite(ANomadsSite* Site) {}
+ANomadsSite* ANomadsRTSController::GetSelectedSite() const { return nullptr; }

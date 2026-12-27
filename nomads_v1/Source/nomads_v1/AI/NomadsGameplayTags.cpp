@@ -10,6 +10,7 @@ namespace NomadsTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Rescue, "Unit.Order.Rescue", "Player ordered the unit to help a collapsed nomad (StateTree event).");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Leave, "Unit.Order.Leave", "The tribe is moving to another map (StateTree event).");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_Order_Build, "Unit.Order.Build", "Player added the unit to a designated site (StateTree event).");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Idle, "Unit.State.Idle", "Standing around, waiting.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Moving, "Unit.State.Moving", "Walking to a player order.");
@@ -24,4 +25,8 @@ namespace NomadsTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Dead, "Unit.State.Dead", "Died while collapsed; the body stays.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Rescuing, "Unit.State.Rescuing", "Bringing water / plants to a collapsed nomad.");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Leaving, "Unit.State.Leaving", "Packing and walking to the map edge.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Building, "Unit.State.Building", "Bringing material to a designated site or working on it.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Searching, "Unit.State.Searching", "Exploring unseen ground for something it knows no source of.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_AtFire, "Unit.State.AtFire", "Walking to its place at the campfire, or sitting there.");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Unit_State_Sleeping, "Unit.State.Sleeping", "Asleep at the campfire.");
 }

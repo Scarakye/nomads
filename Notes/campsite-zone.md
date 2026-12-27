@@ -1,71 +1,74 @@
 # Campsite zone (MS4 World and zone: T4, T3, T15, T8)
 
-Status: **plan and estimates, 2026-12-27. Nothing is built.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are placeholders to tune.
-Paths are below `nomads_v1/Source/nomads_v1/`. Names under "Interface" are proposals until step 1 is built; they fit the plan in `Notes/build-menu.md`.
+Status: **step 1 written (2026-12-27): headers and empty functions, not built yet.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
+Paths are below `nomads_v1/Source/nomads_v1/`. New folder `Campsite/`, shared with the other lanes.
 
-## 1. Targets
-| Step (minutes) | My writing | My Editor and build turns | QA |
-|---|---|---|---|
-| 1 Interface: zone question, list of sites, settings asset | 3 | 8 | - |
-| T4 zone | 4 | 8 | 8 |
-| T3 empty start | 3 | 12 | 12 |
-| T15 remove a site | 4 | 7 | 8 |
-| T8 moving on | 5 | 12 | 10 |
-| Old test scripts (section 4) | 4 | 10 | - |
-| **Total** | **23** | **57** | **38** |
+**Done:** headers, stubs, settings slot on the game mode, test scripts. **Next:** after "build 1 is ready": T4, T3, T15, T8. **Files open:** none.
 
-**Basis:** writing = expected amount of code at my own speed, plus reading. Editor = MS3's plan for the same kind of work (T20 10 / 15, T22 and T23 8 / 10 each, `world-maps.md`); a build is 5 to 8 min with its queue.
-QA minutes are a guess. Not included: waiting for the lock or other lanes, and fix rounds.
-
-- **T4:** a world subsystem holds one circle per site (15 m*) and the painted 1 m cells. Inside = in a circle or on a painted cell, so touching circles are one zone by themselves.
-  The edge is worked out once per change, laid on the ground, and drawn as lines on the HUD layer: fog and night can't hide it, and it needs no material.
-  Files: new `NomadsCampsite` and `NomadsCampSettings` in the new folder `Campsite`; one call in `RTS/NomadsHUD.cpp`; new asset `DA_NomadsCamp`, held by `RTS/NomadsGameMode.*`.
-- **T3:** the generator places no fire and no stockpile. The start is a flat, free spot at most 20 m* from the middle, else the map is rolled again. Checked on paper (450 maps) and built (54 maps, 50 were asked for).
-  Then one night without a fire and one day without a stockpile. Files: `World/NomadsMapGenerator.cpp`, `World/NomadsMapLayout.cpp`, `World/NomadsMap.*`.
-- **T15:** `RemoveSite` takes away the site, its circle and its fire. Each pile becomes one loose resource of the same type, amount and look, in the same place. It is a child of `ANomadsResource`, so hover, orders, gathering and memory should work without new code.
-  Files: new `NomadsLooseResource` in `Resources`; `NomadsCampsite`; `Resources/NomadsResourcePatch.*` (hands over its piles).
-- **T8:** a map's record gets a list of finished sites (kind, place, stock) and loose resources, instead of one stock. Zone, painted ground and unfinished sites are dropped at the map change. Sites get thing numbers after the layout's, so memories of them come back too.
-  Files: `World/NomadsJourneySubsystem.*`, `World/NomadsMap.*`. Packing at several stockpiles is in `AI/NomadsUnitStateTreeNodes.cpp` (section 3).
-
-## 2. Interface for the other lanes (step 1, in the first small build)
+## Interface (in build 1; stubs return harmless values until their target)
 ```cpp
-UNomadsCampsite : UWorldSubsystem                            // Get(WorldContext). Gym and journey
-  bool HasZone() const;
-  bool IsInside(const FVector& Point) const;                 // no zone yet = true everywhere: callers need no special case
-  FVector GetClosestPointInside(const FVector& From) const;  // the way back in
-  bool FindRandomPointInside(const FVector& Near, float MaxDistance, FVector& Out) const;  // on the NavMesh, for wandering
-  void PaintZone(const FVector& Point, float Radius, bool bErase);  // T5; never touches the circles
-  void SetZoneShown(bool);                                   // the edge is visible: Build menu open
-  void GetZoneEdge(TArray<FVector>& OutLines) const;         // pairs of points on the ground, for Codex's look
-  void AddSite(ANomadsSite*);  void RemoveSite(ANomadsSite*);  // joining, and T15 (finished or not)
-  TArray<ANomadsSite*> GetSites() const;
-  ANomadsSite* FindNearestSite(const FVector& From, ENomadsSiteKind, bool bFinished) const;
-  events: OnZoneChanged() · OnSiteAdded(Site) · OnSiteFinished(Site) · OnSiteRemoved(Site)
-UNomadsCampSettings (DA_NomadsCamp): SiteRadius 15 m, StartFromMiddle 20 m; other lanes add their settings
-UNomadsJourneySubsystem: GetStockpiles() is new; GetStockpile() stays and returns the first finished one, or null
+UNomadsCampsite : UWorldSubsystem                       // Get(WorldContext). Gym and journey
+  HasZone() · IsInside(Point)                           // no zone = true everywhere; no NavMesh search, cheap
+  IsActorInside(Actor)                                  // any part counts
+  GetClosestPointInside(From) · FindRandomPointInside(Near, MaxDistance, Out)
+  PaintZone(Point, Radius, bErase)                      // T5; never touches the circles
+  SetZoneShown(bShown) · GetZoneEdge(OutPointPairs) · DrawZoneEdge(HUD)
+  AddSite(Site)        // ANomadsSite::BeginPlay, with kind and place already set
+  ForgetSite(Site)     // ANomadsSite::EndPlay: only off the list, also on map unload
+  RemoveSite(Site)     // ANomadsSite::Remove: T15, destroys the site
+  NotifySiteFinished(Site)                              // ANomadsSite::Finish
+  GetSites() · FindNearestSite(From, Kind, bFinished)
+  GetPickUpSecondsPerUnit(Resource)                     // 0 = not loose, usual time
+  CheatPlaceSite(Kind, Location, bFinished)             // tests
+  events: OnZoneChanged · OnSiteAdded · OnSiteFinished · OnSiteRemoved
+UNomadsCampSettings (DA_NomadsCamp)                     // Get(WorldContext), never null
+  every lane's numbers and art slots; GetDefaultMaxNomads(Kind)
+ANomadsGameMode::CampSettings                           // holds the asset (Gym and journey)
 ```
+- **Next header build (not in build 1), asked by Behaviour:** `ANomadsResource* DropLoose(Type, Count, Location)` on `UNomadsCampsite`: puts units on the ground as a loose resource, null if it can't. Built with T15, which uses the same step.
+- **Build menu's one call** in `ANomadsHUD::DrawHUD`: `if (const UNomadsCampsite* Camp = UNomadsCampsite::Get(this)) { Camp->DrawZoneEdge(*this); }` and `SetZoneShown` when the menu opens or closes.
+- **Behaviour:** the next stockpile for packing comes from `GetSites()` (no `GetStockpiles()` on the journey). Restored fires are out: `SetFuel(0)`.
+- **Settings and art slots:** names in `Campsite/NomadsCampSettings.h`. An empty art slot keeps the placeholder. `CampfireClass` and `StockpileClass` are filled when the asset is made (my T4 turn): until then they are null.
+- **Sites:** `ANomadsSite` is written by Build menu (`NomadsSiteLook.cpp`) and "Search and sites" (`NomadsSite.cpp`). This lane doesn't write in it.
 
-## 3. What this lane needs
-- **Site class `ANomadsSite`: Build menu writes it, Behaviour owns it after the first build.** T2 needs it first, and nearly everything that changes later is building and fuel. This lane doesn't write in it: its `Remove()` only calls `RemoveSite`.
-  An unfinished stockpile must not be an `ANomadsResourcePatch` (already so in their plan): then everything that looks for stockpiles or lights ignores it, with no change there.
-- **Settings:** Build menu plans them on `ANomadsSite`. A plain C++ class has no Details panel to tune them in, so I propose `DA_NomadsCamp`. It also makes sure the Blueprints get into the packaged game.
-- **Behaviour:** a way to restore a fire that is out; packing at the next stockpile while there is room (`FNomadsLeaveTask`, in its file); fixes in its file if T3 finds nomads stuck without a stockpile or a fire.
-- **Build menu:** the painted cells (`FNomadsPaintedArea`), the Remove button, `SetZoneShown`, and its OK for one call in `RTS/NomadsHUD.cpp`. **Codex:** can replace the HUD lines later, from `GetZoneEdge`.
+## Plan per target
+- **T4:** one circle per site (15 m*) plus the painted 1 m cells. Inside = in either, so touching circles are one zone by themselves. The edge is worked out once per change and laid on the ground.
+  Also: make `DA_NomadsCamp` and have the game mode load it; fill the two BP classes.
+- **T3:** the generator places no fire and no stockpile. Start: a flat, free spot at most 20 m* from the middle, else roll again. Files: `World/NomadsMapGenerator.cpp`, `World/NomadsMapLayout.cpp`, `World/NomadsMap.*`.
+  Then one night without a fire and one day without a stockpile.
+- **T15:** `RemoveSite` takes away the site, its circle and its fire. Each pile becomes one loose resource of the same type, amount and place: new `Resources/NomadsLooseResource`, a child of `ANomadsResource`,
+  so hover, orders, gathering and memory work unchanged. Mesh from `LooseMeshes`, else the pile's look. `Resources/NomadsResourcePatch.*` hands over its piles.
+- **T8:** a map's record gets finished sites (kind, place, stock) and loose resources, instead of one stock. Zone, painted ground and unfinished sites are dropped at the map change.
+  Sites get thing numbers after the layout's, so memories of them come back. Files: `World/NomadsJourneySubsystem.*`, `World/NomadsMap.*`.
 
-## 4. Old checks that turn red (searched, not run)
-10 scripts expect a stockpile or a fire on a fresh generated map:
-- **`Notes/world-tests/` (5):** `check_seeds`, `proof`, `remember`, `thirst_tier`, `tier_rocks`.
-- **QA's (5):** `verify_world_t22`, `verify_world_t21_t23`, `verify_world_art` (its `t10_` fire checks), `verify_t22_pack`, `qa_lane_a`. Also the helper `wq.py` (`stock_set`) and `probe_api.py`.
-- **Fix:** a test cheat that places a finished fire and stockpile, called first. `check_seeds` and `t10_` also get a new expected result. QA's folders need QA's OK.
-- **Should stay green:** Gym scripts (the Gym's own fires and stockpiles make no zone) and `nomads.JourneyTest` (names neither).
+## Zone edge material (for Codex; slot `ZoneEdgeMaterial`)
+- **Empty:** HUD lines (placeholder). **Set:** a ribbon on the ground, 25 cm* wide, made of one flat engine plane per edge segment (instanced static mesh, no new module needed).
+- **Material:** translucent, unlit, "Apply Fogging" off, usage "Used with Instanced Static Meshes". Parameters `Color` (vector) and `Opacity` (scalar).
+- **UVs:** V = the plane's UV.y (0 to 1 across). U in metres along the edge = `PerInstanceCustomData[0] + UV.x * PerInstanceCustomData[1]` (start of the segment, its length).
+- One continuous mesh with U baked in would need a procedural or dynamic mesh module; not used.
 
-## 5. Risks and assumptions
-- **Start near the middle:** hills and ponds may leave no room, so more maps are rolled again; how many is unknown until the paper check. Every generated map changes, also the ones the user knows.
-- **Full bags without a stockpile:** the delivery fails and may be retried again and again. Tested first. For a night without a light the code already has a rule.
-- **HUD lines** are drawn over hills and nomads, not behind them. T8 waits if Behaviour's packing comes late.
-- Assumed: the zone lasts until the map changes, so a cancelled trip changes nothing · painted ground alone is a zone too · in a new region the tribe still arrives at its edge · the worn earth at the start spot stays.
-- Assumed: a removed campfire gives nothing back, finished or not · loose resources are saved with the region, loose plants spoil like stored ones · the Gym's own fires and stockpiles can't be removed; sites designated there work fully.
+## Tests
+`Notes/ms4-world-tests/`: `verify_zone` (T4), `verify_start` (T3, 50 starts), `verify_no_camp` (T3, day and night), `verify_remove` (T15), `verify_move_on` (T8).
+Run in the test copy: `run.ps1 <script>`. Written against build 1's names, not run yet. `CheatPlaceSite` is the cheat they use.
 
-## Questions (★ = used if there is no answer)
-1. **The tribe comes back to its old fires and stockpiles.** A ★ they are its campsite again: circles back, painted ground not, fires out until someone brings wood. B they stay remains without a zone until the player designates something new.
-2. **Picking up loose resources** (gathering takes 3 min per unit). A ★ 5 s* per unit, because the work was already done (one line in Behaviour's file). B the same 3 min.
+## Old checks that turn red with T3 (searched, not run)
+10 scripts expect a stockpile or a fire on a fresh generated map: `Notes/world-tests/` `check_seeds`, `proof`, `remember`, `thirst_tier`, `tier_rocks`; QA's `verify_world_t22`, `verify_world_t21_t23`, `verify_world_art`
+(its `t10_` fire checks), `verify_t22_pack`, `qa_lane_a`; also `wq.py` (`stock_set`) and `probe_api.py`.
+Fix: each calls `CheatPlaceSite(..., true)` for a fire and a stockpile first; `check_seeds` and `t10_` get a new expected result. List them in the QA request.
+Stay green: Gym scripts and `nomads.JourneyTest`.
+
+## Settled (user and Producer, 2026-12-27)
+- Back on an old map, finished sites are the campsite again: circles return, painted ground doesn't, fires are out until someone brings wood.
+- A loose unit takes 5 s to pick up (Behaviour changes the Harvest task).
+- Campfires and stockpiles that stand in the Gym make no zone, need no wood and can't be removed.
+
+## Assumptions
+- The zone lasts until the map changes, so a cancelled trip changes nothing. Painted ground alone is a zone too.
+- In a new region the tribe still arrives at its edge; only the journey's first region starts in the middle. The worn earth at the start spot stays.
+- A removed campfire gives nothing back. Loose resources are saved with the region; loose plants spoil like stored ones.
+- Art slots are meshes and materials; the fire's low and out looks are meshes.
+
+## Risks
+- Hills and ponds may leave no start spot near the middle: more maps are rolled again (how many: unknown until the paper check). Every generated map changes.
+- Full bags without a stockpile: the delivery may be retried again and again. `verify_no_camp` tests it.
+- HUD lines are drawn over hills and nomads, not behind them.

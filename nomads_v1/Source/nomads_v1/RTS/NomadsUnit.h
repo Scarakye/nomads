@@ -15,6 +15,8 @@ class UTexture2D;
 class UStateTree;
 class UStateTreeAIComponent;
 class ANomadsResourcePatch;
+class ANomadsSite;
+class UNomadsSearchComponent;
 class UNomadGeneticsComponent;
 class UNomadBipedAppearanceComponent;
 class UNomadsStatusComponent;
@@ -37,7 +39,8 @@ enum class ENomadsOrderKind : uint8
 	Meet,    // walk to another nomad and trade
 	Deliver, // carry the hauling bag to a stockpile (batch 3)
 	Rescue,  // bring water / plants to a collapsed nomad (MS1 T4)
-	Leave    // pack and walk to the map edge (MS3 T22). Keep new kinds at the end.
+	Leave,   // pack and walk to the map edge (MS3 T22)
+	Build    // build or feed a designated site (MS4 T12, T13). Keep new kinds at the end.
 };
 
 /** First tag of every action (user, 2026-12-23): who started it. */
@@ -299,6 +302,86 @@ public:
 	void SetPacked() { bPacked = true; }
 	/** Should it (go back to) leaving now? Read by the StateTree condition "Unit: Should Leave". */
 	bool ShouldLeave() const;
+
+	// --- Building and feeding sites (MS4 T12, T13; code in NomadsUnitSites.cpp; Notes/campsite-behaviour.md) ---
+	// The site job lasts like bLeaving: rests, meals and rescues come in between, then "Unit: Should Build" takes it up again.
+
+	/** Takes on this site's job. Only ANomadsSite::AddNomad calls it. False = it can't now (down, held, moving with the tribe). */
+	bool JoinSite(ANomadsSite* Site, bool bByPlayer);
+	/** Gives the job up. What it carries stays in the bag. Tells the site. */
+	void LeaveSite();
+
+	/** The site this nomad builds or feeds; null = none. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Site")
+	ANomadsSite* GetSite() const { return SiteJob.Get(); }
+
+	/** The player added it by right-click: it stays until the site needs nothing more, also with nothing to do right now. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Site")
+	bool IsSiteJobFromPlayer() const { return bSiteJobByPlayer; }
+
+	/** May this site pick it by itself? Not on a player's order, resting from 0 %, urgent, rescuing, bored or leaving. */
+	bool CanBePickedForSite(const ANomadsSite* Site) const;
+
+	/** Fills the site's free places with the nearest free nomads. The site calls it about once a second. */
+	static void PickNomadsForSite(ANomadsSite* Site);
+
+	/** Should it (go back to) building now? Read by the StateTree condition "Unit: Should Build". */
+	UFUNCTION(BlueprintPure, Category = "Unit|Site")
+	bool ShouldBuild() const;
+
+	/** Units of this type it is getting for its site, so that two nomads don't fetch the same one. */
+	int32 GetSiteClaim(ENomadsResourceType Type) const { return Type == SiteClaimType ? SiteClaimCount : 0; }
+	void SetSiteClaim(ENomadsResourceType Type, int32 Count) { SiteClaimType = Type; SiteClaimCount = Count; }
+	void ClearSiteClaim() { SiteClaimCount = 0; }
+
+	/** Units the site still lacks and nobody else is getting. */
+	int32 GetUnclaimedForSite(const ANomadsSite* Site, ENomadsResourceType Type) const;
+
+	/** Its gather job is for the site: it stops as soon as it has what is needed. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Site")
+	bool IsGatheringForSite() const;
+	void SetGatheringForSite(bool bNow) { bGatheringForSite = bNow; }
+
+	/** The nearest site that lacks something in this nomad's bag (a campfire comes before every stockpile), or null. */
+	ANomadsSite* FindSiteForBag() const;
+	/** Hands over what the site takes; the rest stays in the bag. Returns how many units. */
+	int32 DropOffAtSite(ANomadsSite* Site);
+	bool IsInSiteReach(const ANomadsSite* Site) const;
+
+	/** Set by "Unit: Build" while it really works at the site (building animation). */
+	void SetWorkingOnSite(bool bNow) { bWorkingOnSite = bNow; }
+	UFUNCTION(BlueprintPure, Category = "Unit|Site")
+	bool IsWorkingOnSite() const { return bWorkingOnSite; }
+
+	// --- Living inside the campsite zone (MS4 T6; code in NomadsUnitSites.cpp) ---
+
+	/** Acting on its own while there is a zone. */
+	UFUNCTION(BlueprintPure, Category = "Unit|Zone")
+	bool MustStayInZone() const;
+
+	/** May it choose this by itself? Always, unless it must stay in the zone and the target is outside. */
+	bool MayChooseTarget(const AActor* Target) const;
+
+	/** Outside without a reason: walk back in. Read by the StateTree condition "Unit: Should Return To Zone". */
+	UFUNCTION(BlueprintPure, Category = "Unit|Zone")
+	bool ShouldReturnToZone() const;
+	void BeginZoneWalk();
+	void EndZoneWalk();
+
+	// --- At the campfire (MS4 T7, T9, T10; code in NomadsUnitSites.cpp) ---
+
+	/** Free, and it is night or it is cold: go and sit by a burning fire. Read by "Unit: Should Go To Fire". */
+	UFUNCTION(BlueprintPure, Category = "Unit|Fire")
+	bool ShouldGoToFire() const;
+
+	/** Claims a free place around the nearest burning fire with room; all taken = as close as it can. False = no fire. */
+	bool ClaimFirePlace(FVector& OutPlace, FVector& OutFire);
+	void ClearFirePlace() { FireSite = nullptr; FirePlace = INDEX_NONE; }
+	/** The place at this fire it has claimed; INDEX_NONE = none there. */
+	int32 GetFirePlace(const ANomadsSite* Fire) const { return FireSite.Get() == Fire ? FirePlace : INDEX_NONE; }
+
+	/** Night, at the fire, and nothing else to do (T10). */
+	bool WantsToSleep() const;
 
 	// --- A full resource (MS3 T14) ---
 
@@ -633,6 +716,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Memory")
 	UNomadsMemoryComponent* GetMemory() const { return Memory; }
 
+	/** Finds what nobody has discovered yet (Notes/campsite-search.md). */
+	UFUNCTION(BlueprintPure, Category = "Unit|Search")
+	UNomadsSearchComponent* GetSearch() const { return Search; }
+
 	/**
 	 * Player order: eat / drink at this stockpile (the needier of Water -> Thirsty, Plants -> Hungry).
 	 * Stores the patch and sends the event Unit.Order.Consume; the tree's Surviving state walks there and uses it.
@@ -772,6 +859,10 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Memory")
 	TObjectPtr<UNomadsMemoryComponent> Memory;
 
+	/** Exploring for something it knows no source of (MS4 T14, T16). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Unit|Search")
+	TObjectPtr<UNomadsSearchComponent> Search;
+
 	/** Nature words the names are picked from at level start, no two nomads alike (MS1 T13). Empty the list for "Nomad N". */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Identity")
 	TArray<FString> NameWords;
@@ -897,6 +988,14 @@ protected:
 	/** Optional looping animation on the biped while gathering in reach of a resource. Empty = as before (standing). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
 	TSoftObjectPtr<UAnimSequence> GatherAnimation;
+
+	/** Optional looping animation while building at a site (MS4 T12). Empty = the gather animation. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> BuildAnimation;
+
+	/** Optional sleeping pose at the campfire (MS4 T10; played once, last frame held). Empty = sitting. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
+	TSoftObjectPtr<UAnimSequence> SleepAnimation;
 
 	/** Collapsed and in trouble (loops). Empty = the resting animation, held. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Unit|Animation")
@@ -1260,6 +1359,24 @@ private:
 	float NoRoomUntil = 0.0f;
 	/** The order it was waiting on (a rest) when a rescue paused it: it goes back to waiting (MS3 T1). */
 	bool bSuspendedWasWaiting = false;
+
+	// --- Building and feeding sites (MS4 T12, T13) ---
+
+	TWeakObjectPtr<ANomadsSite> SiteJob;
+	bool bSiteJobByPlayer = false;
+	bool bGatheringForSite = false;
+	bool bWorkingOnSite = false;
+	ENomadsResourceType SiteClaimType = ENomadsResourceType::Wood;
+	int32 SiteClaimCount = 0;
+
+	// --- The zone and the campfire (MS4 T6, T7) ---
+
+	bool bGoingToZone = false;
+	/** No new walk back before this time (the last one did not get there). */
+	float ZoneRetryTime = 0.0f;
+	TWeakObjectPtr<ANomadsSite> FireSite;
+	int32 FirePlace = INDEX_NONE;
+	float FireRetryTime = 0.0f;
 
 	/** Stops the tree and the walk and forgets every order and job (bag, supply and a journey stay). StartBrain() goes on. */
 	void DropEverything();

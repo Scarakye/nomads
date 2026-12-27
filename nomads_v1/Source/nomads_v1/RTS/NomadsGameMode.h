@@ -5,6 +5,7 @@
 #include "NomadsGameMode.generated.h"
 
 class ANomadsUnit;
+class UNomadsCampSettings;
 
 /**
  * RTS game mode for the gym: camera pawn + RTS controller + HUD,
@@ -19,6 +20,9 @@ class NOMADS_V1_API ANomadsGameMode : public AGameModeBase
 public:
 	ANomadsGameMode();
 	virtual void StartPlay() override;
+
+	/** DA_NomadsCamp, or null. Read it through UNomadsCampSettings::Get. */
+	const UNomadsCampSettings* GetCampSettings() const { return CampSettings; }
 
 protected:
 	/** Puts the tribe on the map at the start. A journey (ANomadsWorldGameMode) builds its map first. */
@@ -59,4 +63,8 @@ protected:
 	/** 0 = a new random mix every play (the seed used is logged). Any other number = the same mix every play. */
 	UPROPERTY(EditAnywhere, Category = "Random Morphs")
 	int32 MorphSeed = 0;
+
+	/** DA_NomadsCamp: every number and art slot of the campsite. */
+	UPROPERTY(EditAnywhere, Category = "Campsite")
+	TObjectPtr<UNomadsCampSettings> CampSettings;
 };

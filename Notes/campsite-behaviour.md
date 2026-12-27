@@ -1,6 +1,26 @@
 # Campsite behaviour (MS4: T12 without its panel, T13, T14, T16, T6, T7, T9, T10)
 
-Status: **plan and estimates, 2026-12-27. Nothing built, nothing run.** Read from the code of MS3 build 14. Targets: `Notes/milestones/M4-campsite.md`. Fits the plans in `Notes/campsite-zone.md` and `Notes/build-menu.md`. Numbers marked * are to tune.
+Status: **step 1 done 2026-12-27: headers written (build 1 is compiling), nothing run.** The plan below was read from the code of MS3 build 14. Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
+
+## Where it stands
+- **Done:** headers with empty functions (every new answer is "no") · the `ST_Nomad` script `Notes/behaviour-tests/st_edit_ms4.py` · the T12 test `Notes/ms4-behaviour-tests/verify_t12.py`. Both scripts only parse, neither has been run.
+- **Next, after "build 1 is ready":** run the `ST_Nomad` script in the real project (editor lock), then T12's code, T13, T8's packing, T6, T7. T9 and T10 only after all Musts.
+- **Files open:** `RTS/NomadsUnit.h/.cpp`, `RTS/NomadsUnitSites.cpp`, `AI/NomadsSiteNodes.h/.cpp`, `AI/NomadsGameplayTags.h/.cpp`, `AI/NomadsUnitStateTreeNodes.h`. `Status/` needs no header change.
+
+## What other lanes can use
+- **States (tags `Unit.State.*`):** Building, Searching, AtFire, Sleeping. **Order kind** `Build`, event `Unit.Order.Build`.
+- **`ANomadsUnit`:** `GetSite()`, `IsWorkingOnSite()`, `IsSiteJobFromPlayer()`, `GetSearch()`. Animation slots `BuildAnimation` (empty = gather animation) and `SleepAnimation` (empty = sitting).
+- **Site and nomad (agreed by message to Search and sites, no answer yet):** the nomad's `GetSite()` is the truth. `ANomadsSite::AddNomad` checks, then calls `JoinSite`. `LeaveSite` calls the site's `RemoveNomad`, which must not call back.
+  The site calls `ANomadsUnit::PickNomadsForSite(this)` about once a second. `GetMissing` leaves out what is on its way: the unit subtracts that itself.
+- **`ST_Nomad` root checks, in order:** Should Rest, Rescue, Leave, Search, Build, Go To Fire, Return To Zone, Go To Light. Each must answer "no" while its own state runs, else that state restarts every tick.
+
+## T12: how the job survives (from reading the order code, `RTS/NomadsUnit.cpp`)
+- **Lasting:** kept on the nomad like `bLeaving`. `GetActiveOrder` answers `Build` when there is a site job and no other order: so tiredness (above 0 %) and the night don't interrupt it, with no new rule for either.
+- **Kept through:** rest from 0 % (waits as a queued order, goes on at 50 %), urgent meal, rescue. `SuspendOrder` must skip it, as it skips a gather job: the job isn't gone, so there is nothing to resume.
+- **Ends with:** any direct player order, boredom (also of gathering for the site), collapse, death, moving with the tribe, "hold still", site finished or removed.
+- **Gathering for a site:** the existing Gathering state. It must stop as soon as the need is covered, not at a full bag, and must not go to the stockpile first ("Unit: Is Carry Full").
+- **Claims:** each nomad notes what it is getting, so three nomads bring 1 rock and 2 wood, not three rocks.
+- **Full bag, no stockpile:** the first campfire could never be built. The builder puts the units that are in the way on the ground as loose resources. World adds `ANomadsResource* UNomadsCampsite::DropLoose(Type, Count, Location)` in the next header build (not in build 1); it returns null until T15 is built. Until then, and on null, a nomad with a full bag isn't picked.
 
 ## Estimates (minutes)
 | Target | Writing | Editor and build turns | QA | On the board |
@@ -40,7 +60,7 @@ Paths in `Source/nomads_v1/`. "Unit" = `RTS/NomadsUnit.*`, "Nodes" = `AI/NomadsU
 - **T9:** Cold falls 3 times* faster within 4 m* of a burning fire; a cold free nomad walks there. Files: `Status/NomadsStatusComponent.*`, Unit.
 - **T10:** a longer rest at T7's place, with its own pose, ended by morning, order, urgent need or rescue. **There is no sleeping clip yet:** I need one from Codex, else they sleep sitting. Files: Unit, Nodes (Rest).
 
-## The split: yes, one second session ("MS4 Search and sites")
+## The split with "MS4 Search and sites" (accepted)
 **It builds, in this order: the site's own logic (missing, delivered, work, fuel, fire on and off), T14's search, all of T16, and T6's part in `Survival/`.**
 Its files: `Campsite/NomadsSite.*` (from Build menu after the first build), `Search/*`, `AI/NomadsSearchNodes.*` (both new), `Survival/*`, `Memory/*`. I keep Unit, Nodes, `NomadsSiteNodes.*`, tags, `ST_Nomad`.
 I call the site's functions below, and `FindKnown`, `GetExploreGoal`, `ShouldSearch`. No shared file: its component line goes into my first headers, its states into my `ST_Nomad` script.
@@ -85,5 +105,7 @@ I call the site's functions below, and `FindKnown`, `GetExploreGoal`, `ShouldSea
 - In the evening nomads stop their own gathering and watching, also in the light. Bringing wood to a fire goes on.
 - When all places at every burning fire are taken, the rest sits as close as it can.
 
-## Question for the user (1, the same as World's question 2)
-**How long does picking up a loose unit take (T15)?** ★ 5 s* per unit, because the work was already done · 3 min per unit, like any resource. The ★ is a small change in the Harvest task.
+- Picked nomads with nothing left to do leave the site quietly and are picked again for the work. One the player added stays and waits there.
+
+## Decided by the user (2026-12-27)
+Loose resources take 5 s per unit to pick up (a change in the Harvest task; the number is World's `PickUpSecondsPerUnit`) · campfires and stockpiles that stand in the Gym make no zone and need no wood · right-click on a finished stockpile still means deliver.

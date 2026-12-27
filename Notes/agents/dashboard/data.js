@@ -269,7 +269,12 @@ window.dashData({
     }
    ],
    "log": "91de4f32-793a-43c9-abfb-558d73acffb6",
-   "tokens": 167761
+   "tokens": 220381,
+   "current": {
+    "title": "MS4: run the milestone",
+    "start": "2026-12-27T21:00:47Z",
+    "min": null
+   }
   },
   {
    "id": "build-manager",
@@ -316,21 +321,21 @@ window.dashData({
     {
      "title": "MS4 T11: the look of building",
      "min": 52
+    },
+    {
+     "title": "MS4 building animation",
+     "min": null
+    },
+    {
+     "title": "MS4 campfire low on wood and out",
+     "min": null
+    },
+    {
+     "title": "MS4 loose resources on the ground",
+     "min": null
     }
    ],
    "done": [
-    {
-     "title": "Refresh Advisor before MS2",
-     "start": "2026-12-23T15:16:32Z",
-     "min": null,
-     "end": "2026-12-23T15:18:15Z"
-    },
-    {
-     "title": "T5 Trouble and Dead poses",
-     "start": "2026-12-23T15:32:12Z",
-     "min": 35,
-     "end": "2026-12-23T15:32:38Z"
-    },
     {
      "title": "T5 Trouble and Dead poses",
      "start": "2026-12-23T15:32:38Z",
@@ -678,11 +683,22 @@ window.dashData({
      "start": "2026-12-24T04:23:54Z",
      "min": null,
      "end": "2026-12-24T04:35:15Z"
+    },
+    {
+     "title": "MS4 T11 · Five Build menu icons at 32 px",
+     "start": "2026-12-27T21:00:51Z",
+     "min": 8,
+     "end": "2026-12-27T21:05:40Z"
+    },
+    {
+     "title": "MS4 T15 · Loose resource meshes offline",
+     "start": "2026-12-27T21:05:41Z",
+     "min": 14,
+     "end": "2026-12-27T21:10:47Z"
     }
    ],
    "log": "codex:01a2a664-db8a-7dd1-aa8f-875a525a2128",
-   "tokens": 128037,
-   "waiting": "the user's answer on the pond (T12)",
+   "tokens": 168829,
    "limit": 160000
   },
   {
@@ -1135,14 +1151,13 @@ window.dashData({
    "model": "GPT-6.2 Sol",
    "reports": "Producer",
    "queue": [],
-   "done": [],
-   "waiting": "a milestone run (off now)"
+   "done": []
   },
   {
    "id": "MS4 World",
    "name": "MS4 World and zone",
    "group": "feature",
-   "model": "Opus 5.6 high",
+   "model": "Sonnet 5.6 medium",
    "reports": "Producer",
    "queue": [
     {
@@ -1178,13 +1193,9 @@ window.dashData({
    "id": "MS4 Menu",
    "name": "MS4 Build menu",
    "group": "feature",
-   "model": "Opus 5.6 high",
+   "model": "Sonnet 5.6 medium",
    "reports": "Producer",
    "queue": [
-    {
-     "title": "MS4 step 0: shared site headers",
-     "min": 5
-    },
     {
      "title": "MS4 T1: Build button and menu",
      "min": 7
@@ -1202,9 +1213,16 @@ window.dashData({
      "min": 8
     }
    ],
-   "done": [],
+   "done": [
+    {
+     "title": "MS4 step 0: shared site headers",
+     "start": "2026-12-27T21:00:01Z",
+     "min": 5,
+     "end": "2026-12-27T21:01:58Z"
+    }
+   ],
    "log": "9557341a-d195-4623-ae5c-d92082f8bd89",
-   "tokens": 211082
+   "tokens": 268578
   },
   {
    "id": "MS4 Behaviour",
@@ -1251,8 +1269,14 @@ window.dashData({
     }
    ],
    "done": [],
-   "log": "fd94141d-9737-4fac-8610-78290af236fa",
-   "tokens": 293426
+   "log": "a6370d89-9a50-4f5a-82f7-279630ac1acc",
+   "tokens": 337172,
+   "current": {
+    "title": "Headers, then T12 nomads build the sites",
+    "start": "2026-12-27T21:00:21Z",
+    "min": 42
+   },
+   "waiting": "build 1 (shared headers)"
   },
   {
    "id": "MS4 Search",
@@ -1261,10 +1285,20 @@ window.dashData({
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
    "queue": [],
-   "done": []
+   "done": [
+    {
+     "title": "Search headers, then test scripts",
+     "start": "2026-12-27T21:00:59Z",
+     "min": null,
+     "end": "2026-12-27T21:02:10Z"
+    }
+   ],
+   "log": "1f4b8d1e-2bdb-459a-be87-eef8dbe2cafd",
+   "tokens": 186103,
+   "waiting": "build 1"
   }
  ],
- "updated": "2026-12-27T20:59:43Z",
+ "updated": "2026-12-27T21:12:21Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1794,15 +1828,20 @@ window.dashData({
    "group": "Testing"
   },
   {
-   "checked": "2026-12-27T20:50:24Z",
+   "checked": "2026-12-27T21:03:40Z",
    "seen": {
+    "NomadsCampSettings": "e79236e5a4",
+    "NomadsCampsite": "4e4b283c6c",
     "NomadsHUD": "3bdfda0f85",
     "NomadsHudWidget": "4c961dbfc5",
-    "NomadsRTSController": "2ffa4036ae"
+    "NomadsPaintedArea": "983f00f838",
+    "NomadsRTSController": "5425157f61",
+    "NomadsSite": "e8b0f5082a"
    },
    "path": "Notes/build-menu.md",
    "title": "Build menu",
-   "group": "Game features"
+   "group": "Game features",
+   "checkedBy": "MS4 Menu"
   },
   {
    "checked": "2026-12-27T20:50:43Z",
@@ -1817,34 +1856,42 @@ window.dashData({
    "group": "Game features"
   },
   {
-   "checked": "2026-12-27T20:51:47Z",
+   "checked": "2026-12-27T21:07:12Z",
    "seen": {
+    "NomadsCampsite": "4e4b283c6c",
+    "NomadsGameplayTags": "35a5f8b911",
     "NomadsMemoryComponent": "9216fb44a6",
-    "NomadsTimeWeather": "27fd76cd0b"
+    "NomadsSearchNodes": "0944d785bf",
+    "NomadsSite": "e8b0f5082a",
+    "NomadsSiteNodes": "69a2fa91c5",
+    "NomadsTimeWeather": "27fd76cd0b",
+    "NomadsUnit": "a9aeb4ba19",
+    "NomadsUnitSites": "8b4d42c1bd",
+    "NomadsUnitStateTreeNodes": "7faa134db8"
    },
    "path": "Notes/campsite-behaviour.md",
    "title": "Campsite behaviour",
-   "group": "Game features"
-  }
- ],
- "actions": [
-  {
-   "path": "Notes/ms3-sight-looks.html",
-   "title": "Pick a look: sight, memory and moonlight",
-   "kind": "other",
-   "by": "codex-advisor",
-   "at": "2026-12-24T00:14:51Z",
-   "ticked": true
+   "group": "Game features",
+   "checkedBy": "MS4 Behaviour"
   },
   {
-   "path": "nomads_v1/Saved/MS3Pond/review.html",
-   "title": "MS3 pond ripples",
-   "kind": "other",
-   "by": "codex-advisor",
-   "at": "2026-12-24T02:19:34Z",
-   "ticked": true
+   "checked": "2026-12-27T21:02:10Z",
+   "seen": {
+    "NomadsSearchComponent": "e70f79116d"
+   },
+   "path": "Notes/campsite-search.md",
+   "title": "Campsite search and sites",
+   "group": "Features"
+  },
+  {
+   "checked": "2026-12-27T21:02:22Z",
+   "seen": {},
+   "path": "Notes/art-ms4.md",
+   "title": "MS4 · Campsite art",
+   "group": "Art"
   }
  ],
+ "actions": [],
  "unsorted": [],
  "reserved": "",
  "reviewed": [
@@ -1852,6 +1899,16 @@ window.dashData({
    "path": "Notes/milestones/M3-review.html",
    "by": "producer",
    "at": "2026-12-27T20:59:42Z"
+  },
+  {
+   "path": "Notes/ms3-sight-looks.html",
+   "by": "codex-advisor",
+   "at": "2026-12-27T21:00:48Z"
+  },
+  {
+   "path": "nomads_v1/Saved/MS3Pond/review.html",
+   "by": "codex-advisor",
+   "at": "2026-12-27T21:00:48Z"
   }
  ],
  "held": [
@@ -1911,16 +1968,76 @@ window.dashData({
    "why": "You ticked this, but producer has not deleted it"
   },
   {
-   "path": "Notes/milestones/M4-campsite.md",
-   "kind": "links",
-   "why": "Points to missing files: Notes/art-ms4.md"
+   "path": "Notes/ms3-sight-looks.html",
+   "kind": "reviewed",
+   "why": "You ticked this, but codex-advisor has not deleted it"
+  },
+  {
+   "path": "nomads_v1/Saved/MS3Pond/review.html",
+   "kind": "reviewed",
+   "why": "You ticked this, but codex-advisor has not deleted it"
+  },
+  {
+   "path": "Notes/nomad-behaviour.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsGameplayTags, NomadsRTSController, NomadsUnit, NomadsUnitStateTreeNodes"
+  },
+  {
+   "path": "Notes/nomad-status.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsUnit"
+  },
+  {
+   "path": "Notes/nomad-knowledge.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsUnit"
+  },
+  {
+   "path": "Notes/morph-pilot.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsGameMode"
+  },
+  {
+   "path": "Notes/hud-features.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsUnit"
+  },
+  {
+   "path": "Notes/unit-state-system-plan.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsUnit"
+  },
+  {
+   "path": "Notes/unit-control-plan.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsGameMode"
+  },
+  {
+   "path": "Notes/hud-world.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsUnit"
+  },
+  {
+   "path": "Notes/world-maps.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsGameMode, NomadsUnit, NomadsUnitStateTreeNodes"
+  },
+  {
+   "path": "Notes/campsite-zone.md",
+   "kind": "older",
+   "why": "Its code changed since the note was last checked: NomadsCampSettings, NomadsCampsite, NomadsResource, NomadsSite"
+  },
+  {
+   "path": "Notes/campsite-zone.md",
+   "kind": "status",
+   "why": "Is this still true? Status: **step 1 written (2026-12-27): headers and empty functions, not built yet.** Targets: `Notes/milestones/M4-camps"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T20:59:42Z",
+  "changed": "2026-12-27T21:06:56Z",
   "targets": [
    {
     "id": "T1",
@@ -2019,7 +2136,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "20:59 \"go\" from the user. Lanes start with the shared headers."
+  "last": "21:06 Codex, made but not yet in the project (nomads_v1/Saved/MS4Art/): 5 icons · A_Biped_Build (check facing and spacing in play) · hearths low and out (flame 0.5x for low; check …"
  },
  "coming": []
 });

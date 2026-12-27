@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "Campsite/NomadsSite.h" // ENomadsSiteKind
 #include "NomadsRTSController.generated.h"
 
 class ANomadsUnit;
@@ -14,6 +15,17 @@ class UCameraComponent;
 class UMaterialInterface;
 class UMaterialInstanceDynamic;
 struct FInputActionValue;
+
+/** What the mouse does while a Build tool is on (MS4 T1, T2, T5). */
+UENUM(BlueprintType)
+enum class ENomadsBuildTool : uint8
+{
+	None,
+	Campfire,
+	Stockpile,
+	PaintZone,
+	EraseZone
+};
 
 /**
  * RTS-style player input (default bindings live in the Input Mapping Context asset, IMC_RTS):
@@ -97,6 +109,40 @@ public:
 	/** The environment object the cursor is over (a nomad under the cursor wins and gives null), or null. */
 	UFUNCTION(BlueprintPure, Category = "Selection")
 	AActor* GetHoveredEnvironmentActor() const { return HoveredEnvActor.Get(); }
+
+	// --- Build menu (MS4; Notes/build-menu.md) ---
+
+	/** The Build menu is open (the zone's edge shows while it is). */
+	UFUNCTION(BlueprintPure, Category = "Build")
+	bool IsBuildMenuOpen() const;
+
+	/** Closing the menu also stops the tool. */
+	UFUNCTION(BlueprintCallable, Category = "Build")
+	void SetBuildMenuOpen(bool bOpen);
+
+	UFUNCTION(BlueprintPure, Category = "Build")
+	ENomadsBuildTool GetBuildTool() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Build")
+	void StartBuildTool(ENomadsBuildTool Tool);
+
+	UFUNCTION(BlueprintCallable, Category = "Build")
+	void StopBuildTool();
+
+	/** A left click of the active tool at a ground point. False = no tool, or not allowed there. */
+	UFUNCTION(BlueprintCallable, Category = "Build")
+	bool UseBuildToolAt(FVector Point);
+
+	/** May a site of this kind be designated at this ground point. */
+	UFUNCTION(BlueprintCallable, Category = "Build")
+	bool CanPlaceSiteAt(ENomadsSiteKind Kind, FVector Point) const;
+
+	/** Select a site (its panel shows). Null = none. */
+	UFUNCTION(BlueprintCallable, Category = "Build")
+	void SelectSite(ANomadsSite* Site);
+
+	UFUNCTION(BlueprintPure, Category = "Build")
+	ANomadsSite* GetSelectedSite() const;
 
 protected:
 	virtual void BeginPlay() override;

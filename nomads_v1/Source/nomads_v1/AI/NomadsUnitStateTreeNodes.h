@@ -11,6 +11,7 @@
 
 class AAIController;
 class ANomadsResourcePatch;
+class ANomadsSite;
 
 /**
  * Reusable StateTree building blocks for any ANomadsUnit (nomads, animals, raiders, caravans).
@@ -272,6 +273,7 @@ struct FNomadsDropOffTaskData
 
 	uint8 Phase = 0; // 0 = walk, 1 = putting down, 2 = taking supplies along (named in the .cpp)
 	TWeakObjectPtr<ANomadsResourcePatch> Patch; // where it was dropped
+	TWeakObjectPtr<ANomadsSite> Site; // a campfire that needs something in the bag comes first (MS4 T13)
 };
 
 /** Walks to the nearest resource patch and drops everything carried, then may take supplies along. Both are shown with an
@@ -735,6 +737,7 @@ struct FNomadsLeaveTaskData
 	float Closest = 0.0f; // nearest it has been to the stockpile on this walk (cm)
 	float RetryWait = 0.0f; // pause before walking there again after a walk that ended short
 	TWeakObjectPtr<ANomadsResourcePatch> Patch;
+	TArray<TWeakObjectPtr<ANomadsResourcePatch>> Visited; // stockpiles it is done with (MS4 T8)
 };
 
 /** Packs at the stockpile (a fair share), walks to its spot at the map edge and waits there. */

@@ -19,6 +19,7 @@
 #include "Survival/NomadsSurvivalComponent.h"
 #include "Log/NomadsActivityLogComponent.h"
 #include "Memory/NomadsMemoryComponent.h"
+#include "Search/NomadsSearchComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -119,6 +120,7 @@ ANomadsUnit::ANomadsUnit()
 	Survival = CreateDefaultSubobject<UNomadsSurvivalComponent>(TEXT("Survival"));
 	ActivityLog = CreateDefaultSubobject<UNomadsActivityLogComponent>(TEXT("ActivityLog"));
 	Memory = CreateDefaultSubobject<UNomadsMemoryComponent>(TEXT("Memory"));
+	Search = CreateDefaultSubobject<UNomadsSearchComponent>(TEXT("Search"));
 
 	FitPlaceholderToCapsule();
 }

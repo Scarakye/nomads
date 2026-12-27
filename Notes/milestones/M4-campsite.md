@@ -9,7 +9,7 @@ The user's answers and building rules, word for word: `Notes/design-briefs.md`, 
 
 ## Targets
 
-### T1 · Build button and menu · Must | open
+### T1 · Build button and menu · Must | working
 Player sees: "When I click 'Build' in the HUD, the options unroll": Campfire, Stockpile, Campsite zone.
 Done when:   the button opens and closes the menu; each option starts its tool; right-click or Esc stops a tool without giving nomads an order.
 Your eye:    does the menu fit the HUD, and is it clear?
@@ -27,7 +27,7 @@ Done when:   checked on 50 generated regions: no site, nomads near the middle on
 Your eye:    is it clear what to do first?
 Don't:       no tutorial.
 
-### T4 · The campsite zone · Must | open
+### T4 · The campsite zone · Must | working
 Player sees: "When I place a campfire or a stockpile, a zone appears around it."
 Done when:   a circle around each (radius 15 m*); circles that touch become one zone; every site has its own from the moment it is designated, however many there are; the edge shows while the Build menu is open.
 Your eye:    is the zone easy to see, day and night?
@@ -57,7 +57,7 @@ Done when:   the zone ends when the tribe leaves; fires (out) and stockpiles are
 Your eye:    nothing.
 Don't:       what grows, spoils and decays stays as built in MS3.
 
-### T12 · Nomads build the sites · Must | open
+### T12 · Nomads build the sites · Must | working
 Player sees: "After designation, nomads move to execute the build."
 Done when:   stockpile: no resources, 30 s* of work per storage slot (4 slots now = 2 min for one nomad). Campfire: 1 rock* and 2 wood* are brought first, then 30 s* of work. A build order has player order priority: it overrides what nomads chose for themselves. left-click selects a site, finished or not, and shows how many nomads answer it and the maximum; the maximum has a default per kind of site (setting, 3*), and the player can change it there with - and +; with a nomad selected, right-click on the site adds that nomad; who drops out is replaced and nothing delivered is lost; clicking a site shows what is missing and how far it is.
 Your eye:    is it easy to follow what they are doing?
@@ -116,7 +116,7 @@ Don't:       readability comes first.
 
 **First step, all four Claude lanes:** each writes only its own headers, with empty functions that return harmless values, and reports "headers ready". The Producer makes one build. Until then no other game code: test scripts and investigation only.
 Header owners: Build menu `NomadsSite`, `NomadsPaintedArea` · World `NomadsCampsite`, `NomadsCampSettings` (all lanes' settings, also the maximum number of nomads) · Search `NomadsSearchComponent` · Behaviour Unit, tags, states. Names: the "interface" sections of the three plans; where they differ, Behaviour's list for `ANomadsSite` wins (`GetMissing(Type)`, `Deliver`, `AddWork`, `IsBurning`, `GetFuel`/`SetFuel`, `RemoveNomad`, `GetNomads`, `AddNomad(Unit, bByPlayer)`), and World adds `IsActorInside`.
-**Settled by the Producer:** site settings live in `DA_NomadsCamp` · Build menu is the only writer of the controller, the HUD widget and `NomadsHUD.cpp`, and adds World's one call there · Build menu writes `ANomadsSite`, Search and sites owns it after the first build · campfires and stockpiles that stand in a level (the Gym) make no zone and need no wood.
+**Settled by the Producer:** `NomadsSiteLook.cpp` (designate, find, finish, remove, see-through look) stays with Build menu; `NomadsSite.cpp` with fuel, progress, and switching the building stages and the low or out fire is Search's · site settings live in `DA_NomadsCamp` · Build menu is the only writer of the controller, the HUD widget and `NomadsHUD.cpp`, and adds World's one call there · Build menu writes `ANomadsSite`, Search and sites owns it after the first build · campfires and stockpiles that stand in a level (the Gym) make no zone and need no wood.
 
 ### Estimates (minutes: writing or making · Editor and builds · QA)
 - Without waiting and fix rounds. Editor and QA times are partly guesses.
@@ -127,6 +127,21 @@ Header owners: Build menu `NomadsSite`, `NomadsPaintedArea` · World `NomadsCamp
   Claims (new assets only, no shared code or levels): `/Game/Nomads/UI/MS4/Build/T_*`, `/Game/Nomads/Environment/MS4/Build/` (`M_Preview*`, `SM_Site*`, `M_Site*`, `M_ZoneEdge*`), `Notes/art-ms4.md`.
   Needs from Build menu: icon sizes, four texture slots, both footprints and pivots, whether a spot is allowed, site state, selection, whether the menu is open; assets bound for the cook, placeholders kept until ready.
   Needs from World: the merged circles + painted boundary, ground heights or a mask with bounds, updates on edit, removal and travel. World owns the edge's geometry and material binding.
+
+### Codex's art list (extended 2026-12-27 after the user's question, see "Briefs")
+Each piece has an empty slot in the code first; an empty slot keeps the placeholder. A piece goes into the game once QA has passed the target it belongs to; it doesn't wait for all Musts.
+| Order | Piece | For | Slot, made by |
+|---|---|---|---|
+| 1 | 5 menu icons | T1, T5 | Build menu widget, Build menu |
+| 2 | building animation (loop, hands at the ground) | T12 | `BuildAnimation` on the nomad, Behaviour |
+| 3 | campfire that is low on wood, and one that is out (cold ash, no flame), recognisable from the normal zoom | T13, T8 | `DA_NomadsCamp`, World; switched by Search and sites |
+| 4 | loose resources on the ground, unlike a stored pile and unlike a growing one | T15 | `DA_NomadsCamp`, one mesh per resource type, World |
+| 5 | placement preview and site, with 2-3 stages of building | T2, T12 | `DA_NomadsCamp`, World; stages switched by Search and sites |
+| 6 | edge of the zone, day and night | T4 | from `GetZoneEdge`, World |
+| 7 | sleeping pose and lying down (only if T10 starts) | T10 | `SleepAnimation` on the nomad, Behaviour |
+
+**Settled for the art:** low and out = complete hearth meshes (182 cm span) without a flame; low: the code makes the existing flame and light smaller, out: it hides them · building stages are real meshes, `GhostMaterial` shows only until the first delivery or work · zone edge = a flat ribbon on the ground once `ZoneEdgeMaterial` is set (final inputs: `Notes/campsite-zone.md`).
+**Codex's estimates** (making · Editor · QA, without waits): building loop 12–20 · 4–8 · 4–7; fires 9–16 · 4–7 · 4–7; loose set 10–18 · 4–8 · 4–8; stages 8–15 · 3–6 · 3–6; sleep 12–22 · 4–8 · 4–8.
 
 ## Left out on purpose (in the GDD, later milestones)
 Nomads that explore by themselves · permanent buildings · regions that become barren or dangerous · seasons and biomes that change · combat, shelter, wild animals · morale, companionship, grief · disease · pets, cooking · random meetings · children and the next generation · several tribes in one save.
@@ -145,6 +160,10 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 
 ## Timeline
 - 20:59 "go" from the user. Lanes start with the shared headers.
+- 21:04 all headers ready, build 1 started.
+- 21:06 Codex, made but not yet in the project (`nomads_v1/Saved/MS4Art/`): 5 icons · `A_Biped_Build` (check facing and spacing in play) · hearths low and out (flame 0.5x for low; check for a gap above the log). They need an Editor turn to import, after build 1.
+- 21:14 Codex also made the preview material, building stages and loose resources, same folder. Codex Advisor refreshed. Left: zone edge (after T4), sleeping pose (only if T10 starts).
+- 21:15 build 1 (shared headers) ready, 12 min. Lanes start: World T4, Build menu T1, Behaviour T12, Search the site's logic. Editor order in the real project: Behaviour (`ST_Nomad`), World (`DA_NomadsCamp`), Codex (imports).
 
 ## Ideas
 None yet.
@@ -155,3 +174,4 @@ The user, 2026-12-27: "Forget the MS3 feedback for now, we'll move on to somethi
 
 **Answers before "go" (the user, 2026-12-27):** "1. A 2. A 3. A. Assumptions - gym assets ok - build tool: return to build menu after a click (i.e. expect the player to select a different build item) - RMB click on a finish stockpile still means deliver: yes. Then go"
 What was asked: 1 A sites only on ground the nomads see or remember (T2) · 2 A coming back to old fires and stockpiles: they are the campsite again, circles return, painted ground doesn't, fires stay out until someone brings wood (T8) · 3 A picking up a loose resource takes 5 s per unit (T15) · "gym assets": campfires and stockpiles that stand in the Gym make no zone and need no wood · "build tool" (T1, T2): after a click on the ground the tool ends and the open menu is back; the Producer had proposed that it stays on.
+**The user, 2026-12-27, just after "go":** "Have you considered art requirements for the above features, and that codex is available to create art?" Only T11's art was planned until then; "Codex's art list" under "Estimates" is the answer.

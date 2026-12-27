@@ -25,6 +25,8 @@ namespace NomadsTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Rescue);
 	/** The tribe is moving to another map (MS3 T22). */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Leave);
+	/** The player added the nomad to a site (MS4 T12). */
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_Order_Build);
 
 	/** Unit states shown on the unit (label, Blueprint hook). Set by the "Unit: Set State" task. */
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Idle);
@@ -40,4 +42,8 @@ namespace NomadsTags
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Dead);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Rescuing);
 	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Leaving);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Building);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Searching);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_AtFire);
+	UE_DECLARE_GAMEPLAY_TAG_EXTERN(Unit_State_Sleeping);
 }
