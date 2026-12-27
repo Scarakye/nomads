@@ -1,14 +1,17 @@
 # Runs one MS4 World and zone test in the TEST COPY, headless, under its editor lock.
 # Usage, from the real project: powershell -ExecutionPolicy Bypass -File Notes/ms4-world-tests/run.ps1 <script without .py> [-TimeoutSec n] [-Level path]
 # Result and log: nomads_v1/Saved/Ms4World/<script>.json and .log in the test copy.
-param([Parameter(Mandatory)][string]$Name, [string]$Level = '/Game/Maps/Lvl_World', [int]$TimeoutSec = 600)
-$real = (Resolve-Path "$PSScriptRoot\..\..").Path
-$root = "$real-test"
+param([Parameter(Mandatory)][string]$Name, [string]$Level = '/Game/Maps/Lvl_World', [int]$TimeoutSec = 600, [switch]$Real)
+$repo = (Resolve-Path "$PSScriptRoot\..\..").Path
+# -Real: run in the real project instead (the tests save no asset). No sync then.
+$root = if ($Real) { $repo } else { "$repo-test" }
 $locks = "$root\Notes\producer\locks"
 if ((Test-Path "$locks\editor.lock") -or (Test-Path "$locks\build.lock")) { "BUSY: a lock is held in $root"; exit 2 }
 if (@(Get-Process UnrealEditor, UnrealEditor-Cmd -ErrorAction SilentlyContinue).Count -ge 2) { "BUSY: two Editors are running"; exit 2 }
-python "$PSScriptRoot\..\qa-harness\sync_test_copy.py" tests
-if ($LASTEXITCODE -ne 0) { exit 2 }
+if (-not $Real) {
+	python "$PSScriptRoot\..\qa-harness\sync_test_copy.py" tests
+	if ($LASTEXITCODE -ne 0) { exit 2 }
+}
 $out = "$root\nomads_v1\Saved\Ms4World"
 New-Item -ItemType Directory -Force $out | Out-Null
 if (Test-Path "$out\$Name.json") { Remove-Item "$out\$Name.json" -Force }

@@ -1,6 +1,6 @@
 # Campsite search and sites (MS4: site logic of T12/T13, T14, T16, T6 in `Survival/`)
 
-Status: **step 2: site logic, T14, T16 and T6 (Survival) written, none compiled or run.**
+Status: **site logic and T14 (water case) green on build 5, with QA. T16 and T6 not run.**
 Paths are under `nomads_v1/Source/nomads_v1/`.
 
 ## Progress
@@ -10,8 +10,12 @@ Paths are under `nomads_v1/Source/nomads_v1/`.
 - **Next:** fix what it finds, then `t16_twenty` (-TimeoutSec 2400, only when the copy is free and no build is announced), then QA.
 - **For build 4, not compiled (asked by Behaviour):** `NomadsSite.cpp` `AddNomad`: a right-click on a nomad the site picked itself now makes it the player's.
 - **For build 4, not compiled (Behaviour's wish):** a search with a job want set, or during a rescue, may leave the zone (`GetExploreGoal`).- **Build 4 run (21:41):** site logic green. Search bug: `ST_Nomad` holds no `Unit.State.Searching` tag, so the walk back to the zone interrupted the search every 5 s.
-- **Fix, code ready for build 5:** `AI/NomadsSearchNodes.cpp` sets the tag itself. The test now starts the nomad 90 m from water and checks `it_searched_first`.
-- **Next:** re-run after build 5, then `t16_twenty`, then QA.
+- **Build 5:** `AI/NomadsSearchNodes.cpp` sets the tag itself. `t12_t14_site_search` 20/20 (real project, 21:43); it starts the nomad far from water and checks `it_searched_first`.
+- **Now:** QA asked for T14 and the site logic.
+- **Next:** QA's report; `t16_twenty` only when the Producer says so.
+- **Queued (21:47):** `t14_build_search.py` (Gym, real project, after World): a build job searching for rock and wood, 5 cases. Then send QA the result.
+- **Assumption:** "a remembered place" means the builder's own memory, not another nomad's.
+- **T16:** `t16_twenty.py` is ready, waits for the Producer's go.
 - **Files open:** none.
 
 ## Interface for Behaviour

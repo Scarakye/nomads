@@ -1,8 +1,8 @@
 # Build menu (MS4: T1, T2, T5, site panel of T12)
 
 Status: **built (build 2) and script-tested: 187/188** (2026-12-27). The red one: `GhostMaterial` is empty; `M_PreviewSite` is imported and gets assigned in `DA_NomadsCamp` after T2 passes QA.
-**Done:** T1, T2, T5, T12 panel code · test `Notes/ms4-menu-tests/` (`bash run.sh verify_ms4_menu real "..."`). **QA:** T1+T2 passed 104/104 on build 3, no bugs. **Next:** QA's T5 report; T12 panel QA after Behaviour's T12. **Files open:** none.
-Open for the user (in `Notes/qa.md`, code kept as is meanwhile): Q14 bare walked ground goes black and refuses sites · Q15 a refused click leaves the tool on.
+**Done:** T1, T2, T5, T12 panel code · test `Notes/ms4-menu-tests/` (`bash run.sh verify_ms4_menu real "..."`). **QA:** T1+T2 passed 104/104 and T5 42/42 on build 3, no bugs. **Next:** T12 panel QA after Behaviour's T12. **Files open:** none.
+Open for the user (in `Notes/qa.md`, code kept as is meanwhile): Q14 bare walked ground goes black and refuses sites · Q15 a refused click leaves the tool on · Q16 with no site and nothing painted there is no zone, so everywhere counts as inside (a first blob alone becomes the whole zone).
 The menu icons need no binding (the code loads them by path, all five assets exist). No script picture shows the HUD, so their look is for the playtest.
 Paths are under `nomads_v1/Source/nomads_v1/`. New code goes in a new folder `Campsite/`, shared with the other two lanes.
 

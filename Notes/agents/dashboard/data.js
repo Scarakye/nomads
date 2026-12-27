@@ -269,7 +269,7 @@ window.dashData({
     }
    ],
    "log": "a5b271da-ad1e-40c0-9f56-bb0fe72c7baf",
-   "tokens": 174517,
+   "tokens": 185043,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
@@ -687,8 +687,9 @@ window.dashData({
     }
    ],
    "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
-   "tokens": 129874,
-   "limit": 160000
+   "tokens": 133657,
+   "limit": 160000,
+   "waiting": "T10 (sleeping pose)"
   },
   {
    "id": "dashboard-keeper",
@@ -1068,13 +1069,19 @@ window.dashData({
      "start": "2026-12-27T21:28:49Z",
      "min": null,
      "end": "2026-12-27T21:39:48Z"
+    },
+    {
+     "title": "MS4 T5 paint zone: test",
+     "start": "2026-12-27T21:40:14Z",
+     "min": null,
+     "end": "2026-12-27T21:53:41Z"
     }
    ],
-   "log": "3d6afad4-4509-4a0d-8564-495d72246784",
-   "tokens": 146155,
+   "log": "17150a9f-e091-4b6c-922a-7cc13c236dc4",
+   "tokens": 77626,
    "current": {
-    "title": "MS4 T5 paint zone: test",
-    "start": "2026-12-27T21:40:14Z",
+    "title": "T4 campsite zone: test",
+    "start": "2026-12-27T21:54:04Z",
     "min": null
    }
   },
@@ -1216,8 +1223,12 @@ window.dashData({
     }
    ],
    "log": "3a453605-e454-482f-96e0-721d4b914c61",
-   "tokens": 180021,
-   "waiting": "Test copy after Behaviour: T3, T15, T8"
+   "tokens": 197298,
+   "current": {
+    "title": "T3, T15, T8: test and fix",
+    "start": "2026-12-27T21:43:49Z",
+    "min": 20
+   }
   },
   {
    "id": "MS4 Menu",
@@ -1260,8 +1271,8 @@ window.dashData({
     }
    ],
    "log": "c4c1ceb0-69c2-45b8-bac8-e1d8273447d8",
-   "tokens": 98658,
-   "waiting": "QA: T5"
+   "tokens": 101968,
+   "waiting": "T12 panel QA, after Behaviour's T12"
   },
   {
    "id": "MS4 Behaviour",
@@ -1312,7 +1323,7 @@ window.dashData({
     }
    ],
    "log": "a4f74410-dae3-41f4-8060-69fec6072a32",
-   "tokens": 232018,
+   "tokens": 271002,
    "current": {
     "title": "T12 nomads build the sites",
     "start": "2026-12-27T21:16:28Z",
@@ -1344,19 +1355,24 @@ window.dashData({
      "start": "2026-12-27T21:18:30Z",
      "min": null,
      "end": "2026-12-27T21:20:52Z"
+    },
+    {
+     "title": "Test site logic and search (T14)",
+     "start": "2026-12-27T21:25:34Z",
+     "min": 10,
+     "end": "2026-12-27T21:44:45Z"
     }
    ],
    "log": "3cef8bb7-4b40-46fb-940e-afb62483871e",
-   "tokens": 156296,
+   "tokens": 230218,
    "current": {
-    "title": "Test site logic and search (T14)",
-    "start": "2026-12-27T21:25:34Z",
-    "min": 10
-   },
-   "waiting": "World and Behaviour finish with the test copy, then its site and search test on build 4"
+    "title": "Test a build job that searches (T14)",
+    "start": "2026-12-27T21:46:04Z",
+    "min": 15
+   }
   }
  ],
- "updated": "2026-12-27T21:41:35Z",
+ "updated": "2026-12-27T21:54:04Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -2125,7 +2141,7 @@ window.dashData({
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T21:40:55Z",
+  "changed": "2026-12-27T21:44:57Z",
   "targets": [
    {
     "id": "T1",
@@ -2191,7 +2207,7 @@ window.dashData({
     "id": "T14",
     "title": "Search for missing rock and wood",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T15",
@@ -2224,7 +2240,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "21:40 Codex's zone edge M_ZoneEdge is made and imported (gold dashes, readable at noon and midnight in a staged check). World sets ZoneEdgeMaterial once QA has passed T4, then …"
+  "last": "21:44 site logic and T14 with QA: Search's test 20 of 20 on build 5. Still missing for T14: a build job that sets off the search; Search writes that test now. T14 closes only with …"
  },
  "coming": []
 });

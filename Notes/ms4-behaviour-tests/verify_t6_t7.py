@@ -1,5 +1,5 @@
 # MS4 T6 (life inside the zone), T7 (evenings at the campfire) and T16's rescue search. Headless, Lvl_Gym, saves nothing.
-# Needs build 4. Result: t6_t7_result.json. The fire is a finished site placed by cheat: only those make a zone.
+# Run it with run.ps1. The fire is a finished site placed by cheat: only those make a zone.
 import os, sys
 ROOT = "F:/UnrealProjects/Nomads"  # sync_test_copy.py rewrites this in the test copy
 sys.path.insert(0, ROOT + "/Notes/qa-harness")
@@ -87,9 +87,11 @@ async def evening():
     H.ok("t7_they_face_the_fire", min(turned) > 0.7, [round(t, 2) for t in turned])
 
     before = [u.get_stamina() for u in crowd]
+    crowd[0].get_status().set_frozen(False)  # frozen, it doesn't rest either
     crowd[0].add_stamina(-40.0, True)
     low = crowd[0].get_stamina()
     H.ok("t7_rests_there", await until(lambda: crowd[0].get_stamina() > low + 5, 60) and state(crowd[0]) == "AtFire", [before[0], low, crowd[0].get_stamina()])
+    crowd[0].get_status().set_frozen(True)
 
     site.set_fuel(0.0)
     H.ok("t7_fire_out_ends_it", not site.is_burning() and await until(lambda: all(state(u) != "AtFire" for u in crowd), 20), about(crowd))
@@ -109,7 +111,7 @@ async def rescue_search():
     H.R["numbers"]["water_away_m"] = round(min(d2(pos(r), SPOT["base"]) for r in waters) / 100) if waters else None
     v, crowd = C["U"][-1], C["U"][:2]
     place(v, SPOT["base"])
-    for i, u in enumerate(crowd): place(u, ground(near(SPOT["base"], 400, 90 + 180 * i)))
+    for i, u in enumerate(crowd): place(u, ground(near(SPOT["base"], 250, 90 + 180 * i)))
     await H.sleep(0.5)
     for u in C["U"]: u.get_memory().forget_everything()
     knew = [any(u.get_memory().remembers(r) for r in waters) for u in crowd]

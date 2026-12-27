@@ -35,11 +35,12 @@ Done when:   a circle around each (radius 15 m*); circles that touch become one 
 Your eye:    is the zone easy to see, day and night?
 Don't:       the zone is never a wall.
 
-### T5 · Mark the zone yourself · Must | testing
+### T5 · Mark the zone yourself · Must | closed
 Player sees: "When I choose 'Campsite zone', I paint the area that belongs to it, and I can erase it."
 Done when:   painted ground is added to the circles; erasing doesn't touch the circles; the whole region can be marked; the zone stays when the game speed changes.
 Your eye:    does painting feel easy?
 Don't:       no price for a large zone yet.
+Result:      needs your eye
 
 ### T6 · Nomads live inside the zone · Must | working
 Player sees: "Without an order, nomads wander, gather, watch and rest inside the zone. They only leave when I order it."
@@ -71,7 +72,7 @@ Done when:   the 2 wood of the build cover the first day; each further day (20 m
 Your eye:    do you notice in time that a fire is running low?
 Don't:       a fire doesn't collect more than it needs for the next day*.
 
-### T14 · Search for missing rock and wood · Must | working
+### T14 · Search for missing rock and wood · Must | testing
 Player sees: "If there is no rock or wood in the campsite, nomads leave it to explore, discover the resources, and then gather and use them."
 Done when:   material inside the zone or in a stockpile is used first; none there: a nomad goes to a place it remembers, else it explores unseen ground until it sees some; it never walks straight to a resource nobody has discovered; afterwards it returns to the zone; nothing in the whole region: it stops after a while and the log says so.
 Your eye:    does the search look like exploring, not like wandering lost?
@@ -160,6 +161,7 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - Painting the zone needs many strokes, so the paint and erase tool stays on until right-click, Esc or another choice. Only Campfire and Stockpile return to the menu after a click.
 - T2: "ground the nomads see or remember" = seen now, or within 5 m of a remembered resource. Bare ground they walked over and left goes black and takes no site. For the review (QA Q14).
 - T2: a click on a spot that isn't allowed does nothing and the tool stays on, so the player can click again. For the review (QA Q15).
+- T5: with no site and nothing painted there is no zone, and everywhere counts as inside. So a first painted patch without a site is the whole zone, and nomads live in it. For the review (QA Q16).
 - Closed on 2026-12-27, the user's answers are under "Briefs".
 
 ## Timeline
@@ -180,6 +182,8 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:40 T1 and T2 passed QA, 104 of 104, no bugs. World binds the see-through preview. Search tests on build 4 in the copy, then Behaviour and World.
 - 21:40 Codex's zone edge `M_ZoneEdge` is made and imported (gold dashes, readable at noon and midnight in a staged check). World sets `ZoneEdgeMaterial` once QA has passed T4, then checks painting and erasing, slopes, joins, and that it shows only with the menu open.
 - 21:43 build 5 ready (27 s): a searching nomad kept turning back every 5 s, because `ST_Nomad` holds no `Unit.State.Searching` tag; the code sets it now. The site checks were green on build 4. QA tests T5 in the test copy, then Behaviour T12; Search and then World test in the real project.
+- 21:44 site logic and T14 with QA: Search's test 20 of 20 on build 5. Still missing for T14: a build job that sets off the search; Search writes that test now. T14 closes only with it.
+- 21:54 T5 passed QA, 42 of 42, no bugs.
 
 ## Ideas
 None yet.

@@ -1,7 +1,7 @@
-# MS4 T12: nomads build the sites. Headless, Lvl_Gym, saves nothing. Written before the code: NOT RUN YET.
-# Needs build 2 (site logic + build job) and st_edit_ms4.py. Result: t12_result.json.
+# MS4 T12: nomads build the sites. Headless, Lvl_Gym, saves nothing. Run it with run.ps1.
+# Result: t12_result.json.
 # Its main subject is the biggest risk: a site job that gets lost between rests, meals, rescues and orders.
-import os, sys
+import os, re, sys
 ROOT = "F:/UnrealProjects/Nomads"  # sync_test_copy.py rewrites this in the test copy
 sys.path.insert(0, ROOT + "/Notes/qa-harness")
 sys.path.insert(0, ROOT + "/Notes/ms2-behaviour-tests")
@@ -25,6 +25,7 @@ async def scene(kind, free):
     speed(1)
     for s in list(camp().get_sites()): camp().remove_site(s)
     await reset()
+    C["sky"].set_hour(12.0)  # in the dark a nomad sees too little to notice a collapsed one
     at = SPOT["base"]
     crowd = C["U"][:free]
     for i, u in enumerate(crowd):
@@ -61,14 +62,18 @@ async def campfire_cost():
     H.ok("t12_campfire_wants_1_rock_2_wood", missing(site) == {"ROCK": 1, "WOOD": 2}, missing(site))
     early = []
     def watch():
-        if any(missing(site).values()) and site.get_progress() > 0: early.append([missing(site), site.get_progress()])
+        if not site.is_finished() and any(missing(site).values()) and site.get_progress() > 0:  # finished: it wants tomorrow's wood
+            early.append([missing(site), site.get_progress()])
         return site.is_finished()
     done = await until(watch, 600)
     H.ok("t12_campfire_built", done, about(site, crowd))
     H.ok("t12_no_work_before_all_is_there", not early, early[:2])
     H.ok("t12_new_fire_burns", site.is_burning(), site.get_fuel())
     await H.sleep(0.5)
-    H.ok("t12_nobody_brought_too_much", sum(u.get_carried_total() for u in crowd) == 0, [u.get_hauled_text() for u in crowd])
+    # What someone gathered for itself before it was picked doesn't count.
+    log = [str(x) for u in crowd for x in lines(u, 15)]
+    brought = {t: sum(int(m.group(1)) for x in log for m in [re.search(r"Brought (\d+) %s to the campfire" % t, x)] if m) for t in ("Rock", "Wood")}
+    H.ok("t12_brought_exactly_what_it_costs", brought == {"Rock": 1, "Wood": 2}, [brought, log])
 
 
 async def interrupted(name, disturb, back=120):

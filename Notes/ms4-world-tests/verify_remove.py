@@ -38,11 +38,13 @@ async def body():
     loose = of(ue.NomadsLooseResource)
     D.ok("pick_up_takes_5s", all(abs(c.get_pick_up_seconds_per_unit(r) - 5.0) < 0.01 for r in loose) and len(loose) > 0, len(loose))
 
-    lit = len(fires())
+    D.ok("fires_placed", fire is not None and half is not None and len(c.get_sites()) == 2, (str(fire), str(half), len(c.get_sites())))
+    built = fire.get_finished_actor()
+    D.R["numbers"]["fire"] = str((built, built.is_light_source if built else None, len(fires())))
     c.remove_site(fire)
     c.remove_site(half)
     await D.sleep(0.5)
-    D.ok("fires_gone", len(fires()) == lit - 1 and not c.get_sites(), (lit, len(fires()), len(c.get_sites())))
+    D.ok("fires_gone", built is not None and built not in of(ue.NomadsEnvProp) and not c.get_sites(), len(c.get_sites()))
     D.ok("nothing_doubled", totals() == want, totals())
 
     wood = [r for r in of(ue.NomadsLooseResource) if r.get_resource_type() == RT.WOOD][0]
