@@ -135,7 +135,8 @@ It force-closes every program, so unsaved work in the user's other programs is l
 Afterwards the stall check wakes you; continue as in "The PC restarted". Needed a second time in one run: park the targets it blocks and tell the user.
 
 **Refresh during a run** (user's yes, 2026-12-23):
-- **You:** at a build point, when `dash.py` says it is due.
+- **You:** at a build point, when `dash.py` says it is due. Lanes remember the old id: your successor names itself in its first message to each lane, and every lane reads the Producer's id in `roster.md` right before each send
+  (put that line in each brief). In MS4 four lanes wrote to the old thread, and each message started a turn there.
 - **A lane:** at a build point, after its "code ready", when it is due. Its note and the milestone file are current first; then start a new session, which also fixes what QA finds, and settle the old one. Never in the middle of a target
   or a fix round.
 - **QA:** fresh memory for every new request, also yours: `freshContext: true`, with the whole request in the message. Only the "go" for a test it has just prepared continues the old memory. The final regression is a new request.

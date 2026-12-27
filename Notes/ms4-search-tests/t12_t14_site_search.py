@@ -76,7 +76,29 @@ async def search(w, nomad):
     survival = nomad.get_component_by_class(ue.NomadsSurvivalComponent)
     water = [r for r in D.GS.get_all_actors_of_class(w, ue.NomadsResource) if r.get_resource_type() == WATER]
     nomad.set_held_still(False)
+    # A nomad with water on it, or water in sight, has nothing to search for. So: drink the supply up first...
+    for _ in range(survival.get_max_supply()):
+        if survival.get_supply(WATER) == 0:
+            break
+        held = survival.get_supply(WATER)
+        nomad.get_status().set_amount(THIRSTY, 85.0)
+        await D.until(lambda: survival.get_supply(WATER) < held, 30.0, 0.25)
+    nomad.get_status().set_amount(THIRSTY, 0.0)
+    # ...then stand it on the reachable spot farthest from all water.
+    nomad.set_held_still(True)
+    start = nomad.get_actor_location()
+    spots = [ue.NavigationSystemV1.get_random_reachable_point_in_radius(w, start, 20000.0) for _ in range(300)]
+
+    def gap(p):
+        return min((p - r.get_actor_location()).length() for r in water)
+
+    far = max((p for p in spots if p), key=gap)
+    nomad.set_actor_location(far + ue.Vector(0, 0, 100), False, True)
+    await D.sleep(1.0)
     memory.forget_everything()
+    D.R["numbers"]["metres_to_water"] = round(gap(far) / 100.0, 1)
+    D.ok("starts_knowing_no_water", survival.get_supply(WATER) == 0 and not any(memory.remembers(r) for r in water))
+    nomad.set_held_still(False)
     nomad.get_status().set_amount(THIRSTY, 85.0)
     states, early = [], []
 
@@ -91,6 +113,7 @@ async def search(w, nomad):
     done = await D.until(drank, 240.0, 0.25)
     D.R["numbers"]["search_states"] = states[:30]
     D.ok("found_water_and_drank", done, states[:12])
+    D.ok("it_searched_first", "Searching" in states, states[:12])
     D.ok("never_drank_from_unknown_water", not early)
 
 

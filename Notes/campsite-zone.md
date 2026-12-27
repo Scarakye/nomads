@@ -3,7 +3,7 @@
 Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
 Paths are below `nomads_v1/Source/nomads_v1/`. New folder `Campsite/`, shared with the other lanes.
 
-**Done:** T4, T3, `DA_NomadsCamp`, loose resources, `RemoveSite`, T8 (in build 3), old scripts corrected for T3. **Now:** testing T4, T3, T15, T8 in the test copy, waiting for build 4 there. **Next:** QA requests, then bind Codex's assets. **Files open:** none.
+**Done:** T4 (own test 14/14, QA asked for build 4), T3, `DA_NomadsCamp`, loose resources, `RemoveSite`, T8 (in build 3), old scripts corrected for T3. **Next:** after Behaviour's turn in the test copy, run T3 (`verify_start`, `verify_no_camp`), T15 (`verify_remove`), T8 (`verify_move_on`); then QA; then bind Codex's assets. **Files open:** none.
 
 ## Interface
 ```cpp
@@ -40,7 +40,8 @@ ANomadsGameMode::CampSettings                           // holds the asset (Gym 
 - **T8:** a map's record gets finished sites (kind, place, stock) and loose resources, instead of one stock. Zone, painted ground and unfinished sites are dropped at the map change.
   Sites get thing numbers after the layout's, so memories of them come back. Files: `World/NomadsJourneySubsystem.*`, `World/NomadsMap.*`.
 
-## Zone edge material (for Codex; slot `ZoneEdgeMaterial`)
+## Zone edge material (for Codex; slot `ZoneEdgeMaterial`) · final inputs, checked against the code
+- Not yet checked in the Editor: that the engine plane's UV.x runs along the segment (usual for that mesh). Check with the first material. The ribbon sits 8 cm above the ground.
 - **Empty:** HUD lines (placeholder). **Set:** a ribbon on the ground, 25 cm* wide, made of one flat engine plane per edge segment (instanced static mesh, no new module needed).
 - **Material:** translucent, unlit, "Apply Fogging" off, usage "Used with Instanced Static Meshes". Parameters `Color` (vector) and `Opacity` (scalar).
 - **UVs:** V = the plane's UV.y (0 to 1 across). U in metres along the edge = `PerInstanceCustomData[0] + UV.x * PerInstanceCustomData[1]` (start of the segment, its length).
@@ -48,7 +49,7 @@ ANomadsGameMode::CampSettings                           // holds the asset (Gym 
 
 ## Tests
 `Notes/ms4-world-tests/`: `verify_zone` (T4), `verify_start` (T3, 50 starts), `verify_no_camp` (T3, day and night), `verify_remove` (T15), `verify_move_on` (T8).
-Run in the test copy: `run.ps1 <script>`. They need Build menu's `Designate`/`Finish`. `CheatPlaceSite` is the cheat they use.
+Run in the test copy: `run.ps1 <script>`. A script's own folder is not on Python's path: each adds it before `from m4 import *`. They need Build menu's `Designate`/`Finish`. `CheatPlaceSite` is the cheat they use.
 
 ## Old checks changed for T3 (for the QA request; not run yet)
 - `world-tests/check_seeds`: campfire and stockpile on every map → none. `ms3-world-qa-tests/verify_world_t22`: `t22_new_stockpile_is_empty` → `t22_new_region_has_no_stockpile`.

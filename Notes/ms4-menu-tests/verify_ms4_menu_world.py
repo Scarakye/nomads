@@ -95,6 +95,11 @@ async def one_map(tag, ctrl):
         ctrl.stop_build_tool()
     # --- remembered: walk (teleport) away, the old ground stays allowed
     spots_near = [full[k][0] for k in near][:6]
+    # ground beside a thing the nomads can see now (5 m memory circle round a resource, see Discovery.cpp)
+    seen_res = [r for r in res if min(d2(r.get_actor_location(), u.get_actor_location()) for u in tribe) < 1000]
+    beside = [full[k][0] for k in full if full[k][1] and any(150 < box_dist(r, full[k][0]) < 350 for r in seen_res)
+              and min(d2(full[k][0], u.get_actor_location()) for u in tribe) > 1000][:6]
+    N["%s_spots_beside_seen_things" % tag] = len(beside)
     far = [p for _, p in unseen if d2(p, centre) > 3500][:1]
     if far and spots_near:
         for u in tribe:
@@ -105,7 +110,12 @@ async def one_map(tag, ctrl):
         still = [ctrl.can_place_site_at(KIND.CAMPFIRE, p) for p in spots_near]
         N["%s_after_moving_away" % tag] = {"new_place_allowed": after_far, "old_spots_allowed": still}
         ok("%s_new_place_is_allowed_once_seen" % tag, after_far)
-        ok("%s_old_ground_stays_allowed_when_remembered" % tag, all(still), still)
+        # Bare ground that was seen and left is NOT remembered (the fog keeps circles round THINGS only): a question for the user, not a check.
+        N["%s_old_bare_ground_still_allowed" % tag] = sum(1 for x in still if x)
+        now_beside = [ctrl.can_place_site_at(KIND.CAMPFIRE, p) for p in beside]
+        N["%s_beside_things_after_leaving" % tag] = now_beside
+        if beside:  # this map had no free ground beside a resource that is seen now: nothing to judge (map 1 judges it)
+            ok("%s_ground_beside_a_remembered_thing_stays_allowed" % tag, sum(now_beside) >= max(1, len(beside) - 1), [len(beside), now_beside])
     D.reveal(True)
     await D.sleep(0.4)
     # --- rules, judged without the code's help

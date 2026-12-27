@@ -9,7 +9,7 @@ Paths are under `nomads_v1/Source/nomads_v1/`.
 - **Now (21:26 UTC):** `t12_t14_site_search` queued in the background; it starts when the test copy's lock is free (art captures, up to 15 min).
 - **Next:** fix what it finds, then `t16_twenty` (-TimeoutSec 2400, only when the copy is free and no build is announced), then QA.
 - **For build 4, not compiled (asked by Behaviour):** `NomadsSite.cpp` `AddNomad`: a right-click on a nomad the site picked itself now makes it the player's.
-- **For build 4, not compiled (Behaviour's wish):** a search with a job want set, or during a rescue, may leave the zone (`GetExploreGoal`).- **Queued:** `t12_t14_site_search`, starts after build 4 (21:34) once the test copy is free. Stay out of `Source/` until the Producer reports the build.
+- **For build 4, not compiled (Behaviour's wish):** a search with a job want set, or during a rescue, may leave the zone (`GetExploreGoal`).- **Queued (21:36):** refresh the test copy to build 4, then `t12_t14_site_search` (first in the copy). The earlier run was on build 2 and was stopped. Fixes go into build 5: tell the Producer "code ready".
 - **Files open:** none.
 
 ## Interface for Behaviour

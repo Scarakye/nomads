@@ -113,8 +113,8 @@ window.dashData({
      "end": "2026-12-27T20:47:26Z"
     }
    ],
-   "log": "27452c60-8a43-434d-97f2-b2cb71f05cde",
-   "tokens": 223260
+   "log": "ae59520c-c718-4b87-8755-73c08b23bf31",
+   "tokens": 114459
   },
   {
    "id": "producer",
@@ -269,13 +269,13 @@ window.dashData({
     }
    ],
    "log": "a5b271da-ad1e-40c0-9f56-bb0fe72c7baf",
-   "tokens": 149379,
+   "tokens": 165861,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
     "min": null
    },
-   "waiting": "Codex's check pictures in the test copy; then World's tests"
+   "waiting": "Behaviour's T12 test in the test copy; then World's T3, T15, T8"
   },
   {
    "id": "build-manager",
@@ -687,7 +687,12 @@ window.dashData({
     }
    ],
    "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
-   "tokens": 108779,
+   "tokens": 120743,
+   "current": {
+    "title": "MS4 part 6 · campsite zone edge, noon and midnight",
+    "start": "2026-12-27T21:37:11Z",
+    "min": 12
+   },
    "limit": 160000
   },
   {
@@ -705,8 +710,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "log": "f2afc705-3b8a-4174-b428-dcac275c3e53",
-   "tokens": 106136
+   "log": "8c448059-fedf-480a-bc06-a1364991ab15",
+   "tokens": 113313
   },
   {
    "id": "qa",
@@ -1062,13 +1067,19 @@ window.dashData({
      "start": "2026-12-24T06:40:40Z",
      "min": null,
      "end": "2026-12-24T08:01:41Z"
+    },
+    {
+     "title": "MS4 T1+T2 build menu: test",
+     "start": "2026-12-27T21:28:49Z",
+     "min": null,
+     "end": "2026-12-27T21:39:48Z"
     }
    ],
-   "log": "c7e949ec-9a09-4c8d-a54b-52f058f3a6dc",
-   "tokens": 205820,
+   "log": "3d6afad4-4509-4a0d-8564-495d72246784",
+   "tokens": 117479,
    "current": {
-    "title": "MS4 T1+T2 build menu: test",
-    "start": "2026-12-27T21:28:49Z",
+    "title": "MS4 T5 paint zone: test",
+    "start": "2026-12-27T21:40:14Z",
     "min": null
    }
   },
@@ -1195,15 +1206,23 @@ window.dashData({
      "start": "2026-12-27T21:20:42Z",
      "min": 27,
      "end": "2026-12-27T21:25:27Z"
+    },
+    {
+     "title": "T4: campsite zone, test and fix",
+     "start": "2026-12-27T21:25:27Z",
+     "min": 15,
+     "end": "2026-12-27T21:35:59Z"
+    },
+    {
+     "title": "T4: campsite zone, test and fix",
+     "start": "2026-12-27T21:35:59Z",
+     "min": 5,
+     "end": "2026-12-27T21:36:43Z"
     }
    ],
    "log": "3a453605-e454-482f-96e0-721d4b914c61",
-   "tokens": 160469,
-   "current": {
-    "title": "T4: campsite zone, test and fix",
-    "start": "2026-12-27T21:25:27Z",
-    "min": 15
-   }
+   "tokens": 174053,
+   "waiting": "Test copy after Behaviour: T3, T15, T8"
   },
   {
    "id": "MS4 Menu",
@@ -1249,9 +1268,9 @@ window.dashData({
      "end": "2026-12-27T21:28:30Z"
     }
    ],
-   "log": "a115305c-aa1e-4d28-82f2-cfe046d3b35c",
-   "tokens": 257218,
-   "waiting": "QA: T1+T2, T5"
+   "log": "c4c1ceb0-69c2-45b8-bac8-e1d8273447d8",
+   "tokens": 95193,
+   "waiting": "QA: T5"
   },
   {
    "id": "MS4 Behaviour",
@@ -1302,7 +1321,7 @@ window.dashData({
     }
    ],
    "log": "a4f74410-dae3-41f4-8060-69fec6072a32",
-   "tokens": 202990,
+   "tokens": 232018,
    "current": {
     "title": "T12 nomads build the sites",
     "start": "2026-12-27T21:16:28Z",
@@ -1337,17 +1356,23 @@ window.dashData({
     }
    ],
    "log": "3cef8bb7-4b40-46fb-940e-afb62483871e",
-   "tokens": 140066,
+   "tokens": 155811,
    "current": {
     "title": "Test site logic and search (T14)",
     "start": "2026-12-27T21:25:34Z",
     "min": 10
-   }
+   },
+   "waiting": "World and Behaviour finish with the test copy, then its site and search test on build 4"
   }
  ],
- "updated": "2026-12-27T21:34:49Z",
+ "updated": "2026-12-27T21:40:20Z",
  "itemsAt": "2026-12-23T21:57:57Z",
- "editor": null,
+ "editor": {
+  "agent": "codex-advisor",
+  "name": "Codex Advisor",
+  "purpose": "MS4 M_ZoneEdge create and reload",
+  "since": "2026-12-27T21:39:15.4239455Z"
+ },
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -2114,7 +2139,7 @@ window.dashData({
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T21:34:35Z",
+  "changed": "2026-12-27T21:36:52Z",
   "targets": [
    {
     "id": "T1",
@@ -2138,7 +2163,7 @@ window.dashData({
     "id": "T4",
     "title": "The campsite zone",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T5",
@@ -2213,7 +2238,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "21:35 build 4 started: T6, T7, rescue search, right-click on a nomad the site had already picked."
+  "last": "21:36 T4 with QA: World's own test 14 of 14 on build 2. Codex starts the zone's edge now instead of after QA; it goes into the game once QA has passed T4."
  },
  "coming": []
 });

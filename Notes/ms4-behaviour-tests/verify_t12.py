@@ -14,7 +14,7 @@ SPOT = {}
 
 
 def speed(x): ue.SystemLibrary.execute_console_command(C["w"], "slomo %s" % x)
-def camp(): return ue.SubsystemBlueprintLibrary.get_world_subsystem(C["w"], ue.NomadsCampsite)
+def camp(): return ue.NomadsCampsite.get(C["w"])
 def missing(s): return {t.name: s.get_missing(t) for t in (RT.ROCK, RT.WOOD)}
 def crew(s): return [str(u.get_nomad_name()) for u in s.get_nomads()]
 def about(s, us): return [missing(s), round(s.get_progress(), 2), crew(s), [(state(u), order(u), lines(u, 3)) for u in us]]

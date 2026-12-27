@@ -1,19 +1,19 @@
 # Agent roster (address book)
 
 Owner: Agent Manager. The only place a current thread id is recorded. Refer to agents by role and look the id up here.
-Last checked against T3: 2026-12-27 20:47 UTC. Item counts: see the agent board.
+Last checked against T3: 2026-12-27 21:37 UTC. Item counts: see the agent board.
 
 ## Standing agents
 | Role | Thread id | Model | Skill · note | Reports to | State |
 |---|---|---|---|---|---|
-| Agent Manager | `mcp:4182263b-c211-4541-ba5e-9a75c02463fd` | Opus 5.6 high | `agent-manager` · `Notes/agents/agent-manager.md` | User | Live |
+| Agent Manager | `mcp:launch:65310ae9687628184ed7f864c4ca315d44e4253755324604a6ea6f183f1e74a9` | Opus 5.6 high | `agent-manager` · `Notes/agents/agent-manager.md` | User | Live |
 | Producer (lead) | `mcp:dda5013e-2e8e-48a1-b8c9-3930a0f48814` | Opus 5.6 | `producer` · `Notes/producer/board.md` | User | Live |
 | Build Manager | `mcp:launch:b080013f5e39c049466d60f6471a7771e1b81f2c106bcbcf3468bf30b67b2cb5` | Sonnet 5.5 | `build-manager` · `Notes/build-manager.md` | Producer | Idle |
 | Codex Advisor (art, tech art) | `mcp:launch:5cb53e7da85c476810eec10b117bd8a26d7725b8f75e5a4787064283056fa441` | GPT-6.3 Astra | `.agents/skills/producer` (Codex) · `Notes/producer/art-handoff.md` | Producer; user directly for art | Live |
 | Designer | `mcp:launch:4d64b52ed6bc718602b80b43ed074399410e2a475e029d12eb1dd840229fdab7` | Opus 5.6 high | `designer` · `Notes/design-bible.md`, `Notes/design-questions.md` | User | Live |
 | QA | `mcp:7c1563f0-fb45-49cd-8bbc-89d0fa3a0bbb` | Sonnet 5.5 medium | `qa` · `Notes/qa.md` (says how to ask for a test) | The session that asked | Wakes on messages only |
 | Milestone watch | `mcp:7c0e085c-85de-4a08-b185-4d673e8b419c` | GPT-6.2 Sol medium | none · `Notes/agents/milestone-watch.md` | Producer when work has stopped; Codex Advisor at a Claude limit | On, MS4 running |
-| Dashboard Keeper | `thread:delegated-task:command%3Amcp%3Acaf29e5f-f6c3-4318-b0eb-10687a096d04%3Adelegate-task%3Ab9bdb551-2edf-42cd-bb4c-2a14ac4ba447` | Haiku 5.5 medium | none · `Notes/agents/dashboard-keeper.md` (says how to message it) | Agent Manager (its sub agent) | Wakes on messages only |
+| Dashboard Keeper | `thread:delegated-task:command%3Amcp%3Ae11c9684-d3ae-43e1-95d1-529d2ec824ba%3Adelegate-task%3A0d5a10b5-98ef-4f13-9fc3-fa82cbf8edf4` | Haiku 5.5 medium | none · `Notes/agents/dashboard-keeper.md` (says how to message it) | Agent Manager (its sub agent) | Wakes on messages only |
 
 ## Feature sessions (the Producer's)
 Earlier sessions are settled; what they know is in the feature notes. The Producer adds a row per session it starts.

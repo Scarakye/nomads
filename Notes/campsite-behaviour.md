@@ -6,15 +6,15 @@ Status 2026-12-27 21:36 UTC. Targets: `Notes/milestones/M4-campsite.md`. Numbers
 | Target | Code | Compiled | Tested |
 |---|---|---|---|
 | T12, T13, T8's packing, 5 s pick-up | written | build 3 | no |
-| T6 (my part), T7, rescue search (T16) | written, in `Source/` for build 4 | no | no, and no test script exists |
+| T6 (my part), T7, rescue search (T16) | written, in `Source/` for build 4 | no | no: `verify_t6_t7.py` is written, never run |
 | T9, T10 | not written: `WantsToSleep` answers "no", `Status/` untouched | | |
 
 - **`ST_Nomad`** has the states Building, Searching, AtFire and 5 new root checks, saved in the real project (`Notes/behaviour-tests/st_edit_ms4.py`, runs again without harm). It needs no change for build 4.
-- **Tests running:** none.
+- **Tests running:** `verify_t12` waits for the test copy since 21:37 UTC (it needs both projects free, because the copy still holds build 2).
 - **Next, in this order:**
-  1. T12: when the test copy is free, sync it (it holds build 2), take its lock (`Notes/producer/locks.md`), run `Notes/ms4-behaviour-tests/verify_t12.py`. It has never run: a red check can be the script's fault. It writes `t12_result.json` beside it. Start `run_headless.ps1` from the PowerShell tool; from Bash Windows blocks it.
+  1. T12: in the PowerShell tool `& Notes/ms4-behaviour-tests/run.ps1 verify_t12`. It waits for the test copy, refreshes it, takes and releases the lock. The result is `Notes/ms4-behaviour-tests/t12_result.json` in the copy. The script has never run: a red check can be its own fault.
   2. Ask QA for T12 (how: top of `Notes/qa.md`).
-  3. Build 4 (the Producer builds). Fix what doesn't compile, then write tests for T6, T7 and the rescue search.
+  3. Build 4 (the Producer builds). Fix what doesn't compile, then `run.ps1 verify_t6_t7` (T6, T7 and the rescue search).
   4. T13: 3 days with 1 and with 3 fires. T8: several stockpiles, with World's `verify_move_on.py`. No script of mine exists for either.
   5. T9 and T10, only after all Musts.
 - **Files open:** none. All code is in `Source/`; there is no copy elsewhere to merge. Nothing is touched there until build 4 is reported.

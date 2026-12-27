@@ -24,7 +24,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-27, 21:18 UTC)
+## State (2026-12-27, 21:37 UTC)
 - **MS1 and MS2** are closed and in `main` (not pushed). 19 targets in about 6 h 35 min, 25 in 6 h 22 min.
 - **MS3** (`Notes/milestones/M3-third-milestone.md`): all 27 targets built and tested on 2026-12-24 in 7 h 15 min, 84 min of it a Claude limit (first real Codex handover: worked, T23). Committed on its branch, not approved, not merged:
   "Forget the MS3 feedback for now" (user, 2026-12-27, from the Producer).
@@ -32,6 +32,8 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **Fresh team before MS4: done 2026-12-27, 20:41 to 20:47 UTC.** A Sonnet helper corrected the 21 notes older than their code in about 4 min (three spot checks against the code were right; Blueprint values not checked). MS3 lanes A, B and D
   settled. New threads: Agent Manager, Producer, Dashboard Keeper. Codex Advisor (112k of 160k) and Designer (191k of 250k) were not due. QA is at 289k, but starts each request with fresh memory.
 - **During MS4:** each report of the Dashboard Keeper (one per build point) wakes the Agent Manager: clear what it can't, end the turn. First one: 21:17 UTC, after build 1, worked.
+  By 21:37 UTC: build 3 done, no target through QA yet; T1, T2, T5 with QA. The Producer refreshed at 21:28 (its old thread is settled), the Codex Advisor at 21:11, the Agent Manager at 21:37 with a new Dashboard Keeper. Behaviour shortened its own memory at about 21:28 and goes on; Build menu was at 257k at 21:29, waiting for QA:
+  the Producer knows, its replacement is due at a build point. The World session's note names a script that is gone (its T8 patch): that line goes when World updates the note.
 - **First tries in MS4:** two new rules in `milestones.md` (user's yes, 2026-12-24): "The loop", step 3 (whoever changes a rule corrects its old checks) and "When Claude runs out of usage", step 5 (Codex runs the waiting tests).
 - From 2026-12-24 to 2026-12-26 Codex was to do all building work because Claude was low on tokens; that is over and removed from `roles.md`.
 - **The user was away from the PC from 2026-12-24 00:11 UTC** (whether they are back: `board.md`, or their own words) and answers from their phone: "can you ensure all requests can be completed from my phone?" The Producer has this, with how to ask.
@@ -182,8 +184,8 @@ No third test Editor (answered 2026-12-23).
 - **What it would save:** at most about 10 % of Claude's token use (a calculation: a fresh start at 250k everywhere). Use, unweighted by model: lanes A and B 38 %, QA 28 %, the Producers 26 %.
 
 ## Lessons
-- 2026-12-27 21:26 · MS4: the Producer, new at 20:46 UTC, stood at 273k 40 min later, and lane Behaviour (new at 20:48) at 340k, still inside its first big target. `dash.py` tells them, but neither had refreshed. At build 2 the Agent Manager
-  asked the Producer to refresh. Watch: how fast a lane fills in one target, and whether the Producer checks sizes at every build point.
+- 2026-12-27 21:26 · MS4: the Producer, new at 20:46 UTC, stood at 273k 40 min later (it started the lanes and ran two builds), and lane Behaviour (new at 20:48) at 340k, still inside its first big target. `dash.py` tells them, but neither had refreshed. At build 2 the Agent Manager
+  asked the Producer to refresh. It did within 2 min, but lanes Menu, Behaviour, Search and World then still wrote to the old thread (each message a paid turn there). Now in `milestones.md`, "Refresh during a run". Watch: how fast a lane fills in one target, and whether the Producer checks sizes at every build point.
 - 2026-12-24 09:22 · MS3, Claude limit from 02:36 to 04:00 UTC: Codex had only one interrupted target to take over (T23, done at 02:41), then nothing ran for 78 min, although tests were waiting (T12, T16 to T18, lanes A, B, D).
   User's yes, 2026-12-24: during a limit, Codex also runs the waiting tests, and QA judges the results afterwards. In `milestones.md`, "When Claude runs out of usage", step 5, and `milestone-watch.md` (untested).
 - 2026-12-24 08:36 · MS3's final regression took 80 min instead of 35: 37 old checks were red on purpose, because MS3 had changed the rules they test, and each had to be looked at. It also started at 06:40 UTC, while the lanes had

@@ -9,17 +9,19 @@ The user's answers and building rules, word for word: `Notes/design-briefs.md`, 
 
 ## Targets
 
-### T1 · Build button and menu · Must | testing
+### T1 · Build button and menu · Must | closed
 Player sees: "When I click 'Build' in the HUD, the options unroll": Campfire, Stockpile, Campsite zone.
 Done when:   the button opens and closes the menu; each option starts its tool; right-click or Esc stops a tool without giving nomads an order.
 Your eye:    does the menu fit the HUD, and is it clear?
 Don't:       no other buildings, no building costs.
+Result:      needs your eye
 
-### T2 · Designate a campfire and a stockpile · Must | testing
+### T2 · Designate a campfire and a stockpile · Must | closed
 Player sees: "When I choose one, a preview follows the mouse. When I click, the site is marked there." Free and instant, as many as I like.
 Done when:   the preview shows whether the spot is allowed; not on water, a slope, a resource or another site; the marked site is easy to tell from a finished one; removing it: T15.
 Your eye:    does placing feel good?
 Don't:       a marked site gives no light and stores nothing yet; generated campfires and stockpiles stay in the Gym.
+Result:      needs your eye
 
 ### T3 · A journey starts with nothing built · Must | working
 Player sees: "When I start a journey, six nomads stand in the middle of the region", with no campfire and no stockpile. The same in every region the tribe enters for the first time.
@@ -27,7 +29,7 @@ Done when:   checked on 50 generated regions: no site, nomads near the middle on
 Your eye:    is it clear what to do first?
 Don't:       no tutorial.
 
-### T4 · The campsite zone · Must | working
+### T4 · The campsite zone · Must | testing
 Player sees: "When I place a campfire or a stockpile, a zone appears around it."
 Done when:   a circle around each (radius 15 m*); circles that touch become one zone; every site has its own from the moment it is designated, however many there are; the edge shows while the Build menu is open.
 Your eye:    is the zone easy to see, day and night?
@@ -156,6 +158,8 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - Worked out, not measured: at 3 min per gathered unit, 1 rock + 2 wood are about 9 min of gathering, shared by the nomads that help. A day is 20 min.
 
 - Painting the zone needs many strokes, so the paint and erase tool stays on until right-click, Esc or another choice. Only Campfire and Stockpile return to the menu after a click.
+- T2: "ground the nomads see or remember" = seen now, or within 5 m of a remembered resource. Bare ground they walked over and left goes black and takes no site. For the review (QA Q14).
+- T2: a click on a spot that isn't allowed does nothing and the tool stays on, so the player can click again. For the review (QA Q15).
 - Closed on 2026-12-27, the user's answers are under "Briefs".
 
 ## Timeline
@@ -172,6 +176,8 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:28 Producer and lane Behaviour refreshed (memory over the limit).
 - 21:29 T1, T2, T5 with QA. The lane's own test on build 2: 187 of 188; the red one is the empty `GhostMaterial`, which World sets to `M_PreviewSite` in `DA_NomadsCamp` once QA has passed T2.
 - 21:35 build 4 ready, at the first try (42 s): T6, T7, rescue search, `AddNomad`, searches for a job or a rescue may leave the zone. The test copy still holds build 2, because Search's test started there seconds too early; Search refreshes it. Order in the copy: Search, Behaviour, World. QA tests T1 and T2 in the real project.
+- 21:36 T4 with QA: World's own test 14 of 14 on build 2. Codex starts the zone's edge now instead of after QA; it goes into the game once QA has passed T4.
+- 21:40 T1 and T2 passed QA, 104 of 104, no bugs. World binds the see-through preview. Search tests on build 4 in the copy, then Behaviour and World.
 
 ## Ideas
 None yet.
