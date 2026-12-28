@@ -366,7 +366,7 @@ public:
 	ANomadsSite* FindSiteForBag() const;
 	/** Hands over what the site takes; the rest stays in the bag. Returns how many units. */
 	int32 DropOffAtSite(ANomadsSite* Site);
-	/** A builder handed over part of its load and can deliver the rest now that the job has ended. */
+	/** The job ended with material still in the bag and there is somewhere to take it. */
 	bool ShouldDeliverSiteRemainder() const;
 	bool IsInSiteReach(const ANomadsSite* Site) const;
 
@@ -636,7 +636,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Orders")
 	bool IsDeliveryOrdered() const { return bDeliveryOrdered; }
 
-	void ClearDeliveryOrder() { bDeliveryOrdered = false; bBoredDelivery = false; bSiteRemainder = false; }
+	/** Leaving Deliver ends one trip. A new order or job also cancels any leftover site delivery. */
+	void EndDeliveryTrip(bool bFailed);
+	void ClearDeliveryOrder() { EndDeliveryTrip(false); bSiteRemainder = false; SiteDeliveryRetryTime = 0.0f; }
 
 	/**
 	 * Called by "Unit: Drop Off" after an ORDERED delivery: if a need is high enough and there is something to satisfy it,
@@ -1403,6 +1405,7 @@ private:
 	TWeakObjectPtr<ANomadsSite> SiteJob;
 	bool bSiteJobByPlayer = false;
 	bool bSiteRemainder = false;
+	float SiteDeliveryRetryTime = 0.0f;
 	bool bGatheringForSite = false;
 	bool bWorkingOnSite = false;
 	ENomadsResourceType SiteClaimType = ENomadsResourceType::Wood;

@@ -78,6 +78,15 @@ bool ANomadsUnit::JoinSite(ANomadsSite* Site, bool bByPlayer)
 	ClearDeliveryOrder();
 	SiteJob = Site;
 	bSiteJobByPlayer = bByPlayer;
+	// Another carrier may finish the job before we arrive. Remember only material this site needs.
+	for (const ENomadsResourceType Type : TEnumRange<ENomadsResourceType>())
+	{
+		if (GetCarriedAmount(Type) > 0 && Site->GetMissing(Type) > 0)
+		{
+			bSiteRemainder = true;
+			break;
+		}
+	}
 	if (!bByPlayer)
 	{
 		return true; // the tree's "Should Build" takes it there
@@ -349,8 +358,8 @@ int32 ANomadsUnit::DropOffAtSite(ANomadsSite* Site)
 	}
 	if (Dropped > 0)
 	{
-		// A normal delivery already continues to the stockpile. A builder finishes its job first.
-		bSiteRemainder = Site == GetSite() && GetCarriedTotal() > 0;
+		// Keep the rest due even if a meal interrupts the walk to storage.
+		bSiteRemainder = GetCarriedTotal() > 0;
 		LogAction(UnitState, FString::Printf(TEXT("Brought %s to the %s"), *Delivered, GetSiteName(Site)), TEXT(""), true);
 		if (ActivityLog)
 		{
@@ -366,8 +375,13 @@ bool ANomadsUnit::ShouldDeliverSiteRemainder() const
 {
 	// The site can release its builder during gathering, a meal or a rest. Resume delivery at the next job check.
 	// Deliver itself checks for a gather job before it exits and clears the flag. Don't send it back to gathering.
-	return bSiteRemainder && !GetSite() && UnitState != NomadsTags::Unit_State_Delivering
-		&& GetCarriedTotal() > 0 && ChooseDropOffTarget();
+	if (!bSiteRemainder || GetSite() || UnitState == NomadsTags::Unit_State_Delivering
+		|| !GetWorld() || GetWorld()->GetTimeSeconds() < SiteDeliveryRetryTime || GetCarriedTotal() == 0)
+	{
+		return false;
+	}
+	const AActor* Target = ChooseDropOffTarget();
+	return Target && (!MustStayInLight() || IsTargetLit(Target));
 }
 
 bool ANomadsUnit::IsInSiteReach(const ANomadsSite* Site) const

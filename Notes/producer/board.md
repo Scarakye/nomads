@@ -17,12 +17,12 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 |---|---|---|
 | MS4 lanes: World, Build menu, Behaviour, Search | nothing now | resting on purpose |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
-| Codex Advisor | game code, MS4 test scripts (the MS4 file, "The split"), `A_Biped_Dead` and `A_Biped_Sleep` (reimport only), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | Builds 14 |
-| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Next: final regression on build 14. How to ask for a test: top of `Notes/qa.md` |
+| Codex Advisor | game code, MS4 test scripts (the MS4 file, "The split"), `A_Biped_Dead` and `A_Biped_Sleep` (reimport only), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | Waits for review and the final regression |
+| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Final regression on build 14. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
 0. **MS4:** the user's Editor stays closed. Every lane's message carries: "Run `dash.py start` when you begin a target and `dash.py done` when it is finished, in the same turn." At every build point: one message to the Dashboard Keeper for a full update.
-   - **Build 13 is current**, in both folders. Who does what now: the MS4 file, "The split". The four Claude lanes rest on purpose, to save Claude tokens.
+   - **Build 14 is current**, in both folders. Who does what now: the MS4 file, "The split". The four Claude lanes rest on purpose, to save Claude tokens.
    - **Order:** review of Codex's code and QA's judgement of its results → Codex fixes → art bindings (T11) → final regression, objective bugs only → review page.
 1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.

@@ -226,23 +226,39 @@ void UNomadsCampsite::SetZoneShown(bool bShown)
 	UpdateRibbon();
 }
 
-FVector UNomadsCampsite::OnGround(const FVector& Point) const
+static FVector ProjectCampPoint(const UWorld& World, const FVector& Point, bool bZoneEdge)
 {
 	// The lowest thing hit is the ground: rocks, fires, piles and the map's blocker boxes all stand on it.
 	// (A trace by object type hits the blocker boxes too, and they belong to the same actor as the ground.)
 	TArray<FHitResult> Hits;
-	GetWorld()->LineTraceMultiByObjectType(Hits, FVector(Point.X, Point.Y, 5000.0f), FVector(Point.X, Point.Y, -2000.0f),
+	World.LineTraceMultiByObjectType(Hits, FVector(Point.X, Point.Y, 5000.0f), FVector(Point.X, Point.Y, -2000.0f),
 		FCollisionObjectQueryParams(ECC_WorldStatic));
 	if (Hits.IsEmpty())
 	{
 		return Point;
 	}
 	double Lowest = TNumericLimits<double>::Max();
+	double Water = TNumericLimits<double>::Lowest();
 	for (const FHitResult& Hit : Hits)
 	{
 		Lowest = FMath::Min(Lowest, Hit.Location.Z);
+		// The edge crosses the pond's surface. A dropped heap of water is still a prop.
+		if (bZoneEdge)
+		{
+			const ANomadsResource* Resource = Cast<ANomadsResource>(Hit.GetActor());
+			if (Resource && Resource->GetResourceType() == ENomadsResourceType::Water
+				&& !Resource->IsA<ANomadsLooseResource>() && Hit.GetComponent() == Resource->GetRootComponent())
+			{
+				Water = FMath::Max(Water, Hit.Location.Z);
+			}
+		}
 	}
-	return FVector(Point.X, Point.Y, Lowest + 8.0);
+	return FVector(Point.X, Point.Y, FMath::Max(Lowest, Water) + 8.0);
+}
+
+FVector UNomadsCampsite::OnGround(const FVector& Point) const
+{
+	return ProjectCampPoint(*GetWorld(), Point, false);
 }
 
 void UNomadsCampsite::UpdateEdge() const
@@ -313,8 +329,8 @@ void UNomadsCampsite::UpdateEdge() const
 		while (I != INDEX_NONE && !Used[I])
 		{
 			Used[I] = true;
-			Edge.Add(OnGround(Pieces[I].Key));
-			Edge.Add(OnGround(Pieces[I].Value));
+			Edge.Add(ProjectCampPoint(*GetWorld(), Pieces[I].Key, true));
+			Edge.Add(ProjectCampPoint(*GetWorld(), Pieces[I].Value, true));
 			TArray<int32> Next;
 			Starts.MultiFind(Key(Pieces[I].Value), Next);
 			const int32* Free = Next.FindByPredicate([&](int32 N) { return !Used[N]; });

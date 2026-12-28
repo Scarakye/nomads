@@ -535,6 +535,10 @@ void ANomadsUnit::SetGatherTarget(ANomadsResource* Resource)
 	bGatherJobOrdered = false; // chosen by the nomad itself (e.g. spotted while wandering)
 	if (bNewJob && Resource)
 	{
+		if (!GetSite() && !ShouldDeliverSiteRemainder())
+		{
+			bSiteRemainder = false; // a new gathering job replaces an unavailable delivery
+		}
 		RollBoredom();
 	}
 }
@@ -613,6 +617,7 @@ void ANomadsUnit::OrderDeliverToStockpile(AActor* Stockpile)
 		LeaveSite(); // the player wants something else
 	}
 	ClearMeetTarget();
+	bSiteRemainder = false; // the player's delivery replaces the site trip, even if it must wait for rest
 	DeliverPatch = Patch;
 	// The gather job is kept: Deliver > Succeeded + Has Gather Job -> Approach, so it goes back to work afterwards.
 	LogAction(NomadsTags::Unit_State_Delivering, FString::Printf(TEXT("%s: deliver %s to the stockpile%s"), OrderLogPrefix(), *UnitBagSummary(this),
@@ -660,6 +665,17 @@ bool ANomadsUnit::StartMealAfterDelivery(ANomadsResourcePatch* Patch)
 	Survival->SetOrderedPatch(Patch, true);
 	Brain->SendStateTreeEvent(NomadsTags::Unit_Order_Consume);
 	return true;
+}
+
+void ANomadsUnit::EndDeliveryTrip(bool bFailed)
+{
+	bDeliveryOrdered = false;
+	bBoredDelivery = false;
+	if (bFailed && bSiteRemainder && GetWorld())
+	{
+		// A failed walk needs a pause. A meal, rest or rescue can resume the trip immediately.
+		SiteDeliveryRetryTime = GetWorld()->GetTimeSeconds() + NoRoomRetrySeconds;
+	}
 }
 
 ANomadsResourcePatch* ANomadsUnit::ChooseDropOffPatch() const
@@ -826,6 +842,14 @@ int32 ANomadsUnit::AddCarried(ENomadsResourceType Type, int32 Count)
 		return 0;
 	}
 	Held += Added;
+	if (Added > 0 && GetSiteClaim(Type) > 0)
+	{
+		bSiteRemainder = true; // gathered or withdrawn for a site, even before the first handover
+	}
+	else if (Added < 0 && GetCarriedTotal() == 0)
+	{
+		bSiteRemainder = false;
+	}
 	UpdateCarryLabel();
 	UpdateHaulSpeed();
 	OnCarriedChanged(Type, Held);
@@ -939,7 +963,11 @@ int32 ANomadsUnit::DropOffAll(ANomadsResourcePatch* Patch)
 	UpdateCarryLabel();
 	UpdateHaulSpeed();
 	FString Line = Delivered.IsEmpty() ? FString() : TEXT("Delivered ") + Delivered;
-	if (GetCarriedTotal() > 0)
+	if (GetCarriedTotal() == 0)
+	{
+		bSiteRemainder = false;
+	}
+	else
 	{
 		const FString Kept = FString::Printf(TEXT("stockpile full: kept %s in the bag"), *UnitBagSummary(this));
 		Line += Line.IsEmpty() ? Kept : TEXT(" (") + Kept + TEXT(")");

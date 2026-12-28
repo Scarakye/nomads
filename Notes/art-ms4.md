@@ -25,7 +25,7 @@ The import specialist saved all **17 new assets for parts 1–5** in the real pr
 
 ## Bound in the game (T11, 28 December, build 13)
 
-All art slots are filled. Saved, reloaded in a fresh Editor and checked in play in the Gym: 39 of 39 checks ([main](ms4-art-tests/verify_art_result.json), [zone edge](ms4-art-tests/verify_art_zone.json)). Not yet committed, not judged by the user.
+All art slots are filled. Saved, reloaded in a fresh Editor and checked in play in the Gym: 39 of 39 checks ([main](ms4-art-tests/verify_art_result.json), [zone edge](ms4-art-tests/verify_art_zone.json)). Claude committed the bindings in `b02ad87`. User review is pending.
 
 | Asset · slot | Bound now | Old value (to undo) |
 |---|---|---|
@@ -38,8 +38,11 @@ All art slots are filled. Saved, reloaded in a fresh Editor and checked in play 
 
 `CollapsedAnimation` stays A_Biped_Distress and `DeadAnimation` stays A_Biped_Dead. Old values: [values_before.json](ms4-art-tests/values_before.json). Scripts: [bind.py](ms4-art-tests/bind.py), [verify_art.py](ms4-art-tests/verify_art.py), run with [run.ps1](ms4-art-tests/run.ps1).
 
+**Build 14 checks in the Gym**
+- [Pond edge](../nomads_v1/Saved/MS4Fix/Review13/Pond/verify_pond.json) passed 4/4. The mesh surface is at −30 cm. The +66 cm reading included the label. All 68 sampled edge points over water now sit 8 cm above the surface. The 48 samples under dry props stayed near ground and loose water still dropped to the bed. This checks placement when the edge is drawn. Water depletion was outside this check.
+- [Fire overlap](../nomads_v1/Saved/MS4Fix/Review13/FireSleep/result.json) passed 8/8. Placing a fire at the reconstructed screenshot position puts the Gym's Compact Cat display inside the hearth at the end of its walk. Compare [display visible](../nomads_v1/Saved/MS4Fix/Review13/FireSleep/frame_276.png) and [hidden](../nomads_v1/Saved/MS4Fix/Review13/FireSleep/frame_276_display_hidden.png). The original screenshot lacks simultaneous positions. Use a spot clear of the display track for future sleep pictures. No seat, level or clip changes.
+
 **Open points from play** ([pictures](../nomads_v1/Saved/MS4Art/InGame/)):
-- The zone edge disappears over water. Its points there sit at height -92 cm, under the pond surface at 66 cm. Code places them on the lowest thing hit (`UNomadsCampsite::OnGround`).
 - Stockpile stages 1 and 2 look almost the same from the normal zoom: only the amount of dirt differs.
 - A sleeper is lying (highest bone 48 cm, 260 cm from the fire) but is hard to read as asleep at night in the firelight.
 - Low and full fire were not compared in wind. The dog paw on uneven ground was not checked.

@@ -27,10 +27,20 @@ def loose():
 
 
 async def go(m):
-    journey().cheat_go_to_map(m)
-    if not await ready() or journey().get_current_map() != m:
-        raise RuntimeError(f"Did not arrive on {m}")
-    freeze()  # FinishChange releases the tribe. Keep them from refuelling before the census.
+    j = journey()
+
+    # FinishChange releases the tribe just before this event. By the next ready()
+    # poll a builder can already have taken wood from the restored stockpile.
+    def hold_on_arrival(_map):
+        freeze()
+
+    j.on_map_ready.add_callable(hold_on_arrival)
+    try:
+        j.cheat_go_to_map(m)
+        if not await ready() or j.get_current_map() != m:
+            raise RuntimeError(f"Did not arrive on {m}")
+    finally:
+        j.on_map_ready.remove_callable(hold_on_arrival)
 
 
 def freeze():

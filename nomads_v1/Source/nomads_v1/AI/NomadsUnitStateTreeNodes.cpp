@@ -103,7 +103,8 @@ EStateTreeRunStatus FNomadsMoveToOrderTask::Tick(FStateTreeExecutionContext& Con
 	{
 		const FVector Here = Unit->GetActorLocation();
 		const FVector Goal = Unit->GetOrderGoal();
-		if (FVector::Dist2D(Here, Goal) > 2.0 * Unit->GetCapsuleComponent()->GetScaledCapsuleRadius())
+		constexpr double EarlyArrivalToleranceInRadii = 2.0;
+		if (FVector::Dist2D(Here, Goal) > EarlyArrivalToleranceInRadii * Unit->GetCapsuleComponent()->GetScaledCapsuleRadius())
 		{
 			const UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(Unit, Here, Goal, Unit);
 			if (Path && Path->IsValid() && !Path->IsPartial())
@@ -1166,7 +1167,7 @@ void FNomadsDropOffTask::ExitState(FStateTreeExecutionContext& Context, const FS
 	// Sustained = a new delivery order re-entered this same state: keep that order's flag.
 	if (Unit && Transition.ChangeType != EStateTreeStateChangeType::Sustained)
 	{
-		Unit->ClearDeliveryOrder(); // a delivery order lasts one trip (done, failed or interrupted)
+		Unit->EndDeliveryTrip(Transition.CurrentRunStatus == EStateTreeRunStatus::Failed);
 	}
 }
 
