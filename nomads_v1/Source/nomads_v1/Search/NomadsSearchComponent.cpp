@@ -12,6 +12,7 @@
 #include "NavigationSystem.h"
 #include "NomadsResource.h"
 #include "NomadsUnit.h"
+#include "nomads_v1.h"
 #include "Survival/NomadsSurvivalComponent.h"
 
 UNomadsSearchComponent::UNomadsSearchComponent()
@@ -39,6 +40,7 @@ FIntPoint UNomadsSearchComponent::ToCell(const FVector& Point) const
 void UNomadsSearchComponent::ForgetGround()
 {
 	SeenCells.Reset();
+	NoWayCells.Reset();
 	GivenUp.Reset();
 }
 
@@ -154,6 +156,7 @@ void UNomadsSearchComponent::BeginSearch()
 {
 	bSearching = true;
 	bZoneOnly = false;
+	NoWayCells.Reset(); // the nomad stands somewhere else now: try them again
 	if (GetWanted(SearchingFor))
 	{
 		if (const ANomadsUnit* Unit = Cast<ANomadsUnit>(GetOwner()))
@@ -202,65 +205,59 @@ bool UNomadsSearchComponent::GetExploreGoal(FVector& OutGoal)
 	const float Size = GetCellSize();
 	const FVector Here = Unit->GetActorLocation();
 	const FVector2D Forward(Unit->GetActorForwardVector().GetSafeNormal2D());
-	const FIntPoint Home = ToCell(Here);
 	const FIntPoint Low = ToCell(Map.Min);
 	const FIntPoint High = ToCell(Map.Max);
-	const int32 MaxRing = FMath::Max(High.X - Low.X, High.Y - Low.Y) + 1;
 	const FVector Extent(Size * 0.5f, Size * 0.5f, Map.GetExtent().Z + 100.0f);
 
-	// Look outwards ring by ring. Once a ring has something, two more are compared, so "ahead" can win over "nearest".
-	TArray<TPair<double, FVector>> Found; // score, place
-	int32 LastRing = MaxRing;
-	for (int32 Ring = 1; Ring <= LastRing; ++Ring)
+	// Every unseen cell of the map, best first: near, and "ahead" counts as nearer.
+	TArray<TPair<double, FVector>> Open; // score, middle of the cell
+	for (int32 X = Low.X; X <= High.X; ++X)
 	{
-		for (int32 X = -Ring; X <= Ring; ++X)
+		for (int32 Y = Low.Y; Y <= High.Y; ++Y)
 		{
-			for (int32 Y = -Ring; Y <= Ring; ++Y)
+			const FIntPoint Cell(X, Y);
+			if (SeenCells.Contains(Cell) || NoWayCells.Contains(Cell))
 			{
-				const FIntPoint Cell = Home + FIntPoint(X, Y);
-				if (FMath::Max(FMath::Abs(X), FMath::Abs(Y)) != Ring || SeenCells.Contains(Cell)
-					|| Cell.X < Low.X || Cell.Y < Low.Y || Cell.X > High.X || Cell.Y > High.Y)
-				{
-					continue;
-				}
-				const FVector Middle((Cell.X + 0.5f) * Size, (Cell.Y + 0.5f) * Size, Map.GetCenter().Z);
-				FNavLocation OnNav;
-				if (!NavSys->ProjectPointToNavigation(Middle, OnNav, Extent))
-				{
-					SeenCells.Add(Cell); // water, a cliff: nothing to walk to
-					continue;
-				}
-				if (bZoneOnly && !Zone->IsInside(OnNav.Location))
-				{
-					continue;
-				}
-				const FVector2D Way = FVector2D(OnNav.Location - Here);
-				const double Ahead = FVector2D::DotProduct(Way.GetSafeNormal(), Forward); // 1 ahead, -1 behind
-				Found.Emplace(Way.Size() * (1.5 - 0.5 * Ahead), OnNav.Location);
+				continue;
 			}
-		}
-		if (!Found.IsEmpty() && LastRing == MaxRing)
-		{
-			LastRing = FMath::Min(MaxRing, Ring + 2);
+			const FVector Middle((X + 0.5f) * Size, (Y + 0.5f) * Size, Map.GetCenter().Z);
+			const FVector2D Way = FVector2D(Middle - Here);
+			const double Ahead = FVector2D::DotProduct(Way.GetSafeNormal(), Forward); // 1 ahead, -1 behind
+			Open.Emplace(Way.Size() * (1.5 - 0.5 * Ahead), Middle);
 		}
 	}
+	Open.Sort([](const TPair<double, FVector>& A, const TPair<double, FVector>& B) { return A.Key < B.Key; });
 
-	Found.Sort([](const TPair<double, FVector>& A, const TPair<double, FVector>& B) { return A.Key < B.Key; });
-	int32 Tries = 8; // path checks are the expensive part
-	for (const TPair<double, FVector>& Candidate : Found)
+	int32 Tries = 8; // path checks are the expensive part: this many per call
+	for (const TPair<double, FVector>& Candidate : Open)
 	{
-		const UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(this, Here, Candidate.Value, Unit);
-		if (Path && Path->IsValid() && !Path->IsPartial())
+		FNavLocation OnNav;
+		if (!NavSys->ProjectPointToNavigation(Candidate.Value, OnNav, Extent))
 		{
-			OutGoal = Candidate.Value;
+			NoWayCells.Add(ToCell(Candidate.Value)); // water, a cliff: nothing to walk to
+			continue;
+		}
+		// Projection at a cell edge may land in a neighbour. Both tasks immediately
+		// ask again for an already seen goal, so skip only this destination.
+		if (HasSeen(OnNav.Location) || (bZoneOnly && !Zone->IsInside(OnNav.Location)))
+		{
+			continue;
+		}
+		if (Tries-- == 0)
+		{
+			// Not "nothing left": the rest is for the next call. The nomad's own spot counts as arrived, so the caller asks again.
+			OutGoal = Here;
 			return true;
 		}
-		MarkSeen(Candidate.Value); // cannot be walked to
-		if (--Tries == 0)
+		const UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(this, Here, OnNav.Location, Unit);
+		if (Path && Path->IsValid() && !Path->IsPartial())
 		{
-			break;
+			OutGoal = OnNav.Location;
+			return true;
 		}
+		NoWayCells.Add(ToCell(Candidate.Value)); // no way there from here
 	}
+	UE_LOG(LogNomads, Log, TEXT("%s: nothing left to explore (%d cells without a way)"), *Unit->GetName(), NoWayCells.Num());
 	return false;
 }
 

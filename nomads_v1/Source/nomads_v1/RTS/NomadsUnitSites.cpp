@@ -16,6 +16,7 @@
 #include "NomadsGameplayTags.h"
 #include "NomadsResourcePatch.h"
 #include "Search/NomadsSearchComponent.h"
+#include "Status/NomadsStatusComponent.h"
 #include "Survival/NomadsSurvivalComponent.h"
 
 namespace
@@ -347,6 +348,8 @@ int32 ANomadsUnit::DropOffAtSite(ANomadsSite* Site)
 	}
 	if (Dropped > 0)
 	{
+		// A normal delivery already continues to the stockpile. A builder finishes its job first.
+		bSiteRemainder = Site == GetSite() && GetCarriedTotal() > 0;
 		LogAction(UnitState, FString::Printf(TEXT("Brought %s to the %s"), *Delivered, GetSiteName(Site)), TEXT(""), true);
 		if (ActivityLog)
 		{
@@ -356,6 +359,12 @@ int32 ANomadsUnit::DropOffAtSite(ANomadsSite* Site)
 		PlayAction(DropOffAnimation, false);
 	}
 	return Dropped;
+}
+
+bool ANomadsUnit::ShouldDeliverSiteRemainder() const
+{
+	return bSiteRemainder && UnitState == NomadsTags::Unit_State_Building && !GetSite()
+		&& GetCarriedTotal() > 0 && ChooseDropOffTarget();
 }
 
 bool ANomadsUnit::IsInSiteReach(const ANomadsSite* Site) const
@@ -493,7 +502,7 @@ bool ANomadsUnit::ShouldReturnToZone() const
 	if (bExhausted || bGoingToZone || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < ZoneRetryTime
 		|| UnitState == NomadsTags::Unit_State_Resting || UnitState == NomadsTags::Unit_State_Consuming
 		|| UnitState == NomadsTags::Unit_State_Rescuing || UnitState == NomadsTags::Unit_State_Searching
-		|| UnitState == NomadsTags::Unit_State_AtFire || !MustStayInZone() || MustStayInLight())
+		|| IsAtFire() || !MustStayInZone() || MustStayInLight())
 	{
 		return false;
 	}
@@ -547,26 +556,34 @@ namespace
 	{
 		return IsValid(Site) && Site->GetKind() == ENomadsSiteKind::Campfire && Site->IsFinished() && Site->IsBurning();
 	}
+
+	bool CanVisitFire(const ANomadsSite* Site, const FVector& Here, bool bNight, float WarmUpReach)
+	{
+		return IsBurningCampfire(Site) && (bNight || FVector::DistSquared2D(Site->GetActorLocation(), Here) <= FMath::Square(WarmUpReach));
+	}
 }
 
 bool ANomadsUnit::ShouldGoToFire() const
 {
 	// Every tick for every nomad. "Free" is the same as in the zone: no order, no site job.
 	if (bExhausted || !GetWorld() || GetWorld()->GetTimeSeconds() < FireRetryTime
-		|| UnitState == NomadsTags::Unit_State_AtFire || (UnitState == NomadsTags::Unit_State_Resting && bRestFromExhaustion)
+		|| IsAtFire() || (UnitState == NomadsTags::Unit_State_Resting && bRestFromExhaustion)
 		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing
 		|| UnitState == NomadsTags::Unit_State_Searching || !MustStayInZone())
 	{
 		return false;
 	}
+	// At night any burning fire; by day only a cold nomad, to a fire that is near enough to help (T9).
 	const ANomadsTimeWeather* Sky = GetTimeWeather();
-	if (!Sky || !Sky->IsDark())
+	const bool bNight = Sky && Sky->IsDark();
+	const UNomadsCampSettings* Settings = UNomadsCampSettings::Get(this);
+	if (!bNight && (!Status || Status->GetAmount(ENomadsStatusEffect::Cold) < Settings->WarmUpFrom))
 	{
 		return false;
 	}
 	for (const ANomadsSite* Site : UNomadsCampsite::Get(this)->GetSites())
 	{
-		if (IsBurningCampfire(Site))
+		if (CanVisitFire(Site, GetActorLocation(), bNight, Settings->WarmUpReach))
 		{
 			return true;
 		}
@@ -597,14 +614,19 @@ bool ANomadsUnit::ClaimFirePlace(FVector& OutPlace, FVector& OutFire)
 		return false;
 	}
 	const FVector Here = GetActorLocation();
-	TArray<ANomadsSite*> Fires = Camp->GetSites().FilterByPredicate([](const ANomadsSite* Site) { return IsBurningCampfire(Site); });
+	const ANomadsTimeWeather* Sky = GetTimeWeather();
+	const bool bNight = Sky && Sky->IsDark();
+	const UNomadsCampSettings* Settings = UNomadsCampSettings::Get(this);
+	TArray<ANomadsSite*> Fires = Camp->GetSites().FilterByPredicate([&](const ANomadsSite* Site)
+	{
+		return CanVisitFire(Site, Here, bNight, Settings->WarmUpReach);
+	});
 	Algo::Sort(Fires, [Here](const ANomadsSite* A, const ANomadsSite* B)
 	{
 		return FVector::DistSquared2D(Here, A->GetActorLocation()) < FVector::DistSquared2D(Here, B->GetActorLocation());
 	});
 
 	// The nearest fire with room in its first ring; every first ring full: as close as it can, further out.
-	const UNomadsCampSettings* Settings = UNomadsCampSettings::Get(this);
 	const int32 PerRing = FMath::Max(1, Settings->PlacesPerFire);
 	int32 PathTries = FirePathTries;
 	for (int32 Ring = 0; Ring < FireRings; ++Ring)
@@ -634,7 +656,8 @@ bool ANomadsUnit::ClaimFirePlace(FVector& OutPlace, FVector& OutFire)
 				const double Angle = 2.0 * UE_DOUBLE_PI * Index / Count;
 				const FVector Spot = Centre + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0) * Distance;
 				FNavLocation NavPoint;
-				if (NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(40.0, 40.0, 200.0)))
+				if (NavSys->ProjectPointToNavigation(Spot, NavPoint, FVector(40.0, 40.0, 200.0))
+					&& (bNight || FVector::DistSquared2D(Centre, NavPoint.Location) <= FMath::Square(Settings->WarmRadius)))
 				{
 					Free.Emplace(FVector::DistSquared2D(Here, NavPoint.Location), First + Index);
 					Where.Add(First + Index, NavPoint.Location);
@@ -662,4 +685,14 @@ bool ANomadsUnit::ClaimFirePlace(FVector& OutPlace, FVector& OutFire)
 	return false;
 }
 
-bool ANomadsUnit::WantsToSleep() const { return false; }
+bool ANomadsUnit::IsAtFire() const
+{
+	return UnitState == NomadsTags::Unit_State_AtFire || UnitState == NomadsTags::Unit_State_Sleeping;
+}
+
+bool ANomadsUnit::WantsToSleep(bool bNight) const
+{
+	// Called only after arriving at a burning fire. The tree still handles orders, meals, search and rescue.
+	return bNight && (IsTired() || UnitState == NomadsTags::Unit_State_Sleeping)
+		&& !(Survival && Survival->IsUrgent());
+}

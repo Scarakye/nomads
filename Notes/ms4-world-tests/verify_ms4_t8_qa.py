@@ -71,25 +71,25 @@ async def body():
     before_one = census()
     D.ok("one_built", len(before_one) == 2 and camp().has_zone(), before_one)
     await go(B)
-    D.ok("one_zone_ends_on_leaving", not camp().has_zone() and not camp().get_sites() and not camp().is_inside(at(700)))
+    D.ok("one_zone_ends_on_leaving", not camp().has_zone() and not camp().get_sites() and not camp().is_inside(at(700)), [camp().has_zone(), len(camp().get_sites()), camp().is_inside(at(700))])
     D.ok("one_new_region_empty", not of(ue.NomadsLooseResource) and not fires())
     await go(A)
     after = census()
     exp = [(k, x, y, fin, False, st) for (k, x, y, fin, _b, st) in before_one]  # same, but the fire is out
     D.ok("one_same_sites_fire_out", after == sorted(exp), (before_one, after))
     fire = [s for s in camp().get_sites() if s.get_kind() == FIRE]
-    D.ok("one_fire_is_out_and_dry", fire and not fire[0].is_burning() and fire[0].get_fuel() == 0.0 and not fires())
+    D.ok("one_fire_is_out_and_dry", fire and not fire[0].is_burning() and fire[0].get_fuel() == 0.0 and not fires(), [bool(fire), fire and fire[0].is_burning(), fire and fire[0].get_fuel(), len(fires())])
     D.ok("one_circle_back_paint_not", camp().is_inside(at(700)) and not camp().is_inside(at(0, 6000)) and camp().has_zone())
 
     # 3. SEVERAL: 3 stockpiles + 2 fires + an unfinished stockpile and fire. Three round trips A-B-A-B-A must not change or duplicate anything.
-    place(STORE, at(-700))
-    place(STORE, at(-1400, 300))
-    place(FIRE, at(900, -900))
+    made = [place(STORE, at(-700)), place(STORE, at(-1400, 300)), place(FIRE, at(900, -900))]
+    D.ok("several_all_three_placed", all(made), [bool(m) for m in made])
     for i, s in enumerate([x for x in camp().get_sites() if x.get_kind() == STORE]):
         s.get_finished_actor().deposit(TYPES[i % 3], 2 + i)
     place(STORE, at(0, -1800), finished=False)
     place(FIRE, at(1800, 0), finished=False)
     built = [r for r in census() if r[3]]
+    D.ok("several_before_has_5", len(built) == 5, built)
     for trip in range(3):
         await go(B)
         D.ok(f"several_trip{trip}_away_empty", not camp().get_sites() and not camp().has_zone())
@@ -108,7 +108,7 @@ async def body():
     await go(C)
     D.ok("own_record_c_empty", not camp().get_sites())
     await go(A)
-    D.ok("own_record_a_still_5", len(camp().get_sites()) == 5)
+    D.ok("own_record_a_still_5", len(camp().get_sites()) == 5, census())
     await go(B)
     sites = camp().get_sites()
     D.ok("own_record_b_one_with_9_rock", len(sites) == 1 and sites[0].get_finished_actor().get_stored_amount(RT.ROCK) == 9, census())
@@ -127,7 +127,7 @@ async def body():
 
     # 6. A cancelled trip changes nothing (zone, sites stay).
     zone_before, c_before = camp().has_zone(), census()
-    ok_, _ = j.request_travel(B)
+    j.request_travel(B)
     j.cancel_travel()
     await D.sleep(1.0)
     D.ok("cancel_keeps_everything", camp().has_zone() == zone_before and census() == c_before and j.get_current_map() == A)

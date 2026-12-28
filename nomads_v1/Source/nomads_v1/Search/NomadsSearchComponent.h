@@ -41,8 +41,9 @@ public:
 	/** What it is searching for (a need comes before a job). False = nothing. */
 	bool GetWanted(ENomadsResourceType& OutType) const;
 
-	/** The next place to walk to: reachable ground it has not seen, ahead of it if possible. False = none left.
-	 *  For a need that is not urgent, only ground inside the campsite zone counts. */
+	/** The next place to walk to: reachable ground it has not seen, ahead of it if possible. False = none left anywhere.
+	 *  For a need that is not urgent, only ground inside the campsite zone counts.
+	 *  A call checks only a few paths. When they all fail and cells remain, it returns true with the nomad's own spot. */
 	bool GetExploreGoal(FVector& OutGoal);
 
 	bool HasSeen(const FVector& Point) const { return SeenCells.Contains(ToCell(Point)); }
@@ -77,6 +78,8 @@ private:
 	};
 
 	TSet<FIntPoint> SeenCells;
+	/** Unseen cells found to have no way there, during this search. Not "seen": the next search tries them again. */
+	TSet<FIntPoint> NoWayCells;
 	TOptional<ENomadsResourceType> JobWant;
 	TMap<ENomadsResourceType, FGiveUp> GivenUp;
 	ENomadsResourceType SearchingFor = ENomadsResourceType::Water;

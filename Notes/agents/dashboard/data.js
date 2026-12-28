@@ -114,7 +114,7 @@ window.dashData({
     }
    ],
    "log": "ae59520c-c718-4b87-8755-73c08b23bf31",
-   "tokens": 114459
+   "tokens": 137752
   },
   {
    "id": "producer",
@@ -269,13 +269,13 @@ window.dashData({
     }
    ],
    "log": "a5b271da-ad1e-40c0-9f56-bb0fe72c7baf",
-   "tokens": 203986,
+   "tokens": 261274,
    "current": {
     "title": "MS4: run the milestone",
     "start": "2026-12-27T21:00:47Z",
     "min": null
    },
-   "waiting": "Behaviour's T12 test in the test copy; then World's T3, T15, T8"
+   "waiting": "QA's tests T4, T8, T12, T14; Search's T14 and World's T3, T15 in the real project"
   },
   {
    "id": "build-manager",
@@ -325,48 +325,6 @@ window.dashData({
     }
    ],
    "done": [
-    {
-     "title": "T24 Everyday clips (offline)",
-     "start": "2026-12-23T15:40:50Z",
-     "min": 100,
-     "end": "2026-12-23T15:41:06Z"
-    },
-    {
-     "title": "T25 Getting up clips (offline)",
-     "start": "2026-12-23T15:41:06Z",
-     "min": null,
-     "end": "2026-12-23T15:43:49Z"
-    },
-    {
-     "title": "T13 Stockpile art (offline)",
-     "start": "2026-12-23T15:43:49Z",
-     "min": 50,
-     "end": "2026-12-23T15:45:05Z"
-    },
-    {
-     "title": "T13 Stockpile art (offline)",
-     "start": "2026-12-23T15:45:05Z",
-     "min": null,
-     "end": "2026-12-23T15:48:56Z"
-    },
-    {
-     "title": "T17 Still pond water (offline)",
-     "start": "2026-12-23T15:48:56Z",
-     "min": 20,
-     "end": "2026-12-23T15:51:52Z"
-    },
-    {
-     "title": "T16 Art for the cylinders (offline)",
-     "start": "2026-12-23T15:51:52Z",
-     "min": 40,
-     "end": "2026-12-23T15:59:48Z"
-    },
-    {
-     "title": "T15 Particle campfire (offline)",
-     "start": "2026-12-23T15:59:48Z",
-     "min": 45,
-     "end": "2026-12-23T15:59:48Z"
-    },
     {
      "title": "After the build: T5, T22, T8 in the game",
      "start": "2026-12-23T16:00:51Z",
@@ -684,12 +642,53 @@ window.dashData({
      "start": "2026-12-27T21:37:11Z",
      "min": 12,
      "end": "2026-12-27T21:41:35Z"
+    },
+    {
+     "title": "MS4 Claude limit · T16 discovery and rescue",
+     "start": "2026-12-27T22:45:44Z",
+     "min": 35,
+     "end": "2026-12-27T23:30:32Z"
+    },
+    {
+     "title": "MS4 handover · T13 campfire fuel",
+     "start": "2026-12-27T23:30:33Z",
+     "min": null,
+     "end": "2026-12-27T23:42:21Z"
+    },
+    {
+     "title": "MS4 handover · T9 warming at fires",
+     "start": "2026-12-27T23:42:29Z",
+     "min": null,
+     "end": "2026-12-27T23:49:23Z"
+    },
+    {
+     "title": "T10 · Sleep at the fire, wake triggers and lie-down animation",
+     "start": "2026-12-27T23:50:57Z",
+     "min": null,
+     "end": "2026-12-28T00:00:00Z"
+    },
+    {
+     "title": "T11 · Check campsite art and outstanding connections",
+     "start": "2026-12-28T00:00:02Z",
+     "min": null,
+     "end": "2026-12-28T00:00:35Z"
+    },
+    {
+     "title": "Step 5 · Independent MS4 bug checks on build 11",
+     "start": "2026-12-28T00:00:35Z",
+     "min": null,
+     "end": "2026-12-28T00:30:54Z"
+    },
+    {
+     "title": "Step 5 · Old regression on build 11 in the test copy",
+     "start": "2026-12-28T00:30:54Z",
+     "min": null,
+     "end": "2026-12-28T01:00:38Z"
     }
    ],
    "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
-   "tokens": 133657,
-   "limit": 160000,
-   "waiting": "T10 (sleeping pose)"
+   "tokens": 167460,
+   "limit": 160000
   },
   {
    "id": "dashboard-keeper",
@@ -1084,7 +1083,12 @@ window.dashData({
     }
    ],
    "log": "da14e57c-f306-4a03-91c3-9cc4c7fa4c12",
-   "tokens": 172072
+   "tokens": 286522,
+   "current": {
+    "title": "MS4 tests T4, T8, T12, T14 on build 6",
+    "start": "2026-12-27T22:06:35Z",
+    "min": null
+   }
   },
   {
    "id": "designer",
@@ -1221,15 +1225,17 @@ window.dashData({
      "start": "2026-12-27T21:35:59Z",
      "min": 5,
      "end": "2026-12-27T21:36:43Z"
+    },
+    {
+     "title": "T3, T15, T8: test and fix",
+     "start": "2026-12-27T21:43:49Z",
+     "min": 20,
+     "end": "2026-12-27T22:38:37Z"
     }
    ],
    "log": "3a453605-e454-482f-96e0-721d4b914c61",
-   "tokens": 208177,
-   "current": {
-    "title": "T3, T15, T8: test and fix",
-    "start": "2026-12-27T21:43:49Z",
-    "min": 20
-   }
+   "tokens": 257040,
+   "waiting": "QA: T4, T3, T15, T8"
   },
   {
    "id": "MS4 Menu",
@@ -1268,7 +1274,7 @@ window.dashData({
     }
    ],
    "log": "c4c1ceb0-69c2-45b8-bac8-e1d8273447d8",
-   "tokens": 126027,
+   "tokens": 134979,
    "current": {
     "title": "Run Behaviour's T13 and T8 tests",
     "start": "2026-12-27T21:55:05Z",
@@ -1323,14 +1329,14 @@ window.dashData({
      "end": "2026-12-27T21:16:28Z"
     }
    ],
-   "log": "a4f74410-dae3-41f4-8060-69fec6072a32",
-   "tokens": 307474,
+   "log": "99180431-9c9f-4f80-93fb-842754b6d18f",
+   "tokens": 290858,
    "current": {
     "title": "T12 nomads build the sites",
     "start": "2026-12-27T21:16:28Z",
     "min": 42
    },
-   "waiting": "QA: T12; the Producer: build 6"
+   "waiting": "QA: T12"
   },
   {
    "id": "MS4 Search",
@@ -1338,7 +1344,12 @@ window.dashData({
    "group": "feature",
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
-   "queue": [],
+   "queue": [
+    {
+     "title": "T16: 20 regions run (waits for Producer's go)",
+     "min": 55
+    }
+   ],
    "done": [
     {
      "title": "Search headers, then test scripts",
@@ -1363,25 +1374,27 @@ window.dashData({
      "start": "2026-12-27T21:25:34Z",
      "min": 10,
      "end": "2026-12-27T21:44:45Z"
+    },
+    {
+     "title": "Test a build job that searches (T14)",
+     "start": "2026-12-27T21:46:04Z",
+     "min": 15,
+     "end": "2026-12-27T22:11:14Z"
+    },
+    {
+     "title": "T16 test script check",
+     "start": "2026-12-27T22:13:31Z",
+     "min": 5,
+     "end": "2026-12-27T22:13:32Z"
     }
    ],
-   "log": "3cef8bb7-4b40-46fb-940e-afb62483871e",
-   "tokens": 249411,
-   "current": {
-    "title": "Test a build job that searches (T14)",
-    "start": "2026-12-27T21:46:04Z",
-    "min": 15
-   }
+   "log": "a59298f7-aa1a-4bb9-be90-1844933d7bcd",
+   "tokens": 209693
   }
  ],
- "updated": "2026-12-27T22:05:48Z",
+ "updated": "2026-12-28T01:00:38Z",
  "itemsAt": "2026-12-23T21:57:57Z",
- "editor": {
-  "agent": "MS4 World",
-  "name": "MS4 World and zone",
-  "purpose": "verify_no_camp",
-  "since": "2026-12-27T22:05:34Z"
- },
+ "editor": null,
  "notes": [
   {
    "path": "CLAUDE.md",
@@ -1937,25 +1950,29 @@ window.dashData({
    "group": "Game features"
   },
   {
-   "checked": "2026-12-27T22:01:57Z",
+   "checked": "2026-12-27T23:58:48Z",
    "seen": {
     "NomadsSite": "bc75b46f6f",
-    "NomadsSiteNodes": "c11972308d",
-    "NomadsUnitSites": "69958f1022"
+    "NomadsSiteNodes": "37c902b1c3",
+    "NomadsUnit": "2e3fa64557",
+    "NomadsUnitSites": "39796354ec",
+    "NomadsUnitStateTreeNodes": "1d11ab39e4"
    },
    "path": "Notes/campsite-behaviour.md",
    "title": "Campsite behaviour",
    "group": "Game features",
-   "checkedBy": "MS4 Behaviour"
+   "checkedBy": "codex-advisor"
   },
   {
-   "checked": "2026-12-27T21:02:10Z",
+   "checked": "2026-12-27T22:19:15Z",
    "seen": {
-    "NomadsSearchComponent": "e70f79116d"
+    "NomadsSearchNodes": "783b7494d2",
+    "NomadsSite": "bc75b46f6f"
    },
    "path": "Notes/campsite-search.md",
    "title": "Campsite search and sites",
-   "group": "Features"
+   "group": "Features",
+   "checkedBy": "MS4 Search"
   },
   {
    "checked": "2026-12-27T21:02:22Z",
@@ -2054,7 +2071,7 @@ window.dashData({
   {
    "path": "Notes/nomad-behaviour.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameplayTags, NomadsRTSController, NomadsSurvivalComponent, NomadsUnit, NomadsUnitStateTreeNodes"
+   "why": "Its code changed since the note was last checked: NomadsGameplayTags, NomadsRTSController, NomadsStatusComponent, NomadsSurvivalComponent, NomadsUnit, NomadsUnitStateTreeNodes"
   },
   {
    "path": "Notes/nomad-survival.md",
@@ -2064,7 +2081,7 @@ window.dashData({
   {
    "path": "Notes/nomad-status.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsUnit"
+   "why": "Its code changed since the note was last checked: NomadsStatusComponent, NomadsUnit"
   },
   {
    "path": "Notes/nomad-knowledge.md",
@@ -2119,7 +2136,7 @@ window.dashData({
   {
    "path": "Notes/build-menu.md",
    "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsBuildMenuWidget, NomadsBuildTool, NomadsCampsite, NomadsHUD, NomadsHudWidget, NomadsPaintedArea, NomadsRTSController, NomadsSite"
+   "why": "Its code changed since the note was last checked: NomadsBuildMenuWidget, NomadsBuildTool, NomadsCampSettings, NomadsCampsite, NomadsHUD, NomadsHudWidget, NomadsPaintedArea, NomadsRTSController, NomadsSite"
   },
   {
    "path": "Notes/campsite-zone.md",
@@ -2136,7 +2153,7 @@ window.dashData({
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
   "status": "running",
-  "changed": "2026-12-27T22:02:19Z",
+  "changed": "2026-12-28T01:00:29Z",
   "targets": [
    {
     "id": "T1",
@@ -2154,7 +2171,7 @@ window.dashData({
     "id": "T3",
     "title": "A journey starts with nothing built",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T4",
@@ -2172,19 +2189,19 @@ window.dashData({
     "id": "T6",
     "title": "Nomads live inside the zone",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T7",
     "title": "Evenings at the campfire",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T8",
     "title": "The campsite when the tribe moves on",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T12",
@@ -2196,7 +2213,7 @@ window.dashData({
     "id": "T13",
     "title": "The fire needs wood",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T14",
@@ -2208,25 +2225,25 @@ window.dashData({
     "id": "T15",
     "title": "Remove a site",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T16",
     "title": "Food and water must be discovered too",
     "must": true,
-    "state": "working"
+    "state": "testing"
    },
    {
     "id": "T9",
     "title": "Warming up at the fire",
     "must": false,
-    "state": "open"
+    "state": "testing"
    },
    {
     "id": "T10",
     "title": "Sleeping at night",
     "must": false,
-    "state": "open"
+    "state": "testing"
    },
    {
     "id": "T11",
@@ -2235,7 +2252,7 @@ window.dashData({
     "state": "open"
    }
   ],
-  "last": "22:03 build 6 queued behind QA's T14 test: a builder the player added goes back to its site after a failed search; nomads who stop short of their place at the fire try again. T12 …"
+  "last": "01:00 waiting tests done. Test lock released, no Editors. QA to review red and doubtful checks including order_breaks_watching. No Codex implementation in progress."
  },
  "coming": []
 });

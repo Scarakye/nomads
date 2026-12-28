@@ -4,13 +4,17 @@ The user asked “Have you considered art requirements for the above features, a
 
 ## Current work
 
+**Part 7 · sleep.** T10 started at 23:51 UTC under the Claude limit handover. At 23:59 the specialist saved and [reloaded](../nomads_v1/Saved/MS4Art/Sleep/Install/verify.json) only `Biped/Animations/A_Biped_Sleep`. Both folders have identical packages. Unreal read back 97 keys, 2.4 s, the shared skeleton, no root motion or drift and a steady final pose. The clip starts standing at the campfire, plays once and holds the last pose. The [gameplay test](../nomads_v1/Saved/handover/T10/verify_t10_b11.json) used the seated fallback. Behaviour owns assignment after QA and a check of the blend into standing.
+
+[Offline Cat animation](../nomads_v1/Saved/MS4Art/Sleep/A_Biped_Sleep.gif) · [Cat, Dog and Rabbit at 8, 25 and 36 m](../nomads_v1/Saved/MS4Art/Sleep/PlayView.png) · [FBX checks](../nomads_v1/Saved/MS4Art/Sleep/validation.json). The head rests between curled paws. The shared rig has fixed eyes. Check that it reads as sleep beside a collapsed nomad, especially at far zoom. The GIF repeats for inspection. The Blender camera uses 55° pitch and a 60° horizontal field of view. Colours and shadows are illustrative.
+
 Offline production for parts 1–5 ran 27 December 2026, 21:00–21:11 UTC. Source art, scripts and checks stay in [Saved/MS4Art](../nomads_v1/Saved/MS4Art/). At 21:16 UTC the Producer cleared import of the 17 new assets after Behaviour and World finish their Editor visits. The owning lanes connect each piece only after its gameplay target passes QA. Empty slots keep their existing fallback.
 
 The import specialist saved all **17 new assets for parts 1–5** in the real project and reloaded them in a fresh rendered Editor. See the [package list](../nomads_v1/Saved/MS4Art/Install/packages.txt) and [reload receipt](../nomads_v1/Saved/MS4Art/Install/verify-before-212109.json). No binding, gameplay or level changes.
 
 **Part 6 · zone edge.** World passed its own 14 checks. The Producer cleared import at 21:36 UTC. The specialist saved and reloaded [M_ZoneEdge](../nomads_v1/Saved/MS4Art/Edge/verify.json) in the real project and released the Editor at 21:40:35 UTC. World owns the connection to `ZoneEdgeMaterial` after independent QA.
 
-**Producer commit check.** The project's `Build/` ignore rule hides eleven of the 18 new packages. Include the five icons, preview, four stages and `nomads_v1/Content/Nomads/Environment/MS4/Build/M_ZoneEdge.uasset` explicitly with `git add -f -- <exact paths>` when committing. The package list above covers parts 1–5 only.
+**T11 readiness, 28 December 00:00 UTC.** All [19 package hashes](../nomads_v1/Saved/handover/T11/readiness_b11.json) match in both folders. Parts 1–6 are already tracked, including all eleven under ignored `Build/` folders. Only `nomads_v1/Content/Nomads/Biped/Animations/A_Biped_Sleep.uasset` is new for the Producer to include. The menu loads its five textures by path and World recorded the T2 preview assignment. The saved camp package contains the preview name and lacks the edge name. T11 stays open for World's edge assignment after T4 QA and a live check of the joins, menu toggle and terrain. No bindings made in this handover.
 
 ## Imported assets and owner checks
 
@@ -53,7 +57,7 @@ Two joins in the supplied geometry had 39 and 46 cm of open space. They blend wi
 | 4 · T15 | Loose resources must read differently from stored or growing ones. | [Stored and loose](../nomads_v1/Saved/MS4Art/Loose/Loose.png) and [offline checks](../nomads_v1/Saved/MS4Art/Loose/verification.json). Cut leaves, crossed logs, split stones, stoppered flask. Positions at 2 m spacing are illustrative. Check actual pickup, scale and selection on removal. |
 | 5 · T2 and T12 | Indicate valid and blocked placement, then show construction progress. | [Placement study](../nomads_v1/Saved/MS4Art/Preview/Preview.png), [construction stages](../nomads_v1/Saved/MS4Art/Stages/SiteStages.png) and [binding guide](../nomads_v1/Saved/MS4Art/Stages/README.md). All four FBXs passed reimport with zero vertex drift. Medium fire at unit scale. Stockpile XY scale is patch radius in cm divided by 310, Z stays 1. Keep selection through the gaps. |
 | 6 · T4 | Mark the merged boundary while Build is open, including at night. | Saved and checked in staged PIE. See Zone edge in Unreal. |
-| 7 · T10 | Lie down and sleep. | Only if T10 starts |
+| 7 · T10 | Lie down and sleep. | [Source FBX](../nomads_v1/Saved/MS4Art/Sleep/A_Biped_Sleep.fbx) · 97 samples at 40 Hz, 2.4 s. No root drift in Blender. Maximum gap to the floor during the transition is 1.78 cm, under 0.46 cm at rest. |
 
 ## Where to tune
 

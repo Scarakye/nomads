@@ -366,6 +366,8 @@ public:
 	ANomadsSite* FindSiteForBag() const;
 	/** Hands over what the site takes; the rest stays in the bag. Returns how many units. */
 	int32 DropOffAtSite(ANomadsSite* Site);
+	/** A builder handed over part of its load and can deliver the rest now that the job has ended. */
+	bool ShouldDeliverSiteRemainder() const;
 	bool IsInSiteReach(const ANomadsSite* Site) const;
 
 	/** Set by "Unit: Build" while it really works at the site (building animation). */
@@ -406,8 +408,8 @@ public:
 	/** The place at this fire it has claimed; INDEX_NONE = none there. */
 	int32 GetFirePlace(const ANomadsSite* Fire) const { return FireSite.Get() == Fire ? FirePlace : INDEX_NONE; }
 
-	/** Night, at the fire, and nothing else to do (T10). */
-	bool WantsToSleep() const;
+	/** At its place at night: tired enough to fall asleep, or still sleeping after recovering (T10). */
+	bool WantsToSleep(bool bNight) const;
 
 	// --- A full resource (MS3 T14) ---
 
@@ -634,7 +636,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Unit|Orders")
 	bool IsDeliveryOrdered() const { return bDeliveryOrdered; }
 
-	void ClearDeliveryOrder() { bDeliveryOrdered = false; bBoredDelivery = false; }
+	void ClearDeliveryOrder() { bDeliveryOrdered = false; bBoredDelivery = false; bSiteRemainder = false; }
 
 	/**
 	 * Called by "Unit: Drop Off" after an ORDERED delivery: if a need is high enough and there is something to satisfy it,
@@ -1347,6 +1349,8 @@ private:
 
 	bool bConsuming = false;
 	bool bWalkingToRest = false;
+	/** Sleeping is part of the campfire task. Neither state should restart it or seek a second rest. */
+	bool IsAtFire() const;
 
 	// --- Actions shown once (MS2 T23 to T25) ---
 
@@ -1398,6 +1402,7 @@ private:
 
 	TWeakObjectPtr<ANomadsSite> SiteJob;
 	bool bSiteJobByPlayer = false;
+	bool bSiteRemainder = false;
 	bool bGatheringForSite = false;
 	bool bWorkingOnSite = false;
 	ENomadsResourceType SiteClaimType = ENomadsResourceType::Wood;

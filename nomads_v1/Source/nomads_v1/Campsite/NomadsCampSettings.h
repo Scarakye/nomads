@@ -64,6 +64,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cold", meta = (ClampMin = 0, Units = "cm")) float WarmRadius = 400.0f;
 	/** How many times faster Cold falls near a burning fire. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cold", meta = (ClampMin = 1)) float WarmFactor = 3.0f;
+	/** By day, a free nomad this cold goes to the fire. Lower values are gone before it arrives. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cold", meta = (ClampMin = 1, ClampMax = 100, Units = "%")) float WarmUpFrom = 40.0f;
+	/** ... when the fire is at most this far away. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cold", meta = (ClampMin = 0, Units = "cm")) float WarmUpReach = 3000.0f;
 
 	// --- Searching (Search and sites) ---
 

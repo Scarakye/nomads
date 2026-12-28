@@ -5,8 +5,9 @@
 #   -Level <path>  another level, e.g. /Game/Maps/Lvl_Gym
 #   -Real          in the REAL project: only when the Producer says so
 #   -TimeoutSec n  about twice the time it should take
+#   -Tag <text>    added to the result and log file names
 # Result and log: nomads_v1/Saved/SearchTests/<script>.json and .log in the project it ran in (with -Game: <script>_game).
-param([string]$Name, [switch]$Game, [switch]$Real, [string]$Level = '/Game/Maps/Lvl_World', [int]$TimeoutSec = 300)
+param([string]$Name, [switch]$Game, [switch]$Real, [string]$Level = '/Game/Maps/Lvl_World', [int]$TimeoutSec = 300, [string]$Tag = '')
 $real_ = (Resolve-Path "$PSScriptRoot\..\..").Path
 $root = if ($Real) { $real_ } else { "$real_-test" }
 $locks = "$root\Notes\producer\locks"
@@ -21,6 +22,7 @@ if (-not $Real) {
 $out = "$root\nomads_v1\Saved\SearchTests"
 New-Item -ItemType Directory -Force $out | Out-Null
 $base = if ($Game) { "$out\${Name}_game" } else { "$out\$Name" }
+$base = "$base$Tag"   # two runs of one script side by side: own result and log each
 if (Test-Path "$base.json") { Remove-Item "$base.json" -Force }
 $since = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 "{`"holder`": `"MS4 Search`", `"name`": `"MS4 Search`", `"since`": `"$since`", `"purpose`": `"$Name`"}" | Out-File -Encoding ascii "$locks\editor.lock"

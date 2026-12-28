@@ -71,14 +71,14 @@ async def rules():
          [a.get_missing(RT.WOOD), b.get_missing(RT.WOOD)])
     first, fa, fb = C["sky"].get_days_elapsed(), a.get_fuel(), b.get_fuel()
     speed(16)
-    await until(lambda: C["sky"].get_days_elapsed() - first >= 0.5, 90)
+    await until(lambda: C["sky"].get_days_elapsed() - first >= 0.5, 700)  # timeouts count GAME seconds: 1 day = 1200
     speed(1)
     days = C["sky"].get_days_elapsed() - first
     used = [fa - a.get_fuel(), fb - b.get_fuel()]
     H.ok("t13_burns_one_wood_per_day", all(abs(x - days) < 0.05 for x in used), [days, used])
     # Without wood it goes out by itself, the other keeps burning.
     a.set_fuel(0.1); speed(16)
-    went = await until(lambda: not a.is_burning(), 60)
+    went = await until(lambda: not a.is_burning(), 250)
     speed(1)
     H.ok("t13_goes_out_by_itself", went and b.is_burning(), [a.get_fuel(), b.get_fuel()])
 

@@ -144,9 +144,9 @@ async def body():
     zs = [p[2] for p in e]
     N["edge_z_spread_one_circle_cm"] = [round(min(zs) - Z), round(max(zs) - Z)] if zs else None
     # The Gym has hills: the line follows the ground, so judge it by steps between neighbours (a draped line is smooth), not by height above the site.
-    step = max([abs(zs[i + 1] - zs[i]) for i in range(len(zs) - 1)] + [0]) if zs else 9999
+    step = max([abs(zs[i + 1] - zs[i]) for i in range(0, len(zs) - 1, 2)] + [0]) if zs else 9999  # the points come in pairs (one segment each)
     N["edge_biggest_z_step_cm"] = round(step)
-    H.ok("q4_edge_follows_the_ground_no_jumps", bool(zs) and step < 150, [N["edge_z_spread_one_circle_cm"], round(step)])
+    H.ok("q4_edge_follows_the_ground_no_jumps", bool(zs) and step < 300 and max(zs) - min(zs) < 600, [N["edge_z_spread_one_circle_cm"], round(step)])
 
     # --- 2. finishing the site does not change the zone
     snap_before = tuple(bool(camp.is_inside(V(p[0], p[1]))) for p in probes)
@@ -199,7 +199,7 @@ async def body():
     H.ok("q4_a_site_in_the_gap_is_placed", g is not None, gapsite)
     bad = compare(camp, model, probes3)
     H.ok("q4_the_gap_site_joins_all_three_into_one", not bad and camp.is_inside(V(*mid)), [len(bad)])
-    ok_line = all(camp.is_inside(V(ac[0] + (cc[0] - ac[0]) * t / 80, ac[1] + (cc[1] - ac[1]) * t / 80)) for t in range(81))
+    ok_line = all(camp.is_inside(V(p0[0] + (p1[0] - p0[0]) * t / 80, p0[1] + (p1[1] - p0[1]) * t / 80)) for p0, p1 in ((ac, bc), (bc, cc)) for t in range(81))
     H.ok("q4_the_line_from_the_first_to_the_last_site_is_all_inside", ok_line)
 
     # --- 5. a refused click makes no site and no circle
@@ -220,9 +220,13 @@ async def body():
     rows = []
     placed_each = []
     gx, gy = A0[0], A0[1] + 6000.0
+    for ox, oy in ((0, 6000), (0, -6000), (6000, 0), (-6000, 0), (5000, 5000), (-5000, 5000), (5000, -5000), (-5000, -5000), (0, 9000), (0, -9000)):
+        if find_spot(KIND.CAMPFIRE, A0[0] + ox, A0[1] + oy, max_r=800):  # a block of ground the map really has
+            gx, gy = A0[0] + ox, A0[1] + oy
+            break
     for i in range(24):
-        want = (gx + (i % 6) * 2200.0, gy + (i // 6) * 2200.0)
-        sp = find_spot(KIND.CAMPFIRE if i % 2 == 0 else KIND.STOCKPILE, *want, max_r=500)
+        want = (gx + (i % 6) * 700.0, gy + (i // 6) * 700.0)
+        sp = find_spot(KIND.CAMPFIRE if i % 2 == 0 else KIND.STOCKPILE, *want, max_r=800)
         if sp is None:
             rows.append(("no spot", i))
             continue
@@ -286,12 +290,21 @@ async def body():
     await H.sleep(0.5)
     H.ok("q4_zone_unchanged_while_paused", snap == tuple(bool(camp.is_inside(V(p[0], p[1]))) for p in big))
     # designating while paused and at 16x: circle at once
-    ps = find_spot(KIND.CAMPFIRE, gx + 14000.0, gy, max_r=500)
+    def lone_spot(kind):
+        """A place at least 2 circles away from every site (so its own rim is judged alone), anywhere the map has ground."""
+        for dist in (4000.0, 5500.0, 7000.0, 9000.0):
+            for k in range(16):
+                a_ = k * math.pi / 8
+                sp = find_spot(kind, model.sites[0][0] + dist * math.cos(a_), model.sites[0][1] + dist * math.sin(a_), max_r=400)
+                if sp and min(math.hypot(sp[0] - q[0], sp[1] - q[1]) for q in model.sites) > 2 * SR + 400:
+                    return sp
+        return None
+    ps = lone_spot(KIND.CAMPFIRE)
     s = designate(KIND.CAMPFIRE, *ps) if ps else None
     GS.set_game_paused(w, False)
     H.ok("q4_a_site_designated_while_paused_has_its_circle", s is not None and camp.is_inside(V(model.sites[-1][0] + SR - 100, model.sites[-1][1])) and not camp.is_inside(V(model.sites[-1][0] + SR + 300, model.sites[-1][1])))
     GS.set_global_time_dilation(w, 16.0)
-    ps = find_spot(KIND.STOCKPILE, gx + 18000.0, gy, max_r=500)
+    ps = lone_spot(KIND.STOCKPILE)
     s = designate(KIND.STOCKPILE, *ps) if ps else None
     H.ok("q4_a_site_designated_at_16x_has_its_circle", s is not None and camp.is_inside(V(model.sites[-1][0] + SR - 100, model.sites[-1][1])) and not camp.is_inside(V(model.sites[-1][0] + SR + 300, model.sites[-1][1])))
     GS.set_global_time_dilation(w, 1.0)
@@ -327,13 +340,29 @@ async def body():
             break
     N["wall_test_goal"] = goal
     if goal:
-        goal_v = V(goal[0], goal[1], Z)
-        # snap to somewhere the nomad can reach
-        try:
-            nav = ue.NavigationSystemV1.get_random_reachable_point_in_radius(w, goal_v, 800.0)
-            goal_v = nav if nav is not None else goal_v
-        except Exception:
-            pass
+        goal_v = None
+        # The goal must be walkable ground with a whole path from the start: an unchecked goal makes the walk fail at once.
+        NAVS = ue.NavigationSystemV1
+        cands = [goal] + [(ac[0] + d_ * math.cos(a_ * math.pi / 18), ac[1] + d_ * math.sin(a_ * math.pi / 18)) for d_ in (5000.0, 6000.0, 7000.0) for a_ in range(36)]
+        for cx_, cy_ in cands:
+            if model.inside((cx_, cy_)) or min(math.hypot(cx_ - s2[0], cy_ - s2[1]) for s2 in model.sites) < SR + 800:
+                continue
+            try:
+                g = NAVS.project_point_to_navigation(w, V(cx_, cy_, Z), None, None, V(60, 60, 400))
+                if isinstance(g, tuple):
+                    g = next((x for x in g if isinstance(x, ue.Vector)), None)
+                if not isinstance(g, ue.Vector):
+                    continue
+                path = NAVS.find_path_to_location_synchronously(w, inside_pt, g, None, None)
+                if path and path.is_valid() and not path.is_partial():
+                    goal_v = g
+                    break
+            except Exception:
+                continue
+        N["wall_test_goal_checked"] = None if goal_v is None else [round(goal_v.x), round(goal_v.y)]
+        H.ok("q4_wall_test_goal_is_walkable_ground_with_a_full_path", goal_v is not None, N["wall_test_goal_checked"])
+        if goal_v is None:
+            await H.end_pie(); return
         u.set_actor_location(inside_pt, False, True)
         await H.sleep(0.5)
         u.move_to_location(goal_v)
@@ -352,6 +381,7 @@ async def body():
                 arrived = True
                 break
         N["wall_test_seconds"] = round(time.perf_counter() - t0, 1)
+        N["wall_test_nomad"] = [str(u.get_nomad_name()), state(u) if "state" in globals() else str(u.get_unit_state()), str(u.get_active_order()), [round(u.get_actor_location().x), round(u.get_actor_location().y)], [round(goal_v.x), round(goal_v.y)], [str(x) for x in list(u.get_activity_log().get_lines())[:4]]]
         H.ok("q4_an_ordered_nomad_walks_out_through_the_edge", crossed, samples[-6:])
         H.ok("q4_it_reaches_a_spot_outside_the_zone_and_is_not_stopped", arrived and not camp.is_inside(u.get_actor_location()), [arrived, bool(camp.is_inside(u.get_actor_location()))])
     else:

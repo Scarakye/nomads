@@ -23,7 +23,7 @@ Your eye:    does placing feel good?
 Don't:       a marked site gives no light and stores nothing yet; generated campfires and stockpiles stay in the Gym.
 Result:      needs your eye
 
-### T3 · A journey starts with nothing built · Must | working
+### T3 · A journey starts with nothing built · Must | testing
 Player sees: "When I start a journey, six nomads stand in the middle of the region", with no campfire and no stockpile. The same in every region the tribe enters for the first time.
 Done when:   checked on 50 generated regions: no site, nomads near the middle on walkable ground, water and plants reachable; without a stockpile nomads keep their load and nobody gets stuck; without a fire they get through the first night.
 Your eye:    is it clear what to do first?
@@ -42,19 +42,19 @@ Your eye:    does painting feel easy?
 Don't:       no price for a large zone yet.
 Result:      needs your eye
 
-### T6 · Nomads live inside the zone · Must | working
+### T6 · Nomads live inside the zone · Must | testing
 Player sees: "Without an order, nomads wander, gather, watch and rest inside the zone. They only leave when I order it."
 Done when:   over 2 game days nobody leaves by its own choice, except for an urgent need (80 %) or a rescue with no help inside, or a search (T14); an order leads out, and afterwards the nomad walks back in; with several stockpiles and fires it uses the nearest that fits; before the first site they live as today; a zone that changes under a nomad's feet doesn't stop it for good.
 Your eye:    does it look natural, not like a fence?
 Don't:       no exploring by themselves yet; boredom still breaks an order.
 
-### T7 · Evenings at the campfire · Must | working
+### T7 · Evenings at the campfire · Must | testing
 Player sees: "When night comes, nomads gather at the campfire and rest there."
 Done when:   at night every free nomad in the zone goes to the nearest burning fire with room and sits or rests there, each with its own place; a nomad with an order carries on; in the morning they go back to their day.
 Your eye:    does it feel like a tribe around a fire?
 Don't:       no morale or friendships yet.
 
-### T8 · The campsite when the tribe moves on · Must | working
+### T8 · The campsite when the tribe moves on · Must | testing
 Player sees: "What I built is left behind", and the next region starts empty.
 Done when:   the zone ends when the tribe leaves; fires (out) and stockpiles are still there on the way back, as many as there were; unfinished sites are gone; packing before the move works with none, one and several stockpiles.
 Your eye:    nothing.
@@ -66,7 +66,7 @@ Done when:   stockpile: no resources, 30 s* of work per storage slot (4 slots no
 Your eye:    is it easy to follow what they are doing?
 Don't:       no costs for stockpiles, no new resources.
 
-### T13 · The fire needs wood · Must | working
+### T13 · The fire needs wood · Must | testing
 Player sees: "For each day that the campfire burns, 1 additional wood is needed to burn for the next day. Nomads deliver to the campfire before the stockpile."
 Done when:   the 2 wood of the build cover the first day; each further day (20 min) uses 1 wood*; a nomad carrying wood or rock that a campfire needs brings it there first, the rest goes to the stockpile; nomads also fetch wood from a stockpile for it; without wood the fire goes out and gives no light, and burns again as soon as somebody brings wood; every fire in a region counts for itself. Checked over 3 days with 1 and with 3 fires.
 Your eye:    do you notice in time that a fire is running low?
@@ -78,25 +78,25 @@ Done when:   material inside the zone or in a stockpile is used first; none ther
 Your eye:    does the search look like exploring, not like wandering lost?
 Don't:       exploring only for a site or a fire (GDD: exploring by personality comes later).
 
-### T15 · Remove a site · Must | working
+### T15 · Remove a site · Must | testing
 Player sees: "When I remove a stockpile that contains resources, they remain as loose objects on the ground."
 Done when:   any campfire or stockpile can be removed, finished or not; its circle leaves the zone, painted ground stays; loose resources keep type and amount and can be picked up; nomads never drop things off there; nothing gets lost or doubled; nomads on their way to it choose something else.
 Your eye:    are loose resources easy to see?
 Don't:       no refund for a campfire.
 
-### T16 · Food and water must be discovered too · Must | working
+### T16 · Food and water must be discovered too · Must | testing
 Player sees: "One rule for everything": a hungry or thirsty nomad goes to what it sees or remembers, and otherwise explores.
 Done when:   an undiscovered plant or pond is never the goal, not for a rescue either; a remembered one is; knowing none, the nomad explores (T14's search) and drinks or eats when it finds something; on 20 generated regions, a tribe without orders finds water and food in time, or the report says how often it doesn't.
 Your eye:    is survival fair?
 Don't:       hunger and thirst keep their speed; supplies, stockpile and asking others stay as they are.
 
-### T9 · Warming up at the fire · Stretch | open
+### T9 · Warming up at the fire · Stretch | testing
 Player sees: "When a nomad is cold, it warms up at the campfire."
 Done when:   Cold falls faster near the fire*; a cold nomad without an order goes there when the fire is in reach.
 Your eye:    nothing.
 Don't:       Cold gets no new effects.
 
-### T10 · Sleeping at night · Stretch | open
+### T10 · Sleeping at night · Stretch | testing
 Player sees: "At night, nomads lie down and sleep at the campfire."
 Done when:   a tired nomad sleeps by the fire at night, wakes in the morning, and wakes for an order, an urgent need or a rescue.
 Your eye:    the pose.
@@ -186,11 +186,104 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 21:54 T5 passed QA, 42 of 42, no bugs.
 - 22:00 T14's build-job test: 25 of 31. One game bug, for build 6 (Behaviour, `NomadsSiteNodes.cpp`): a builder the player added gives up searching and then waits outside the zone for good. The other red checks come from the test's setup, says Search; it runs again.
 - 22:05 build 6 ready (26 s, after 3 min of waiting for QA's T14 test): a builder the player added goes back to its site after a failed search; nomads who stop short of their place at the fire try again. T12 with QA: Behaviour's test 30 of 30 on build 5. T6, T7 and rescue search: 23 of 24, the red one is the place at the fire.
+- 22:11 T14's build-job test green on build 6, all 5 cases; the builder who waited outside the zone is fixed. T14 now waits only for QA's own test.
+- 22:13 T16's test on 20 regions now covers 2 game days instead of 1, because within 1 day only nomads that start out thirsty or hungry (0 to 40 % at random) can collapse; failures on day 1 are listed separately. That makes it 55 min instead of 27, or 28 as two halves. The trial on 1 region was clean: water after 9 min, food after 13 min.
+- 22:26 T6 and T7 with QA: Behaviour's test 20 of 20 on build 6. QA on T12: 34 of 38, no game bug, the red ones are its own setup; it runs again. Open: in the rescue test (T16) the searcher gave up after 86 s, cause not known yet. T9 is written outside `Source/`.
+- 22:32 The rescue search is a game bug: in 3 of 3 new games the searcher gives up after 78 to 176 s (limit 300 s) with water 56 to 74 m away. Suspect: `GetExploreGoal` (Search) tries 8 spots and then says that nothing is left. Would also affect T14 and hungry or thirsty nomads. **T14 and T16 stay open, T16's 20 regions wait for build 7.**
+- 22:38 T3, T15 and T8 with QA: World's tests all green on build 5, no code changed. T12: a move order beats a building site (6 of 6); QA's order went to a point nobody can walk to, so it ended at once. No fix needed.
+- 22:39 QA on T4, first run: 35 of 43. World's code for build 7 is ready: the zone's edge no longer climbs onto blocker boxes, fires and props. Build 7 waits for Search's fix. QA goes on with T8, T15, T3, T12, T6, T7 on build 6.
+
+- 22:45 Claude limit until 2026-12-28 01:00 UTC. Codex takes over: T16, T13. Start with T16 because the rescue search fix gates build 7. The World test already running in the copy keeps its lock until exit.
+- 22:46 World’s queued T3 QA script finished 13/13 on build 6 in the test copy (`Saved/Ms4World/verify_ms4_t3_qa.json`). Pre-launched checks continued after the limit.
+- 22:48 Build 7 succeeded in 50 s with World's T4 ground fix and the T16 exploration change. Test copy still on build 6 during T12 QA. T16 rescue check started in the real project.
+- 22:49 Pre-queued T12 QA on build 6: 38/41. Red: qa_bored_builder_leaves_the_site, qa_bored_builder_is_not_stuck, qa_other_takes_over_after_boredom. See `Saved/handover/Queue2245/ms4b_ms4_t12_qa.json`. T4's queued retry also started against old build 6, so it cannot verify the fix.
+- 22:58 Pre-queued T6/T7 QA on build 7: 24/28, `Saved/handover/Queue2245/T6T7_225834.json`. Red: qa_t6_zone_changes_ran, qa_t6_urgent_thirst_may_leave_the_zone_or_is_served_inside, qa_t7_each_has_its_own_place, qa_t7_a_cold_fire_gets_nobody. A second queued run started in the copy.
+- 22:59 T16 on build 7: short checks 70/70 (12 rescue, 33 build search, 5 exploration, 20 site and search), supplementary food and memory 14/14. Copy synced at 22:52. Two-day survival test started in the real project, regions 201–210. Evidence in `Saved/handover/T16/`.
+- 23:04 Pre-queued T6/T7 retry on build 7: 19/24, `Saved/handover/Queue2245/T6T7_230409.json`. Red: qa_t6_zone_changes_ran, qa_t6_urgent_thirst_may_leave_the_zone_or_is_served_inside, qa_t7_two_fires_ran, qa_t7_a_cold_fire_gets_nobody, qa_t7_dawn_ran. Regions 211–220 started in the copy.
+- 23:04 Behaviour to investigate after reset: in `Saved/handover/T16/food_and_memory_b7.log` around lines 2698–2711 an urgent night food search with distant fires alternated Searching and Wandering every 5 s. Food found in 31 s. Check `ShouldGoToLight` and search timeout. No change to Behaviour for this observation.
+
+- 23:15 User extended this handover to unstarted targets too. Codex will finish T16 and T13 first, then take the remaining ready work in order. Keep one implementation owner per file. Review, independent QA and commits stay with Claude.
+
+- 23:30 T16 handed back. Build 7, 20 regions over two days: 19/20 kept all six nomads alive. All tribes found food and water. Oak died of thirst on day one in region 217. No new deaths on day two. 119/120 survived. See `nomads_v1/Saved/handover/T16/t16_twenty_b7_summary.json`, `Notes/campsite-search.md`. No hunger or thirst tuning. Claude review, QA and commit pending. T13 next.
+
+- 23:38 User narrowed testing to objective bugs. Focus on broken rules, crashes and reproducible failures. Skip balance statistics, long survival samples and soaks unless needed to reproduce a specific bug. T13 is checking leftover cargo after a fire delivery.
+
+- 23:42 T13 handed back. Build 8 synced. Builders now deliver remaining wood to storage after supplying fire. `Saved/handover/T13/carrier_b8.json` missed the timing of a bag check, `placed_b8.json` verified the delivery at legal sites. Build 7 had three approach failures in forced setups, cause unresolved. Independent QA pending. All Musts now in testing or closed. T9 starts under the user's 23:15 extension.
+
+- 23:49 T9 handed back. Build 9 synced, locks released. `Saved/handover/T9/verify_t9_b9.json` 11/12, t9_log_says_cold reads the walking reason after sitting replaced it. Same check during approach passed (`timing_b9.json` 12/12), full and distant fire checks passed (`reach_b9.json` 6/6). Original script unchanged. Review and QA pending. Advisor refresh at the dashboard cue before T10.
+
+- 23:50 Live handover transferred to [Codex Advisor](t3-thread://v2/754b6b49-7cff-444b-973a-3ed86cd33d1e/mcp:launch:d9b17eec6ea0beecd8aba8e26597aeb3e574ab750b607290aa0451314eb20692). Producer to route through this Advisor and have the roster updated after the limit. T10 next, then objective bug checks. The outgoing Advisor forwards until routing is registered.
+
+- 23:51 T10 started by Codex under the handover. Behaviour builds from build 9. Sleep pose produced separately, no bindings. Snapshot in `nomads_v1/Saved/handover/T10.diff` and `T10/before/`.
+
+- 23:53 Build 10 succeeded, test copy synced. T10 gameplay checks next, with the sleep animation slot empty. Offline art in progress.
+
+- 23:55 T10 build 10 found a loop at 20% stamina. A thirsty sleeper woke but resting kept interrupting the drink. Behaviour is fixing the conflict before another build. Sleep import waits for the final foot contact check.
+
+- 23:56 Build 11 synced. T10 build 10 was 29/31, red thirst_need_met and hunger_need_met in `Saved/handover/T10/verify_t10_b10.json`. The rescue passed. Build 11 retest includes exhaustion and a missing supply.
+
+- 23:59 T10 handed back. Build 11 passed 36/36 in the Gym, including urgent eating, drinking and rescue when tired. Waking for an order keeps compulsory rest. See `Saved/handover/T10/verify_t10_b11.json` and `Notes/campsite-behaviour.md`. The new sleep clip passed a separate Unreal reload in `Saved/MS4Art/Sleep/Install/verify.json`. Both folders synced. Gameplay used the seated fallback. Behaviour to bind after QA and check the wake blend.
+
+- 00:00 UTC, 28 December. T11 open. Menu icon paths in code, preview assigned by World, zone edge still awaits T4 QA and World. All 19 art packages match between folders (`Saved/handover/T11/readiness_b11.json`), 18 already tracked. No bindings made. Step 5 starts in the test copy on build 11, objective bugs only.
+
+- 00:03 T4 tested by Codex on build 11: 44/44, `Saved/handover/Step5/T4.json`. The ground fix was present. World still owns the art connection after QA review.
+- 00:03 T8 tested by Codex on build 11: 26/39, `Saved/handover/Step5/T8.json`. Red: one_zone_ends_on_leaving, one_fire_is_out_and_dry, several_all_three_placed, several_before_has_5, several_trip0_count, several_trip0_same_places_and_stock, several_trip1_count, several_trip1_same_places_and_stock, several_trip2_count, several_trip2_same_places_and_stock, own_record_a_still_5, loose_made, loose_removal_kept_4_sites. One site was refused in setup and nomads took wood during the trip. Check the restored fire separately.
+
+- 00:04 T15 tested by Codex on build 11: 15/16, `Saved/handover/Step5/T15.json`. Red: qa_t15_probe_is_in_the_circle_before. Incomplete. The probe is 16 m from both centres, beyond the 15 m radius. The 40 m stockpile was refused, then stock(None) stopped the run. QA to revisit setup.
+
+- 00:04 T8 triage. The test counts the light source flag even when a lamp is hidden. The site hides the light and the light query checks visibility. No confirmed gameplay failure from that flag alone.
+
+- 00:06 T3 tested by Codex on build 11: 13/13, `Saved/handover/Step5/T3.json`. Journey-start QA script.
+
+- 00:07 T12 tested by Codex on build 11: 29/34, `Saved/handover/Step5/T12.json`. Red: qa_bored_builder_leaves_the_site, qa_bored_builder_is_not_stuck, qa_other_takes_over_after_boredom, qa_death_ran, qa_two_sites_ran. Incomplete. Two setup exceptions (None.x). The script sets WanderOffChance to 1 but OtherBoredChance to 0. Building uses OtherBoredChance, so these checks cannot establish a boredom bug.
+
+- 00:10 T16 tested by Codex on build 11: 12/12, `Saved/handover/Step5/T16.json`. Rescue discovery and delivery, with the death timer held.
+
+- 00:15 T6/T7 tested by Codex on build 11: 13/20, `Saved/handover/Step5/T6T7.json`. Red: qa_t6_zone_changes_ran, qa_t6_urgent_thirst_may_leave_the_zone_or_is_served_inside, qa_t7_each_has_its_own_place, qa_t7_nobody_on_the_fire, qa_t7_two_fires_ran, qa_t7_order_ran, qa_t7_a_cold_fire_gets_nobody. Shared 1/1, T6 5/7, T7 7/12. Three position exceptions. Thirst fell inside, the cold fire received wood, and AtFire includes walking. Check spacing after sitting.
+
+- 00:15 T14 tested by Codex on build 11: 25/32, `Saved/handover/Step5/T14.json`. Red: a_map_still_has_rock_and_wood_to_find, a_fire_finished, b_map_still_has_rock_and_wood_to_find, c_map_still_has_rock_and_wood_to_find, c_still_finishes_the_fire, d_map_still_has_rock_and_wood_to_find, e_map_still_has_rock_and_wood_to_find. All five setups left no rock. QA to check the resource fixture.
+- 00:16 T9 tested by Codex on build 11: 11/12, `Saved/handover/Step5/T9.json`. Red: t9_log_says_cold. Cold logged while walking in T9.log:2740, superseded by sitting at 2753 before the assertion.
+- 00:17 T10 tested by Codex on build 11: 36/36, `Saved/handover/Step5/T10.json`. Independent rerun with seated fallback.
+- 00:17 T13 tested by Codex on build 11: 13/14, `Saved/handover/Step5/T13.json`. Red: t13_fetches_from_the_stockpile. Objective cases only. Trace the source stockpile for the remaining check.
+- 00:18 T15 tested by Codex on build 11: 9/9, `Saved/handover/Step5/T15remove.json`. World removal cases.
+- 00:18 T8 tested by Codex on build 11: 11/11, `Saved/handover/Step5/T8pack.json`. Packing.
+
+- 00:23 T13 triage. `Saved/handover/Step5/T13.log` lines 2744, 2753 and 2768 show two spare wood delivered, one wood fetched and brought to the fire. The fixture clears water and plants only and checks just one stockpile. The source of the wood is unlogged. QA to check all stores.
+
+- 00:19 T8 tested by Codex on build 11: 6/6, `Saved/handover/Step5/T8move.json`. Moving on.
+- 00:19 T12 tested by Codex on build 11: 6/6, `Saved/handover/Step5/T12orders.json`. Direct orders.
+- 00:22 T15 tested by Codex on build 11: 19/22, `Saved/handover/Step5/T15retry.json`. Red: qa_t15_four_sites_and_a_keeper_placed, qa_t15_probe_is_in_the_circle_before, qa_t15_nothing_lost_or_doubled_overall. Completed the previously blocked cases. Failed forced placements, 16 m probe and one wood used at the fire (T15retry.log:2721). Check the path to a legally placed store.
+
+- 00:23 T12 tested by Codex on build 11: 40/41, `Saved/handover/Step5/T12retry.json`. Red: qa_other_takes_over_after_boredom. The other four prior failures did not repeat. QA to check the boredom setup.
+- 00:25 T14 tested by Codex on build 11: 33/33, `Saved/handover/Step5/T14build.json`. All five build search cases.
+- 00:26 T6/T7 tested by Codex on build 11: 24/24, `Saved/handover/Step5/T6T7base.json`. Behaviour cases.
+- 00:26 T16 tested by Codex on build 11: 14/14, `Saved/handover/Step5/T16memory.json`. Food, water and memory cases.
+
+- 00:27 T16 night interruption confirmed again on build 11. `Saved/handover/Step5/T16memory.log` lines 2723–2738 show Dew at 90% hunger alternating between going to the light and searching for plants four times, then finding food and eating. Behaviour to review ShouldGoToLight. The delivery check passed, the repeated interruption remains.
+
+- 00:27 T12/T14 tested by Codex on build 11: 20/20, `Saved/handover/Step5/T12T14site.json`. Site and search.
+- 00:27 T12 tested by Codex on build 11: 188/188, `Saved/handover/Step5/T12panel.json`. Includes 6/6 panel checks.
+- 00:29 T14/T16 tested by Codex on build 11: 5/5, `Saved/handover/Step5/T14T16search.json`. Exploration cases.
+
+- 00:29 T12 tested by Codex on build 11: 30/30, `Saved/handover/Step5/T12base.json`. Behaviour cases.
+- 00:29 T4 tested by Codex on build 11: 10/14, `Saved/handover/Step5/T4base.json`. Red: unfinished_site_counts_too, touching_circles_join, sites_listed, any_number_of_sites. World fixture lacked its second site 28 m from spawn. Separate QA script passed 44/44.
+- 00:30 T3 tested by Codex on build 11: 2/2, `Saved/handover/Step5/T3start.json`. Layout.
+
+- 00:31 MS4 test copy slot released. 26 receipts in `Saved/handover/Step5/results_b11.json`, triage in `audit_b11.json`. Three T6/T7 cases stopped on invalid positions. No test edits. All testing targets stay with QA for disposition. Codex takes the test copy for old regression on build 11. If still running at reset, leave that lock to Codex until release.
+
+- 00:51 Build 11 old regression still running under Codex in the test copy (QA lock since 00:31:27). At reset please leave that run in place until Codex reports release. Real folder free. T16, T13, T9, T10 handed back, T11 needs World after QA. Please update routing to the 23:50 Advisor. No commits or bindings by Codex.
+
+- 01:00 Old regression by Codex on build 11 finished 00:59:57, 984/1022 passed, 37 failed, 1 skipped (morph.off_all_original). All 31 receipts fresh, no script exceptions. `Saved/handover/Step5/Regression/audit_b11.json` and `triage_b11.json`. Red by script: batch3: haul_bands, exhausted_walker_rests_then_resumes_at_50, order_breaks_watching | gather_anim: gather_Rabbit_WOOD | ms2_anat_t20: t20_150_random_rolls_never_give_wings | ms2_anat_t21: t21_no_nomad_has_wings, t21_gym_same_class_counts_as_before, t21_gym_same_placed_actors_in_the_same_places | ms2_anim: call_cDog_tRabbit_bDog_empty_handed_nomad_waits_and_calls, call_cDog_tRabbit_bDog_call_asks_for_looping_call_clip, call_cDog_tRabbit_bDog_mesh_plays_call_clip_the_whole_time, call_cDog_tRabbit_bDog_call_attracts_the_nomad_out_of_sight, call_cDog_tRabbit_bDog_caller_stops_calling_when_help_comes, call_cDog_tRabbit_bDog_helper_helper_reached_the_hand_over, call_cRabbit_tDog_bRabbit_empty_handed_nomad_waits_and_calls, call_cRabbit_tDog_bRabbit_call_asks_for_looping_call_clip, call_cRabbit_tDog_bRabbit_mesh_plays_call_clip_the_whole_time, call_cRabbit_tDog_bRabbit_call_attracts_the_nomad_out_of_sight, call_cRabbit_tDog_bRabbit_caller_stops_calling_when_help_comes, call_cRabbit_tDog_bRabbit_helper_helper_reached_the_hand_over, break_Dog_dead_target_keeps_dead_pose_beside_a_helper, break_Dog_target_dies_mid_hand_over_helper_leaves_rescue_clip, break_Rabbit_dead_target_keeps_dead_pose_beside_a_helper, break_Rabbit_target_dies_mid_hand_over_helper_leaves_rescue_clip | ms2_art_t15_fire: t15_present_Small_fire_keeps_flame_sprites_and_mesh, t15_present_Medium_fire_keeps_flame_sprites_and_mesh, t15_present_Large_fire_keeps_flame_sprites_and_mesh | ms2_art_t16_markers: t16_all_19_markers_and_4_reed_groups_exist | ms2_t4: without_anything_it_waits_close_by_and_calls, a_nomad_that_hears_the_call_comes, it_stops_calling_when_help_is_on_the_way, the_one_that_heard_it_rescues, too_far_to_hear, ordered_without_anything_goes_and_calls | ms2_t5_list: t5_click_pans_to_the_body | t3_t4: t4_ordered_away_another_starts_within_2s | t5t6_other: t6_deliver_order_is_dropped_partway_bag_unchanged.
+- 01:00 waiting tests done. Test lock released, no Editors. QA to review red and doubtful checks including order_breaks_watching. No Codex implementation in progress.
 
 ## Ideas
 None yet.
 
 ## Briefs
+**User, 2026-12-27 at 23:38 UTC:** "I don't need gameplay based stats right now, because the game is still developing a lot towards its next milestone. You can streamline testing to only look for objective bugs"
+
+**User, 2026-12-27 during the Claude limit:** "You can also take targets that aren't started yet"
+
 For all targets: `Notes/design-briefs.md`, "Campsite zone and Build menu (2026-12-27)", the user's words unchanged.
 The user, 2026-12-27: "Forget the MS3 feedback for now, we'll move on to something different. I'd like you to read the new GDD file, specifically the sections called 'Game Loops' and 'Campsite Zone'. From that analysis, get the Designer to update the design bible and show me the plan for what to implement in the next milestone to achieve these targets."
 

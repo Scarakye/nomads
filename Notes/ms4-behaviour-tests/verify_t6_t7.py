@@ -139,6 +139,8 @@ async def body():
     H.R["numbers"]["nomads"] = len(C["U"])
     await zone()
     await evening()
+    await H.end_pie()
+    await fresh()  # a new game: ground seen above would be left out of the search, and Python cannot make them forget it
     await rescue_search()
     speed(1)
 

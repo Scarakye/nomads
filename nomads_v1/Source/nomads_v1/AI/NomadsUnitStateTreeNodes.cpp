@@ -1159,7 +1159,8 @@ bool FNomadsIsCarryFullCondition::TestCondition(FStateTreeExecutionContext& Cont
 	const ANomadsUnit* Unit = GetUnit(Data.AIController);
 	// A delivery order (player, RMB on a stockpile) counts as full, so the Deliver state runs with a part load.
 	// A builder goes by its site's needs, not by its bag (MS4 T12).
-	const bool bFull = Unit && ((Unit->IsCarryFull() && !Unit->GetSite()) || Unit->IsDeliveryOrdered() || Unit->IsBoredDelivery());
+	const bool bFull = Unit && ((Unit->IsCarryFull() && !Unit->GetSite()) || Unit->IsDeliveryOrdered()
+		|| Unit->IsBoredDelivery() || Unit->ShouldDeliverSiteRemainder());
 	return bFull != Data.bInvert;
 }
 
@@ -1169,7 +1170,8 @@ bool FNomadsHasGatherJobCondition::TestCondition(FStateTreeExecutionContext& Con
 {
 	const FInstanceDataType& Data = Context.GetInstanceData(*this);
 	const ANomadsUnit* Unit = GetUnit(Data.AIController);
-	const bool bHasJob = Unit && Unit->CanDoGatherJob(); // at night: only a lit job counts
+	// Building can go straight to Gathering's Deliver child, even with a part load and no gathering target.
+	const bool bHasJob = Unit && (Unit->CanDoGatherJob() || Unit->ShouldDeliverSiteRemainder());
 	return bHasJob != Data.bInvert;
 }
 
@@ -1513,7 +1515,9 @@ bool FNomadsHasSurvivalNeedCondition::TestCondition(FStateTreeExecutionContext& 
 		ANomadsResourcePatch* Patch = nullptr;
 		ANomadsUnit* Carrier = nullptr;
 		ANomadsResource* Resource = nullptr;
-		bNeed = Survival->ChooseAction(Type, Source, Patch, Carrier, Resource, Data.bUrgentOnly);
+		// A sleeper wakes for an urgent meal. Awake nomads at the fire still eat at the usual threshold.
+		const bool bUrgentOnly = Data.bUrgentOnly || Unit->GetUnitState() == NomadsTags::Unit_State_Sleeping;
+		bNeed = Survival->ChooseAction(Type, Source, Patch, Carrier, Resource, bUrgentOnly);
 	}
 	return bNeed != Data.bInvert;
 }

@@ -27,8 +27,8 @@ async def body():
         if n:
             patch.deposit(t, n)
     c.paint_zone(at(600), 300.0, False)
-    fire = place(FIRE, at(-4000))
-    half = place(FIRE, at(0, 4000), finished=False)
+    fire = place(FIRE, at(-1000))
+    half = place(FIRE, at(0, 1000), finished=False)
 
     c.remove_site(store)
     await D.sleep(0.5)

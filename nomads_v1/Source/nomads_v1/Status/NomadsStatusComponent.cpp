@@ -1,9 +1,35 @@
 #include "NomadsStatusComponent.h"
 #include "nomads_v1.h"
+#include "Campsite/NomadsCampSettings.h"
+#include "Campsite/NomadsCampsite.h"
+#include "Campsite/NomadsSite.h"
 #include "NomadsStatusArea.h"
 #include "NomadsUnit.h"
 #include "NomadsResource.h"
 #include "NomadsGameplayTags.h"
+
+namespace
+{
+	/** How many times faster Cold falls here: WarmFactor beside a burning campfire of the campsite, else 0 (no fire). */
+	float GetCampfireWarmth(const AActor* Nomad)
+	{
+		const UNomadsCampsite* Camp = UNomadsCampsite::Get(Nomad);
+		if (!Camp)
+		{
+			return 0.0f;
+		}
+		const UNomadsCampSettings* Settings = UNomadsCampSettings::Get(Nomad);
+		for (const ANomadsSite* Site : Camp->GetSites())
+		{
+			if (IsValid(Site) && Site->GetKind() == ENomadsSiteKind::Campfire && Site->IsFinished() && Site->IsBurning()
+				&& FVector::DistSquared2D(Site->GetActorLocation(), Nomad->GetActorLocation()) <= FMath::Square(Settings->WarmRadius))
+			{
+				return FMath::Max(1.0f, Settings->WarmFactor);
+			}
+		}
+		return 0.0f;
+	}
+}
 
 UNomadsStatusComponent::UNomadsStatusComponent()
 {
@@ -289,7 +315,10 @@ void UNomadsStatusComponent::UpdateEffect(ENomadsStatusEffect Effect, const FExp
 		Amount += Config.PassiveRisePerSecond * GetNeedSpeed(Effect) * DeltaTime;
 	}
 
-	if (Exposure.bExposed)
+	// A burning campfire beats the cold: beside it Cold never builds, also in a cold area, and falls faster (MS4 T9).
+	const float Warmth = Effect == ENomadsStatusEffect::Cold && (State.bActive || Exposure.bExposed) ? GetCampfireWarmth(GetOwner()) : 0.0f;
+
+	if (Exposure.bExposed && Warmth <= 0.0f)
 	{
 		if (State.bActive)
 		{
@@ -322,7 +351,7 @@ void UNomadsStatusComponent::UpdateEffect(ENomadsStatusEffect Effect, const FExp
 		State.ExposureTime = FMath::Max(0.0f, State.ExposureTime - Config.ExposureCooldownPerSecond * DeltaTime);
 		if (State.bActive && Config.bDecays)
 		{
-			Amount -= Config.DecayPerSecond * DeltaTime;
+			Amount -= Config.DecayPerSecond * FMath::Max(1.0f, Warmth) * DeltaTime;
 		}
 	}
 

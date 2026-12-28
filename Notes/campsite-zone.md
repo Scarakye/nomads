@@ -3,7 +3,9 @@
 Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
 Paths are below `nomads_v1/Source/nomads_v1/`. New folder `Campsite/`, shared with the other lanes.
 
-**Done:** T4 (own test 14/14, QA asked for build 4), T3, `DA_NomadsCamp` (`GhostMaterial` = `M_PreviewSite`, saved 2026-12-27; T2 passed QA), loose resources, `RemoveSite`, T8 (in build 3), old scripts corrected for T3. **Next:** after Behaviour's turn in the test copy, run T3 (`verify_start`, `verify_no_camp`), T15 (`verify_remove`), T8 (`verify_move_on`); then QA; bind `LooseMeshes` after T15, the fires after T13, `ZoneEdgeMaterial` after T4. **Files open:** none.
+**Done:** T4, T3, T15, T8 built and own tests green (build 5): zone 14/14, start 2/2, day without a camp 9/9, remove 8/8, move on 6/6. `GhostMaterial` bound (T2 passed QA). **Next:** QA reports; then bind `LooseMeshes` (after T15), the fires (after T13), `ZoneEdgeMaterial` (after T4). **Files open:** none.
+
+**Waiting for a build (after build 6):** zone edge now lies on the lowest hit under each point, so it no longer climbs onto blocker boxes, fires or props (QA T4 question). Compiles and result: not checked yet.
 
 ## Interface
 ```cpp
@@ -49,7 +51,8 @@ ANomadsGameMode::CampSettings                           // holds the asset (Gym 
 
 ## Tests
 `Notes/ms4-world-tests/`: `verify_zone` (T4), `verify_start` (T3, 50 starts), `verify_no_camp` (T3, day and night), `verify_remove` (T15), `verify_move_on` (T8).
-Run in the test copy: `run.ps1 <script>`. A script's own folder is not on Python's path: each adds it before `from m4 import *`. They need Build menu's `Designate`/`Finish`. `CheatPlaceSite` is the cheat they use.
+Run with `run.ps1 <script>` (test copy), or `-Real` for the real project. All green on build 5 (2026-12-27). Not covered: nomads walking to a removed site, no drop-off at a loose heap.
+Traps: a script adds its own folder to `sys.path` before `from m4 import *`; a site spot 40 m from the nomads may be refused (keep within ~15 m); "stuck" must count new log lines, since water goes from pond to own supply with an empty bag.
 
 ## Old checks changed for T3 (for the QA request; not run yet)
 - `world-tests/check_seeds`: campfire and stockpile on every map → none. `ms3-world-qa-tests/verify_world_t22`: `t22_new_stockpile_is_empty` → `t22_new_region_has_no_stockpile`.

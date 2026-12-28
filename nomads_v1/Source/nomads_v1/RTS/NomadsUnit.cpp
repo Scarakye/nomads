@@ -1124,7 +1124,8 @@ void ANomadsUnit::SetUnitState(FGameplayTag NewState)
 	{
 		bRestFromExhaustion = false; // that rest is over
 	}
-	if (bWasSitting && !IsDown())
+	// Changing pose at the same fire does not start a stand-up action.
+	if (bWasSitting && !IsDown() && (OldState == NomadsTags::Unit_State_Resting || !IsAtFire()))
 	{
 		PlayAction(StandUpAnimation, true); // whatever comes next waits until it stands
 	}
@@ -1167,10 +1168,12 @@ bool ANomadsUnit::WantsToRest() const
 	}
 	// Out of stamina: rest whatever it does. An order waiting for a rest: rest. Tired: rest, unless it is busy with a
 	// player order (tired never interrupts an order; only 0 stamina does).
-	// Tired doesn't stop a rescue under way either.
+	// Tiredness must not send a sleeper back to the fire every tick while it deals with the urgent need that woke it.
+	const bool bUrgentNeed = (UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Searching)
+		&& Survival && Survival->IsUrgent();
 	return bExhausted || QueuedOrderKind != ENomadsOrderKind::None
-		|| (IsTired() && !bLeaving && GetActiveOrder() == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing
-			&& UnitState != NomadsTags::Unit_State_AtFire // it rests there anyway (MS4 T7)
+		|| (IsTired() && !bUrgentNeed && !bLeaving && GetActiveOrder() == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing
+			&& !IsAtFire() // it rests there anyway (MS4 T7, T10)
 			&& !bGoingToLight && !ShouldGoToLight() // at night it walks to the light first, then rests
 			&& !ShouldGoToFire() && !ShouldReturnToZone() && !(bGoingToZone && IsOutsideZone())); // the same with the fire and the zone
 }
@@ -1233,6 +1236,10 @@ UAnimSequence* ANomadsUnit::GetPoseAnimation(bool& bOutLoop) const
 	}
 	if (IsSittingToRest())
 	{
+		if (UnitState == NomadsTags::Unit_State_Sleeping && !SleepAnimation.IsNull())
+		{
+			return LoadAnim(SleepAnimation);
+		}
 		return GetRestingAnimation();
 	}
 	bOutLoop = true;
@@ -1286,7 +1293,7 @@ UAnimSequence* ANomadsUnit::GetRestingAnimation() const
 
 bool ANomadsUnit::IsSittingToRest() const
 {
-	return (UnitState == NomadsTags::Unit_State_Resting || UnitState == NomadsTags::Unit_State_AtFire)
+	return (UnitState == NomadsTags::Unit_State_Resting || IsAtFire())
 		&& !bWalkingToRest && GetVelocity().Size2D() <= 10.0f;
 }
 
@@ -2291,7 +2298,7 @@ bool ANomadsUnit::ShouldGoToLight() const
 	// A rest that began exhausted runs to its end before the walk to the light (MS3 T1: its length stays the same).
 	if (bExhausted || bLeaving || (bRestFromExhaustion && UnitState == NomadsTags::Unit_State_Resting) || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < LightRetryTime
 		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing
-		|| UnitState == NomadsTags::Unit_State_AtFire || !MustStayInLight())
+		|| IsAtFire() || !MustStayInLight())
 	{
 		return false;
 	}
@@ -2473,7 +2480,7 @@ void ANomadsUnit::GetActionTags(ENomadsActionSource& OutSource, ENomadsActionKin
 
 	// Why: a need first (from ActThreshold), then an order, else it is free time.
 	auto Needs = [this](ENomadsResourceType Type) { return Survival && Survival->IsNeedy(Type); };
-	bool bSurvival = bGoingToLight || IsDown() || UnitState == NomadsTags::Unit_State_Resting
+	bool bSurvival = bGoingToLight || IsDown() || UnitState == NomadsTags::Unit_State_Resting || UnitState == NomadsTags::Unit_State_Sleeping
 		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing;
 	if (UnitState == NomadsTags::Unit_State_Gathering)
 	{

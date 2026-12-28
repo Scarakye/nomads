@@ -58,7 +58,12 @@ async def far_scene(case):
     """A scene whose fire has rock and wood only out of sight."""
     base, u = await scene(case)
     base = far_from_the_rocks(u)
-    place(u, ground(near(base, 300, 0)) or base)
+    # Any free side of the spot will do (a teleport onto a blocked one ends up metres away).
+    for p in (ground(near(base, r, a)) for r in (300, 500, 150) for a in range(0, 360, 45)):
+        if p:
+            M.put(u, p + ue.Vector(0, 0, 95))
+            if d2(pos(u), p) <= 150:
+                break
     remove_within(base, UNSEEN)
     left = [len([r for r in material() if r.get_resource_type() == t]) for t in MATERIAL]
     H.ok(case + "_rock_and_wood_exist_far_off", min(left) > 0, left)
@@ -73,6 +78,8 @@ async def build(case, base, u, timeout=900):
     states, targets, unknown = [], [], []
 
     def watch():
+        if site.is_finished():
+            return True  # what it does next is for tomorrow's wood, not for this build
         s = state(u)
         if not states or states[-1] != s:
             states.append(s)
@@ -81,7 +88,7 @@ async def build(case, base, u, timeout=900):
             targets.append(t)
             if not memory(u).remembers(t):
                 unknown.append(t.get_name())
-        return site.is_finished()
+        return False
 
     u.set_held_still(False)
     speed(8)
@@ -175,7 +182,10 @@ async def nothing():
 
 
 async def body():
+    only = os.environ.get("NOMADS_CASES", "")  # e.g. "remembered,stockpile_first"; empty = all
     for case in (explore, remembered, zone_first, stockpile_first, nothing):
+        if only and case.__name__ not in only.split(","):
+            continue
         try:
             await case()
         except Exception as e:  # one broken case must not hide the others

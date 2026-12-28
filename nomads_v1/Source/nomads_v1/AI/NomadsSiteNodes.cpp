@@ -11,6 +11,7 @@
 #include "NomadsUnit.h"
 #include "Search/NomadsSearchComponent.h"
 #include "StateTreeExecutionContext.h"
+#include "Status/NomadsStatusComponent.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(NomadsSiteNodes)
 
@@ -504,6 +505,11 @@ namespace
 		return Sky && Sky->IsDark();
 	}
 
+	bool IsColdNomad(const ANomadsUnit* Unit)
+	{
+		return Unit->GetStatus() && Unit->GetStatus()->GetAmount(ENomadsStatusEffect::Cold) > 0.0f;
+	}
+
 	EStateTreeRunStatus GiveUpFire(ANomadsUnit* Unit)
 	{
 		Unit->DelayFire(FireRetrySeconds);
@@ -533,7 +539,7 @@ EStateTreeRunStatus FNomadsSitByFireTask::EnterState(FStateTreeExecutionContext&
 	{
 		return GiveUpFire(Unit);
 	}
-	Unit->LogAction(NomadsTags::Unit_State_AtFire, FString::Printf(TEXT("Night: going to the campfire (%.0f m)"),
+	Unit->LogAction(NomadsTags::Unit_State_AtFire, FString::Printf(TEXT("%s: going to the campfire (%.0f m)"), IsNight(Unit) ? TEXT("Night") : TEXT("Cold"),
 		FVector::Dist2D(Unit->GetActorLocation(), Data.Fire) / 100.0f), TEXT(" for"));
 	return EStateTreeRunStatus::Running;
 }
@@ -546,8 +552,9 @@ EStateTreeRunStatus FNomadsSitByFireTask::Tick(FStateTreeExecutionContext& Conte
 	{
 		return EStateTreeRunStatus::Failed;
 	}
-	// Morning, or this fire is out or gone: back to its day, or to another fire (the root check asks again).
-	if (!IsNight(Unit) || !Unit->IsFireBurning())
+	// Morning (or warm again, by day), or this fire is out or gone: back to its day, or to another fire (the root check asks again).
+	const bool bNight = IsNight(Unit);
+	if ((!bNight && !IsColdNomad(Unit)) || !Unit->IsFireBurning())
 	{
 		return EStateTreeRunStatus::Succeeded;
 	}
@@ -575,8 +582,20 @@ EStateTreeRunStatus FNomadsSitByFireTask::Tick(FStateTreeExecutionContext& Conte
 		Unit->StopMove();
 		Unit->SetWalkingToRest(false);
 		Unit->FaceTowards(Data.Fire);
+	}
+	// By day it is here for the warmth: no use in a place too far out to get any (the inner places were taken).
+	if (!bNight && FVector::Dist2D(Unit->GetActorLocation(), Data.Fire) > UNomadsCampSettings::Get(Unit)->WarmRadius)
+	{
+		return GiveUpFire(Unit);
+	}
+	// Keep the same place throughout. Decide before recovering stamina, including on the arrival tick.
+	const bool bSleep = Unit->WantsToSleep(bNight);
+	const FGameplayTag RestState = bSleep ? NomadsTags::Unit_State_Sleeping : NomadsTags::Unit_State_AtFire;
+	if (!Data.bSitting || Unit->GetUnitState() != RestState)
+	{
 		Data.bSitting = true;
-		Unit->LogAction(NomadsTags::Unit_State_AtFire, TEXT("Sitting by the campfire"), TEXT(" for"));
+		Unit->SetUnitState(RestState);
+		Unit->LogAction(RestState, bSleep ? TEXT("Sleeping by the campfire") : TEXT("Sitting by the campfire"), TEXT(" for"));
 	}
 	Unit->AddStamina(Unit->GetStaminaRegenPerSecond() * DeltaTime);
 	return EStateTreeRunStatus::Running;

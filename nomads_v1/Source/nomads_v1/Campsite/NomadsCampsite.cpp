@@ -228,23 +228,21 @@ void UNomadsCampsite::SetZoneShown(bool bShown)
 
 FVector UNomadsCampsite::OnGround(const FVector& Point) const
 {
-	FCollisionQueryParams Params;
-	const FCollisionObjectQueryParams Ground(ECC_WorldStatic);
-	const FVector Top(Point.X, Point.Y, 5000.0f);
-	const FVector Bottom(Point.X, Point.Y, -2000.0f);
-	FHitResult Hit;
-	// Look through things that stand on the ground.
-	for (int32 Try = 0; Try < 4 && GetWorld()->LineTraceSingleByObjectType(Hit, Top, Bottom, Ground, Params); ++Try)
+	// The lowest thing hit is the ground: rocks, fires, piles and the map's blocker boxes all stand on it.
+	// (A trace by object type hits the blocker boxes too, and they belong to the same actor as the ground.)
+	TArray<FHitResult> Hits;
+	GetWorld()->LineTraceMultiByObjectType(Hits, FVector(Point.X, Point.Y, 5000.0f), FVector(Point.X, Point.Y, -2000.0f),
+		FCollisionObjectQueryParams(ECC_WorldStatic));
+	if (Hits.IsEmpty())
 	{
-		const AActor* Actor = Hit.GetActor();
-		if (Actor && (Actor->IsA<ANomadsResource>() || Actor->IsA<ANomadsSite>() || Actor->IsA<ANomadsResourcePatch>()))
-		{
-			Params.AddIgnoredActor(Actor);
-			continue;
-		}
-		return FVector(Point.X, Point.Y, Hit.Location.Z + 8.0f);
+		return Point;
 	}
-	return Point;
+	double Lowest = TNumericLimits<double>::Max();
+	for (const FHitResult& Hit : Hits)
+	{
+		Lowest = FMath::Min(Lowest, Hit.Location.Z);
+	}
+	return FVector(Point.X, Point.Y, Lowest + 8.0);
 }
 
 void UNomadsCampsite::UpdateEdge() const

@@ -41,6 +41,9 @@ async def scene(case, far=True):
         for r in material():
             if d2(pos(r), base) <= UNSEEN:
                 r.destroy_actor()
+    left = {t.name: sum(1 for r in res(t) if not r.is_depleted()) for t in MATERIAL}
+    H.R["numbers"][case + "_material_left_on_the_map"] = left
+    H.ok(case + "_map_still_has_rock_and_wood_to_find", all(left.values()), left)  # else a fire cannot be finished: a setup limit, not the game
     for u in C["U"]:
         u.set_editor_property("gather_seconds_per_unit", 10.0)
         memory(u).forget_everything()

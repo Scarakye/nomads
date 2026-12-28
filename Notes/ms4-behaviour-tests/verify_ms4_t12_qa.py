@@ -25,7 +25,7 @@ def bored_off(u, wander=0.0):
     u.set_editor_property("wander_off_chance", wander)
 
 
-async def scene(kind, free, hour=12.0, at=None, clear=True, speed_x=8):
+async def scene(kind, free, hour=12.0, at=None, clear=True, speed_x=8, wander=0.0):
     """Unfinished site at `at` (default the checked spot), `free` nomads around it, all others held still."""
     speed(1)
     if clear:
@@ -36,7 +36,7 @@ async def scene(kind, free, hour=12.0, at=None, clear=True, speed_x=8):
     crowd = C["U"][:free]
     for i, u in enumerate(crowd):
         u.set_editor_property("gather_seconds_per_unit", FAST)
-        bored_off(u)
+        bored_off(u, wander)
         place(u, ground(near(at, 450, i * 360 / max(1, free))))
     site = ue.NomadsSite.designate(C["w"], kind, at)
     for u in crowd: u.set_held_still(False)
@@ -46,17 +46,25 @@ async def scene(kind, free, hour=12.0, at=None, clear=True, speed_x=8):
 
 async def boredom():
     """The builder gets bored at once: it leaves the site, the other one is picked, the stockpile is finished."""
-    site, crowd = await scene(KIND.STOCKPILE, 2)
+    # boredom is rolled when the work starts: both nomads get the chance before they start, then a builder drops out at once
+    site, crowd = await scene(KIND.STOCKPILE, 2, wander=1.0)
     site.set_max_nomads(1)
     await until(lambda: site.get_nomad_count() == 1, 20)
     a = site.get_nomads()[0]
     b = [u for u in crowd if u != a][0]
-    bored_off(a, 1.0)
-    left = await until(lambda: a not in list(site.get_nomads()), 120)
+    seen_crew = set()
+    def crewwatch():
+        seen_crew.update(str(x.get_nomad_name()) for x in site.get_nomads())
+        return a not in list(site.get_nomads())
+    left = await until(crewwatch, 120)
     H.ok("qa_bored_builder_leaves_the_site", left, about(site, crowd))
     H.ok("qa_bored_builder_is_not_stuck", left and await until(lambda: state(a) != "Building", 10), [state(a), lines(a, 3)])
-    H.ok("qa_other_takes_over_after_boredom", await until(lambda: b in list(site.get_nomads()), 150), about(site, crowd))
-    bored_off(a, 0.0)
+    def bwatch():
+        seen_crew.update(str(x.get_nomad_name()) for x in site.get_nomads())
+        return str(b.get_nomad_name()) in seen_crew or site.is_finished()
+    took = await until(bwatch, 150)
+    H.ok("qa_other_takes_over_after_boredom", took and str(b.get_nomad_name()) in seen_crew, [sorted(seen_crew), about(site, crowd)])
+    for u in crowd: bored_off(u, 0.0)
     H.ok("qa_site_finished_after_boredom", await until(lambda: site.is_finished(), 400), about(site, crowd))
 
 
@@ -160,10 +168,10 @@ async def loose_pickup():
     secs = camp().get_pick_up_seconds_per_unit(loose)
     H.ok("qa_setting_is_5_s", abs(secs - 5.0) < 0.01, secs)
     u.set_held_still(False)
-    u.set_gather_target(loose)
-    t0 = None
-    def started(): return state(u) == "Gathering" and dist(u, loose) < 400
-    await until(started, 30)
+    u.gather_resource(loose)  # the call behind a right-click
+    def started(): return u.get_gather_target() == loose and state(u) == "Gathering"
+    chose = await until(started, 40)
+    H.ok("qa_free_nomad_goes_for_the_loose_pile", chose, [state(u), lines(u, 4)])
     t0 = now()
     got = await until(lambda: u.get_carried_amount(RT.WOOD) >= 3, 60)
     took = round(now() - t0, 1)
@@ -208,15 +216,37 @@ async def added_nomad_search_fails():
     joined = site.add_nomad(u, True)
     H.ok("qa_added_nomad_joined_the_empty_map_site", joined and u.get_site() == site, about(site, crowd))
     speed(16)
-    left = await until(lambda: dist(u, SPOT["base"]) > 1500 and state(u) == "Searching", 120)
+    left = await until(lambda: d2(pos(u), SPOT["base"]) > 1500 and state(u) == "Searching", 120)
     H.R["numbers"]["added_nomad_searched"] = left
     log = lambda: " ".join(str(x) for x in lines(u, 30)).lower()
-    gave_up = await until(lambda: ("gave up" in log() or "nothing" in log()) and state(u) != "Searching", 1500)
+    gave_up = await until(lambda: ("gives up" in log() or "gave up" in log()) and state(u) != "Searching", 1500)
     H.ok("qa_search_ended_with_nothing_found", gave_up, [state(u), lines(u, 5)])
-    back = await until(lambda: dist(u, SPOT["base"]) <= 1000 and u.get_site() == site, 200)
-    H.ok("qa_added_nomad_waits_beside_its_site_not_where_it_gave_up", back, [round(dist(u, SPOT["base"])), state(u), lines(u, 5)])
+    back = await until(lambda: d2(pos(u), SPOT["base"]) <= 1000 and u.get_site() == site, 200)
+    H.ok("qa_added_nomad_waits_beside_its_site_not_where_it_gave_up", back, [round(d2(pos(u), SPOT["base"])), state(u), lines(u, 5)])
     await H.sleep(5.0)
-    H.ok("qa_added_nomad_stays_on_the_site_job", u.get_site() == site and dist(u, SPOT["base"]) <= 1200, [round(dist(u, SPOT["base"])), state(u)])
+    H.ok("qa_added_nomad_stays_on_the_site_job", u.get_site() == site and d2(pos(u), SPOT["base"]) <= 1200, [round(d2(pos(u), SPOT["base"])), state(u)])
+
+
+async def order_during_material_run():
+    """A move order given to a builder that is out fetching material for a campfire, with 6 more unfinished sites around
+    (QA's T4 run saw a nomad on a move order end up 'Heading to Rock (for the campfire)' with order BUILD): the order must hold."""
+    site, crowd = await scene(KIND.CAMPFIRE, 3, speed_x=4)
+    extra = [ue.NomadsSite.designate(C["w"], KIND.STOCKPILE if i % 2 else KIND.CAMPFIRE, ground(near(SPOT["base"], 1200, 60 * i)) or SPOT["base"]) for i in range(6)]
+    await until(lambda: any(state(u) == "Gathering" for u in crowd), 60)
+    busy = [u for u in crowd if u.get_site() is not None]
+    H.ok("qa_someone_is_on_a_site_job", bool(busy), about(site, crowd))
+    if not busy: return
+    u = busy[0]
+    goal = SPOT["spots"][25]
+    u.move_to_location(goal)
+    await H.sleep(1.0)
+    H.ok("qa_order_takes_at_once", order(u) == "MOVE" and u.get_site() is None, [order(u), state(u), lines(u, 3)])
+    held = []
+    def watch():
+        held.append(order(u) == "MOVE" or d2(pos(u), goal) < 250)
+        return d2(pos(u), goal) < 250
+    arrived = await until(watch, 120)
+    H.ok("qa_order_holds_while_sites_want_builders", arrived and all(held), [round(d2(pos(u), goal)), order(u), state(u), lines(u, 4)])
 
 
 async def body():
@@ -226,7 +256,7 @@ async def body():
     if not spot: return
     SPOT.update(spot)
     for name, fn in (("boredom", boredom), ("death", death), ("hold_still_and_removed", hold_still_and_removed), ("two_sites", two_sites),
-                     ("bag", bag_with_more_than_needed), ("night", fire_at_night), ("loose", loose_pickup), ("max", saved_maximum), ("added_search", added_nomad_search_fails)):
+                     ("bag", bag_with_more_than_needed), ("night", fire_at_night), ("loose", loose_pickup), ("max", saved_maximum), ("added_search", added_nomad_search_fails), ("order_material_run", order_during_material_run)):
         try: await fn()
         except Exception as e: H.ok("qa_%s_ran" % name, False, repr(e)[:300])
         speed(1)
