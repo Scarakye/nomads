@@ -44,11 +44,12 @@ Your eye:    does painting feel easy?
 Don't:       no price for a large zone yet.
 Result:      needs your eye
 
-### T6 · Nomads live inside the zone · Must | testing
+### T6 · Nomads live inside the zone · Must | closed
 Player sees: "Without an order, nomads wander, gather, watch and rest inside the zone. They only leave when I order it."
 Done when:   over 2 game days nobody leaves by its own choice, except for an urgent need (80 %) or a rescue with no help inside, or a search (T14); an order leads out, and afterwards the nomad walks back in; with several stockpiles and fires it uses the nearest that fits; before the first site they live as today; a zone that changes under a nomad's feet doesn't stop it for good.
 Your eye:    does it look natural, not like a fence?
 Don't:       no exploring by themselves yet; boredom still breaks an order.
+Result:      needs your eye
 
 ### T7 · Evenings at the campfire · Must | testing
 Player sees: "When night comes, nomads gather at the campfire and rest there."
@@ -56,17 +57,19 @@ Done when:   at night every free nomad in the zone goes to the nearest burning f
 Your eye:    does it feel like a tribe around a fire?
 Don't:       no morale or friendships yet.
 
-### T8 · The campsite when the tribe moves on · Must | testing
+### T8 · The campsite when the tribe moves on · Must | closed
 Player sees: "What I built is left behind", and the next region starts empty.
 Done when:   the zone ends when the tribe leaves; fires (out) and stockpiles are still there on the way back, as many as there were; unfinished sites are gone; packing before the move works with none, one and several stockpiles.
 Your eye:    nothing.
 Don't:       what grows, spoils and decays stays as built in MS3.
+Result:      done
 
-### T12 · Nomads build the sites · Must | testing
+### T12 · Nomads build the sites · Must | closed
 Player sees: "After designation, nomads move to execute the build."
 Done when:   stockpile: no resources, 30 s* of work per storage slot (4 slots now = 2 min for one nomad). Campfire: 1 rock* and 2 wood* are brought first, then 30 s* of work. A build order has player order priority: it overrides what nomads chose for themselves. left-click selects a site, finished or not, and shows how many nomads answer it and the maximum; the maximum has a default per kind of site (setting, 3*), and the player can change it there with - and +; with a nomad selected, right-click on the site adds that nomad; who drops out is replaced and nothing delivered is lost; clicking a site shows what is missing and how far it is.
 Your eye:    is it easy to follow what they are doing?
 Don't:       no costs for stockpiles, no new resources.
+Result:      needs your eye
 
 ### T13 · The fire needs wood · Must | testing
 Player sees: "For each day that the campfire burns, 1 additional wood is needed to burn for the next day. Nomads deliver to the campfire before the stockpile."
@@ -81,17 +84,19 @@ Your eye:    does the search look like exploring, not like wandering lost?
 Don't:       exploring only for a site or a fire (GDD: exploring by personality comes later).
 Result:      needs your eye
 
-### T15 · Remove a site · Must | testing
+### T15 · Remove a site · Must | closed
 Player sees: "When I remove a stockpile that contains resources, they remain as loose objects on the ground."
 Done when:   any campfire or stockpile can be removed, finished or not; its circle leaves the zone, painted ground stays; loose resources keep type and amount and can be picked up; nomads never drop things off there; nothing gets lost or doubled; nomads on their way to it choose something else.
 Your eye:    are loose resources easy to see?
 Don't:       no refund for a campfire.
+Result:      needs your eye
 
-### T16 · Food and water must be discovered too · Must | testing
+### T16 · Food and water must be discovered too · Must | closed
 Player sees: "One rule for everything": a hungry or thirsty nomad goes to what it sees or remembers, and otherwise explores.
 Done when:   an undiscovered plant or pond is never the goal, not for a rescue either; a remembered one is; knowing none, the nomad explores (T14's search) and drinks or eats when it finds something; on 20 generated regions, a tribe without orders finds water and food in time, or the report says how often it doesn't.
 Your eye:    is survival fair?
 Don't:       hunger and thirst keep their speed; supplies, stockpile and asking others stay as they are.
+Result:      needs your eye
 
 ### T9 · Warming up at the fire · Stretch | testing
 Player sees: "When a nomad is cold, it warms up at the campfire."
@@ -99,11 +104,12 @@ Done when:   Cold falls faster near the fire*; a cold nomad without an order goe
 Your eye:    nothing.
 Don't:       Cold gets no new effects.
 
-### T10 · Sleeping at night · Stretch | testing
+### T10 · Sleeping at night · Stretch | closed
 Player sees: "At night, nomads lie down and sleep at the campfire."
 Done when:   a tired nomad sleeps by the fire at night, wakes in the morning, and wakes for an order, an urgent need or a rescue.
 Your eye:    the pose.
 Don't:       no dreams, no penalty for a short night.
+Result:      needs your eye
 
 ### T11 · The look of building · Stretch | working
 Player sees: the menu's icons, the preview and the edge of the zone look like part of the world.
@@ -301,6 +307,7 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 01:44 Started side by side: review of build 13's code, QA in the test copy, and the art bindings (T11) as a Claude small job, because Codex left them to the lead.
 - 01:45 Review of build 13's code: the move retry, places at the fire, T10 and T16 are clean. Four small points on leftover wood (T13) and warming up (T9) are with Codex, which writes the fixes now and builds only after QA's report (build 14, together with QA's bugs).
 - 01:55 T11: all art is in its slots (`DA_NomadsCamp`, `BP_NomadsUnit`) and checked in play, 39/39 (`Notes/ms4-art-tests/`; all slots were empty before: `values_before.json`). Pictures: `nomads_v1/Saved/MS4Art/InGame/`. For build 14, with Codex: the zone edge vanishes over water; a nomad seems to stand in the flames in one picture. For the review ("your eye"): the two stockpile stages look almost alike from the normal zoom; at night a sleeper is hard to recognise.
+- 02:13 QA on build 13: all nine open targets passed, no bug (`Notes/qa.md`, "MS4 VERDICTS on build 13"). Closed: T6, T8, T10, T12, T15, T16. T7, T9, T13 and T11 stay open until build 14, because it changes them once more. Seen once in 6 group moves, cause unknown: one nomad stopped 7 m short. Codex has the "go" for build 14 (nine small points), the last one before the final regression.
 
 ## Ideas
 None yet.

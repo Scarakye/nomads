@@ -17,8 +17,8 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 |---|---|---|
 | MS4 lanes: World, Build menu, Behaviour, Search | nothing now | resting on purpose |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
-| Codex Advisor | game code, MS4 test scripts (the MS4 file, "The split"), `A_Biped_Dead` and `A_Biped_Sleep` (reimport only), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | Writes fixes for build 14, builds after QA's report |
-| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Re-test of build 13. How to ask for a test: top of `Notes/qa.md` |
+| Codex Advisor | game code, MS4 test scripts (the MS4 file, "The split"), `A_Biped_Dead` and `A_Biped_Sleep` (reimport only), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | Builds 14 |
+| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Next: final regression on build 14. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
 0. **MS4:** the user's Editor stays closed. Every lane's message carries: "Run `dash.py start` when you begin a target and `dash.py done` when it is finished, in the same turn." At every build point: one message to the Dashboard Keeper for a full update.
