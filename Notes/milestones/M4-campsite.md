@@ -102,7 +102,7 @@ Done when:   a tired nomad sleeps by the fire at night, wakes in the morning, an
 Your eye:    the pose.
 Don't:       no dreams, no penalty for a short night.
 
-### T11 · The look of building · Stretch | open
+### T11 · The look of building · Stretch | working
 Player sees: the menu's icons, the preview and the edge of the zone look like part of the world.
 Done when:   T1, T2 and T4 use the art instead of their placeholders.
 Your eye:    all of it.
@@ -116,6 +116,16 @@ Don't:       readability comes first.
 | Behaviour (`Notes/campsite-behaviour.md`) | T12, T13, T8's packing, T6, T7, T9, T10 | `RTS/NomadsUnit.*` and its second code file, `AI/NomadsUnitStateTreeNodes.*`, `AI/NomadsGameplayTags.*`, `AI/NomadsSiteNodes.*`, `ST_Nomad`, `Status/NomadsStatusComponent.*` | the shared headers |
 | Search and sites (starts at "go"; plan: "Split" in `Notes/campsite-behaviour.md`) | the site's logic (T12, T13), T14, T16, T6 in `Survival/` | `Campsite/NomadsSite.*` after the first build, `Search/*`, `AI/NomadsSearchNodes.*`, `Survival/*`, `Memory/*` | the shared headers |
 | Codex (art) | T11: icons first, then the preview, sites and the edge | new assets only, below | the edge waits for T4 |
+
+### The split since 2026-12-28 01:01 UTC (replaces the table above)
+The user, 2026-12-28: "Claude tokens ran out for the five hour session. We should try to split work between Claude and codex so that tokens don't run out"
+| Who | Does | Files |
+|---|---|---|
+| Codex Advisor and its specialists | (1) the bug "a hungry or thirsty nomad switches between going to the light and searching" (T16, `ShouldGoToLight`) · (2) bugs that review and QA find, in every target · (3) broken test setups of T3, T4, T6, T7, T8, T12, T15, then those tests again · (4) T11: binds the art when the Producer says that a target has passed | all of `nomads_v1/Source/`, one owner per file, the MS4 test scripts, `DA_NomadsCamp`, and the animation slots on the nomad |
+| Claude small job (Producer) | reviews Codex's code, `git diff 7e08ab0 2e00d09 -- nomads_v1/Source` | none |
+| Claude QA, fresh memory | judges Codex's result files; tests what Codex built or changed: T9, T10, T13, T16, T14 | its own scripts |
+| Claude lanes World, Build menu, Behaviour, Search | **resting on purpose.** Started again only for a bug that Codex can't solve, one at a time, with `freshContext: true` | none |
+Builds: Codex may build with `build.sh` when it holds the locks, and reports each build. Commits: the Producer. Few messages between agents: each one re-reads a whole thread.
 
 **First step, all four Claude lanes:** each writes only its own headers, with empty functions that return harmless values, and reports "headers ready". The Producer makes one build. Until then no other game code: test scripts and investigation only.
 Header owners: Build menu `NomadsSite`, `NomadsPaintedArea` · World `NomadsCampsite`, `NomadsCampSettings` (all lanes' settings, also the maximum number of nomads) · Search `NomadsSearchComponent` · Behaviour Unit, tags, states. Names: the "interface" sections of the three plans; where they differ, Behaviour's list for `ANomadsSite` wins (`GetMissing(Type)`, `Deliver`, `AddWork`, `IsBurning`, `GetFuel`/`SetFuel`, `RemoveNomad`, `GetNomads`, `AddNomad(Unit, bByPlayer)`), and World adds `IsActorInside`.
@@ -275,6 +285,7 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 
 - 01:00 Old regression by Codex on build 11 finished 00:59:57, 984/1022 passed, 37 failed, 1 skipped (morph.off_all_original). All 31 receipts fresh, no script exceptions. `Saved/handover/Step5/Regression/audit_b11.json` and `triage_b11.json`. Red by script: batch3: haul_bands, exhausted_walker_rests_then_resumes_at_50, order_breaks_watching | gather_anim: gather_Rabbit_WOOD | ms2_anat_t20: t20_150_random_rolls_never_give_wings | ms2_anat_t21: t21_no_nomad_has_wings, t21_gym_same_class_counts_as_before, t21_gym_same_placed_actors_in_the_same_places | ms2_anim: call_cDog_tRabbit_bDog_empty_handed_nomad_waits_and_calls, call_cDog_tRabbit_bDog_call_asks_for_looping_call_clip, call_cDog_tRabbit_bDog_mesh_plays_call_clip_the_whole_time, call_cDog_tRabbit_bDog_call_attracts_the_nomad_out_of_sight, call_cDog_tRabbit_bDog_caller_stops_calling_when_help_comes, call_cDog_tRabbit_bDog_helper_helper_reached_the_hand_over, call_cRabbit_tDog_bRabbit_empty_handed_nomad_waits_and_calls, call_cRabbit_tDog_bRabbit_call_asks_for_looping_call_clip, call_cRabbit_tDog_bRabbit_mesh_plays_call_clip_the_whole_time, call_cRabbit_tDog_bRabbit_call_attracts_the_nomad_out_of_sight, call_cRabbit_tDog_bRabbit_caller_stops_calling_when_help_comes, call_cRabbit_tDog_bRabbit_helper_helper_reached_the_hand_over, break_Dog_dead_target_keeps_dead_pose_beside_a_helper, break_Dog_target_dies_mid_hand_over_helper_leaves_rescue_clip, break_Rabbit_dead_target_keeps_dead_pose_beside_a_helper, break_Rabbit_target_dies_mid_hand_over_helper_leaves_rescue_clip | ms2_art_t15_fire: t15_present_Small_fire_keeps_flame_sprites_and_mesh, t15_present_Medium_fire_keeps_flame_sprites_and_mesh, t15_present_Large_fire_keeps_flame_sprites_and_mesh | ms2_art_t16_markers: t16_all_19_markers_and_4_reed_groups_exist | ms2_t4: without_anything_it_waits_close_by_and_calls, a_nomad_that_hears_the_call_comes, it_stops_calling_when_help_is_on_the_way, the_one_that_heard_it_rescues, too_far_to_hear, ordered_without_anything_goes_and_calls | ms2_t5_list: t5_click_pans_to_the_body | t3_t4: t4_ordered_away_another_starts_within_2s | t5t6_other: t6_deliver_order_is_dropped_partway_bag_unchanged.
 - 01:00 waiting tests done. Test lock released, no Editors. QA to review red and doubtful checks including order_breaks_watching. No Codex implementation in progress.
+- 01:01 Claude is back after 2 h 20 min (limit from about 22:40 to 01:00). Codex handed back T16, T13, T9, T10, all its locks are released. Build 11 is committed as `2e00d09`: not reviewed, not judged by QA. Old checks on build 11: `Saved/handover/Regression/audit_b11.json` and `triage_b11.json`. New split: "Lanes".
 
 ## Ideas
 None yet.
@@ -289,4 +300,5 @@ The user, 2026-12-27: "Forget the MS3 feedback for now, we'll move on to somethi
 
 **Answers before "go" (the user, 2026-12-27):** "1. A 2. A 3. A. Assumptions - gym assets ok - build tool: return to build menu after a click (i.e. expect the player to select a different build item) - RMB click on a finish stockpile still means deliver: yes. Then go"
 What was asked: 1 A sites only on ground the nomads see or remember (T2) · 2 A coming back to old fires and stockpiles: they are the campsite again, circles return, painted ground doesn't, fires stay out until someone brings wood (T8) · 3 A picking up a loose resource takes 5 s per unit (T15) · "gym assets": campfires and stockpiles that stand in the Gym make no zone and need no wood · "build tool" (T1, T2): after a click on the ground the tool ends and the open menu is back; the Producer had proposed that it stays on.
+**The user to Codex, 2026-12-27, during the Claude limit:** 23:15 "You can also take targets that aren't started yet" · 23:38 "I don't need gameplay based stats right now, because the game is still developing a lot towards its next milestone. You can streamline testing to only look for objective bugs". So no survival counts, soaks or balance numbers, also not in the final regression, unless a specific bug needs one.
 **The user, 2026-12-27, just after "go":** "Have you considered art requirements for the above features, and that codex is available to create art?" Only T11's art was planned until then; "Codex's art list" under "Estimates" is the answer.

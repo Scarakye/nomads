@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-27 21:29 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-28 01:01 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
@@ -15,16 +15,15 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| MS4 lanes: World, Build menu, Behaviour, Search | the MS4 file, "Lanes" | the MS4 file |
+| MS4 lanes: World, Build menu, Behaviour, Search | nothing now | resting on purpose |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
-| Codex Advisor | T11's new assets (list: the MS4 file, "Estimates"), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | T11 |
+| Codex Advisor | game code, MS4 test scripts, `DA_NomadsCamp`, the nomad's animation slots (the MS4 file, "The split"), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | MS4 bugs, T11 |
 | QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Waits for the first MS4 requests. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
 0. **MS4:** the user's Editor stays closed. Every lane's message carries: "Run `dash.py start` when you begin a target and `dash.py done` when it is finished, in the same turn." At every build point: one message to the Dashboard Keeper for a full update.
-   - **Build 6 is current** (22:05). **Test copy:** QA (T8, T15, T3, T12, T6, T7); Behaviour's short runs between. **Real project, saving nothing:** Build menu (T13, T8 packing), World (old checks changed for T3).
-   - **Build 7** as soon as Search confirms its fix (`GetExploreGoal`, the search gives up too early); World's edge fix is in `Source/`. On it: QA T4 and T14, Behaviour's rescue search, then T16's 20 regions (28 min, two halves in both folders).
-   - Codex's zone edge is ready: World binds it when T4 has passed QA, and checks it live (T4's Timeline line). Codex waits for T10; slot owners bind Codex's art after QA (`Notes/art-ms4.md`).
+   - **Build 11 is current**, in both folders. Who does what now: the MS4 file, "The split". The four Claude lanes rest on purpose, to save Claude tokens.
+   - **Order:** review of Codex's code and QA's judgement of its results → Codex fixes → art bindings (T11) → final regression, objective bugs only → review page.
 1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.
