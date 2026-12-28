@@ -141,6 +141,7 @@ bool ANomadsUnit::CanBePickedForSite(const ANomadsSite* Site) const
 	return Site && GetWorld() && !IsDown() && !bHeldStill && !bLeaving && GetRunningBrain()
 		&& SiteJob.Get() == nullptr && GetActiveOrder() == ENomadsOrderKind::None && QueuedOrderKind == ENomadsOrderKind::None
 		&& SuspendedOrderKind == ENomadsOrderKind::None && UnitState != NomadsTags::Unit_State_Rescuing
+		&& UnitState != NomadsTags::Unit_State_Sleeping // even at full stamina. A player addition bypasses this check.
 		&& !bExhausted && !IsTired() && !(bRestFromExhaustion && UnitState == NomadsTags::Unit_State_Resting)
 		&& !(Survival && Survival->IsUrgent()) && !IsBoredPause() && !bBoredDelivery
 		&& GetWorld()->GetTimeSeconds() >= SiteRetryTime;
@@ -363,7 +364,9 @@ int32 ANomadsUnit::DropOffAtSite(ANomadsSite* Site)
 
 bool ANomadsUnit::ShouldDeliverSiteRemainder() const
 {
-	return bSiteRemainder && UnitState == NomadsTags::Unit_State_Building && !GetSite()
+	// The site can release its builder during gathering, a meal or a rest. Resume delivery at the next job check.
+	// Deliver itself checks for a gather job before it exits and clears the flag. Don't send it back to gathering.
+	return bSiteRemainder && !GetSite() && UnitState != NomadsTags::Unit_State_Delivering
 		&& GetCarriedTotal() > 0 && ChooseDropOffTarget();
 }
 
@@ -606,7 +609,6 @@ void ANomadsUnit::DelayFire(float Seconds)
 
 bool ANomadsUnit::ClaimFirePlace(FVector& OutPlace, FVector& OutFire)
 {
-	ClearFirePlace();
 	const UNomadsCampsite* Camp = UNomadsCampsite::Get(this);
 	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
 	if (!Camp || !NavSys)
@@ -637,9 +639,11 @@ bool ANomadsUnit::ClaimFirePlace(FVector& OutPlace, FVector& OutFire)
 		for (ANomadsSite* Fire : Fires)
 		{
 			TSet<int32> Taken;
+			// A second claim during the same walk asks for another seat. Keep the
+			// original reservation if there is no alternative.
 			for (TActorIterator<ANomadsUnit> It(GetWorld()); It; ++It)
 			{
-				if (*It != this && !It->IsDead())
+				if (!It->IsDead())
 				{
 					Taken.Add(It->GetFirePlace(Fire));
 				}

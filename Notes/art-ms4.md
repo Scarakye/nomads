@@ -4,7 +4,16 @@ The user asked “Have you considered art requirements for the above features, a
 
 ## Current work
 
-**Part 7 · sleep.** T10 started at 23:51 UTC under the Claude limit handover. At 23:59 the specialist saved and [reloaded](../nomads_v1/Saved/MS4Art/Sleep/Install/verify.json) only `Biped/Animations/A_Biped_Sleep`. Both folders have identical packages. Unreal read back 97 keys, 2.4 s, the shared skeleton, no root motion or drift and a steady final pose. The clip starts standing at the campfire, plays once and holds the last pose. The [gameplay test](../nomads_v1/Saved/handover/T10/verify_t10_b11.json) used the seated fallback. Behaviour owns assignment after QA and a check of the blend into standing.
+**28 December, 01:02–01:27 UTC · revised poses saved and reloaded.** The user's words
+> The "dead" pose should very flat with limbs splayed and face flat on the floor (face down or to the side). The "sleeping" pose should be curled up, looking comfortable, relaxed and on its side
+
+The [new poses](../nomads_v1/Saved/MS4Art/PoseRevision/PoseComparison.png) keep the separate collapse animation used while a rescue is possible. The dead pose splays the limbs, with the head turned to the side. The [lie-down](../nomads_v1/Saved/MS4Art/PoseRevision/A_Biped_Sleep.gif) brings the knees and paws in and settles on one side. The belly-down sleep below is the first version, superseded by this direction.
+
+[Low angle](../nomads_v1/Saved/MS4Art/PoseRevision/FloorContact.png) · [Blender measurements and sources](../nomads_v1/Saved/MS4Art/PoseRevision/README.md). These are offline renders. The earlier side-facing head pushed optional horns and ears through the floor by up to 25.52 cm. Turning the face down and shifting the sleeping forearm cleared those collisions. Eyes remain fixed. The Cat tail has a fixed curve. The Rabbit tail meets the top of the thighs in death.
+
+[Live Unreal deaths](../nomads_v1/Saved/MS4Art/PoseRevision/Install/views.png) · [reload and measurements](../nomads_v1/Saved/MS4Art/PoseRevision/Install/verify.json). Only `A_Biped_Dead` and `A_Biped_Sleep` were saved. Build 12, 54 meshes, no root drift. The staged Gym check used native ears and flat ground. All three went from distress to dead without clipping. With the 2.15 cm capsule offset, Cat, Dog and Rabbit face gaps measured 5.39, 0.49 and 5.54 cm. Some paws and shorter muzzles visibly clear the floor at 5°. A single head position leaves room for the Dog muzzle and the widest headsets. Sleep was checked from reloaded poses only. No slot assignments or changes to Collapse.
+
+**Part 7 · original sleep proof, 27 December.** The [original reload](../nomads_v1/Saved/MS4Art/Sleep/Install/verify.json) and [gameplay test](../nomads_v1/Saved/handover/T10/verify_t10_b11.json) predate the pose revision above. Gameplay used the seated fallback. Both versions play once over 2.4 s, then hold. Check the blend into standing after assignment.
 
 [Offline Cat animation](../nomads_v1/Saved/MS4Art/Sleep/A_Biped_Sleep.gif) · [Cat, Dog and Rabbit at 8, 25 and 36 m](../nomads_v1/Saved/MS4Art/Sleep/PlayView.png) · [FBX checks](../nomads_v1/Saved/MS4Art/Sleep/validation.json). The head rests between curled paws. The shared rig has fixed eyes. Check that it reads as sleep beside a collapsed nomad, especially at far zoom. The GIF repeats for inspection. The Blender camera uses 55° pitch and a 60° horizontal field of view. Colours and shadows are illustrative.
 

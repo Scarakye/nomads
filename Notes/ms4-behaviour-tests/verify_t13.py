@@ -1,4 +1,4 @@
-# MS4 T13: the fire needs wood. Headless, Lvl_Gym, saves nothing. Run it with run.ps1 (about 10 minutes: twice 3 game days at 16x).
+# MS4 T13: the fire needs wood. Headless, Lvl_Gym, saves nothing. Run it with run.ps1 (set MS4_SOAK=1 only for a requested soak).
 import os, re, sys
 ROOT = "F:/UnrealProjects/Nomads"  # sync_test_copy.py rewrites this in the test copy
 sys.path.insert(0, ROOT + "/Notes/qa-harness")
@@ -16,13 +16,33 @@ def about(us): return [(str(u.get_nomad_name()), state(u), u.get_hauled_text(), 
 def said(us, text): return sum(text in str(x) for u in us for x in lines(u, 40))
 
 
+def delivery_pair(spot):
+    # Start with the build-8 player-legal pair, then try other orientations in this Gym.
+    ctrl = GS.get_player_controller(C["w"], 0)
+    for at in (ground(ue.Vector(-4515.646842, 544.075617, 10)), spot["base"], spot["other"]):
+        if not at or not ctrl.can_place_site_at(KIND.CAMPFIRE, at): continue
+        for angle in range(0, 360, 30):
+            start, store = ground(near(at, 450, angle)), ground(near(at, 700, angle + 180))
+            if start and store and ctrl.can_place_site_at(KIND.STOCKPILE, store) and walk(start, at) and walk(at, store):
+                if at == spot["other"]: spot["other"] = spot["base"]
+                spot.update(base=at, start=start, store=store)
+                H.R["numbers"]["placement"] = [str(x) for x in (at, start, store)]
+                return True
+    return False
+
+
+def stock():
+    return {p.get_name(): p.get_stored_amount(RT.WOOD) for p in patches()}
+
+
 async def scene(free, fires=1, hour=12.0):
     speed(1)
     for s in list(camp().get_sites()): camp().remove_site(s)
     await reset()
     C["sky"].set_hour(hour)
     crowd = C["U"][:free]
-    for i, u in enumerate(crowd): place(u, ground(near(SPOT["base"], 450, i * 360 / free)))
+    for i, u in enumerate(crowd):
+        place(u, SPOT["start"] if free == 1 else ground(near(SPOT["base"], 450, i * 360 / free)))
     sites = [camp().cheat_place_site(KIND.CAMPFIRE, at, True) for at in [SPOT["base"], SPOT["other"], SPOT["far"]][:fires]]
     for s in sites: s.set_fuel(2.0)  # full: nothing to bring yet
     return sites, crowd
@@ -31,7 +51,7 @@ async def scene(free, fires=1, hour=12.0):
 async def details():
     # A nomad that carries wood brings the fire what it lacks, before any stockpile, and no more than that.
     (fire,), (u,) = await scene(1)
-    store = camp().cheat_place_site(KIND.STOCKPILE, ground(near(SPOT["base"], 700, 180)), True).get_finished_actor()
+    store = camp().cheat_place_site(KIND.STOCKPILE, SPOT["store"], True).get_finished_actor()
     n = u.add_carried(RT.WOOD, 99)
     fire.set_fuel(1.0)
     H.ok("t13_lacks_one_wood_for_tomorrow", fire.get_missing(RT.WOOD) == 1, fire.get_missing(RT.WOOD))
@@ -42,12 +62,19 @@ async def details():
 
     # Wood in stock is fetched, not gathered.
     (fire,), (u,) = await scene(1)
-    store = camp().cheat_place_site(KIND.STOCKPILE, ground(near(SPOT["base"], 700, 180)), True).get_finished_actor()
+    store = camp().cheat_place_site(KIND.STOCKPILE, SPOT["store"], True).get_finished_actor()
+    # reset() only withdraws food and water. Remove any wood from the preceding delivery.
+    for p in patches(): p.withdraw(RT.WOOD, p.get_stored_amount(RT.WOOD))
     store.deposit(RT.WOOD, 3)
+    before = stock()
+    source = store.get_name()
     fire.set_fuel(1.0)
     u.set_held_still(False); speed(4)
-    H.ok("t13_fetches_from_the_stockpile", await until(lambda: fire.get_missing(RT.WOOD) == 0, 90) and store.get_stored_amount(RT.WOOD) == 2,
-         [store.get_stored_amount(RT.WOOD), about([u])])
+    fed = await until(lambda: fire.get_missing(RT.WOOD) == 0, 90)
+    after = stock()
+    H.R["numbers"]["fetch"] = dict(source=source, before=before, after=after)
+    H.ok("t13_fetches_from_the_stockpile", fed and before.get(source) == 3 and sum(before.values()) == 3
+         and after.get(source) == 2 and sum(after.values()) == 2, [H.R["numbers"]["fetch"], about([u])])
 
     # Out: no light. Somebody brings wood: it burns again.
     (fire,), (u,) = await scene(1, hour=23.0)
@@ -84,7 +111,7 @@ async def rules():
 
     # Rock for a marked campfire goes there before the stockpile.
     _, (u,) = await scene(1, 0)
-    store = camp().cheat_place_site(KIND.STOCKPILE, ground(near(SPOT["base"], 700, 180)), True).get_finished_actor()
+    store = camp().cheat_place_site(KIND.STOCKPILE, SPOT["store"], True).get_finished_actor()
     marked = camp().cheat_place_site(KIND.CAMPFIRE, SPOT["base"], False)
     need = marked.get_missing(RT.ROCK)
     u.add_carried(RT.ROCK, 99)
@@ -121,10 +148,12 @@ async def body():
     spot = find_place()
     H.ok("place_found", bool(spot) and bool(spot["far"]))
     if not spot: return
+    if not delivery_pair(spot): raise RuntimeError("No legal campfire and stockpile pair")
     SPOT.update(spot)
     await details()
     await rules()
-    await three_days(1)
-    await three_days(3)
+    if os.environ.get("MS4_SOAK") == "1":
+        await three_days(1)
+        await three_days(3)
 
 H.start(body, HERE + "/t13_result.json")

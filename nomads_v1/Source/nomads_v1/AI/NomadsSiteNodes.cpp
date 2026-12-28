@@ -484,14 +484,6 @@ bool FNomadsShouldReturnToZoneCondition::TestCondition(FStateTreeExecutionContex
 
 // --- Unit: Should Go To Fire + Unit: Sit By Fire ------------------------------------------------------------------
 
-bool FNomadsShouldGoToFireCondition::TestCondition(FStateTreeExecutionContext& Context) const
-{
-	const FInstanceDataType& Data = Context.GetInstanceData(*this);
-	const ANomadsUnit* Unit = GetSiteUnit(Data.AIController);
-	const bool bGo = Unit && Unit->ShouldGoToFire();
-	return bGo != Data.bInvert;
-}
-
 namespace
 {
 	constexpr float FireRetrySeconds = 30.0f; // no place, or no way to it: until the next try it lives as without a fire
@@ -515,6 +507,30 @@ namespace
 		Unit->DelayFire(FireRetrySeconds);
 		return EStateTreeRunStatus::Failed;
 	}
+}
+
+bool FNomadsShouldGoToFireCondition::TestCondition(FStateTreeExecutionContext& Context) const
+{
+	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	ANomadsUnit* Unit = GetSiteUnit(Data.AIController);
+	bool bGo = Unit && Unit->ShouldGoToFire();
+	if (bGo && !IsNight(Unit))
+	{
+		// By day, keep working if there is no reachable warm place. Waiting until EnterState
+		// to find out would interrupt the current task on every retry. A condition may lose
+		// to another transition, so never keep a reservation here.
+		FVector Place, Fire;
+		bGo = Unit->ClaimFirePlace(Place, Fire);
+		if (bGo)
+		{
+			Unit->ClearFirePlace();
+		}
+		else
+		{
+			Unit->DelayFire(FireRetrySeconds);
+		}
+	}
+	return bGo != Data.bInvert;
 }
 
 EStateTreeRunStatus FNomadsSitByFireTask::EnterState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const
@@ -569,6 +585,12 @@ EStateTreeRunStatus FNomadsSitByFireTask::Tick(FStateTreeExecutionContext& Conte
 		if (Gap > FirePlaceCm && Data.Retries < FireMaxRetries)
 		{
 			++Data.Retries;
+			// Crowd avoidance can report arrival several metres short, even on repeated moves.
+			// Retry the same place once, then try another before giving up on the fire.
+			if (Data.Retries == 2 && Gap > FireNearCm)
+			{
+				Unit->ClaimFirePlace(Data.Place, Data.Fire);
+			}
 			Data.MoveId = Unit->StartMove(Data.Place);
 			if (Data.MoveId.IsValid())
 			{

@@ -45,3 +45,25 @@ def fires():
 
 def place(kind, at, finished=True):
     return camp().cheat_place_site(kind, at, finished)
+
+
+def legal_points(kind, centre, radius=3000, step=200):
+    """Nearest permitted grid points first. Check again as each new site changes the footprint rules."""
+    offsets = range(-radius, radius + 1, step)
+    for d2, x, y in sorted((x*x + y*y, x, y) for x in offsets for y in offsets):
+        if d2 > radius * radius:
+            break
+        point = V(centre.x + x, centre.y + y, centre.z)
+        if D.C["pc"].can_place_site_at(kind, point):
+            yield point
+
+
+def place_near(kind, centre, finished=True, accept=None):
+    """Use Build's placement rule even when the fixture needs a finished site immediately."""
+    for point in legal_points(kind, centre):
+        if accept is None or accept(point):
+            site = place(kind, point, finished)
+            if site is None:
+                raise RuntimeError(f"Accepted {kind.name} site failed to spawn at {point}")
+            return site
+    raise RuntimeError(f"No legal {kind.name} fixture near {centre}")

@@ -1,6 +1,6 @@
 # Campsite zone (MS4 World and zone: T4, T3, T15, T8)
 
-Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
+Status: **T4 and T3 passed QA on build 11 (2026-12-28). `RemoveSite`/`DropLoose` (T15) is built, but QA hasn't proven it yet: its test setup broke.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
 Paths are below `nomads_v1/Source/nomads_v1/`. New folder `Campsite/`, shared with the other lanes.
 
 **Done:** T4, T3, T15, T8 built and own tests green (build 5): zone 14/14, start 2/2, day without a camp 9/9, remove 8/8, move on 6/6. `GhostMaterial` bound (T2 passed QA). **Next:** QA reports; then bind `LooseMeshes` (after T15), the fires (after T13), `ZoneEdgeMaterial` (after T4). **Files open:** none.

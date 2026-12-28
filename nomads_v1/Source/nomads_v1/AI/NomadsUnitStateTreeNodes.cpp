@@ -83,19 +83,38 @@ EStateTreeRunStatus FNomadsMoveToOrderTask::EnterState(FStateTreeExecutionContex
 	{
 		return EStateTreeRunStatus::Failed;
 	}
+	Data.bRetriedEarlyArrival = false;
 	Data.MoveId = Unit->StartMove(Unit->GetOrderGoal());
 	return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : EStateTreeRunStatus::Failed;
 }
 
 EStateTreeRunStatus FNomadsMoveToOrderTask::Tick(FStateTreeExecutionContext& Context, const float DeltaTime) const
 {
-	const FInstanceDataType& Data = Context.GetInstanceData(*this);
+	FInstanceDataType& Data = Context.GetInstanceData(*this);
 	ANomadsUnit* Unit = GetUnit(Data.AIController);
 	if (Unit && Unit->GetsBoredOfAction(DeltaTime))
 	{
 		return EStateTreeRunStatus::Succeeded; // ExitState stops the walk
 	}
-	return MoveStatus(Unit, Data.MoveId);
+	const EStateTreeRunStatus Status = MoveStatus(Unit, Data.MoveId);
+	// A crowd detour can look like overshooting the goal. Retry once if we are still
+	// more than a body length away and the destination itself is reachable.
+	if (Status == EStateTreeRunStatus::Succeeded && !Data.bRetriedEarlyArrival)
+	{
+		const FVector Here = Unit->GetActorLocation();
+		const FVector Goal = Unit->GetOrderGoal();
+		if (FVector::Dist2D(Here, Goal) > 2.0 * Unit->GetCapsuleComponent()->GetScaledCapsuleRadius())
+		{
+			const UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(Unit, Here, Goal, Unit);
+			if (Path && Path->IsValid() && !Path->IsPartial())
+			{
+				Data.bRetriedEarlyArrival = true;
+				Data.MoveId = Unit->StartMove(Goal);
+				return Data.MoveId.IsValid() ? EStateTreeRunStatus::Running : EStateTreeRunStatus::Failed;
+			}
+		}
+	}
+	return Status;
 }
 
 void FNomadsMoveToOrderTask::ExitState(FStateTreeExecutionContext& Context, const FStateTreeTransitionResult& Transition) const

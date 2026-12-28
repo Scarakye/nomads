@@ -64,6 +64,7 @@ struct FNomadsMoveToOrderTaskData
 
 	/** The move this task started; used to tell when it ends. */
 	FAIRequestID MoveId;
+	bool bRetriedEarlyArrival = false;
 };
 
 /** Walks to the unit's last player order. Succeeds on arrival, fails if the way is blocked. */

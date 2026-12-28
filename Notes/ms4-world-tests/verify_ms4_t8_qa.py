@@ -28,17 +28,22 @@ def loose():
 
 async def go(m):
     journey().cheat_go_to_map(m)
-    return await ready()
+    if not await ready() or journey().get_current_map() != m:
+        raise RuntimeError(f"Did not arrive on {m}")
+    freeze()  # FinishChange releases the tribe. Keep them from refuelling before the census.
 
 
 def freeze():
+    D.reveal()
     for u in nomads():
         u.get_status().set_frozen(True)
         u.set_held_still(True)
 
 
-def at_of(p):
-    return lambda x, y=0: V(p.x + x, p.y + y, p.z)
+def out_and_dry(site):
+    # IsLightSource identifies the prop even when its actual lights are off.
+    lights = site.get_finished_actor().get_components_by_class(ue.LocalLightComponent)
+    return not site.is_burning() and site.get_fuel() == 0.0 and bool(lights) and not any(c.is_visible() for c in lights)
 
 
 async def body():
@@ -56,40 +61,41 @@ async def body():
     D.ok("none_back_empty", not camp().get_sites() and not camp().has_zone() and not of(ue.NomadsLooseResource), census())
 
     # 2. ONE stockpile, one fire (fuel set), stock of 4 types. Zone: painted ground too.
-    at = at_of(nomads()[0].get_actor_location())
-    s1 = place(STORE, at(700))
+    p = nomads()[0].get_actor_location()
+    paint = V(p.x, p.y + 6000, p.z)
+    s1 = place_near(STORE, p)
+    centre = s1.get_actor_location()
     for t, n in zip(TYPES, (3, 4, 5, 6)):
         s1.get_finished_actor().deposit(t, n)
-    f1 = None
-    for dx, dy in ((0, 800), (0, -800), (800, 0), (-800, 0), (600, 600), (-600, -600), (0, 1500), (1500, 0)):  # a refused spot gives None
-        f1 = place(FIRE, at(dx, dy))
-        if f1: break
+    f1 = place_near(FIRE, p)
     D.ok("one_fire_placed", f1 is not None)
-    if f1 is None: return
     f1.set_fuel(1.0)
-    camp().paint_zone(at(0, 6000), 400.0, False)
+    camp().paint_zone(paint, 400.0, False)
     before_one = census()
-    D.ok("one_built", len(before_one) == 2 and camp().has_zone(), before_one)
+    D.ok("one_built", len(before_one) == 2 and f1.is_burning() and camp().has_zone() and camp().is_inside(paint), before_one)
     await go(B)
-    D.ok("one_zone_ends_on_leaving", not camp().has_zone() and not camp().get_sites() and not camp().is_inside(at(700)), [camp().has_zone(), len(camp().get_sites()), camp().is_inside(at(700))])
+    # Without a zone, everywhere is permitted. No site, boundary or painted area survives.
+    D.ok("one_zone_ends_on_leaving", not camp().has_zone() and not camp().get_sites() and not camp().get_zone_edge()
+         and camp().is_inside(centre), [camp().has_zone(), len(camp().get_sites()), camp().is_inside(centre)])
     D.ok("one_new_region_empty", not of(ue.NomadsLooseResource) and not fires())
     await go(A)
     after = census()
     exp = [(k, x, y, fin, False, st) for (k, x, y, fin, _b, st) in before_one]  # same, but the fire is out
     D.ok("one_same_sites_fire_out", after == sorted(exp), (before_one, after))
     fire = [s for s in camp().get_sites() if s.get_kind() == FIRE]
-    D.ok("one_fire_is_out_and_dry", fire and not fire[0].is_burning() and fire[0].get_fuel() == 0.0 and not fires(), [bool(fire), fire and fire[0].is_burning(), fire and fire[0].get_fuel(), len(fires())])
-    D.ok("one_circle_back_paint_not", camp().is_inside(at(700)) and not camp().is_inside(at(0, 6000)) and camp().has_zone())
+    D.ok("one_fire_is_out_and_dry", len(fire) == len(fires()) == 1 and out_and_dry(fire[0]), [len(fire), len(fires()), after])
+    D.ok("one_circle_back_paint_not", camp().is_inside(centre) and not camp().is_inside(paint) and camp().has_zone())
 
     # 3. SEVERAL: 3 stockpiles + 2 fires + an unfinished stockpile and fire. Three round trips A-B-A-B-A must not change or duplicate anything.
-    made = [place(STORE, at(-700)), place(STORE, at(-1400, 300)), place(FIRE, at(900, -900))]
+    made = [place_near(kind, p) for kind in (STORE, STORE, FIRE)]
     D.ok("several_all_three_placed", all(made), [bool(m) for m in made])
     for i, s in enumerate([x for x in camp().get_sites() if x.get_kind() == STORE]):
         s.get_finished_actor().deposit(TYPES[i % 3], 2 + i)
-    place(STORE, at(0, -1800), finished=False)
-    place(FIRE, at(1800, 0), finished=False)
+    for kind in (STORE, FIRE):
+        place_near(kind, p, finished=False)
     built = [r for r in census() if r[3]]
-    D.ok("several_before_has_5", len(built) == 5, built)
+    D.ok("several_before_has_5", len(built) == 5 and len(camp().get_sites()) == 7
+         and sum(r[0] == STORE.name for r in built) == 3, census())
     for trip in range(3):
         await go(B)
         D.ok(f"several_trip{trip}_away_empty", not camp().get_sites() and not camp().has_zone())
@@ -97,13 +103,13 @@ async def body():
         now = census()
         D.ok(f"several_trip{trip}_count", len(now) == len(built) == 5 and all(r[3] for r in now), now)
         D.ok(f"several_trip{trip}_same_places_and_stock", [r[:4] + (r[5],) for r in now] == [r[:4] + (r[5],) for r in built], (built, now))
-        D.ok(f"several_trip{trip}_all_fires_out", all(not r[4] for r in now))
+        restored = [s for s in camp().get_sites() if s.get_kind() == FIRE and s.is_finished()]
+        D.ok(f"several_trip{trip}_all_fires_out", len(restored) == len(fires()) == 2 and all(out_and_dry(s) for s in restored), now)
         D.ok(f"several_trip{trip}_unfinished_gone", not any(not r[3] for r in now))
 
     # 4. Each map keeps its own record: build 1 stockpile on B, then C empty, A has 5, B has 1.
     await go(B)
-    atb = at_of(nomads()[0].get_actor_location())
-    sb = place(STORE, atb(600))
+    sb = place_near(STORE, nomads()[0].get_actor_location())
     sb.get_finished_actor().deposit(RT.ROCK, 9)
     await go(C)
     D.ok("own_record_c_empty", not camp().get_sites())
@@ -138,10 +144,11 @@ async def body():
         u.get_status().set_frozen(False)
     j.cheat_new_world(303)
     await ready()
-    at7 = at_of(nomads()[0].get_actor_location())
-    s7 = place(STORE, at7(600))
+    D.reveal()
+    p7 = nomads()[0].get_actor_location()
+    s7 = place_near(STORE, p7)
     s7.get_finished_actor().deposit(RT.ROCK, 12)
-    place(FIRE, at7(0, 700))
+    place_near(FIRE, p7)
     placed = census()
     rock_total = sum(r[5][3] for r in placed if r[5])
     j.request_travel(B)
@@ -151,10 +158,9 @@ async def body():
     D.ok("real_trip_arrived", left)
     D.ok("real_trip_zone_ended_new_region_empty", not camp().has_zone() and not camp().get_sites())
     if left:
-        j.cheat_go_to_map(A)
-        await ready()
+        await go(A)
         back = census()
-        D.ok("real_trip_sites_back", [r[:4] for r in back] == [r[:4] for r in placed], (placed, back))
+        D.ok("real_trip_sites_back", len(placed) == 2 and [r[:4] for r in back] == [r[:4] for r in placed], (placed, back))
         # packing shares the stock out: what nomads took with them is not on the shelf; shelf <= before, none invented
         shelf = sum(r[5][3] for r in back if r[5])
         D.ok("real_trip_stock_not_invented", shelf <= rock_total, (shelf, rock_total))

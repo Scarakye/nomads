@@ -2,7 +2,7 @@
 # Headless, Lvl_Gym, saves nothing. Run (copy, takes its own lock):
 #   powershell -NoProfile -File Notes/ms4-behaviour-tests/run.ps1 verify_ms4_t6_t7_qa -TimeoutSec 1800 -WaitSec 3000
 # Result: ms4b_ms4_t6_t7_qa.json beside the log in the copy's nomads_v1/Saved/Logs/. Each case is guarded: one failing case doesn't stop the rest.
-# T6: 12 nomads over 2 game days (nobody outside by its own choice), the whole tribe ordered out and back, a zone that changes under
+# T6: optional MS4_SOAK=1 for 12 nomads over 2 game days (nobody outside by its own choice), the whole tribe ordered out and back, a zone that changes under
 #     their feet (a site removed, paint erased, 6 quick changes), a thirsty nomad (urgent need) goes out and comes back.
 # T7: 12 nomads (more than one ring of 8), two fires, an order given while sitting, dawn on the real clock, nobody at the fire by day,
 #     a fire without fuel (nobody sits there).
@@ -29,8 +29,35 @@ def clear_sites():
     for s in list(camp().get_sites()): camp().remove_site(s)
 def fire_at(at, fuel=3.0):
     s = camp().cheat_place_site(KIND.CAMPFIRE, at, True)
-    if s: s.set_fuel(fuel)
+    if not s: raise RuntimeError("Failed to place campfire at %s" % at)
+    s.set_fuel(fuel)
     return s
+
+
+def checked_point(at, radius, angle, kind=None):
+    """Keep the requested distance. Try another bearing if blocked or already occupied."""
+    ctrl = GS.get_player_controller(C["w"], 0)
+    for step in range(24):
+        p = ground(near(at, radius, angle + 15 * step))
+        if p is None or any(d2(p, pos(u)) < 135 for u in C["U"]): continue
+        if kind is not None and not ctrl.can_place_site_at(kind, p): continue
+        if walk(at, p, 1.5): return p
+    raise RuntimeError("No clear approach at %s cm from %s" % (radius, at))
+
+
+def spread(crowd, at, radius):
+    for i, u in enumerate(crowd):
+        # A ring can fill up against an obstacle. Keep each start separate even in a crowd.
+        for extra in (0, 160, 320):
+            try:
+                place(u, checked_point(at, radius + extra, i * 360 / len(crowd)))
+                break
+            except RuntimeError:
+                if extra == 320: raise
+
+
+def seated(u):
+    return state(u) == "AtFire" and u.is_sitting_to_rest()
 
 
 async def scene(free, hour=12.0, fire=True, calm=True):
@@ -40,8 +67,8 @@ async def scene(free, hour=12.0, fire=True, calm=True):
     await reset()
     C["sky"].set_hour(hour)
     crowd = C["U"][:free]
-    for i, u in enumerate(crowd):
-        place(u, ground(near(SPOT["base"], 450, i * 360 / max(1, free))))
+    spread(crowd, SPOT["base"], 450)
+    for u in crowd:
         for k, v in (("wander_off_chance", 0.0 if calm else 0.125), ("other_bored_chance", 0.0 if calm else 0.05)):
             u.set_editor_property(k, v)
     site = fire_at(SPOT["base"]) if fire else None
@@ -89,8 +116,9 @@ async def whole_tribe_out_and_back():
 async def zone_changes():
     # (a) the nomads stand at the far end of a second site: it is removed under their feet
     site, crowd = await scene(3)
-    far = fire_at(SPOT["other"])
-    for u in crowd: place(u, ground(near(SPOT["other"], 300, 0)) or SPOT["other"])
+    far_at = checked_point(SPOT["base"], 3000, 180, KIND.CAMPFIRE)
+    spread(crowd, far_at, 300)
+    far = fire_at(far_at)
     await H.sleep(1.0)
     H.ok("qa_t6_a_stands_inside_before", all(over(u) <= EDGE for u in crowd), about(crowd))
     camp().remove_site(far)
@@ -100,7 +128,7 @@ async def zone_changes():
     site, crowd = await scene(2)
     spot = SPOT["spots"][25]
     camp().paint_zone(spot, 600.0, False)
-    for u in crowd: place(u, ground(near(spot, 200, 0)) or spot)
+    spread(crowd, spot, 200)
     await H.sleep(1.5)
     painted_in = all(over(u) <= EDGE for u in crowd)
     camp().paint_zone(spot, 900.0, True)
@@ -108,8 +136,10 @@ async def zone_changes():
     H.ok("qa_t6_b_they_walk_back_in", await until(lambda: all(over(u) <= EDGE for u in crowd), 240), about(crowd))
     # (c) six quick changes, then it settles: nobody is left stuck outside or frozen
     site, crowd = await scene(3)
+    # A normal 180 s gather lasts longer than the movement check. Let it finish before judging motion.
+    for u in crowd: u.set_editor_property("gather_seconds_per_unit", 10.0)
     for i in range(6):
-        s = fire_at(SPOT["other"])
+        s = fire_at(far_at)
         await H.sleep(0.3)
         camp().remove_site(s)
         await H.sleep(0.3)
@@ -120,12 +150,27 @@ async def zone_changes():
 
 async def urgent_need():
     """Thirst at 85 % with water outside the zone: the nomad may leave for it, and comes back."""
+    # The Gym pond has a corner origin. Keep its drinkable edge well beyond the zone.
+    waters = res(RT.WATER)
+    ctrl = GS.get_player_controller(C["w"], 0)
+    # find_place() searches near rock, so its whole short list can be near the same water.
+    candidates = [SPOT["base"], SPOT["other"], SPOT["far"], *SPOT["spots"].values()]
+    candidates.extend(ground(near(SPOT["base"], radius, bearing))
+                      for radius in (2500, 3500, 4500, 5500) for bearing in range(0, 360, 15))
+    for at in candidates:
+        if not at or not ctrl.can_place_site_at(KIND.CAMPFIRE, at): continue
+        rim = min(d2(at, r.get_closest_point_to(at)) for r in waters)
+        if rim > 2500:
+            SPOT["base"] = at
+            break
+    else: raise RuntimeError("No legal campsite well clear of the pond")
     site, crowd = await scene(1)
     u = crowd[0]
-    waters = res(RT.WATER)
-    zone_water = [r for r in waters if camp().is_inside(pos(r))]
+    u.get_memory().remember_everything()
     known = any(u.get_memory().remembers(r) for r in waters)
-    H.R["numbers"]["urgent"] = {"water_patches": len(waters), "inside_zone": len(zone_water), "remembered": known}
+    H.R["numbers"]["urgent"] = {"nearest_water_edge_cm": round(rim), "remembered": known}
+    if not known or any(camp().is_actor_inside(r) for r in waters):
+        raise RuntimeError("Need known outside water")
     u.get_status().set_frozen(False)
     setneed(u, SE.THIRSTY, 85.0)
     left = [False]
@@ -133,7 +178,7 @@ async def urgent_need():
         if over(u) > EDGE: left[0] = True
         return left[0]
     went = await until(watch, 200)
-    H.ok("qa_t6_urgent_thirst_may_leave_the_zone_or_is_served_inside", went or bool(zone_water) or not known, [left[0], H.R["numbers"]["urgent"], about(crowd)])
+    H.ok("qa_t6_urgent_thirst_may_leave_the_zone_or_is_served_inside", went, [left[0], H.R["numbers"]["urgent"], about(crowd)])
     H.ok("qa_t6_thirst_gets_better", await until(lambda: thirst(u) < 70.0, 300), [thirst(u), about(crowd)])
     u.get_status().set_frozen(True)
     H.ok("qa_t6_then_back_in_the_zone", await until(lambda: over(u) <= EDGE, 300), about(crowd))
@@ -143,21 +188,22 @@ async def urgent_need():
 async def evening_many():
     """12 nomads, one fire (a ring holds 8): all sit, nobody on the fire, nobody on another's place, the rest in a further ring."""
     site, crowd = await scene(len(C["U"]), 23.0)
-    sat = await until(lambda: all(state(u) == "AtFire" for u in crowd), 240)
-    H.ok("qa_t7_all_12_sit_at_the_fire", sat, about(crowd))
+    sat = await until(lambda: all(seated(u) for u in crowd), 240)
+    H.ok("qa_t7_all_12_sit_at_the_fire", sat and len(crowd) == 12, about(crowd))
+    H.R["numbers"]["seated"] = [[str(u.get_nomad_name()), seated(u), round(pos(u).x), round(pos(u).y)] for u in crowd]
     gaps = [d2(pos(a), pos(b)) for i, a in enumerate(crowd) for b in crowd[i + 1:]]
     away = sorted(round(d2(pos(u), pos(site))) for u in crowd)
     H.R["numbers"]["evening_ring_distances"] = away
-    H.ok("qa_t7_each_has_its_own_place", min(gaps) > 90, round(min(gaps)))
-    H.ok("qa_t7_nobody_on_the_fire", min(away) >= 170, away)
+    H.ok("qa_t7_each_has_its_own_place", sat and min(gaps) > 90, round(min(gaps)))
+    H.ok("qa_t7_nobody_on_the_fire", sat and min(away) >= 170, away)
     H.ok("qa_t7_the_9th_to_12th_are_further_out", len(away) < 9 or away[8] > away[7] - 5, away)
     H.ok("qa_t7_all_still_inside_the_zone", all(over(u) <= EDGE for u in crowd), about(crowd))
 
 
 async def evening_two_fires():
     site, crowd = await scene(len(C["U"]), 23.0)
-    b = fire_at(SPOT["other"] if d2(SPOT["other"], SPOT["base"]) < 2900 else ground(near(SPOT["base"], 1200, 90)))
-    sat = await until(lambda: all(state(u) == "AtFire" for u in crowd), 300)
+    b = fire_at(checked_point(SPOT["base"], 1200, 90, KIND.CAMPFIRE))
+    sat = await until(lambda: all(seated(u) for u in crowd), 300)
     na = sum(d2(pos(u), pos(site)) < d2(pos(u), pos(b)) for u in crowd)
     H.R["numbers"]["two_fires_counts"] = [na, len(crowd) - na]
     H.ok("qa_t7_two_fires_all_sit", sat, about(crowd))
@@ -167,20 +213,35 @@ async def evening_two_fires():
 
 async def order_while_sitting():
     site, crowd = await scene(4, 23.0)
-    await until(lambda: all(state(u) == "AtFire" for u in crowd), 200)
+    if not await until(lambda: all(seated(u) for u in crowd), 200):
+        raise RuntimeError("Did not sit before test: %s" % about(crowd))
     u = crowd[0]
     goal = SPOT["spots"][20]
+    def xyz(point): return [round(point.x, 2), round(point.y, 2), round(point.z, 2)]
+    t0 = now()
+    trace = []
+    H.R["numbers"]["order"] = dict(fire=xyz(pos(site)), goal=xyz(goal), seats=[xyz(pos(c)) for c in crowd], trace=trace)
+    def observe():
+        p = pos(u)
+        if not trace or trace[-1][1] != state(u) or now() - t0 - trace[-1][0] >= 5:
+            ai = u.get_controller()
+            goal = xyz(ai.get_immediate_move_destination()) if hasattr(ai, "get_immediate_move_destination") else None
+            trace.append([round(now() - t0, 2), state(u), order(u), xyz(p), round(dist(u, site)), goal, str(lines(u, 1))])
+        return seated(u)
+    observe()
     u.move_to_location(goal)
     H.ok("qa_t7_sitting_nomad_leaves_for_its_order", await until(lambda: state(u) != "AtFire", 10), about([u]))
     H.ok("qa_t7_order_is_carried_out", await until(lambda: d2(pos(u), goal) < 250, 120), about([u]))
-    H.ok("qa_t7_others_keep_sitting", all(state(c) == "AtFire" for c in crowd[1:]), about(crowd))
-    H.ok("qa_t7_then_it_comes_back_to_the_fire", await until(lambda: state(u) == "AtFire", 240), about([u]))
+    H.ok("qa_t7_others_keep_sitting", all(seated(c) for c in crowd[1:]), about(crowd))
+    observe()
+    H.ok("qa_t7_then_it_comes_back_to_the_fire", await until(observe, 240), about([u]))
 
 
 async def dawn_on_the_real_clock():
     """Dusk to day on the real clock: they sit through the night and get up when it is light, none stays by the fire by day."""
     site, crowd = await scene(6, 22.0)
-    await until(lambda: all(state(u) == "AtFire" for u in crowd), 200)
+    if not await until(lambda: all(seated(u) for u in crowd), 200):
+        raise RuntimeError("Did not sit before test: %s" % about(crowd))
     sky = C["sky"]
     sky.set_editor_property("hold_clock", False)
     sky.set_hour(4.0)
@@ -199,7 +260,7 @@ async def dawn_on_the_real_clock():
     sky.set_hour(12.0); sky.set_editor_property("hold_clock", True)
     await H.sleep(0.5)
     still = []
-    for _ in range(300):  # 60 s of game time at 8x... noon with a burning fire: nobody goes there to sit
+    for _ in range(300):  # 60 real seconds... noon with a burning fire: nobody goes there to sit
         still += [str(u.get_nomad_name()) for u in crowd if state(u) == "AtFire"]
         await H.sleep(0.2)
     H.ok("qa_t7_nobody_sits_at_a_burning_fire_by_day", not still, still[:4])
@@ -207,14 +268,27 @@ async def dawn_on_the_real_clock():
 
 async def dark_without_fire():
     """No fuel: no fire to go to. Nobody 'sits at the fire', everyone stays in the zone."""
+    # Dark Gym with no alternative beacon. Otherwise ordinary night behaviour takes them to it.
+    for prop in GS.get_all_actors_of_class(C["w"], ue.NomadsEnvProp):
+        if prop.is_light_source:
+            for light in prop.get_components_by_class(ue.PointLightComponent):
+                light.set_visibility(False)
     site, crowd = await scene(4, 23.0)
+    C["sky"].set_editor_property("hold_clock", True)
+    site.set_max_nomads(0)  # Prevent the T13 job from bringing fuel during the out-fire check.
+    for r in res(RT.WOOD): r.set_editor_property("amount", 0)
+    for p in patches(): p.withdraw(RT.WOOD, p.get_stored_amount(RT.WOOD))
     site.set_fuel(0.0)
     await H.sleep(2.0)
+    H.R["numbers"]["out_fire"] = dict(dark=C["sky"].is_dark(), nearest_light=str(C["sky"].find_nearest_light(pos(site))),
+                                     max_workers=site.get_max_nomads(), fuel=site.get_fuel())
     seen = []
+    relit = site.is_burning()
     for _ in range(300):
+        relit |= site.is_burning()
         seen += [str(u.get_nomad_name()) for u in crowd if state(u) == "AtFire"]
         await H.sleep(0.2)
-    H.ok("qa_t7_a_cold_fire_gets_nobody", not seen and not site.is_burning(), [seen[:3], site.is_burning()])
+    H.ok("qa_t7_a_cold_fire_gets_nobody", not seen and not relit and not site.is_burning() and C["sky"].is_dark(), [seen[:3], relit, site.is_burning()])
     H.ok("qa_t7_they_stay_in_the_zone_in_the_dark", all(over(u) <= EDGE * 3 for u in crowd), about(crowd))
 
 
@@ -224,21 +298,21 @@ CASES = (("t6_whole_tribe", whole_tribe_out_and_back), ("t6_zone_changes", zone_
 
 
 async def body():
-    await fresh()
-    spot = find_place()
-    H.ok("qa_place_found", bool(spot))
-    if not spot: return
-    SPOT.update(spot)
-    H.R["numbers"]["nomads"] = len(C["U"])
     for name, fn in CASES:
+        if fn == soak and os.environ.get("MS4_SOAK") != "1": continue
+        await fresh()
         try:
+            spot = find_place()
+            if not spot: raise RuntimeError("No checked place for " + name)
+            if not GS.get_player_controller(C["w"], 0).can_place_site_at(KIND.CAMPFIRE, spot["base"]):
+                spot["base"] = checked_point(spot["base"], 450, 0, KIND.CAMPFIRE)
+            SPOT.update(spot)
+            H.ok("qa_place_found", True)
+            H.R["numbers"]["nomads"] = len(C["U"])
             await fn()
         except Exception as e:
             H.ok("qa_%s_ran" % name, False, repr(e)[:300])
         speed(1)
         await H.end_pie()  # a fresh game for each case: dead or stuck nomads of one don't decide the next
-        await fresh()
-        SPOT.update(find_place() or SPOT)
-    speed(1)
 
 H.start(body, HERE + "/ms4_t6_t7_qa_result.json")

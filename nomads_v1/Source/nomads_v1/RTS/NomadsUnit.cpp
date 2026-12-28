@@ -2298,6 +2298,8 @@ bool ANomadsUnit::ShouldGoToLight() const
 	// A rest that began exhausted runs to its end before the walk to the light (MS3 T1: its length stays the same).
 	if (bExhausted || bLeaving || (bRestFromExhaustion && UnitState == NomadsTags::Unit_State_Resting) || bGoingToLight || !GetWorld() || GetWorld()->GetTimeSeconds() < LightRetryTime
 		|| UnitState == NomadsTags::Unit_State_Consuming || UnitState == NomadsTags::Unit_State_Rescuing
+		// An urgent search may leave the light. Interrupting it here restarts its walk and timeout every retry.
+		|| (UnitState == NomadsTags::Unit_State_Searching && Survival && Survival->IsUrgent())
 		|| IsAtFire() || !MustStayInLight())
 	{
 		return false;
