@@ -1,6 +1,6 @@
 # Milestone 4 (MS4): the campsite
 
-Status: running · branch `milestone/M4-campsite` · started 2026-12-27 20:59 UTC, on the user's "Then go".
+Status: review · branch `milestone/M4-campsite` · started 2026-12-27 20:59 UTC, on the user's "Then go".
 Rules: `Notes/producer/milestones.md`. "Done when" is the Producer's draft for the user to correct. Numbers marked * are proposals to tune.
 The user's answers and building rules, word for word: `Notes/design-briefs.md`, "The user's answers (2026-12-27...)". **The target list is final** (all questions answered 2026-12-27).
 **Base:** the branch starts from `milestone/M3-third-milestone` (7 A: "MS3 as it is"). MS3 isn't approved, so it isn't merged into `main` for this.
@@ -51,11 +51,12 @@ Your eye:    does it look natural, not like a fence?
 Don't:       no exploring by themselves yet; boredom still breaks an order.
 Result:      needs your eye
 
-### T7 · Evenings at the campfire · Must | testing
+### T7 · Evenings at the campfire · Must | closed
 Player sees: "When night comes, nomads gather at the campfire and rest there."
 Done when:   at night every free nomad in the zone goes to the nearest burning fire with room and sits or rests there, each with its own place; a nomad with an order carries on; in the morning they go back to their day.
 Your eye:    does it feel like a tribe around a fire?
 Don't:       no morale or friendships yet.
+Result:      needs your eye
 
 ### T8 · The campsite when the tribe moves on · Must | closed
 Player sees: "What I built is left behind", and the next region starts empty.
@@ -71,11 +72,12 @@ Your eye:    is it easy to follow what they are doing?
 Don't:       no costs for stockpiles, no new resources.
 Result:      needs your eye
 
-### T13 · The fire needs wood · Must | testing
+### T13 · The fire needs wood · Must | closed
 Player sees: "For each day that the campfire burns, 1 additional wood is needed to burn for the next day. Nomads deliver to the campfire before the stockpile."
 Done when:   the 2 wood of the build cover the first day; each further day (20 min) uses 1 wood*; a nomad carrying wood or rock that a campfire needs brings it there first, the rest goes to the stockpile; nomads also fetch wood from a stockpile for it; without wood the fire goes out and gives no light, and burns again as soon as somebody brings wood; every fire in a region counts for itself. Checked over 3 days with 1 and with 3 fires.
 Your eye:    do you notice in time that a fire is running low?
 Don't:       a fire doesn't collect more than it needs for the next day*.
+Result:      needs your eye
 
 ### T14 · Search for missing rock and wood · Must | closed
 Player sees: "If there is no rock or wood in the campsite, nomads leave it to explore, discover the resources, and then gather and use them."
@@ -98,11 +100,12 @@ Your eye:    is survival fair?
 Don't:       hunger and thirst keep their speed; supplies, stockpile and asking others stay as they are.
 Result:      needs your eye
 
-### T9 · Warming up at the fire · Stretch | testing
+### T9 · Warming up at the fire · Stretch | closed
 Player sees: "When a nomad is cold, it warms up at the campfire."
 Done when:   Cold falls faster near the fire*; a cold nomad without an order goes there when the fire is in reach.
 Your eye:    nothing.
 Don't:       Cold gets no new effects.
+Result:      done
 
 ### T10 · Sleeping at night · Stretch | closed
 Player sees: "At night, nomads lie down and sleep at the campfire."
@@ -111,11 +114,12 @@ Your eye:    the pose.
 Don't:       no dreams, no penalty for a short night.
 Result:      needs your eye
 
-### T11 · The look of building · Stretch | working
+### T11 · The look of building · Stretch | closed
 Player sees: the menu's icons, the preview and the edge of the zone look like part of the world.
 Done when:   T1, T2 and T4 use the art instead of their placeholders.
 Your eye:    all of it.
 Don't:       readability comes first.
+Result:      needs your eye
 
 ## Lanes
 | Lane | Targets, in order | Files | Waits for |
@@ -312,6 +316,8 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 
 - 02:16 Build 14 succeeded in 30 s and synced to the test copy. At 02:22 Codex passed 91/91 focused checks, released all locks. Leftover wood and pond edge fixed, T8 census corrected. The Gym display crossed the fire. The 7.1 m group move remains unexplained. Evidence in `nomads_v1/Saved/MS4Fix/build14.md`. Claude has review and final regression.
 - 02:22 Build 14 (02:16) is current in both folders, 91/91 of Codex's own checks green (`nomads_v1/Saved/MS4Fix/build14.md`). Fixed: leftover wood when a builder is released or interrupted (T13), the zone edge over water (T4, T11). Not real: the repeated path searches (T9); the nomad in the flames was the Gym's display cat on its track. Still unknown: the nomad that stopped 7 m short once. Review of the code and QA's final regression started.
+- 02:24 Review of build 14's code: nothing to fix before the user's review. Can wait, for the next fix round: (1) `NomadsCampsite.cpp:264`: when a pond is drained, the zone edge can hang at the old water height until the zone changes · (2) `NomadsUnit.cpp:538`, suspected: a nomad that waits with leftover wood and sees a resource keeps the wood in its bag · (3) `NomadsUnit.cpp:674`: a stockpile nobody can reach is tried again and again, with a log line each time. No new build unless QA finds something that blocks playing; then these three go along.
+- 04:08 Final regression on build 14 (02:22 to 04:06, QA): MS4 654/656, old checks 987/1022, no new bug, nothing that blocks playing. T7, T9, T11, T13 closed: **all 16 targets are closed.** The nomad "7 m short" had arrived and wandered off. Open, intermittent, only seen with two Editors at once: a nomad logs "Ordered: move to target" but never starts walking (`verify_ms4_t12_qa` 2 of 4 runs, alone 0 of 5). Menu, journey, travel, game over in the test copy: 42/42. Review page delivered, stall check off.
 
 ## Ideas
 None yet.

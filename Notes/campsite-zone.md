@@ -1,9 +1,9 @@
 # Campsite zone (MS4 World and zone: T4, T3, T15, T8)
 
-Status: **T4 and T3 passed QA on build 11 (2026-12-28). `RemoveSite`/`DropLoose` (T15) is built, but QA hasn't proven it yet: its test setup broke.** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
+Status: **T3, T4, T8 and T15 passed QA, last on build 14 (2026-12-28).** Targets: `Notes/milestones/M4-campsite.md`. Numbers marked * are to tune.
 Paths are below `nomads_v1/Source/nomads_v1/`. New folder `Campsite/`, shared with the other lanes.
 
-**Done:** T4, T3, T15, T8 built and own tests green (build 5): zone 14/14, start 2/2, day without a camp 9/9, remove 8/8, move on 6/6. `GhostMaterial` bound (T2 passed QA). **Next:** QA reports; then bind `LooseMeshes` (after T15), the fires (after T13), `ZoneEdgeMaterial` (after T4). **Files open:** none.
+**Done:** T4, T3, T15, T8 built and own tests green (build 5): zone 14/14, start 2/2, day without a camp 9/9, remove 8/8, move on 6/6. `GhostMaterial` bound (T2 passed QA). All art slots in `DA_NomadsCamp` are bound. **Next:** the user's review. **Files open:** none.
 
 **Waiting for a build (after build 6):** zone edge now lies on the lowest hit under each point, so it no longer climbs onto blocker boxes, fires or props (QA T4 question). Compiles and result: not checked yet.
 

@@ -339,6 +339,7 @@ async def group():
         crowd = C["U"][:n]
         for i, u in enumerate(crowd):
             place(u, ground(near(base, 250 + 40 * (i // 8), (i % 8) * 45)) or SPOT["spots"][3]); u.set_held_still(False)
+        starts = {u: pos(u) for u in crowd}
         for u in crowd: u.move_to_location(goal)
         speed(4)
         t0 = now(); end = {}; trace = {u: [] for u in crowd}
@@ -352,7 +353,7 @@ async def group():
         ends = [end[u][0] if u in end else -1 for u in crowd]
         bad = [u for u in crowd if u not in end or end[u][0] > 500]
         H.R["numbers"]["group_round%d" % rnd] = dict(n=n, ends=ends, times=[end[u][1] if u in end else -1 for u in crowd],
-            bad=[(str(u.get_nomad_name()), trace[u], [str(x) for x in lines(u, 8)]) for u in bad])
+            bad=[(str(u.get_nomad_name()), trace[u], [str(x) for x in lines(u, 8)], dict(start_to_goal_cm=round(d2(starts[u], goal)), path_ok=walk(starts[u], goal, 3.0), start_on_floor=bool(ground(starts[u])))) for u in bad])
         H.ok("group_round%d_%d_nomads_all_end_within_5_m_of_the_goal" % (rnd, n), not bad, [ends, [(str(u.get_nomad_name()), trace[u]) for u in bad]])
 
 
@@ -372,4 +373,4 @@ async def body():
             H.R["errors"].append("%s: %r | %s" % (case.__name__, e, traceback.format_exc()[-500:]))
     speed(1)
 
-H.start(body, HERE + "/qa_b13_result.json")
+H.start(body, HERE + "/qa_b13_result%s.json" % os.environ.get("NOMADS_SUFFIX", ""))

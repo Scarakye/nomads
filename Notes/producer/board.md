@@ -1,12 +1,12 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-28 01:47 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-28 04:08 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
 ## State
-- **MS4 is running** since 2026-12-27 20:59 UTC, branch `milestone/M4-campsite`: autonomous and batch mode are on until its review page is delivered or the user says stop. Targets, lanes, builds, progress: `Notes/milestones/M4-campsite.md`.
+- **MS4 is in review** since 2026-12-28, branch `milestone/M4-campsite`, build 14: all 16 targets closed, page `Notes/milestones/M4-review.html`. Not merged. Targets, assumptions, timeline: `Notes/milestones/M4-campsite.md`.
 - **MS1 and MS2 are closed** and in `main`. **MS3 is in review**, branch `milestone/M3-third-milestone`, feedback on hold: `Notes/milestones/M3-third-milestone.md`. Last build the user approved: MS2 build 3.
 - **Batch 3 and the weather panel are approved** (user, 2026-12-23: "Count them as approved").
 - **Editor slot and builds:** the lock files in `locks/` are the truth; rules: `locks.md` and `CLAUDE.md`.
@@ -15,15 +15,13 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 ## Active claims
 | Session | Owns | Status |
 |---|---|---|
-| MS4 lanes: World, Build menu, Behaviour, Search | nothing now | resting on purpose |
+| MS4 lanes: World, Build menu, Behaviour, Search | nothing now | settled |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
-| Codex Advisor | game code, MS4 test scripts (the MS4 file, "The split"), `A_Biped_Dead` and `A_Biped_Sleep` (reimport only), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | Waits for review and the final regression |
-| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Final regression on build 14. How to ask for a test: top of `Notes/qa.md` |
+| Codex Advisor | game code, MS4 test scripts (the MS4 file, "The split"), `A_Biped_Dead` and `A_Biped_Sleep` (reimport only), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | Idle, waits for the review |
+| QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Idle. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
-0. **MS4:** the user's Editor stays closed. Every lane's message carries: "Run `dash.py start` when you begin a target and `dash.py done` when it is finished, in the same turn." At every build point: one message to the Dashboard Keeper for a full update.
-   - **Build 14 is current**, in both folders. Who does what now: the MS4 file, "The split". The four Claude lanes rest on purpose, to save Claude tokens.
-   - **Order:** review of Codex's code and QA's judgement of its results → Codex fixes → art bindings (T11) → final regression, objective bugs only → review page.
+0. **MS4 review:** waits for the user's answers. Then feedback goes word for word to fresh fix sessions, with the three small points and the order that is sometimes not followed (the MS4 file, end of the Timeline). Approved: `milestones.md`, section 3, step 4. MS4 stands on MS3's branch, and MS3 isn't approved: ask about both before a merge.
 1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.

@@ -281,4 +281,4 @@ async def body():
         # a dead builder must not leave the next case short of nomads: a new PIE for each
         await H.end_pie()
 
-H.start(body, HERE + "/ms4_t12_qa_result.json")
+H.start(body, HERE + "/ms4_t12_qa_result%s.json" % os.environ.get("NOMADS_SUFFIX", ""))
