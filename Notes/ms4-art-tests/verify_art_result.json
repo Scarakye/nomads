@@ -1,0 +1,44 @@
+{
+ "checks": {
+  "place_found": "PASS",
+  "Campfire_starts_as_preview": "PASS: [['SM_Campfire_Medium'], ['MID_M_PreviewSite_0']]",
+  "Campfire_stage_1": "PASS: [['SM_SiteCampfire_01'], 0.03, []]",
+  "Campfire_stage_2": "PASS: [['SM_SiteCampfire_02'], 0.6, []]",
+  "Stockpile_starts_as_preview": "PASS: [['SM_Stockpile_Dirt'], ['MID_M_PreviewSite_0']]",
+  "Stockpile_stage_1": "PASS: [['SM_SiteStockpile_01'], 0.02, []]",
+  "Stockpile_stage_2": "PASS: [['SM_SiteStockpile_02'], 0.6, []]",
+  "stockpile_stage_has_the_size_of_its_site": "PASS: [0.645, 0.645]",
+  "shot_building_stages": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/building_stages.png",
+  "Campfire_finished_replaces_the_stage": "PASS: [[], ['SM_Campfire_Medium'], []]",
+  "Stockpile_finished_replaces_the_stage": "PASS: [[], ['SM_Stockpile_Dirt'], []]",
+  "fire_full": "PASS: [['SM_Campfire_Medium'], 'flames', [True, True], 3.0, []]",
+  "fire_low": "PASS: [['SM_Campfire_Medium_Low'], 'flames', [True, True], 0.3, []]",
+  "fire_out_flame_hidden": "PASS: [['SM_Campfire_Medium_Out'], 'flames', [False, False], 0.0, []]",
+  "fire_full_again_when_wood_arrives": "PASS: [['SM_Campfire_Medium'], 'flames', [True, True], 1.0, []]",
+  "shot_fire_low_and_out": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/fire_low_and_out.png",
+  "loose_plants_mesh": "PASS: [['SM_Loose_Plants'], []]",
+  "loose_wood_mesh": "PASS: [['SM_Loose_Wood'], []]",
+  "loose_rock_mesh": "PASS: [['SM_Loose_Rock'], []]",
+  "loose_water_mesh": "PASS: [['SM_Loose_Water'], []]",
+  "shot_loose_resources": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/loose_resources.png",
+  "builder_plays_build": "PASS: ['Building', 'A_Biped_Build', ['[0:27] Building the stockpile', '[0:27] Remembers Grass x2, Poisoned area', '[0:26] Idle for 22.5 s', '[0:26] Ordered: build the stockpile (4 m away)']]",
+  "builder_stops_afterwards": "PASS: [True, 'Idle', 'A_Biped_Stand']",
+  "sleeper_plays_sleep": "PASS: ['Sleeping', 'A_Biped_Sleep', ['[2:32] Remembers Campfire', '[2:32] Sleeping by the campfire', '[2:30] Night: going to the campfire (7 m) for 1.9 s', '[2:30] Idle for 2.9 s']]",
+  "sleeper_stays_down": "PASS: [[], 0.0]",
+  "shot_sleeping_nomad": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/sleeping_nomad.png",
+  "morning_gets_up": "PASS: ['Resting', 'A_Biped_SitDown', ['[2:32] Remembers Campfire', '[2:32] Sleeping by the campfire for 16.4 s', '[2:30] Night: going to the campfire (7 m) for 1.9 s']]",
+  "morning_does_not_slide_in_the_pose": "PASS: [0, []]",
+  "sleeper_down_again": "PASS: ['Sleeping', 'A_Biped_Sleep', ['[3:03] Sleeping by the campfire', '[3:00] Night: going to the campfire (7 m) for 3.0 s', '[3:00] Hold released', '[3:00] Cheat: held still']]",
+  "order_gets_up": "PASS: ['Resting', 'A_Biped_SitDown', ['[3:06] Tired: move waits until stamina is 50%', '[3:06] Ordered: move to target (18 m away)', '[3:03] Sleeping by the campfire for 3.1 s']]",
+  "order_does_not_slide_in_the_pose": "PASS: [0, []]"
+ },
+ "numbers": {
+  "wood_taken_by_the_out_fire": 1,
+  "morning_samples_in_pose_after_waking": 0,
+  "order_samples_in_pose_after_waking": 0
+ },
+ "errors": [
+  "zone: AttributeError(\"'InstancedStaticMeshComponent' object has no attribute 'get_num_instances'\") | ms4-art-tests/verify_art.py\", line 88, in edge\n    r = ribbons()\n  File \"F:/UnrealProjects/Nomads/Notes/ms4-art-tests/verify_art.py\", line 81, in ribbons\n    if c.get_world() == C[\"w\"] and c.get_num_instances() >= 0:\n                                   ^^^^^^^^^^^^^^^^^^^\nAttributeError: 'InstancedStaticMeshComponent' object has no attribute 'get_num_instances'. Did you mean: 'get_cull_distances'?\n"
+ ],
+ "summary": "31/31 checks passed (PIE stopped)"
+}

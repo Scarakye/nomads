@@ -1,0 +1,16 @@
+{
+ "checks": {
+  "place_found": "PASS",
+  "edge_hidden_before_menu": "PASS: (0, False, 0)",
+  "edge_shown_with_menu": "PASS: shown 114, wanted 114, before None",
+  "shot_zone_edge_day": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/zone_edge_day.png",
+  "shot_zone_edge_night": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/zone_edge_night.png",
+  "edge_follows_painting": "PASS: shown 144, wanted 144, before 114",
+  "edge_follows_erasing": "PASS: shown 164, wanted 164, before 144",
+  "edge_follows_removing_a_site": "PASS: shown 145, wanted 145, before 164",
+  "edge_hidden_after_menu_closed": "PASS: (1, False, 145)"
+ },
+ "numbers": {},
+ "errors": [],
+ "summary": "9/9 checks passed (PIE stopped)"
+}

@@ -1,0 +1,57 @@
+{
+ "checks": {
+  "place_found": "PASS",
+  "picture_fires_low_and_out": "PASS: [['SM_Campfire_Medium_Low'], ['SM_Campfire_Medium_Out']]",
+  "shot_fire_low_and_out": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/fire_low_and_out.png",
+  "shot_loose_resources": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/loose_resources.png",
+  "shot_sleeping_nomad": "PASS: F:/UnrealProjects/Nomads/nomads_v1/Saved/MS4Art/InGame/sleeping_nomad.png"
+ },
+ "numbers": {
+  "sleepers": [
+   {
+    "highest_bone_above_ground_cm": 48,
+    "screen_at_1600": [
+     800,
+     574
+    ],
+    "from_deg": 0,
+    "state": "Sleeping",
+    "nomad_to_fire_cm": 260,
+    "closest_bone_to_fire_cm": 220
+   },
+   {
+    "highest_bone_above_ground_cm": 48,
+    "screen_at_1600": [
+     868,
+     713
+    ],
+    "from_deg": 120,
+    "state": "Sleeping",
+    "nomad_to_fire_cm": 260,
+    "closest_bone_to_fire_cm": 220
+   },
+   {
+    "highest_bone_above_ground_cm": 48,
+    "screen_at_1600": [
+     732,
+     713
+    ],
+    "from_deg": 240,
+    "state": "Sleeping",
+    "nomad_to_fire_cm": 260,
+    "closest_bone_to_fire_cm": 220
+   }
+  ],
+  "fire_radius_cm": 91,
+  "edge_over_water": [
+   {
+    "pond": "BP_Water_C_0",
+    "edge_points_inside": 36,
+    "edge_z": -92.0,
+    "surface_z": 66.0
+   }
+  ]
+ },
+ "errors": [],
+ "summary": "5/5 checks passed (PIE stopped)"
+}

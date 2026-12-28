@@ -1,0 +1,17 @@
+{
+ "DA_NomadsCamp": {
+  "zone_edge_material": null,
+  "campfire_low_mesh": null,
+  "campfire_out_mesh": null,
+  "loose_meshes": {},
+  "campfire_stage_meshes": [],
+  "stockpile_stage_meshes": [],
+  "ghost_material": "/Game/Nomads/Environment/MS4/Build/M_PreviewSite.M_PreviewSite"
+ },
+ "BP_NomadsUnit": {
+  "build_animation": null,
+  "sleep_animation": null,
+  "collapsed_animation": "/Game/Nomads/Biped/Animations/A_Biped_Distress.A_Biped_Distress",
+  "dead_animation": "/Game/Nomads/Biped/Animations/A_Biped_Dead.A_Biped_Dead"
+ }
+}

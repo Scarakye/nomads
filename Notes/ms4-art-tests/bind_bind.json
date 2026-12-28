@@ -1,0 +1,52 @@
+{
+ "mode": "bind",
+ "before": {
+  "DA_NomadsCamp": {
+   "zone_edge_material": null,
+   "campfire_low_mesh": null,
+   "campfire_out_mesh": null,
+   "loose_meshes": {},
+   "campfire_stage_meshes": [],
+   "stockpile_stage_meshes": [],
+   "ghost_material": "/Game/Nomads/Environment/MS4/Build/M_PreviewSite.M_PreviewSite"
+  },
+  "BP_NomadsUnit": {
+   "build_animation": null,
+   "sleep_animation": null,
+   "collapsed_animation": "/Game/Nomads/Biped/Animations/A_Biped_Distress.A_Biped_Distress",
+   "dead_animation": "/Game/Nomads/Biped/Animations/A_Biped_Dead.A_Biped_Dead"
+  }
+ },
+ "dirty_after_load": [],
+ "saved_camp": true,
+ "saved_unit": true,
+ "after": {
+  "DA_NomadsCamp": {
+   "zone_edge_material": "/Game/Nomads/Environment/MS4/Build/M_ZoneEdge.M_ZoneEdge",
+   "campfire_low_mesh": "/Game/Nomads/Environment/MS4/Campfire/SM_Campfire_Medium_Low.SM_Campfire_Medium_Low",
+   "campfire_out_mesh": "/Game/Nomads/Environment/MS4/Campfire/SM_Campfire_Medium_Out.SM_Campfire_Medium_Out",
+   "loose_meshes": {
+    "PLANTS": "/Game/Nomads/Environment/MS4/Loose/SM_Loose_Plants.SM_Loose_Plants",
+    "WOOD": "/Game/Nomads/Environment/MS4/Loose/SM_Loose_Wood.SM_Loose_Wood",
+    "ROCK": "/Game/Nomads/Environment/MS4/Loose/SM_Loose_Rock.SM_Loose_Rock",
+    "WATER": "/Game/Nomads/Environment/MS4/Loose/SM_Loose_Water.SM_Loose_Water"
+   },
+   "campfire_stage_meshes": [
+    "/Game/Nomads/Environment/MS4/Build/SM_SiteCampfire_01.SM_SiteCampfire_01",
+    "/Game/Nomads/Environment/MS4/Build/SM_SiteCampfire_02.SM_SiteCampfire_02"
+   ],
+   "stockpile_stage_meshes": [
+    "/Game/Nomads/Environment/MS4/Build/SM_SiteStockpile_01.SM_SiteStockpile_01",
+    "/Game/Nomads/Environment/MS4/Build/SM_SiteStockpile_02.SM_SiteStockpile_02"
+   ],
+   "ghost_material": "/Game/Nomads/Environment/MS4/Build/M_PreviewSite.M_PreviewSite"
+  },
+  "BP_NomadsUnit": {
+   "build_animation": "/Game/Nomads/Biped/Animations/A_Biped_Build.A_Biped_Build",
+   "sleep_animation": "/Game/Nomads/Biped/Animations/A_Biped_Sleep.A_Biped_Sleep",
+   "collapsed_animation": "/Game/Nomads/Biped/Animations/A_Biped_Distress.A_Biped_Distress",
+   "dead_animation": "/Game/Nomads/Biped/Animations/A_Biped_Dead.A_Biped_Dead"
+  }
+ },
+ "still_dirty": []
+}

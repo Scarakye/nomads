@@ -13,21 +13,40 @@ The [new poses](../nomads_v1/Saved/MS4Art/PoseRevision/PoseComparison.png) keep 
 
 [Live Unreal deaths](../nomads_v1/Saved/MS4Art/PoseRevision/Install/views.png) · [reload and measurements](../nomads_v1/Saved/MS4Art/PoseRevision/Install/verify.json). Only `A_Biped_Dead` and `A_Biped_Sleep` were saved. Build 12, 54 meshes, no root drift. The staged Gym check used native ears and flat ground. All three went from distress to dead without clipping. With the 2.15 cm capsule offset, Cat, Dog and Rabbit face gaps measured 5.39, 0.49 and 5.54 cm. Some paws and shorter muzzles visibly clear the floor at 5°. A single head position leaves room for the Dog muzzle and the widest headsets. Sleep was checked from reloaded poses only. No slot assignments or changes to Collapse.
 
-**Part 7 · original sleep proof, 27 December.** The [original reload](../nomads_v1/Saved/MS4Art/Sleep/Install/verify.json) and [gameplay test](../nomads_v1/Saved/handover/T10/verify_t10_b11.json) predate the pose revision above. Gameplay used the seated fallback. Both versions play once over 2.4 s, then hold. Check the blend into standing after assignment.
+**Part 7 · original sleep proof, 27 December.** The [original reload](../nomads_v1/Saved/MS4Art/Sleep/Install/verify.json) and [gameplay test](../nomads_v1/Saved/handover/T10/verify_t10_b11.json) predate the pose revision above. Gameplay used the seated fallback. Both versions play once over 2.4 s, then hold. In play with the revised pose, a sleeper gets up in the morning and for an order without sliding.
 
 [Offline Cat animation](../nomads_v1/Saved/MS4Art/Sleep/A_Biped_Sleep.gif) · [Cat, Dog and Rabbit at 8, 25 and 36 m](../nomads_v1/Saved/MS4Art/Sleep/PlayView.png) · [FBX checks](../nomads_v1/Saved/MS4Art/Sleep/validation.json). The head rests between curled paws. The shared rig has fixed eyes. Check that it reads as sleep beside a collapsed nomad, especially at far zoom. The GIF repeats for inspection. The Blender camera uses 55° pitch and a 60° horizontal field of view. Colours and shadows are illustrative.
 
-Offline production for parts 1–5 ran 27 December 2026, 21:00–21:11 UTC. Source art, scripts and checks stay in [Saved/MS4Art](../nomads_v1/Saved/MS4Art/). At 21:16 UTC the Producer cleared import of the 17 new assets after Behaviour and World finish their Editor visits. The owning lanes connect each piece only after its gameplay target passes QA. Empty slots keep their existing fallback.
+Offline production for parts 1–5 ran 27 December 2026, 21:00–21:11 UTC. Source art, scripts and checks stay in [Saved/MS4Art](../nomads_v1/Saved/MS4Art/). At 21:16 UTC the Producer cleared import of the 17 new assets after Behaviour and World finish their Editor visits. Empty slots keep their existing fallback.
 
 The import specialist saved all **17 new assets for parts 1–5** in the real project and reloaded them in a fresh rendered Editor. See the [package list](../nomads_v1/Saved/MS4Art/Install/packages.txt) and [reload receipt](../nomads_v1/Saved/MS4Art/Install/verify-before-212109.json). No binding, gameplay or level changes.
 
-**Part 6 · zone edge.** World passed its own 14 checks. The Producer cleared import at 21:36 UTC. The specialist saved and reloaded [M_ZoneEdge](../nomads_v1/Saved/MS4Art/Edge/verify.json) in the real project and released the Editor at 21:40:35 UTC. World owns the connection to `ZoneEdgeMaterial` after independent QA.
+**Part 6 · zone edge.** World passed its own 14 checks. The Producer cleared import at 21:36 UTC. The specialist saved and reloaded [M_ZoneEdge](../nomads_v1/Saved/MS4Art/Edge/verify.json) in the real project and released the Editor at 21:40:35 UTC.
 
-**T11 readiness, 28 December 00:00 UTC.** All [19 package hashes](../nomads_v1/Saved/handover/T11/readiness_b11.json) match in both folders. Parts 1–6 are already tracked, including all eleven under ignored `Build/` folders. Only `nomads_v1/Content/Nomads/Biped/Animations/A_Biped_Sleep.uasset` is new for the Producer to include. The menu loads its five textures by path and World recorded the T2 preview assignment. The saved camp package contains the preview name and lacks the edge name. T11 stays open for World's edge assignment after T4 QA and a live check of the joins, menu toggle and terrain. No bindings made in this handover.
+## Bound in the game (T11, 28 December, build 13)
+
+All art slots are filled. Saved, reloaded in a fresh Editor and checked in play in the Gym: 39 of 39 checks ([main](ms4-art-tests/verify_art_result.json), [zone edge](ms4-art-tests/verify_art_zone.json)). Not yet committed, not judged by the user.
+
+| Asset · slot | Bound now | Old value (to undo) |
+|---|---|---|
+| DA_NomadsCamp · ZoneEdgeMaterial | M_ZoneEdge | empty |
+| DA_NomadsCamp · CampfireLowMesh, CampfireOutMesh | SM_Campfire_Medium_Low, _Out | empty |
+| DA_NomadsCamp · LooseMeshes (Plants, Wood, Rock, Water) | SM_Loose_* per type | empty |
+| DA_NomadsCamp · CampfireStageMeshes, StockpileStageMeshes | SM_SiteCampfire_01 and 02, SM_SiteStockpile_01 and 02 | empty |
+| DA_NomadsCamp · GhostMaterial | M_PreviewSite (bound before T11) | unchanged |
+| BP_NomadsUnit · BuildAnimation, SleepAnimation | A_Biped_Build, A_Biped_Sleep | empty |
+
+`CollapsedAnimation` stays A_Biped_Distress and `DeadAnimation` stays A_Biped_Dead. Old values: [values_before.json](ms4-art-tests/values_before.json). Scripts: [bind.py](ms4-art-tests/bind.py), [verify_art.py](ms4-art-tests/verify_art.py), run with [run.ps1](ms4-art-tests/run.ps1).
+
+**Open points from play** ([pictures](../nomads_v1/Saved/MS4Art/InGame/)):
+- The zone edge disappears over water. Its points there sit at height -92 cm, under the pond surface at 66 cm. Code places them on the lowest thing hit (`UNomadsCampsite::OnGround`).
+- Stockpile stages 1 and 2 look almost the same from the normal zoom: only the amount of dirt differs.
+- A sleeper is lying (highest bone 48 cm, 260 cm from the fire) but is hard to read as asleep at night in the firelight.
+- Low and full fire were not compared in wind. The dog paw on uneven ground was not checked.
 
 ## Imported assets and owner checks
 
-Paths start at `/Game/Nomads/`. All material and mesh assignments to gameplay slots belong to the named owners after QA.
+Paths start at `/Game/Nomads/`. All slots are assigned (see above).
 
 | Owner | Paths and checks |
 |---|---|
@@ -36,7 +55,7 @@ Paths start at `/Game/Nomads/`. All material and mesh assignments to gameplay sl
 | World and Search | `Environment/MS4/Campfire/SM_Campfire_Medium_{Low,Out}`. Both 182 cm across. Keep gameplay bounds and clear any inherited material overrides. |
 | World | `Environment/MS4/Loose/SM_Loose_{Plants,Wood,Rock,Water}`. Use unit scale. Each pickup has one convex hull. |
 | World, Build menu and Search | `Environment/MS4/Build/M_PreviewSite`, `SM_SiteCampfire_{01,02}`, `SM_SiteStockpile_{01,02}`. Use the preview until first work or delivery, then switch to the stage's own material. Preserve selection through gaps. |
-| World | `Environment/MS4/Build/M_ZoneEdge`. Set `DA_NomadsCamp.ZoneEdgeMaterial` after T4 passes QA. No new mesh or code required. |
+| World | `Environment/MS4/Build/M_ZoneEdge`. Bound to `DA_NomadsCamp.ZoneEdgeMaterial`. |
 
 ## Zone edge in Unreal · 21:37–21:41 UTC
 
@@ -46,15 +65,15 @@ Paths start at `/Game/Nomads/`. All material and mesh assignments to gameplay sl
 
 The two overlapping sites produced a single outer boundary. The Gym test drew all 128 segments from `GetZoneEdge` on a temporary instanced mesh with the map revealed and clear weather. The test used 55° pitch at 8, 25 and 36 m. At 25 m the gold strokes raised median brightness by 46.5 at noon and 137.5 at midnight on a 0–255 scale. The spaces between strokes changed by 0 and 0.7 respectively. The dark border helps on pale ground. At 36 m in daylight the line is finer and easier to lose around campfire light.
 
-Two joins in the supplied geometry had 39 and 46 cm of open space. They blend with the 58 cm dash gaps in this example. After binding, check painted corners, terrain slopes, joins during edits and movement, and that closing Build hides the line. This test did not exercise those gameplay paths.
+Two joins in the supplied geometry had 39 and 46 cm of open space. They blend with the 58 cm dash gaps in this example. In play the line follows painting, erasing and removing a site, and hides when Build closes. Terrain slopes are still unchecked.
 
 ## Build 2 visual checks
 
 [Comparison](../nomads_v1/Saved/MS4Art/Visual/CampsiteChecks.png) · [staged PIE receipt](../nomads_v1/Saved/MS4Art/Visual/verify.json) · [pixel measurements](../nomads_v1/Saved/MS4Art/Visual/metrics.json). On 27 December at 21:24–21:25 UTC the test copy matched all 17 package hashes. These were temporary examples in the Gym, with the map revealed, clear weather and no wind. The Editor closed and the specialist released the lock at 21:25:43.
 
 - **Placement.** The material compiled and rendered at 55° from 8 m and 25 m. Green, pale blue and striped red stayed distinct at noon and midnight. At 25 m the centre of the marked site averaged 176 against 153 on the ground at noon and 136 against 13 at midnight (image brightness out of 255). Its white selection outline used stencil 251 both times. The noon before/after pair shows the change. The midnight baseline still had the environment selected because clearing nomads does not clear an environment selection. The comparison omits that baseline. The script now clears both for future runs.
-- **Low fire.** Half-scale flame and embers touched the low hearth with the original effect position in three side views. Keep that position. Lowering both by 23 cm gave no clear benefit. The flame still looks tall. Compare full and low in wind with actual light changes and check the out state after binding.
-- **Still to test.** The HUD, live site selection, erase brush, hidden ground, placement, resource pickup, fuel and animation transitions depend on gameplay bindings. The captures do not establish those results.
+- **Low fire.** Half-scale flame and embers touched the low hearth with the original effect position in three side views. Keep that position. Lowering both by 23 cm gave no clear benefit. The flame still looks tall. Full, low and out switch correctly in play. Compare full and low in wind.
+- **Still to test.** The HUD, live site selection, erase brush and hidden ground. These captures predate the bindings.
 
 ## Production references
 
