@@ -23,17 +23,19 @@ Your eye:    does placing feel good?
 Don't:       a marked site gives no light and stores nothing yet; generated campfires and stockpiles stay in the Gym.
 Result:      needs your eye
 
-### T3 · A journey starts with nothing built · Must | testing
+### T3 · A journey starts with nothing built · Must | closed
 Player sees: "When I start a journey, six nomads stand in the middle of the region", with no campfire and no stockpile. The same in every region the tribe enters for the first time.
 Done when:   checked on 50 generated regions: no site, nomads near the middle on walkable ground, water and plants reachable; without a stockpile nomads keep their load and nobody gets stuck; without a fire they get through the first night.
 Your eye:    is it clear what to do first?
 Don't:       no tutorial.
+Result:      needs your eye
 
-### T4 · The campsite zone · Must | testing
+### T4 · The campsite zone · Must | closed
 Player sees: "When I place a campfire or a stockpile, a zone appears around it."
 Done when:   a circle around each (radius 15 m*); circles that touch become one zone; every site has its own from the moment it is designated, however many there are; the edge shows while the Build menu is open.
 Your eye:    is the zone easy to see, day and night?
 Don't:       the zone is never a wall.
+Result:      needs your eye
 
 ### T5 · Mark the zone yourself · Must | closed
 Player sees: "When I choose 'Campsite zone', I paint the area that belongs to it, and I can erase it."
@@ -72,11 +74,12 @@ Done when:   the 2 wood of the build cover the first day; each further day (20 m
 Your eye:    do you notice in time that a fire is running low?
 Don't:       a fire doesn't collect more than it needs for the next day*.
 
-### T14 · Search for missing rock and wood · Must | testing
+### T14 · Search for missing rock and wood · Must | closed
 Player sees: "If there is no rock or wood in the campsite, nomads leave it to explore, discover the resources, and then gather and use them."
 Done when:   material inside the zone or in a stockpile is used first; none there: a nomad goes to a place it remembers, else it explores unseen ground until it sees some; it never walks straight to a resource nobody has discovered; afterwards it returns to the zone; nothing in the whole region: it stops after a while and the log says so.
 Your eye:    does the search look like exploring, not like wandering lost?
 Don't:       exploring only for a site or a fire (GDD: exploring by personality comes later).
+Result:      needs your eye
 
 ### T15 · Remove a site · Must | testing
 Player sees: "When I remove a stockpile that contains resources, they remain as loose objects on the ground."
@@ -172,6 +175,7 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - T2: "ground the nomads see or remember" = seen now, or within 5 m of a remembered resource. Bare ground they walked over and left goes black and takes no site. For the review (QA Q14).
 - T2: a click on a spot that isn't allowed does nothing and the tool stays on, so the player can click again. For the review (QA Q15).
 - T5: with no site and nothing painted there is no zone, and everywhere counts as inside. So a first painted patch without a site is the whole zone, and nomads live in it. For the review (QA Q16).
+- T8: "the zone ends" means that no site circle and no painted ground is left. The rule "no zone = inside everywhere" (T5) then holds in the new region too. For the review (QA Q16).
 - Closed on 2026-12-27, the user's answers are under "Briefs".
 
 ## Timeline
@@ -286,6 +290,12 @@ Nomads that explore by themselves · permanent buildings · regions that become 
 - 01:00 Old regression by Codex on build 11 finished 00:59:57, 984/1022 passed, 37 failed, 1 skipped (morph.off_all_original). All 31 receipts fresh, no script exceptions. `Saved/handover/Step5/Regression/audit_b11.json` and `triage_b11.json`. Red by script: batch3: haul_bands, exhausted_walker_rests_then_resumes_at_50, order_breaks_watching | gather_anim: gather_Rabbit_WOOD | ms2_anat_t20: t20_150_random_rolls_never_give_wings | ms2_anat_t21: t21_no_nomad_has_wings, t21_gym_same_class_counts_as_before, t21_gym_same_placed_actors_in_the_same_places | ms2_anim: call_cDog_tRabbit_bDog_empty_handed_nomad_waits_and_calls, call_cDog_tRabbit_bDog_call_asks_for_looping_call_clip, call_cDog_tRabbit_bDog_mesh_plays_call_clip_the_whole_time, call_cDog_tRabbit_bDog_call_attracts_the_nomad_out_of_sight, call_cDog_tRabbit_bDog_caller_stops_calling_when_help_comes, call_cDog_tRabbit_bDog_helper_helper_reached_the_hand_over, call_cRabbit_tDog_bRabbit_empty_handed_nomad_waits_and_calls, call_cRabbit_tDog_bRabbit_call_asks_for_looping_call_clip, call_cRabbit_tDog_bRabbit_mesh_plays_call_clip_the_whole_time, call_cRabbit_tDog_bRabbit_call_attracts_the_nomad_out_of_sight, call_cRabbit_tDog_bRabbit_caller_stops_calling_when_help_comes, call_cRabbit_tDog_bRabbit_helper_helper_reached_the_hand_over, break_Dog_dead_target_keeps_dead_pose_beside_a_helper, break_Dog_target_dies_mid_hand_over_helper_leaves_rescue_clip, break_Rabbit_dead_target_keeps_dead_pose_beside_a_helper, break_Rabbit_target_dies_mid_hand_over_helper_leaves_rescue_clip | ms2_art_t15_fire: t15_present_Small_fire_keeps_flame_sprites_and_mesh, t15_present_Medium_fire_keeps_flame_sprites_and_mesh, t15_present_Large_fire_keeps_flame_sprites_and_mesh | ms2_art_t16_markers: t16_all_19_markers_and_4_reed_groups_exist | ms2_t4: without_anything_it_waits_close_by_and_calls, a_nomad_that_hears_the_call_comes, it_stops_calling_when_help_is_on_the_way, the_one_that_heard_it_rescues, too_far_to_hear, ordered_without_anything_goes_and_calls | ms2_t5_list: t5_click_pans_to_the_body | t3_t4: t4_ordered_away_another_starts_within_2s | t5t6_other: t6_deliver_order_is_dropped_partway_bag_unchanged.
 - 01:00 waiting tests done. Test lock released, no Editors. QA to review red and doubtful checks including order_breaks_watching. No Codex implementation in progress.
 - 01:01 Claude is back after 2 h 20 min (limit from about 22:40 to 01:00). Codex handed back T16, T13, T9, T10, all its locks are released. Build 11 is committed as `2e00d09`: not reviewed, not judged by QA. Old checks on build 11: `Saved/handover/Regression/audit_b11.json` and `triage_b11.json`. New split: "Lanes".
+- 01:03 The user gave Codex a brief for the dead and sleeping poses ("Briefs"). Codex revises both clips offline next to the T16 fix, then reimports them between two builds. Real project: Codex (builds, imports, its retests). Test copy: QA first, Codex only when QA is not using it.
+- 01:03 Claude's review of build 11's code: no certain bug, no conflict, no lost values. Three suspicions, not yet sent to Codex (they go together with QA's bugs), each to be confirmed before it is fixed: (1) T13, `RTS/NomadsUnitSites.cpp:364`: if the fire job ends while the builder is gathering, resting or eating, leftover wood may never go to storage · (2) T10, `RTS/NomadsUnitSites.cpp:138`: `CanBePickedForSite` doesn't exclude Sleeping, so a rested sleeper may be picked for site work at night · (3) T9, `AI/NomadsSiteNodes.cpp:533`: by day, with every warm place taken, a cold nomad may drop its work about every 30 s and give up again.
+
+- 01:05 Build 12 succeeded in 48 s, real project. T16 urgent hunger and thirst searches each restarted twice in 7 s on build 11. Added a light-rule guard in NomadsUnit.cpp and testing again. QA lock kept test copy at 11.
+- 01:17 QA's verdicts on build 11 (`Notes/qa.md`, "MS4 VERDICTS"). Passed and closed: T3, T4, T14. Passed, open until Codex has checked the review's suspicion: T9, T10, T13. Passed with one gap: T12 (nobody proved that a bored builder is replaced). T16: only the light and searching bug is left, seen at night in a nomad that remembers no food. Not proven, because the test setups broke: T6, T7, T8, T15. Old checks (984 of 1022): no new bug. Sent to Codex in one message: the bugs, the three suspicions, the setups, the art bindings.
+- 01:17 The four resting Claude lanes are settled, so that the stall check no longer counts their old limit error as a stall.
 
 ## Ideas
 None yet.
@@ -294,6 +304,9 @@ None yet.
 **User, 2026-12-27 at 23:38 UTC:** "I don't need gameplay based stats right now, because the game is still developing a lot towards its next milestone. You can streamline testing to only look for objective bugs"
 
 **User, 2026-12-27 during the Claude limit:** "You can also take targets that aren't started yet"
+
+**The user to Codex, 2026-12-28, about 01:00 UTC (T10, and the dead pose):** "The "dead" pose should very flat with limbs splayed and face flat on the floor (face down or to the side). The "sleeping" pose should be curled up, looking comfortable, relaxed and on its side"
+Scope: new versions of `A_Biped_Dead` and `A_Biped_Sleep`, same names. `A_Biped_Collapse` stays. `A_Biped_Sleep` is bound only after T10 has passed. For the review: both poses, "your eye".
 
 For all targets: `Notes/design-briefs.md`, "Campsite zone and Build menu (2026-12-27)", the user's words unchanged.
 The user, 2026-12-27: "Forget the MS3 feedback for now, we'll move on to something different. I'd like you to read the new GDD file, specifically the sections called 'Game Loops' and 'Campsite Zone'. From that analysis, get the Designer to update the design bible and show me the plan for what to implement in the next milestone to achieve these targets."

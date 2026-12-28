@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-28 01:01 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-28 01:03 UTC.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
@@ -17,7 +17,7 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 |---|---|---|
 | MS4 lanes: World, Build menu, Behaviour, Search | nothing now | resting on purpose |
 | Build Manager | `Tools/Build/`, `Notes/build-manager.md`, `Notes/build-tests/` | The last .exe is made from build 14, 5/5. Idle |
-| Codex Advisor | game code, MS4 test scripts, `DA_NomadsCamp`, the nomad's animation slots (the MS4 file, "The split"), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | MS4 bugs, T11 |
+| Codex Advisor | game code, MS4 test scripts, `DA_NomadsCamp`, the nomad's animation slots (the MS4 file, "The split"), `A_Biped_Dead` and `A_Biped_Sleep` (reimport only), `Notes/art-*.md`, `Notes/look-dev.md`, `NomadsDiscovery.*`, `NomadsTimeWeather.*` | MS4 bugs, T11 |
 | QA (standing) | `Notes/qa.md`, `.claude/skills/qa/`, `Notes/qa-harness/`, every `Notes/*-tests/` folder except `ms1-art-tests` | Waits for the first MS4 requests. How to ask for a test: top of `Notes/qa.md` |
 
 ## Next steps
