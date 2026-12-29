@@ -6,7 +6,7 @@ Agreed 2026-12-19. Status: built and in use. This is the first-version plan (its
 ## Decisions (user)
 - **Tech:** StateTree, authored in the StateTree editor. C++ only adds new building blocks (tasks/conditions).
 - **First states (nomads):** Idle, Moving (ordered), Wandering, Resting.
-- **Orders vs autonomy:** a player order always wins and interrupts any state at once. No order queue yet. (Since then: a tired or exhausted nomad keeps one order waiting until it has rested, and a collapsed one ignores orders: `Notes/nomad-behaviour.md`.)
+- **Orders vs autonomy:** a player order takes priority over autonomous work, including site work. Rest and rescue hand-over can defer an order, and collapsed nomads ignore orders. See `Notes/nomad-behaviour.md`.
 - **Reuse:** animals, enemies/raiders and caravans/pack beasts will use the same system with their own trees.
 
 ## Architecture
@@ -15,7 +15,7 @@ Agreed 2026-12-19. Status: built and in use. This is the first-version plan (its
   unit type's Blueprint (`BP_NomadsUnit` → `ST_Nomad`). No tree set = old behaviour (orders move directly).
 - **Orders:** `ANomadsUnit::MoveToLocation(Goal)` stores the goal and sends the StateTree event `Unit.Order.Move`.
   The tree's root has "On Event Unit.Order.Move → Moving", so it interrupts any child state.
-- **Current state:** each state runs the task *Unit: Set State* with a tag (`Unit.State.*`). The unit stores it,
+- **Current state:** each state runs the task *Unit: Set State* with a tag (`Unit.State.*`). Tasks for Building, Searching and AtFire set their own tags. The unit stores the current tag,
   can show it on a text label above its head (`bShowStateLabel`, unticked on `BP_NomadsUnit`: the HUD's overhead bars show the task instead) and fires the Blueprint hook `OnUnitStateChanged`.
 - **Stamina:** drains while the unit walks (`StaminaDrainPerSecond`), refills only in Resting (`StaminaRegenPerSecond`).
   Tired = stamina ≤ `TiredFraction` × `MaxStamina`.
@@ -53,7 +53,7 @@ Root — transition: On Event `Unit.Order.Move` → Moving
 - `ST_Nomad` was built by Python script (StateTree editing API), not by hand. To rebuild/inspect it, see lessons in
   `Notes/unreal-mcp-lessons.md` section 3.
 - Root transition: On Event `Unit.Order.Move` → Moving. Idle's Delay = 3 ± 1 s. Wander 300–800 cm.
-- `BP_NomadsUnit` → Unit State Tree = `ST_Nomad`. Stamina defaults: max 100, drain 10/s, regen 5/s, tired at 25 %.
+- `BP_NomadsUnit` → Unit State Tree = `ST_Nomad`. Stamina defaults: max 100, drain 0.4/s, regen 1.25/s, tired at 25 %.
   ≈ 7.5 s of walking makes a unit tired; a full rest takes 20 s.
 
 ## Gathering (agreed 2026-12-19)
@@ -64,13 +64,13 @@ Decisions (user):
 - LMB click a resource = inspect (label shows its type; proof of concept). Clicking a resource deselects nomads.
 - RMB a resource with nomads selected = gather order. RMB ground = move (cancels the gather job).
 - Gathering: stand next to it, +1 unit every `GatherSecondsPerUnit`, drains stamina (`GatherStaminaDrainPerSecond`).
-- Carrying: **several types at once**, count per type, shared limit `CarryCapacity` (10, see "Carry capacity and drop-off"). The HUD Character Panel shows "Hauling: ..." (the old label above the nomad is off with `bShowStateLabel`).
+- Carrying: **several types at once**, count per type, shared limit `CarryCapacity` (3, see "Carry capacity and drop-off"). The HUD Character Panel shows "Hauling: ..." (the old label above the nomad is off with `bShowStateLabel`).
 - Tired while gathering → Resting → **back to the same resource** if it still exists, else Idle.
-- Wandering nomads gather any resource within `ResourceSightRadius` (default 500 cm), nearest first.
+- Wandering nomads can gather a nearby eligible resource, subject to zone and light rules. `ResourceSightRadius` (500 cm) is the fallback when there is no discovery actor.
 
 ST_Nomad additions:
 - Root: On Event `Unit.Order.Gather` → Gathering.
-- **Gathering** (Set State Gathering; On Tick Is Tired → Resting)
+- **Gathering** (Set State Gathering; rest under the current Should Rest rules)
   - **Approach**: Unit: Move To Resource. Succeeded → Harvest; Failed → Idle.
   - **Harvest**: Unit: Harvest. Completed → Idle.
 - Resting: On Completed + Has Gather Job → Gathering; else → Idle.
@@ -84,7 +84,7 @@ Level: 5 placeholder rocks (`Res_Rock_*`) near the spawn in `Lvl_Gym`.
 
 Status (2026-12-19): built and compiled; `ST_Nomad` updated (read back, compiles); `BP_NomadsResource` created;
 rocks `Res_Rock_1..5` placed (amounts 5/8/12/20/30, ~9–13 m from the PlayerStart), level saved. Not yet playtested.
-Gathering defaults (code): 60 s per unit, 5 stamina/s, sight 500 cm, reach 60 cm (since MS2 T2 reach is the real gap to the resource's edge).
+Gathering defaults (code, before personal pace): 180 s per unit, 0.4 stamina/s, sight 500 cm, reach 60 cm (since MS2 T2 reach is the real gap to the resource's edge).
 
 ## Resource Blueprints (2026-12-19)
 Children of `BP_NomadsResource`, in `/Game/Nomads/Blueprints/Resources`. Type, amount and size (actor scale) are tuneable per instance.
@@ -105,7 +105,7 @@ Note: emptying BP_Water removes the whole lake. `GYM_Water_POI_*` cylinders are 
 
 ## Carry capacity and drop-off (agreed 2026-12-19)
 Decisions (user):
-- `CarryCapacity` per nomad: **one shared total** across all types (default 10).
+- `CarryCapacity` per nomad: **one shared total** across all types (default 3).
 - Full → walk to the **nearest resource patch**, drop everything, then **return to the same resource** if it still exists, else Idle.
 - **Partial loads are kept** (only full bags are delivered).
 - One patch in `Lvl_Gym`, beside the spawn. Code supports several (nearest wins).
@@ -120,11 +120,11 @@ Design:
   Succeeded + Has Gather Job → Approach, else → Idle), **Approach** (Set State Gathering + Move To Resource),
   **Harvest** (Set State Gathering + Harvest; Completed + Is Carry Full → Deliver, else → Idle). Harvest stops when full.
 - New blocks: task *Unit: Drop Off*, condition *Unit: Is Carry Full*; tag `Unit.State.Delivering`.
-Stockpiles are also where nomads eat, drink and pick up supplies (`ANomadsResourcePatch::Withdraw`); the map now has two.
+Stockpiles are also where nomads eat, drink and pick up supplies (`ANomadsResourcePatch::Withdraw`). Generated maps start with none.
 Status (2026-12-19): built and compiled. `BP_ResourcePatch` (Pile Class = `BP_ResourcePile`) and `BP_ResourcePile` in
 `/Game/Nomads/Blueprints/Resources`; `Res_Patch_1` placed at (-4400, -650) beside the spawn, folder Gym/Resources.
 ST_Nomad Gathering restructured as above (read back, compiles); the Gathering parent no longer has its own Set State.
-Not yet playtested. If there is no patch in a level, full nomads can't deliver and drop back to Idle.
+If no site needs the load and no stockpile can take it, nomads keep the load. See `Notes/campsite-behaviour.md` for site delivery and leftovers.
 
 ## Pile slots (agreed + built 2026-12-19)
 Decisions (user): auto ring + draggable slots; a type takes the **first free slot**; piles are **capped** (overflow
@@ -147,13 +147,12 @@ full size at the start amount → `MinShrinkScale` (code default 0.4, was 0.2 un
 Not yet playtested.
 
 ## Crowded gathering + resting label (built 2026-12-19)
-- Not a bug: a **tired** nomad given a gather order goes straight to Resting (ST_Nomad Gathering → OnTick IsTired),
-  then walks to the resource. The Resting label now shows `next: gather <Type>` / `next: deliver` / `next: idle`
+- A **tired** nomad can queue a gather order until it reaches the gather rest target. The Resting label shows `next: gather <Type>` / `next: deliver` / `next: idle`
   (same rule as the arrows out of Resting; refreshed every frame while resting).
 - Fix: Move To Resource picks the **nearest free spot** from a ring around the resource (8–48 spots, ~2.5 unit widths
   apart, plus the spot straight towards the unit). Spots claimed (`ANomadsUnit::SetStandPoint`) or stood on by other
   nomads on the same resource are avoided. Blocked (walk ended short, or no progress for `StuckSeconds` = 1 s) →
-  pick a new free spot, up to `MaxRetries` = 4, then drop the job. Drop Off frees the claimed spot.
+  pick a new free spot, up to `MaxRetries` = 4. Current crowded-job rules can wait or watch instead of dropping the order. Drop Off frees the claimed spot.
 Not yet playtested.
 - Fix (Live Coding, 2026-12-19): "stuck" now means no progress toward the unit's **own claimed spot** (walking around
   a rock kept the distance to the rock the same, so circling nomads burned their retries). A nomad that arrives early

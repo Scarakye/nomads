@@ -1,55 +1,36 @@
-# Nomad behaviour (round 2)
+# Nomad behaviour
 
-**Batch 2 (session behaviour-1, 2026-12-21): gathering 60 s, haul slowdown, new stamina/rest rules, eat/drink at resources. See "Batch 2" at the end.**
+Status: **MS4 campsite behaviour is built and through QA on build 14.** See `Notes/qa.md` for the final regression.
+`Notes/campsite-behaviour.md` covers site orders, the zone, evenings, warmth and sleep. `Notes/campsite-search.md` covers discovery for needs, rescue and building.
+This note keeps the earlier decisions and interfaces. Current tuning is in `Notes/tuning-values.md`.
 
-Session nomad-behaviour, started 2026-12-20. Status: **built, committed and part of MS1 (closed 2026-12-23).** The MS3 sections at the top describe the present state and win over everything below; below them, later sections replace earlier ones.
-Builds on `Notes/nomad-survival.md` (round 1: eat, drink, supplies, give / request). Numbers are placeholders.
-
-# MS3 state (read this first)
-**Done:** build 1 and build 2 (01:37 UTC): T1 to T6 and all headers. `ST_Nomad` has the state Leaving (compiled, saved 2026-12-24 01:39).
-**Built (build 8, 2026-12-24 04:04 UTC, reviewed, no findings):** T22 packing ("T22 as built") · two review fixes: a new job's roll clears an old boredom timer (T2); a rescue source a helper couldn't reach is only used when there is no other (T3, `MarkRescueSourceFailed`) · a crowded stockpile walk no longer gives up after 4 s.
-**Checked:** `BP_NomadsUnit` overrides no T4 default (name search in the asset). No urgent meal interrupts `Rescuing`, so a helper doesn't flip.
-**Also built:** T14, T15 ("T14, T15 as built").
-**Soak (build 9, 2026-12-24):** `soak_t4.py` 4/4: 12 nomads, 2.01 days, 0 deaths, 0 collapses, 3 food/water units used each. Stored at the end: water 8, plants 0, wood 18, rock 18. One "Couldn't reach the stockpile" (Wren), delivered on the retry 1.4 s later. Script fixed for 12 nomads (job list repeats; to commit).
-**Build 14 (2026-12-24 08:08 UTC), fixes from the final regression:** a stockpile click while a nomad is still unloading · no "gave up" for a full resource ("T14, T15 as built", "T3 as built").
-**Next:** nothing of mine is running.
-**Files open:** none (no source or test file is mid-edit).
-
-## QA requests (the Producer sends them; format at the top of `qa.md`)
-Common: note `Notes/nomad-behaviour.md` · build 8 (2026-12-24 04:04 UTC) · user's words: the targets in `Notes/milestones/M3-third-milestone.md`.
-| Feature | What changed | Files (in `Source/nomads_v1/`) | Script |
-|---|---|---|---|
-| T2, T3 | An order given while bored is not dropped; one helper per missing thing in a rescue, also from plants and water | `RTS/NomadsUnit.*`, `AI/NomadsUnitStateTreeNodes.*`, `Survival/` | `verify_t2t3.py` |
-| T4 | New stamina, work and food defaults; a 2 day soak | `RTS/NomadsUnit.*`, `Survival/` | `soak_t4.py` |
-| T22 packing, T14, T15 | State Leaving: fair share, walk to the edge; crowded jobs are kept; rest near one who sits | `RTS/NomadsUnit.*`, `AI/NomadsUnitStateTreeNodes.*` | `verify_t22_pack.py`, `verify_t14t15.py` |
-
-## T22 as built (build 8)
+## Travel, rescue and orders
+### Packing and leaving
 - `bLeaving` on the unit is the lasting order. `ShouldLeave` sends the nomad to the state Leaving whenever nothing comes first: meals, a rest from 0 %, rescues, single player orders. A tired-only rest is cut off.
 - While leaving: tired doesn't stop it, it walks in the dark, no boredom.
-- Task "Unit: Leave": bag down on the stockpile, takes a fair share (stored / nomads still unpacked), supply first, then bag (water, plants, wood, rock), walks to its spot, waits. `PackMode` SupplyOnly takes only the supply.
+- Task "Unit: Leave": visits usable built stockpiles, preferring food or water, then distance. It puts the bag down at the first, takes a fair share (stored / nomads still unpacked there), supply first, then bag (water, plants, wood, rock). With no usable store it walks to its spot with what it has. `PackMode` SupplyOnly takes only the supply.
 - **Assumption:** a single gather order given while leaving runs like any order, so the tribe waits until that job ends or the player cancels.
 - Ready = packed and waiting at its spot. Walking (D's 60 s stuck limit) = packed, in Leaving, not there yet.
 - Walk to the stockpile: ending short is tried again after 2 s; no 1 m closer for 60 s gives up. It then leaves without packing there, with a log line.
-- A nomad counts as packed once it has taken its share (before the take movement ends).
+- A nomad counts as packed once it finishes packing. It counts as served by a particular stockpile as soon as it takes its share there, before the take movement ends.
 - **Assumption:** an empty stockpile and no bag to put down: straight to the edge. Stock that others put down later is shared among those still unpacked.
 
-## T14, T15 as built (build 8)
+## Crowded resources and resting near other nomads
 - T14: every spot taken, or the walk fails while another nomad is within reach of the resource (so it can be reached). Ordered job: one weighted choice (wait 1*, watch 2*, own choice 1*); waiting and watching keep the job and look again every 5 s*.
 - Own choice (rolled, or a job it picked itself): it leaves that resource out of its own picks for 30 s* (`NoRoomAvoidSeconds`, `NoteNoRoom`). Orders are not affected.
 - "Couldn't reach ..." is logged only when nobody else is at the resource. **Not covered:** "No room left beside the ..." (a shrinking rock, `FNomadsHarvestTask`) still drops the job.
 - **Assumptions:** a watcher faces the worker but has no pose of its own and its label stays "Gathering". With 6 nomads "every spot taken" is rare; the common case is the failed tries.
 - T15: `PickRestCompanion` takes a sitting nomad before a nearer standing one. The 30 %* chance to sit near someone is unchanged.
 
-## T3 as built (build 2)
+## Rescue sources and stockpile orders
 - The collapsed nomad picks once a second (`PickHelpers`): one bringer per missing thing (`GetRescueBringer(type)`), at most one caller (`GetRescueCaller()`). Who has it in hand beats who must fetch; a helper already on its way is kept.
 - Candidates: see it, hear the caller (40 m), already there (also by player order), or the tribe is leaving. Not: down, held, out of stamina, rescuing someone else. A helper that drops out is replaced at the next pick.
-- Fetching: stockpile, or a quick grab of 1 unit from a plant / water (Take movement), whichever way is shorter.
+- Fetching: stockpile, or a quick grab of 1 unit from a discovered plant or pond (Take movement), preferring in-zone routes and avoiding previously failed sources. A helper can search when nobody can supply a missing type.
 - A player order to rescue: it goes and waits even if not picked. The time to die stands still while someone hands over.
 - A stockpile click while a gatherer is still putting its load down there (a full bag unloads by itself) counts as "deliver": meal if due, then back to the job (`ConsumeAtPatch`). An empty-bag click at any other time still drops the job.
-- `IsHelpComing` is removed. No `ST_Nomad` change.
-- **To test:** 6 nomads around one, empty hands, with and without a stockpile; a fetcher that drops out mid-way (held / exhausted); both needs at 100 %.
+- `GetRescueBringer(Type)` and `GetRescueCaller()` expose the helper assignments.
 
-## For other features (build 1)
+## For other features
 | Use | What it gives |
 |---|---|
 | `DoCheat(ENomadsCheat)` (`RTS/NomadsCheats.h`) | the 16 buttons; false = not possible now |
@@ -76,25 +57,10 @@ Common: note `Notes/nomad-behaviour.md` · build 8 (2026-12-24 04:04 UTC) · use
 - Take cheat: 1 unit changes hands at once, wherever the stockpile is. Eat / Drink: from the own supply, it replaces a move order, and it does nothing while exhausted.
 - Bored cheat drops everything, the ordered job too. Call with a collapsed nomad = the rescue order (it helps if it can).
 
-# MS3 plan (lane A, session "MS3 A | Behaviour"; running since 2026-12-24)
-Minutes: own writing / own scripts in a headless Editor. Not included: builds (5 to 8 each, shared), QA, waiting. Numbers marked * are to tune. Order as below.
-| Target | Cause or approach (read in the code; nothing run) | Steps | Min | Biggest risk |
-|---|---|---|---|---|
-| T1 | **Cause confirmed:** `EndExhaustion()` clears the flag only at the rest target | `AddStamina` clears it above `ExhaustedUntilFraction` 0.05*; a waiting order still starts at its rest target | 1 / 1 | An order paused by a rescue would start at 6 %: `ResumeSuspendedOrder` must also wait for the rest |
-| T2 | **Cause in the MS3 file is not it:** `IsBoredPause` is read only while strolling. A new order rolls the boredom dice again. User's log, 22:44:22: bored Sparrow gets a move order, 0.9 s later "Got bored of walking there" | An order given while bored rolls nothing. "(bored)" stays until its 60 s are over (today an order removes it) | 1 / 2 | Tired nomads still rest before the order (design bible), which can look like ignoring it |
-| T3 | **Cause confirmed:** `FindRescueSupply` never looks at plants or water, and each nomad decides alone, so all come | See "T3" | 5 / 6 | Hand-over between helpers when one drops out (exhausted, urgent need, order) |
-| T4 | New defaults, see "T4" | Defaults, soak of 2 days | 2 / 10 | The soak shows collapses: needs now get only one meal a day |
-| T5 | One list of personal rates, see "T5" | `NomadsPace.h`, six places read it | 3 / 3 | Older tests expect equal nomads: the test harness sets the variation to 0 |
-| T6 | One function, see "T6" | `DoCheat` in its own .cpp | 4 / 4 | Call and Help need a collapsed nomad |
-| T22 | One new state in ST_Nomad, see "T22" | Tag, order, task, tree edit by script, packing | 5 / 8 | One nomad that never gets ready |
-| T14 (Stretch) | An ordered job is dropped after 4 tries (5 times in the user's log) | Every place taken: weights wait 1*, watch 2*, own choice 1*. The ordered job is kept while it waits or watches | 4 / 5 | Swinging between waiting and walking |
-| T15 (Stretch) | **Cause:** `PickRestCompanion` takes the *nearest* nomad, which is nearly always the one working beside it | Nomads already sitting come first, anywhere in sight | 1 / 3 | None |
-| **Total** | Must 21 / 34, Stretch 5 / 8 | | **26 / 42** | |
+## Pace and current orders
 
-## T3: one place decides
-- Once a second the **collapsed nomad's side** picks its helpers from everyone who sees it or hears a call: `ChooseRescuer(Type)`, one per missing thing. Fastest first: who has it walks over; nobody has it: shortest way via a plant, water or stockpile.
-- Quick grab: 1 unit from a plant or water, with the Take movement. Source gone on arrival: choose again. Everyone not picked keeps working. A rescue order from the player counts as noticing.
-- At most one calls (Q1). `UpdateCollapse` stops the 180 s while someone is in the `Helping` stage. While the tribe is leaving a map, everybody notices.
+When an order is given during the boredom pause, its first boredom roll is skipped.
+The user's log showed the original issue: at 22:44:22 bored Sparrow got a move order, then 0.9 s later "Got bored of walking there".
 
 ## T4: the arithmetic (worked out, not measured)
 - **It adds up, with 0.40/s instead of 0.42/s.** At 0.42 the nomad is tired after 178.6 s, just before its unit is done (180 s). At 0.40: 187.5 s of work, rest 75 % / 1.25 = 60 s. A day with about 47 s of delivery walks: 5.0 units on the first day (it starts full), about 4.8 later.
@@ -110,26 +76,10 @@ Minutes: own writing / own scripts in a headless Editor. Not included: builds (5
 - Each nomad rolls a factor per `ENomadsRate` { Walk, Gather, StaminaDrain, Rest, Hunger, Thirst }. **`GetRate(Rate)` is the one place** traits, knowledge and personality plug into later; every getter returns base x rate.
 - `SetPaceVariation(0)`: all factors 1, stamina full, needs 0. `NeedSpeedVariation` stays, unused; `GetNeedSpeed` reads the new list.
 
-## T6: for lane B, complete in build 1
+## Cheat actions
 `bool ANomadsUnit::DoCheat(ENomadsCheat Cheat)`: false = not possible now. `ENomadsCheat` (`RTS/NomadsCheats.h`, display names = button texts): Kill, Collapse, Exhausted, Tired, Bored, Eat, Drink, Call, Help, Give, Take, DropOff, Rest, WalkLoaded, WalkTired, GetUp.
 - They run the real action and first give what it needs (Eat: hungry and 1 plant; Drop off: 1 wood). Kill goes through `Die`, cause "Killed (cheat)".
 - False: Help without a collapsed nomad, Give with nobody within 5 m, Take and Drop off without a stockpile (Take: an empty one too), Get up when not down or sitting, everything on a dead nomad. Call without a collapsed nomad only shows the movement.
-
-## T22: with lane D (`Notes/world-maps.md`)
-- **I fill in** `BeginJourney()`, `IsReadyToLeave()`, `EndJourney(bArrived)`. `BeginJourney` sets a lasting order `Leave`; the new state Leaving packs, walks to `GetLeaveSpot` and waits there. Urgent meals, rests at 0 %, rescues and single player orders come first, then it goes on. It never bores.
-- **Packing:** put the bag down, supply (2 water, 2 plants), then the bag with water and plants, then the rest. Each takes at most a fair share: stored / nomads still to pack.
-- **I need from D:** `GetStockpile`, `GetLeaveSpot`, `IsAtLeaveEdge`, the value of `PackMode`. **Its 60 s limit for a stuck nomad must not count while it rests (80 s from 0 %), eats, packs or helps.**
-- A full bag walks at 30 % speed (existing rule): about 1 min from the middle of the map to the edge.
-
-## Headers and files (one early build)
-- **New:** `RTS/NomadsPace.h`, `RTS/NomadsCheats.h`, `RTS/NomadsUnitCheats.cpp`. **Changed headers:** `RTS/NomadsUnit.h`, `AI/NomadsUnitStateTreeNodes.h`, `AI/NomadsGameplayTags.h`, `Survival/NomadsSurvivalComponent.h`, `Status/NomadsStatusComponent.h`. T14's and T15's settings go in too.
-- **Shared with D:** `NomadsUnit.*` and `NomadsUnitStateTreeNodes.cpp`. Proposal: I write D's 3 stand-ins and its `NotifyDied` / `NotifyGathered` lines in my batch, so only one session edits them. `NomadsResource.*`: I change nothing. `NomadsGameMode.*`: nothing.
-- Asset: `ST_Nomad`, one script after build 1 (state Leaving and its check at the root).
-
-## Older tests that turn red on purpose
-- `verify_ms1_t3_t4`: need after a rescue 75 (now 25), meal edge 49 / 50 (now 74 / 75), three helpers go (now one). `verify_t4_rescue`: waits and calls with empty hands, the hearing cases. `verify_t3_needs`: starts at 70 % (now below the edge).
-- `verify_batch3_headless`: `haul_bands` (bag of 10), rest and exhaustion waits (4 x longer rest, 25 x slower drain by walking). `verify_ms1_t5_t6`: rolls and full bag of 10, thirst 60 as a need. `verify_b2_stretch`: `t12_all_within_15_percent`.
-- All that compare nomads or times: variation 0 in `start_pie(calm=True)`.
 
 ## Questions (★ = recommended, used if there is no answer)
 - **Q1** One nomad fetches: does another stay beside the collapsed one and call? ★ Yes, one: a carrier who hears it may be faster, and the call stays visible · no, call only when nobody can fetch anything.

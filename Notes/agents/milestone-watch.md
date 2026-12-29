@@ -19,6 +19,15 @@ the task on and off; ids are in `roster.md`. Each check starts without memory of
    - The line is there, no Codex thread is running, and after that line either a target it names isn't handed back yet, or the Timeline has no `waiting tests done`: send the same message again and stop.
      Not when `usage_check.py` shows Codex at 90 % or more.
    - Otherwise answer `Handover running` and stop.
+   **The limit is over** (`CLAUDE: OK`, and the Timeline has a line `Claude limit until ...` with no line `Claude is back` anywhere after it): the Producer's thread has stopped.
+   - `t3_thread_list` shows a Producer thread that is newer than that limit line: a fresh one is starting. Answer `Producer is starting` and stop.
+   - From the time at the start of the limit line until now is **an hour or more**: start a fresh Producer with `t3_thread_launch`: title `Producer | <milestone> run`, `modelSelection`
+     `{"instanceId": "claudeAgent", "model": "claude-opus-5-6", "options": {"effort": "high"}}`, `clientRequestId` `producer-after-limit-<date and time of the limit line>`, message:
+     ```
+     /producer Refresh: you replace <the Producer's id in the roster>, which stopped at the Claude limit and can't settle itself: settle it. Next: continue the milestone from <file>, following "After the reset, a fresh Producer" in Notes/producer/milestones.md.
+     ```
+     Then answer `Fresh Producer started` and stop.
+   - Less than an hour: send the old Producer the message of step 6, with `Stall: the Claude limit is over.`, then stop.
 3. Call `t3_thread_list` with `settled: false`. Leave out yourself, the Agent Manager and the Dashboard Keeper.
 4. Compare with the clock (`date -u`). It is a **stall** if any of these is true:
    - no thread is running, and the milestone file has a target that isn't `closed`
@@ -37,4 +46,4 @@ the task on and off; ids are in `roster.md`. Each check starts without memory of
    Then answer with the same "Stall" line and stop.
 
 ## Limits
-Look and report only: write no files, and change no threads, locks or tasks. Use no Editor, builds, git or sub agents.
+Look and report only: write no files, and change no threads, locks or tasks. The one exception is starting the fresh Producer in step 2. Use no Editor, builds, git or sub agents.

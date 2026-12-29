@@ -53,9 +53,9 @@ Refreshing yourself:
 2. `t3_thread_launch` title "Agent Manager", same model, message
    `/agent-manager Refresh: you replace <your id>. Next: <one line>`.
 3. Re-bind any scheduled task bound to you (only a thread can bind to itself: ask the successor to do it).
-4. Confirm with `t3_thread_read` that the successor wrote its roster row. Then give the user its `link` and settle yourself.
+4. Confirm with `t3_thread_read` that the successor wrote its roster row and its new Dashboard Keeper's. During a run, send the Producer the keeper's new id (it messages the old one otherwise). Then give the user its `link` and settle yourself.
 
-**Before each milestone run** you do the "Fresh team" step in `Notes/producer/milestones.md`: settle finished threads, check the notes, refresh.
+**Before each milestone run** you do the "Fresh team" step in `Notes/producer/milestones.md`: settle finished threads, check the notes, have the old checks cleaned, refresh.
 
 Another standing agent due and safe: ask it to refresh by its own skill. If it is stuck, launch its successor from its note.
 

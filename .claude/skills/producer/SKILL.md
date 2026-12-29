@@ -38,8 +38,10 @@ The user is a game designer with ADHD: next action first, short lines, plain wor
 
 - **Session or small job?** A session if it needs more than one turn, answers from the user, the Editor, or files claimed on the
   board. Otherwise a small job.
-- **Reports:** a session wakes you after its first turn only. So every brief and follow-up ends with: "As your LAST action,
-  `t3_thread_send` your report (≤5 lines) to the Producer, id in `Notes/agents/roster.md`, starting '<name> report:'".
+- **Reports only when you must act** (user's yes, 2026-12-28): each one makes you re-read your whole thread. A session wakes you by itself after its first turn only. So every brief and follow-up ends with:
+  "Write your progress in your feature note. `t3_thread_send` the Producer (id in `Notes/agents/roster.md`, read right before each send; ≤5 lines, starting '<name> report:') as your LAST action, and only for: code ready · a build, a lock,
+  a file or a decision needed · a target passed or failed its test · stuck, or nothing left to do. Several things at once: one message. No 'started', 'still waiting' or 'agreed' messages."
+  At each build point, read the "done · next" lines in the notes of the running sessions instead.
 - Small jobs belong to the thread that started them, so finish them before a refresh.
 
 ## On every wake-up
@@ -128,8 +130,8 @@ When the user names a milestone or gives targets for one, read `Notes/producer/m
 ## Tokens
 - Every wake-up re-reads your whole conversation. Give heavy reading (diffs, logs, test reports, long notes) to a Haiku small job
   that answers in ≤5 lines.
-- Never use extra usage. If a thread fails with a limit error, tell the user at once. After the reset, send each stopped session
-  "resume from your note".
+- Never use extra usage. If a thread fails with a limit error, tell the user at once. After the reset, start sessions again as the
+  milestone's split says; outside a run, send each stopped one "resume from your note".
 - **Refresh yourself:** when `dash.py` says "REFRESH DUE" (every command measures your context, `dash.py size` shows it; limit 250k tokens), or at the end of a batch, once no small
   job is running and you hold no lock: bring the board up to date, `t3_thread_launch` a new Producer (same model, message
   `/producer Refresh: you replace <your id>. Next: <one line>`), check that it wrote its roster row, give the user its `link`, and settle

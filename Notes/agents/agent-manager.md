@@ -24,16 +24,18 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 | Codex Advisor's skills | `.agents/skills/producer/SKILL.md`, `.agents/skills/illustrated-art-plan/SKILL.md` |
 | Editor use | `Notes/unreal-mcp-lessons.md` |
 
-## State (2026-12-27, 21:37 UTC)
+## State (2026-12-28, batch end of MS4)
 - **MS1 and MS2** are closed and in `main` (not pushed). 19 targets in about 6 h 35 min, 25 in 6 h 22 min.
 - **MS3** (`Notes/milestones/M3-third-milestone.md`): all 27 targets built and tested on 2026-12-24 in 7 h 15 min, 84 min of it a Claude limit (first real Codex handover: worked, T23). Committed on its branch, not approved, not merged:
   "Forget the MS3 feedback for now" (user, 2026-12-27, from the Producer).
-- **MS4 "the campsite"** (`Notes/milestones/M4-campsite.md`): **running since 2026-12-27 20:59 UTC**, 16 targets (13 Must, 3 Stretch). It branches from MS3's branch.
-- **Fresh team before MS4: done 2026-12-27, 20:41 to 20:47 UTC.** A Sonnet helper corrected the 21 notes older than their code in about 4 min (three spot checks against the code were right; Blueprint values not checked). MS3 lanes A, B and D
-  settled. New threads: Agent Manager, Producer, Dashboard Keeper. Codex Advisor (112k of 160k) and Designer (191k of 250k) were not due. QA is at 289k, but starts each request with fresh memory.
-- **During MS4:** each report of the Dashboard Keeper (one per build point) wakes the Agent Manager: clear what it can't, end the turn. First one: 21:17 UTC, after build 1, worked.
-  By 21:37 UTC: build 3 done, no target through QA yet; T1, T2, T5 with QA. The Producer refreshed at 21:28 (its old thread is settled), the Codex Advisor at 21:11, the Agent Manager at 21:37 with a new Dashboard Keeper. Behaviour shortened its own memory at about 21:28 and goes on; Build menu was at 257k at 21:29, waiting for QA:
-  the Producer knows, its replacement is due at a build point. The World session's note names a script that is gone (its T8 patch): that line goes when World updates the note.
+- **MS4 "the campsite"** (`Notes/milestones/M4-campsite.md`): **in review since 2026-12-28 04:08 UTC.** All 16 targets closed in 7 h 9 min, 14 builds. The review page is on Your Actions, the user's Editor is open on the build (`reserve` is set: clear it when
+  they give the Editor back). It branches from MS3's branch and is not merged. The four lanes are settled, the stall check is off. Fixes after the review go to fresh sessions, by "Work split in a milestone".
+- **MS4 batch end, notes done 2026-12-28:** a Codex helper read 17 feature notes against the code and corrected them (180 lines in, 455 out: old build rounds and test logs, still in git). Spot-check: 8 facts right, no user decision lost.
+  Ticked pages: the MS3 review and pond pages stay until the user returns to the MS3 feedback; the sight looks page can go (Producer).
+- **MS4 process review, 2026-12-29: the user's yes to all four, and (1) before each milestone run.** (1) to (3) are in `milestones.md` ("Fresh team", "The loop" step 3, "Finishing" step 1), untested; the first cleaning and (4) are with the Producer, next to the MS4 review fixes. The final regression (02:22 to 04:06, from the result files): old checks 29 min · about 10 min until the next runner started · every MS4 script again, about 40 min, although nine targets had passed on build 13 at 02:13 · about 20 min of reruns for two misses that come and go.
+  The old checks also ran on build 11 (00:31 to 01:00). Neither run found a new bug: the 35 to 37 reds are nearly all the known list in `qa.md`, mostly checks for rules that MS3 changed. MS4's lanes corrected only what MS4 changed; nobody cleaned up MS3's.
+  The four: (1) a Codex job corrects or removes the known reds · (2) the final test = old checks once, plus only the new scripts whose code changed since QA passed them, plus one full journey; one rerun per intermittent miss, then it is listed · (3) shared test helpers for placing a site legally and holding the tribe, and each lane runs its test once before QA
+  (at 01:17 T6, T7, T8 and T15 were unproven because of broken setups) · (4) a small job hunts the move order that is logged but never walked (three scripts, only with two Editors running).
 - **First tries in MS4:** two new rules in `milestones.md` (user's yes, 2026-12-24): "The loop", step 3 (whoever changes a rule corrects its old checks) and "When Claude runs out of usage", step 5 (Codex runs the waiting tests).
 - From 2026-12-24 to 2026-12-26 Codex was to do all building work because Claude was low on tokens; that is over and removed from `roles.md`.
 - **The user was away from the PC from 2026-12-24 00:11 UTC** (whether they are back: `board.md`, or their own words) and answers from their phone: "can you ensure all requests can be completed from my phone?" The Producer has this, with how to ask.
@@ -49,7 +51,7 @@ What the Agent Manager knows. How it works: `.claude/skills/agent-manager/SKILL.
 - **After MS2, notes that could go:** `art-morph-gen-tool-plan.md` (built; summary in `nomad-gen-tool.md`) · `unit-state-system-plan.md` and
   `unit-control-plan.md` (carried out; first move the resource Blueprint table, the rock collision lesson, unit and NavMesh sizes). Two outdated code
   comments for whoever works there next: `NomadsHUD.h` (status widget is top-right), `NomadsHudWidget.h` (cheat panel is top-left).
-     Small tidy-up in the code: `nomad-knowledge.md` K11 (Knowledge should use `GetWorkingResource()`; both rules give the same result today).
+     Small tidy-up in the code: Knowledge's own `KnowledgeWorkedResource` should become `ANomadsUnit::GetWorkingResource()` (same rule twice; both give the same result today).
 - **Bible:** confirmed 2026-12-22. The user re-exports the GDD (`.md`, rough) as it grows, and wants the bible accurate and not too specific.
 - **Phone:** file links in a chat are plain text there, so point the user to the board on their phone (address below, "Dashboard"), or show content in the chat.
   Phone alerts come from T3 Code (T3 Connect), not from Claude's Remote Control: never ask the user to turn that on (the Claude sign-in is Brightrock's).
@@ -184,6 +186,19 @@ No third test Editor (answered 2026-12-23).
 - **What it would save:** at most about 10 % of Claude's token use (a calculation: a fresh start at 250k everywhere). Use, unweighted by model: lanes A and B 38 %, QA 28 %, the Producers 26 %.
 
 ## Lessons
+- 2026-12-28 04:10 · MS4 took 7 h 9 min for 16 targets (from the Producer and the Timeline). Waiting: the Claude limit from about 22:42 to 01:00 UTC, in which Codex finished T16, T13, T9 and T10, and the final regression (above, "To look into").
+  The Codex Advisor was replaced twice after 01:00, in the middle of a build round, and its predecessor's "no asset bindings" (meant for one evening) was handed on as a fixed rule, so the art waited until a Claude small job bound it.
+  Do instead: an Advisor's handover says for each limit who set it and until when; a limit without that is dropped.
+- 2026-12-28 02:23 · The Dashboard Keeper refused the Producer's update for build 14: with fresh memory it didn't know that it is the keeper, and took `CLAUDE.md`'s rule about Producer messages to mean that it needed the user. Its page now says who it is and whose
+  requests it does, and the message starts with "You are the Dashboard Keeper". Nothing was lost: the board already matched the threads. Watch the next update.
+- 2026-12-28 01:15 · What messages to the Producer cost (user's question; logs of MS4 from "go" to 01:05 UTC, list-price weights): 76 wake-ups. 50 came from the lanes = 45 % of its use; in 25 of those it only answered, without doing anything (10 %).
+  Its first turn after the limit cost 13 %: after more than an hour's pause the whole thread (296k) is loaded again at full price; a fresh Producer's first turn cost 4 %. The user, 2026-12-28 02:00: "Yes to A and B, and remind me to do C in 12 hours". (A) lanes write to the Producer only when it must act
+  (code ready, build or lock or decision needed, target passed, stuck), the rest goes in their note; in the Producer's skill, "Reports" (the Producer of 01:01 loaded the old text; its successor reads the new one) · (B) after a limit the Milestone watch starts a fresh Producer instead of waking the old one: `milestone-watch.md`, step 2, and `milestones.md`, "After the reset"; untested ·
+  (C) the user turns the work connectors off again: they load at every agent's second step, together with other tool lists about 20k tokens (59k → 81k in a keeper that had read almost nothing), and are re-read at every step after that.
+- 2026-12-28 01:05 · MS4: Claude's five-hour limit was used up at about 22:42 UTC, 1 h 43 min after "go"; Codex took over and handed back T16, T13, T9 and T10 in build 11. Share of Claude's use from 20:00 to 23:00 UTC (from the logs, weighted by
+  list prices, so approximate; planning before "go" included): Producer 26 % (three threads), lane Behaviour 23 %, lanes Search, World and Menu 24 % together, Agent Manager 9 %, QA 8 %. The Producer and Behaviour both run on Opus and were the ones over their memory limit.
+  The user, 2026-12-28: "We should try to split work between Claude and codex so that tokens don't run out". For the rest of MS4: the "Lanes" part of `M4-campsite.md`. Since the user's yes (2026-12-28) a rule for every milestone:
+  `roles.md`, "Work split in a milestone", and `milestones.md`, "Lanes". Untested from "go" on; first real try: the milestone after MS4.
 - 2026-12-27 21:26 · MS4: the Producer, new at 20:46 UTC, stood at 273k 40 min later (it started the lanes and ran two builds), and lane Behaviour (new at 20:48) at 340k, still inside its first big target. `dash.py` tells them, but neither had refreshed. At build 2 the Agent Manager
   asked the Producer to refresh. It did within 2 min, but lanes Menu, Behaviour, Search and World then still wrote to the old thread (each message a paid turn there). Now in `milestones.md`, "Refresh during a run". Watch: how fast a lane fills in one target, and whether the Producer checks sizes at every build point.
 - 2026-12-24 09:22 · MS3, Claude limit from 02:36 to 04:00 UTC: Codex had only one interrupted target to take over (T23, done at 02:41), then nothing ran for 78 min, although tests were waiting (T12, T16 to T18, lanes A, B, D).

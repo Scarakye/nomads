@@ -1,8 +1,7 @@
 # World maps (MS3 lane D: T20, T21, T22, T23)
 
-Status: **built, QA tested (T20 to T23, T26) and committed with MS3; waiting for the user's review.** Targets and the user's words: `Notes/milestones/M3-third-milestone.md`.
-- **Own tests:** build 11 (test copy): `nomads.JourneyTest` 5/5 (see "In the packaged .exe"). Build 10 (real project): `tier_rocks` 6/6, `thirst_tier` 4/4. Test copy, build 9: `check_seeds` 5/5 (450 maps on paper, 54 built), rocks on another height work. Build 8: `proof` 51/51, `swap_busy -Game` 21/21. Build 7, by Codex: `remember` 53/53 and a [longer check](../nomads_v1/Saved/handover/T23-build7/supplement.json) 66/66.
-- `run` = `powershell -ExecutionPolicy Bypass -File Notes/world-tests/run.ps1`; it takes and releases the test copy's lock itself.
+Status: **built.** MS4 starts journeys with no buildings and restores finished sites on return. See `Notes/qa.md` for the build 14 regression.
+Targets and user decisions: `Notes/milestones/M3-third-milestone.md` and `Notes/milestones/M4-campsite.md`.
 
 Numbers marked * are placeholders to tune.
 
@@ -25,12 +24,12 @@ Numbers marked * are placeholders to tune.
    - The nomads are never destroyed. Looks, name, needs, knowledge, log and bags stay by themselves, also anything lane A adds (T5). HUD, clock and weather run on.
    - A new journey = opening `Lvl_World` again, so nothing can be left over from the last one.
    - Not chosen: loading a level per map. Every nomad would have to be saved and rebuilt field by field, and each new field could be forgotten. It is the fallback if the proof fails (about +40 min).
-5. **Where the state lives:** `UNomadsJourneySubsystem`, which belongs to the level. It holds the seed and one record per visited map: amounts left, stockpile, bodies, each nomad's memories, the day the tribe left.
+5. **Where the state lives:** `UNomadsJourneySubsystem`, which belongs to the level. It holds the seed and one record per visited map: amounts left, finished sites and stock, loose resources, bodies, each nomad's memories and the day the tribe left. Painted cells and unfinished sites are dropped. Returning rebuilds site circles and puts fires back out of fuel. Memories of rebuilt objects are remapped by thing number. Search ground is forgotten.
 6. **NavMesh:** `RuntimeGeneration=Dynamic` is already set, and the Gym already uses it when a resource disappears. New: rebuilding everything at once. Nomads are held still until it is done.
    Water: a box that blocks walking and cuts the NavMesh. The outer ring of cells (4 m*) is the same: ground to look at, but walled off and without NavMesh. Nobody can wander off,
    and no nomad stands in a corner the camera can't show. Nothing to gather is placed in the ring; the tribe leaves and arrives just inside it.
 
-## Interface (all in the first small build)
+## Interface
 Folder `Source/nomads_v1/World/`.
 ```cpp
 enum class ENomadsMapEdge : uint8 { North, East, South, West };               // North = +X, East = +Y
@@ -47,13 +46,13 @@ UNomadsJourneySubsystem : UTickableWorldSubsystem                             //
   bool CancelTravel();                                                        // until the map changes
   FIntPoint GetTravelTarget() const;                                          // only while packing, walking or changing map
   void GetReadyCount(int32& OutReady, int32& OutAlive) const;                 // "Packing 4/6"
-  FVector GetArrivalPoint() const;                                            // camera, after OnMapReady (first map: the camp)
+  FVector GetArrivalPoint() const;                                            // camera, after OnMapReady (first map: the central start clearing)
   bool IsOnThisMap(const ANomadsUnit*) const;                                 // false = its body is on another map
   FNomadsJourneyStats GetStats() const;                                       // T25, below
   FBox GetMapBounds() const;                                                  // T8 camera; the same on every map
   events: OnPhaseChanged(Old, New) · OnMapReady(Map) · OnTribeDied()
   // for lane A
-  ANomadsResourcePatch* GetStockpile() const;
+  ANomadsResourcePatch* GetStockpile() const;                                 // layout store if present, else first built store or null
   FVector GetLeaveSpot(const ANomadsUnit*) const;                             // own spot at the edge, on the NavMesh
   bool IsAtLeaveEdge(const ANomadsUnit*) const;
   ENomadsPackMode GetPackMode() const;                                        // AsMuchAsPossible (now), SupplyOnly
@@ -94,46 +93,19 @@ FNomadsJourneyNomad { FText Name; bool bDead; FText Cause; int32 DeathDay; }  //
 - Wet and snowy ground: `GroundMaterial` reads `Wetness` and `SettledSnow` from `MPC_FireTrial`. The old way only knows `M_TerrainProof`.
 - **`NomadsDiscovery.*`: lane D doesn't touch it.** Explored areas come from the nomads' memories, which lane D stores per map in `NomadsMemoryComponent.*`. T9 must keep drawing from those memories; if it stores a picture of its own, clear it on `OnMapReady`.
 
-## Targets, steps, estimates
-Tests run in the test copy (`Notes/producer/locks.md`), also during a build. Assets are made and saved in the real project.
-Offline = own writing. Editor = own scripts and checks. Not included, as in the MS3 file: builds (3 for this lane, 5 to 8 min each, shared with other lanes), QA, waiting.
-| Target | Steps | Offline / Editor | Biggest risk |
-|---|---|---|---|
-| **First: interface + proof** | Headers and stand-ins above · two hand-made layouts · 6 nomads swap map 4 times | 5 / 8 | See "Proof" |
-| **T20** | Generator: tiers, ramps, ponds, camp, groves, rocks, status areas · repair or re-roll until valid · `ANomadsMap` · script makes `Lvl_World`, `DA_NomadsWorld`, `BP_NomadsWorldGameMode` · check on 50 seeds | 10 / 15 | A map that passes the check on paper but not on the NavMesh (narrow gaps between trees) |
-| **T21** | World seed to 9 maps · edges come from the pair of maps, so both sides get the same heights · walled ring | 3 / 3 | Matching edges can close off a corner: corners stay flat |
-| **T22** | Phases, leaving check, swap, arrival at the opposite edge · joining lane A's packing and lane B's screen | 8 / 10 | One nomad that never gets ready holds up everyone |
-| **T23** | Save and restore amounts, stock, memories · regrowth and spoiling · `ANomadsRemains` (body, skeleton, dust) | 8 / 10 | Memories point at things that get rebuilt: matched by their number in the layout |
-| **Total** | | **34 / 46** | |
-
-**T20 check on 50 seeds:** (a) layout only, 50 worlds = 450 maps: same seed twice gives the same map, water, plants, wood and rock present, camp flat and near water, every thing and every used edge reachable. (b) 50 maps really built in a headless Editor: NavMesh path from the camp to every resource and edge.
-
-## Proof: passed (2026-12-24, build 2)
-Swapping the ground under living nomads works, so the tribe changes map inside one level.
-| | NavMesh ready after | Whole change, black screen included |
-|---|---|---|
-| Editor, 4 swaps | 0.05 to 0.06 s | 0.61 to 0.68 s |
-| The game itself (`-game`), 4 swaps | 0.06 to 0.12 s | 0.69 to 0.82 s |
-
-After every swap: the same 6 nomads on the ground and walking, a path up the ramps, none across water, nobody in the outer ring, no errors from it in the log. Allowed were 5 s.
-On generated maps, 54 in the Editor: NavMesh at most 0.17 s.
-**In the middle of something (`swap_busy`, `-game`, 3 swaps on generated maps):** nomads gathering, resting, delivering, wandering, helping and collapsed were swapped. No crash, nobody falls, no target left over from the old map, they gather on the new one, HUD unharmed. A body stays behind on its map and is back when the tribe is.
-
-## Check of the generated maps (T20, T21)
-- **On paper: 450 maps (50 worlds), 0 problems.** Same seed twice = same map, neighbours' edges match, a way to everything. 1.6 rolls per map on average, 8 at most.
-- **Really built: 54 maps (6 worlds), 0 problems (build 8).** A NavMesh path to every edge and every thing. That is about the map; whether a nomad accepts the order is another matter: `tier_rocks`.
+## Map checks
+- **MS3 layout check: 450 maps (50 worlds), 0 problems.** Same seed twice = same map, neighbours' edges match, a way to everything. 1.6 rolls per map on average, 8 at most.
+- **MS3 navigation check: 54 maps (6 worlds), 0 problems.** A NavMesh path to every edge and every thing. That is about the map; whether a nomad accepts the order is another matter: `tier_rocks`.
 - Pictures from above: `run look_maps -Game` (four neighbouring maps, in `Saved/WorldTests` of the test copy).
 
 ## In the packaged .exe (T27)
 - Cook `Lvl_Menu`, `Lvl_World` and `Lvl_Gym`: `Tools/Build/Make-Build.ps1` cooks only the map it is given (Build Manager).
-- Nothing from Python or found by name at run time: classes, meshes and materials only through `DA_NomadsWorld`.
+- Nothing from Python or found by name at run time: layout classes, meshes and materials come from `DA_NomadsWorld`. Finished sites and their art use `DA_NomadsCamp`.
 - The `.exe` starts in `Lvl_Menu` (`GameDefaultMap`, lane B). Test scripts that rely on the default map must then name `Lvl_Gym`.
 - Only a cooked build can show: full NavMesh rebuild, missing assets, grey materials.
 - **The game tests itself: `nomads.JourneyTest`** (`World/NomadsJourneySelfTest.cpp`). Start: `nomads_v1.exe -ExecCmds="nomads.JourneyTest"`, from `Lvl_Menu`. Not in a Shipping build. `Notes/build-tests/Test-Build.ps1` runs and judges it.
-  - **Build 11: 5/5** (test copy, no cook, 31 s; no errors from the game in the log). On foot at 8x to map (2, 1): 6 arrived, 0 died, map change 0.67 s. The packaged .exe has not run it yet.
-  - **Pictures, all five looked at:** menu and game over screen readable, all 6 nomads in view in 2, 3 and 5.
-  - **An off-centre tribe is not a fault:** the camera never shows ground past the edge of the map (T8). World 3886 starts at 80 % of the screen width, world 6234 at 56 %, measured with `start_view`: the view touches the east edge.
-    After a trip the tribe stands right at an edge, so the camera also zooms in (`FocusOnLocation`), and it stays that close afterwards. That part is read from the code, not measured. For the user to judge in play.
+  - The build 14 executable passed 5/5 (`Notes/producer/board.md`). MS4 QA separately exercised menu, journey, travel and game over (42/42, `Notes/milestones/M4-campsite.md`).
+  - The camera clamps to the map. It may show the tribe off-centre and zoom closer on edge arrival.
   - Without a window the mouse sits in a corner and would pan the camera: the test keeps it in the middle, only with `-RenderOffscreen`. It also skips the edge the tribe came in by, because Unreal calls a path to the same spot invalid.
 
   | Step | Passes when | Time limit |
@@ -162,10 +134,10 @@ On generated maps, 54 in the Editor: NavMesh at most 0.17 s.
 | `Config/DefaultEngine.ini` | **Lane B** | Nothing; lane B sets the start map |
 
 ### How a map is rolled
-Order: edges · 1 to 2 hills with up to 2 ramps, sometimes a second step on top · 2 to 3 ponds · camp on flat ground within 32 m of a pond · 1 to 2 places with effects (Wet, Cold, Hot, Poisoned) · 2 to 3 groves of 4 to 6 trees · 3 to 4 patches of 3 to 4 plants, the first near the camp · 3 to 5 rocks, rather below cliffs · 2 to 4 spots for reeds. All numbers*.
+Order: edges · 1 to 2 hills with up to 2 ramps, sometimes a second step on top · 2 to 3 ponds · start clearing on flat ground within `StartFromMiddle` (20 m*) of centre, near a tier-0 pond (8 cells preferred, 11 fallback) · 1 to 2 places with effects (Wet, Cold, Hot, Poisoned) · 2 to 3 groves of 4 to 6 trees · 3 to 4 patches of 3 to 4 plants, the first near the camp · 3 to 5 rocks, rather below cliffs · 2 to 4 spots for reeds. All numbers*.
 - **Always the same map:** every random number comes from the world seed, the map's place and the number of the try. Changing the order or the number of rolls in the code changes all maps.
 - **Edges (T21):** raised stretches and forest along a border are rolled from the border's own name (the map south or west of it), so both neighbours get the same. 5 cells at every corner and 5 around every gate stay flat.
-- **Checked before use:** flat camp, one fire, one stockpile, enough of everything, water within 48 m, plants within 52 m, and a way to every thing and all four edges. Not good = rolled again, up to 60 times, from the 41st try on without hills and with a fixed first pond. Still not good = an Error in the log, and the last one is used.
+- **Checked before use:** flat start clearing, zero fires and stockpiles, enough of everything, water within 48 m, plants within 52 m, and a way to every thing and all four edges. Not good = rolled again, up to 60 times, from the 41st try on without hills and with a fixed first pond. Still not good = an Error in the log, and the last one is used.
 - Trees and rocks never stand next to each other and never close off a part of the map.
 
 ### Where to tune (all in `DA_NomadsWorld`)
@@ -189,11 +161,11 @@ Order: edges · 1 to 2 hills with up to 2 ramps, sometimes a second step on top 
 | `NomadsWorldData.*` | The class of `DA_NomadsWorld` |
 | `NomadsJourneySubsystem.*` | The journey: phases, leaving check, stuck nomads, map change, statistics |
 | `NomadsJourneySelfTest.cpp` | `nomads.JourneyTest`: the game plays and judges a whole journey (T27) |
-| `NomadsWorldGameMode.*` | Game mode of `Lvl_World`: map first, then 6 nomads at the camp |
+| `NomadsWorldGameMode.*` | Game mode of `Lvl_World`: map first, then 6 nomads at the start clearing; edge travel arrives at the opposite edge |
 
 Changed outside `World/`: `RTS/NomadsGameMode.*` (spawning split up, meant to leave the Gym as it was), `Resources/NomadsResource.*`, `Environment/NomadsTimeWeather.*`, `Memory/NomadsMemoryComponent.*`.
 **What a map remembers (T23):** `SaveMap` writes down amounts, stock and each living nomad's memories by the thing's number in the layout; `RestoreMap` puts them back and works out the days away in one step; `UpdateBodies` swaps body, skeleton and dust once a second.
-- **Short absences add up:** things and stored plants change in whole units only. The part of a unit that is left over (`Owed`, `SpoilOwed` in `FMapRecord`) is kept until the next absence. A stored plant goes only once all of it has spoiled.
+- **Short absences add up:** things and stored plants change in whole units only. The part of a unit that is left over (`Owed`, `SpoilOwed` in `FMapRecord`) is kept until the next absence. `SpoilOwed` is keyed by rounded metre position. Stored and loose plants lose whole units once fully spoiled.
 - **`CheatNewWorld`** moves old deaths to map (-1, -1): the bodies are on no map of the new world, the statistics keep them.
 - **`remember`** also checks five absences of 0.3 days each, and that an old body doesn't show up in a new world. The [supplement](../nomads_v1/Saved/handover/T23-build7/supplement.py) verified distant memories for all six nomads after short and 12-day absences, short absences during body and skeleton stages, and dust appearing during a stay. An initial probe used an unavailable Python property. The successful test checked remembered resources beyond 35 m to distinguish recall from a new sighting. Visual fog transitions and independent QA remain to check.
 
@@ -207,7 +179,7 @@ Building kit, measured: `SM_Cube` and `SM_Ramp` are 1 m with the pivot in a corn
 - Only straight neighbours can be reached (north, east, south, west), because the tribe walks to an edge. The world has an outer border.
 - The player can cancel until the map changes. Travel takes no game time beyond the walk.
 - A nomad that is stuck for 60 s* on its way (rule: "Stuck nomad" above) is put at the edge, with a line in the log: nobody is left behind.
-- Things grow back only while the tribe is away. Share of the full amount per day away*: plants 100 %, trees 10 %, rocks 0. Stored plants spoil 10 % per day; stored water, wood and rock keep.
+- Things grow back only while the tribe is away. Share of the full amount per day away*: plants 100 %, trees 10 %, rocks 0. Stored and loose plants spoil 10 % per day; water, wood and rock keep.
 - "Explored areas stay" = what living nomads remember of that map (design bible: the player sees only what living nomads see or remember). A nomad forgets things that were already used up when it left.
 - Days are counted by the game clock, so the time cheats also speed up regrowth and decay.
 - One skeleton for all families. A dead nomad's record (name, cause, day) stays for the game over screen after its body is dust.

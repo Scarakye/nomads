@@ -1,4 +1,4 @@
-# Time & weather cheat panel (session weather-panel-1)
+# Time & weather cheat panel
 
 Status: **built and committed (MS1 T1), QA 39/39 on MS1 (2026-12-23), no open bugs; approved by the user 2026-12-23.**
 How the light, weather and exposure themselves work: `Notes/hud-world.md` and `Notes/art-global-time-weather-plan.md`.
@@ -13,7 +13,7 @@ settings to instantly apply the selected option in runtime."
   - **Now:** line with the live hour + active weather.
   - **Time:** Hour slider (follows the running clock), Dawn / Noon / Dusk / Midnight buttons, Hold clock toggle, Day length, Clock rate, Night brightness (`NightEV100`: a higher number is a darker night).
   - **Weather:** Clear / Rain / Snow / Storm / Sand buttons (active one green), Intensity, Wind strength, Wind direction, Reduced effects toggle, Start sand funnel, Dry time, Melt time.
-  - **Campfire:** Medium radius, Medium intensity (other fire sizes scale from them: `Notes/hud-world.md`).
+  - **Campfire:** Medium radius, Medium intensity (other fire sizes scale from them: `Notes/hud-world.md`). Marked sites have no light, and an out fire stays out until fuel is delivered.
   - **Reset to level start**.
 - Not in this panel: **Moonlight ON/OFF** is its own button in the cheats menu (on at the start since MS3), and Reset leaves it as it is.
 - No time/weather actor in the level: panel shows "No time/weather in this level"; every handler is a safe no-op.
@@ -53,7 +53,7 @@ Code-only: label width 130 px, value width 64 px (`BuildWeatherPanel`).
 - A2 Quick time buttons and the Hour slider do NOT hold the clock; press Hold clock to freeze. (Dragging Hour while the clock runs: the clock keeps moving.)
 - A3 Clicking a weather button keeps the current intensity (full if it was dragged to 0). Reset restores the start intensity.
 - A4 "Start sand funnel" switches to full sand if another weather is active (it only draws in sand). Spawns at the shown nomad, else under the camera pawn.
-- A5 Campfire sliders only affect lights the weather actor created itself; a campfire with its own authored light is not touched. The weather actor also flickers and dims the lights it created (`Notes/hud-world.md`).
+- A5 Campfire sliders affect the weather actor's lights, including the lights registered when a campsite fire is finished; a campfire with its own authored light is not touched. The weather actor also flickers and dims the lights it created (`Notes/hud-world.md`).
 - A6 Reset = values at the end of BeginPlay (Hour = StartHour, start weather, config values), including the campfire sliders.
 - A7 A slider under the mouse is not moved by the live refresh (so the clock cannot fight the player's drag).
 - A8 Closing the panel leaves every setting in place (nothing is reset on close).

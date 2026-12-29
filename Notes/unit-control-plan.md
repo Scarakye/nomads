@@ -22,10 +22,10 @@ C++ module `nomads_v1` (matches the existing `ActiveGameNameRedirects`). Engine 
 |---|---|
 | `ANomadsUnit` (Character) | The nomad: biped body (`Notes/biped.md`; cylinder + nose only without one), selection ring, crowd movement. `MoveToLocation()` |
 | `ANomadsUnitAIController` | Uses `UCrowdFollowingComponent` → Detour Crowd avoidance between units |
-| `ANomadsRTSController` (PlayerController) | LMB click/drag select (Shift adds), LMB on a resource / stockpile / prop inspects it; RMB order (move, gather, stockpile, meet, rescue) |
+| `ANomadsRTSController` (PlayerController) | LMB click/drag select (Shift adds), LMB on a resource / stockpile / prop inspects it; RMB order (move, gather, stockpile, meet, rescue, join site). Active Build tools take mouse input first |
 | `ANomadsCameraPawn` | Free RTS camera: WASD + screen-edge pan, wheel zoom, MMB-hold turn (left/right) and tilt (up/down, clamped −85°..−20°). MMB click (moved ≤ DragThreshold px) resets turn + tilt. Pan follows the turn |
 | `ANomadsHUD` | Draws the drag box and creates the UMG HUD (`UNomadsHudWidget`) |
-| `ANomadsGameMode` | Uses the classes above; `StartTribe()` spawns `NumTestUnits` units near the PlayerStart (`SpawnNomads`) and gives each a random coat morph. `Lvl_Gym` uses it in World Settings; `ANomadsWorldGameMode` (generated maps, `Notes/world-maps.md`) is its child and starts the tribe at the camp |
+| `ANomadsGameMode` | Uses the classes above; `StartTribe()` spawns `NumTestUnits` units near the PlayerStart (`SpawnNomads`) and gives each a random coat morph. `Lvl_Gym` uses it in World Settings; `ANomadsWorldGameMode` (generated maps, `Notes/world-maps.md`) is its child and starts the tribe in the central clearing with no buildings |
 
 - **Selection:** screen projection of each unit (no collision traces). Click = nearest unit within a pixel radius; drag = units inside the box.
 - **Move order:** trace cursor to ground (Visibility) → snap to NavMesh → build formation slots → snap each slot to NavMesh → assign units to slots.

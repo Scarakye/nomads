@@ -131,6 +131,27 @@ Actor `NomadsTimeWeather`, created at play start: change it live in the Outliner
 | Flame and hearth look | Materials `M_FireSprites` / `M_Hearth` | see asset |
 | Pond look | Material `M_Water_Pond` | see asset |
 
+## Campsite (MS4)
+
+`DA_NomadsCamp` is loaded by `ANomadsGameMode`. These are the C++ defaults in `Campsite/NomadsCampSettings.h`.
+
+| What | Field | Default |
+|---|---|---|
+| Circle around each site | Zone → `SiteRadius` | 1500 cm |
+| Start clearing distance from centre | Start → `StartFromMiddle` | 2000 cm |
+| Loose resources | Loose Resources → `PickUpSecondsPerUnit` | 5 s |
+| Paint brush and allowed placement height difference | Build Tool → `BrushRadius` / `MaxHeightDifference` | 400 cm / 30 cm |
+| Automatic crew limit on a new site | Sites → `CampfireMaxNomads` / `StockpileMaxNomads` | 3 / 3 |
+| Work needed | Building → `CampfireWorkSeconds` / `StockpileWorkSecondsPerSlot` | 30 s / 30 s |
+| Campfire materials and fuel | Building → `CampfireRockCost` / `CampfireWoodCost`; Fuel → `WoodPerDay` | 1 rock / 2 wood; 1 wood per day |
+| Fire seats | Evenings → `PlacesPerFire` / `PlaceDistance` | 8 / 250 cm |
+| Warmth range and recovery rate | Cold → `WarmRadius` / `WarmFactor` | 400 cm / 3x |
+| Start a daytime warming trip | Cold → `WarmUpFrom` / `WarmUpReach` | 40 % / 3000 cm |
+| Search grid and timing | Search → `ExploreCellSize` / `SearchGiveUpSeconds` / `SearchRetrySeconds` | 400 cm / 300 s / 120 s |
+| Building and sleep clips | `BP_NomadsUnit` → Unit|Animation → `BuildAnimation` / `SleepAnimation` | bound; fallback to gather / sit |
+
+Finished site classes come from `DA_NomadsCamp`. The generated layout contains no campfire or stockpile.
+
 ## Fog, vision and memory (MS1)
 Actor `NomadsDiscovery`, created at play start: change it live in the Outliner. To keep a value: `Config/DefaultGame.ini` `[/Script/nomads_v1.NomadsDiscovery]` or the code default.
 | What | Where in the Editor | Now |

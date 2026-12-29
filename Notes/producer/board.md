@@ -1,7 +1,7 @@
 # Producer board
 
 Current state only, ≤ ~60 lines. History lives in git. Only the Producer edits this file.
-Every session: read before editing, only edit files you own. Last updated: 2026-12-28 04:08 UTC.
+Every session: read before editing, only edit files you own. Last updated: 2026-12-28, during the MS4 review.
 
 **Who does what:** `roles.md`. Current thread ids: `Notes/agents/roster.md`.
 
@@ -22,6 +22,11 @@ Every session: read before editing, only edit files you own. Last updated: 2026-
 
 ## Next steps
 0. **MS4 review:** waits for the user's answers. Then feedback goes word for word to fresh fix sessions, with the three small points and the order that is sometimes not followed (the MS4 file, end of the Timeline). Approved: `milestones.md`, section 3, step 4. MS4 stands on MS3's branch, and MS3 isn't approved: ask about both before a merge.
+   - Ask in one line when the answers come, change nothing before: T3 says the tribe starts in the middle "the same in every region". In the code only the first region does; after a trip they arrive at the opposite edge (MS3 T22, `NomadsJourneySubsystem.cpp:691`). Did "the same" mean "nothing built"?
+   - **Two jobs start together with the review fixes, not before** (user, 2026-12-29: "yes to all four, and ensure 1. is a regular check before each milestone run"):
+     A. Clean the old checks: one Codex helper, test copy. How: `milestones.md`, "Fresh team", point 3. Start list: "Red on purpose" and "Intermittent" in `Notes/qa.md`, the reds of `regression-2/` on build 14, and QA's queued "20 m space check". Same helper: the setup code MS4's tests repeat (place a site legally, hold the tribe) becomes shared helpers in `Notes/qa-harness/`. QA compares the changed checks with the user's words.
+     B. The move order that is logged but never walked ("Ordered: move to target", then Idle or a site job). Evidence: `Notes/qa.md`, MS4 final regression, "Intermittent, not proven a bug" (three scripts, only with two Editors running). Reproduce it first, find the cause, then the smallest fix. Load or a low frame rate is only a guess. Done before MS5.
+   - `Saved/MS3Pond/review.html` stays: the pond's look (T12, below) is still an open question.
 1. **MS3 review:** on hold: "Forget the MS3 feedback for now" (user, 2026-12-27; they have a lot of it). Later it waits for their answers (`Notes/milestones/M3-review.html`, on Your Actions). Then:
    a. Feedback goes to fresh fix sessions on the same branch, word for word, by the normal split (`roles.md`, "Work split"): game code to Claude, art to Codex. Work Codex has already started, Codex finishes. T12's look is a question there too (and in the chat: 1A ★ keep / 1B shore lines back / 1C else); an answer goes to the Codex Advisor.
    b. Approved: `milestones.md`, section 3, step 4 (merge into `main`, empty the milestone file into the notes, delete it). Push only when asked.

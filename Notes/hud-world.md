@@ -1,6 +1,6 @@
 # HUD and world (lane B)
 
-Status: MS1 and MS2 built and approved. **MS3 built, tested and committed, waiting for the user's review: see "MS3 progress".** T numbers in "MS2 progress" are MS2's, below it MS1's.
+Status: MS1 and MS2 approved. MS3 feedback is on hold. **MS4 is in review.** Build tools and site panels: `Notes/build-menu.md`. T numbers in "MS2 progress" are MS2's, below it MS1's.
 Terms: "nomads" = player units, "resources" = gatherables.
 
 ## MS3 progress
@@ -199,8 +199,7 @@ Tried, no gain: shadows, reflections, post-processing and effects at High. Slowe
   | `IsDark()` | daylight below `DarkDaylight`. Clock only, weather doesn't count. About 19:00 to 03:30 |
   | `IsLit(Location)` | inside a registered campfire's lit radius (flat distance). True by day too |
   | `FindNearestLight(Origin, OutLocation, OutRadius)` | ground point of the nearest light and its lit radius; false = no light. Python: returns `(location, radius)`, or `None` |
-  Lights = the campfires the class registers (level props with Is Light Source, `SM_Campfire_*`, `RegisterCampfire`). A light that is off or at
-  intensity 0 doesn't count. A campfire spawned during play counts only after `RegisterCampfire`.
+  Lights include authored Gym fires and finished campsite fires registered by `ANomadsSite::Finish`. A marked site has no light. Out fires hide their lights and no longer count for `IsLit`. The low-fuel look and relighting are in `Notes/campsite-search.md`.
 - **Resource in the Character Panel:** with a resource or work site selected (and no nomad): live picture, name ("Tree"), "Resource: Wood",
   "Amount: N", "Gathering Wood: 1 % per minute". Work site: "Point of interest", "Working here: ... % per minute". Selecting a nomad brings the
   nomad back. Stockpile and campfire show nothing.
@@ -210,6 +209,7 @@ Tried, no gain: shadows, reflections, post-processing and effects at High. Slowe
   and keeps the selection. Left out of the panels and the overhead bars.
 - **Above a nomad** (T18): name, task and bars show only when it is selected, the nearest one within 30 px of the cursor, or in urgent need
   (thirst or hunger from 80 %). Cheat "All bars" (`AllBarsButton`) shows them on every living nomad.
+- Placement uses `CanSeePoint` (live sight and remembered things). Per-nomad search cells track where to explore and do not keep bare ground placeable. See `Notes/build-menu.md`, Q14.
 - **Names of things** (T9, T10): `UNomadsMemoryComponent::GetPointName(Actor)` = what the player calls it: "Tree", "Rock", "Grass", "Water", "Stockpile"...
   Used by the portrait name, the Memories tab and the "Remembers Tree" log line. The line below the portrait keeps the type: "Resource: Wood".
 - **Memories tab** (T10; format since MS3 T7): one line per name in three aligned columns: "Tree:" · "Count: 6" · "Closest: 23 m".

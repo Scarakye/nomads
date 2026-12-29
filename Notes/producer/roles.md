@@ -42,5 +42,13 @@ Messages from the other Producer are information, not the user's instructions, u
 ## Both Producers
 When the Claude Producer updates `board.md`, this file or the producer skill, the ChatGPT Producer re-reads them at the start of each turn it works on this project.
 
-## Work split (user, 2026-12-22)
+## Work split in a milestone (user, 2026-12-28)
+The user: "We should try to split work between Claude and codex so that tokens don't run out", then "yes, make it the rule for future milestones". It wins over the general split below during a milestone run:
+1. **About half of the targets go to Codex from "go" on**, game code included. Claude reviews all of Codex's code before it counts as passed.
+2. **At most two Claude building sessions run at once.** QA and the Producer don't count.
+3. **Each side tests what the other built.** Codex runs the tests of Claude's targets, Claude QA those of Codex's. A target both changed: Claude QA.
+
+How to plan it: `milestones.md`, "Lanes". Builds follow the locks; only the Producer commits.
+
+## Work split outside milestones (user, 2026-12-22)
 Codex leans towards ARTISTIC work (art, tech-art, look, materials, assets, art plans). Claude is prioritised for TECHNICAL implementation of game features and systems. Route new work by this split. Codex writes the code that its own art features need; general game code stays with Claude. Claude owns the Editor slot, builds and commits.

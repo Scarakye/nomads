@@ -47,11 +47,16 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
       reason to keep one, because fixes start fresh
    2. has one helper (Sonnet) check every note that `dash.py check` calls older than its code, and correct it. First the notes, then
       settling the sessions that wrote them
-   3. has every standing agent the board marks "refresh due" replaced by a fresh thread, itself included, when it holds no lock and runs nothing. QA and the
+   3. has the old checks cleaned (user's rule, 2026-12-29: "a regular check before each milestone run"). One Codex helper, in the test copy, started while the target list is still being written, so that the "go" doesn't wait for it:
+      - It takes the reds of the last full regression. If the build has changed since, it runs `run_regression.sh all 2` first.
+      - Each red gets one outcome: the user changed the rule → correct the check · the feature is gone → remove the check · the test itself is shaky or its setup is wrong → repair the test · anything else → a bug, to the Producer.
+      - It lists each change as `<check>: <old> → <new or removed>, because <the user's words>`. QA compares the list with the user's words, so that no bug gets hidden.
+      - Done when the corrected scripts are green and every red that is left has an open bug or a line under "Intermittent" in `Notes/qa.md`.
+   4. has every standing agent the board marks "refresh due" replaced by a fresh thread, itself included, when it holds no lock and runs nothing. QA and the
       Milestone watch can keep their thread and start with a fresh memory instead (`freshContext`)
-   4. updates the roster and the board, gives the user the new links, and tells the Producer "team is fresh"
+   5. updates the roster and the board, gives the user the new links, and tells the Producer "team is fresh"
 7. **Go check.** Report each line as ✅ or ❌:
-   - the Agent Manager said "team is fresh"
+   - the Agent Manager said "team is fresh", which includes the old checks: no red without a bug or an "Intermittent" line
    - `usage_check.py` says "CLAUDE: OK" and gives a percentage for Codex
    - every lane has a first target that waits for nothing, and a next one; the Codex Advisor has no open question
    - every Must has "Done when", and no question is open
@@ -61,11 +66,14 @@ memory: a fresh Producer must be able to continue from it alone. Update it at ev
 8. The user says "go". Create the branch `milestone/M<n>-<name>` from `main`, set `Status: running`, and turn on the stall check (below).
 
 ## Lanes
-A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that no lane stands still while it could work; equal shares don't matter.
+A lane is one stream of work: at most two Claude sessions at once, and Codex with its specialists. The aim is that no lane stands still while it could work, and that Claude's five-hour limit lasts.
 | Lane | Targets, in order | Files | Waits for |
 |---|---|---|---|
-- **Who gets what:** Claude lanes take code and systems. The Codex lane takes art, materials, assets and art plans, with
-  the code and Editor work they need (`roles.md`, "Codex code and assets"): claim its files on the board before "go". Two targets that need the same file go in the same lane.
+- **Who gets what** (user's rule, 2026-12-28: `roles.md`, "Work split in a milestone"): about half of the targets to Codex, by estimated minutes, not by count. First all art, materials and assets with the code they need, then whole game-code
+  targets that share few files with Claude's. Claude keeps the targets that change shared systems most (the unit, its StateTree, shared headers). Claim Codex's files on the board before "go" (`roles.md`, "Codex code and assets"). Two targets that need the same file go in the same lane.
+  More than two Claude lanes planned: they take turns; the third starts when one has no target left.
+- **Who tests:** the "Lanes" table gets a column "Tested by": Codex for Claude's targets, Claude QA for Codex's. So a Claude lane sends its test request to the Codex Advisor, in the format at the top of `Notes/qa.md`. Say so in each brief, because `CLAUDE.md` says "ask QA".
+  Why: in MS4 four Claude lanes plus QA used up the limit 1 h 43 min after "go".
 - **A target with art and code** becomes two parts. The code part starts with a placeholder, or its lane does another target first.
 - **Settings another lane plugs into come first** (e.g. the fields that new animation clips go in). At "go" their lane writes only those, and the other lanes
   investigate, make assets or write test scripts, but save no code yet. Then one small build, and everyone goes on. Skip this when nobody needs such settings.
@@ -75,7 +83,7 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
   while Claude waits for a reset. Tell it to read "When Claude runs out of usage" at "go".
 - Put each lane's targets on the agent board with `dash.py queue`.
 - **Every target gets an estimate before "go"**, from the lane that builds it (`dash.py queue --min`). For Codex, plan with a third of its lowest number: in MS2 it needed
-  2 h 50 min against 9 h 30 min to 17 h 55 min. The run's length comes from Editor and QA time, not from writing: MS1 took 6 h 35 min for 19 targets, MS2 6 h 22 min for 25, MS3 7 h 15 min for 27 (84 min of it a Claude limit).
+  2 h 50 min against 9 h 30 min to 17 h 55 min. The run's length comes from Editor and QA time, not from writing: MS1 took 6 h 35 min for 19 targets, MS2 6 h 22 min for 25, MS3 7 h 15 min for 27 (84 min of it a Claude limit), MS4 7 h 9 min for 16 (over 2 h with Codex alone; final regression 1 h 44 min).
   In MS2, QA's turns came to about 3 h 20 min, lane B's to 1 h 40 min and lane A's to 56 min. Plan QA's final round at 35 min.
 - **The user follows the run on their phone.** The board's "Milestone" section reads this milestone file: `Status:`, each target heading
   (`### T1 · <name> · Must | <open, working, testing or closed>`, parked = `closed: parked: <why>`) and the last Timeline line. So change a target's state in the turn it
@@ -86,19 +94,21 @@ A lane is one stream of work: 2–3 Claude sessions, and Codex. The aim is that 
 
 ## 2. The loop
 Feature sessions write code side by side. Builds and saving assets take turns in the real project; QA tests in the test copy at the same time (`locks.md`, "Two folders").
-1. **Write.** Start 2–3 sessions on targets that share no files. Each session's brief names its target and puts the milestone file (its
+1. **Write.** Start at most two Claude sessions, on targets that share no files. Each session's brief names its target and puts the milestone file (its
    target and its brief) first under "Read first". The QA request quotes the user's words from there. Codex works through its lane at the same time;
    when it needs the Editor, it gets a turn at the build point, after QA.
 2. **Build point.** Wait until every session that is writing code, Codex included, has reported "code ready", so that no half-written file gets built. Have
    Codex's code reviewed. Then one build for all of it.
    **Build or test first?** Build as soon as the code is ready: QA's tests in the copy go on with the build they started on, and QA takes the new one between two runs.
    If QA has to test in the real project, build between two of its runs instead of after its whole queue: a build takes 5 to 8 min, a queue 30 or more.
-3. **Test and write.** QA tests the built targets one after another. Meanwhile the sessions fix reported bugs or write the next targets.
+3. **Test and write.** The built targets are tested one after another, each by the side that didn't build it ("Who tests", above; "QA" below means that tester). Meanwhile the sessions fix reported bugs or write the next targets.
    A session that waits for QA and has a next target starts on it. The QA request names the build that has the feature, so newer code doesn't
    stop the test.
    **A target that changes a rule** (user's yes, 2026-12-24): its lane also corrects the old checks that test the old rule, before "code ready". Find them by searching `Notes/*-tests/` and `Notes/qa-harness/` for the function, tag or number that
    changed. Change only what the new rule makes wrong, and list each one in the QA request as `<check>: <old> → <new>, because <the user's words>`. QA compares that list with the user's words, so that no bug gets hidden. A red old check in
    the final regression then points to a bug. In MS3, 37 old checks were red on purpose and the final test took 80 min instead of 35.
+   **Try the test before QA gets it** (user's yes, 2026-12-29): whoever wrote a test script runs it once on the build and repairs its setup before the QA request. Placing sites legally, holding the tribe and similar setup comes from shared helpers in `Notes/qa-harness/`;
+   a new helper goes there, not into one script. In MS4, T6, T7, T8 and T15 couldn't be judged at first because their setups were broken.
    Tests are the longest wait, because at most two Editors run at once, so shorten the queue: test scripts are written before the build is ready, and
    a build session with nothing left to write tests another session's work (never its own), with QA's harness.
    **Short test ready while another session looks for a cause?** That session needs the Editor in bursts, with thinking in between. Give the tester its "go" in
@@ -166,13 +176,24 @@ messages the Codex Advisor.
    - Nothing left to test: Timeline `<time> waiting tests done`.
    At 90 % in `usage_check.py`, Codex takes on nothing more and spends no credits.
 
-**After the reset** the stall check wakes the Producer, who reads the Timeline before anything else. A target that Codex hasn't handed back stays with
+**During the limit** Codex sends the Producer nothing: everything goes in the Timeline.
+
+**After the reset, a fresh Producer** (user's yes, 2026-12-28). After more than an hour's pause, waking the old thread loads its whole conversation again at full price (MS4: 13 % of the Producer's use in one turn, a fresh start 4 %).
+So the stall check launches a new Producer from the notes, and wakes the old one only if the pause was under an hour. The new one first writes its roster row and the Timeline line `<time> Claude is back`, settles the old thread
+(it has stopped, so it can't do that itself; its small jobs are lost: start again what is still needed), and tells the Codex Advisor its new id. Stopped Claude sessions get the same treatment: start again only what the split needs, with `freshContext: true`.
+It reads the Timeline before anything else. A target that Codex hasn't handed back stays with
 Codex: tell its stopped Claude session so before that session continues. Handed-back targets get the review, QA and their commit.
 For a target Codex has tested, the QA request names the result file: QA judges the results, runs again only what is red, doubtful or built since, and closes the target.
 
 ## 3. Finishing
 When every Must and Stretch is closed, or everything left needs the user:
-1. Final build, then a full regression by QA (`run_regression.sh all 2`, two Editors at once, 31 min in MS3; the user's Editor must be closed). New bugs go through the loop once more.
+1. Final build, then the final test by QA (user's yes, 2026-12-29; two Editors at once, the user's Editor must be closed). The request says that this list replaces "Regression" in QA's skill:
+   - the old checks, once: `run_regression.sh all 2` (about 30 min)
+   - of this milestone's scripts, only those whose code changed since QA passed them. The Producer names them in the request, from the commits since each verdict; when in doubt, it's in
+   - one full journey: menu, start, travel, game over
+   - the runner for the second and third point is written before the final build
+   - a red check runs once more, alone. Green then: a line under "Intermittent", no further reruns. Red again: a bug, through the loop once more.
+   Why: MS4's final test took 1 h 44 min, about 40 min of it repeating every MS4 script and 20 min chasing two misses that come and go.
 2. `Notes/milestones/M<n>-review.html`, short lines, delivered with `dash.py deliver --kind playtest`:
    what to try, target by target (steps, what to judge, a picture if it is about looks) · parked targets with their options ·
    assumptions with where to change them · bugs still open · time worked and time waited · an "Anything else you noticed" box
@@ -187,6 +208,6 @@ When every Must and Stretch is closed, or everything left needs the user:
 5. Tell the Agent Manager the time worked and what caused the waiting. It improves this page.
 
 ## Stall check
-A small Codex thread that looks every 15 minutes. Work has stopped: it wakes the Producer. Claude is at its limit: it wakes the Codex Advisor. What it does:
+A small Codex thread that looks every 15 minutes. Work has stopped: it wakes the Producer. Claude is at its limit: it wakes the Codex Advisor. The limit is over: it starts a fresh Producer. What it does:
 `Notes/agents/milestone-watch.md`. Its scheduled task id is in `Notes/agents/roster.md`. The Producer turns it on and off with
 `schedule_task` (`scheduledTaskId`, `enabled`).

@@ -111,10 +111,16 @@ window.dashData({
      "start": "2026-12-27T20:41:35Z",
      "min": null,
      "end": "2026-12-27T20:47:26Z"
+    },
+    {
+     "title": "MS4 batch end: notes, board, commit list",
+     "start": "2026-12-28T04:10:41Z",
+     "min": null,
+     "end": "2026-12-28T04:18:41Z"
     }
    ],
-   "log": "ae59520c-c718-4b87-8755-73c08b23bf31",
-   "tokens": 137752
+   "log": "8e6b384c-6ff7-4750-ae72-e4d64d66d142",
+   "tokens": 215820
   },
   {
    "id": "producer",
@@ -122,7 +128,16 @@ window.dashData({
    "group": "standing",
    "model": "Opus 5.6",
    "reports": "you",
-   "queue": [],
+   "queue": [
+    {
+     "title": "With the MS4 fixes: clean the old checks (Codex helper)",
+     "min": null
+    },
+    {
+     "title": "With the MS4 fixes: find the move order that is logged but never walked",
+     "min": null
+    }
+   ],
    "done": [
     {
      "title": "Batch 3 coordination",
@@ -266,16 +281,23 @@ window.dashData({
      "start": "2026-12-24T06:44:35Z",
      "min": null,
      "end": "2026-12-24T08:34:44Z"
+    },
+    {
+     "title": "MS4: run the milestone",
+     "start": "2026-12-27T21:00:47Z",
+     "min": null,
+     "end": "2026-12-28T01:01:56Z"
+    },
+    {
+     "title": "MS4: review of Codex's code, then QA's verdicts",
+     "start": "2026-12-28T01:01:56Z",
+     "min": null,
+     "end": "2026-12-28T04:08:40Z"
     }
    ],
-   "log": "a5b271da-ad1e-40c0-9f56-bb0fe72c7baf",
-   "tokens": 261274,
-   "current": {
-    "title": "MS4: run the milestone",
-    "start": "2026-12-27T21:00:47Z",
-    "min": null
-   },
-   "waiting": "QA's tests T4, T8, T12, T14; Search's T14 and World's T3, T15 in the real project"
+   "log": "08688e13-cbef-46bd-9548-a89b752f586d",
+   "tokens": 114251,
+   "waiting": "the user's MS4 review"
   },
   {
    "id": "build-manager",
@@ -318,61 +340,8 @@ window.dashData({
    "group": "standing",
    "model": "GPT-6.3 Astra high",
    "reports": "Producer, you for art",
-   "queue": [
-    {
-     "title": "MS4 T11: the look of building",
-     "min": 52
-    }
-   ],
+   "queue": [],
    "done": [
-    {
-     "title": "After the build: T5, T22, T8 in the game",
-     "start": "2026-12-23T16:00:51Z",
-     "min": 8,
-     "end": "2026-12-23T16:02:43Z"
-    },
-    {
-     "title": "T13 Stockpile code",
-     "start": "2026-12-23T16:02:43Z",
-     "min": null,
-     "end": "2026-12-23T16:04:48Z"
-    },
-    {
-     "title": "Advisor handoff after build 1",
-     "start": "2026-12-23T16:04:48Z",
-     "min": 2,
-     "end": "2026-12-23T16:05:38Z"
-    },
-    {
-     "title": "T19 Ears and horns (offline)",
-     "start": "2026-12-23T16:05:38Z",
-     "min": null,
-     "end": "2026-12-23T16:12:14Z"
-    },
-    {
-     "title": "T20 Wings (offline)",
-     "start": "2026-12-23T16:12:14Z",
-     "min": null,
-     "end": "2026-12-23T16:25:40Z"
-    },
-    {
-     "title": "Editor scripts for its turn, then T19 code draft",
-     "start": "2026-12-23T16:25:40Z",
-     "min": null,
-     "end": "2026-12-23T17:22:02Z"
-    },
-    {
-     "title": "Editor: T8, T13, T17, T16, T15",
-     "start": "2026-12-23T18:20:28Z",
-     "min": 30,
-     "end": "2026-12-23T18:47:33Z"
-    },
-    {
-     "title": "Prepare and syntax-check build 3 anatomy imports and tests (T19–T21)",
-     "start": "2026-12-23T19:48:19Z",
-     "min": 25,
-     "end": "2026-12-23T19:58:19Z"
-    },
     {
      "title": "Build 3 Editor – T19 ears and horns",
      "start": "2026-12-23T20:12:30Z",
@@ -684,10 +653,58 @@ window.dashData({
      "start": "2026-12-28T00:30:54Z",
      "min": null,
      "end": "2026-12-28T01:00:38Z"
+    },
+    {
+     "title": "T16 · Keep urgent night searches running",
+     "start": "2026-12-28T01:01:28Z",
+     "min": null,
+     "end": "2026-12-28T01:11:18Z"
+    },
+    {
+     "title": "Sleep and death · Revise the shared poses and compare at play zoom",
+     "start": "2026-12-28T01:11:19Z",
+     "min": null,
+     "end": "2026-12-28T01:27:44Z"
+    },
+    {
+     "title": "MS4 check fire deliveries, sleep, warmth and the return to the fire",
+     "start": "2026-12-28T01:28:58Z",
+     "min": null,
+     "end": "2026-12-28T01:36:38Z"
+    },
+    {
+     "title": "Verify build 13 in play and report remaining art connections",
+     "start": "2026-12-28T01:36:38Z",
+     "min": null,
+     "end": "2026-12-28T01:43:41Z"
+    },
+    {
+     "title": "Check build 13 review findings and prepare regression tests, awaiting combined build slot",
+     "start": "2026-12-28T01:46:06Z",
+     "min": null,
+     "end": "2026-12-28T01:50:41Z"
+    },
+    {
+     "title": "Build 14 prep: pond edge and sleeping distance from fire",
+     "start": "2026-12-28T01:55:24Z",
+     "min": null,
+     "end": "2026-12-28T02:00:27Z"
+    },
+    {
+     "title": "MS4 build 14 go received, review group move and fix T8 census before building",
+     "start": "2026-12-28T02:13:21Z",
+     "min": null,
+     "end": "2026-12-28T02:15:01Z"
+    },
+    {
+     "title": "MS4 build 14 and focused checks",
+     "start": "2026-12-28T02:15:01Z",
+     "min": null,
+     "end": "2026-12-28T02:22:24Z"
     }
    ],
-   "log": "codex:01a2b958-5c09-74a1-bc94-ce43aeacf352",
-   "tokens": 167460,
+   "log": "codex:01a2ba6d-4053-73a2-8b5d-5b803834e659",
+   "tokens": 117093,
    "limit": 160000
   },
   {
@@ -705,8 +722,8 @@ window.dashData({
      "end": "2026-12-22T18:19:22Z"
     }
    ],
-   "log": "8c448059-fedf-480a-bc06-a1364991ab15",
-   "tokens": 113313
+   "log": "05bbf4b2-3855-4c1c-afc3-7b1604b3cc0a",
+   "tokens": 97655
   },
   {
    "id": "qa",
@@ -721,30 +738,6 @@ window.dashData({
     }
    ],
    "done": [
-    {
-     "title": "T2/T9 hud-world: test (not built)",
-     "start": "2026-12-23T00:15:46Z",
-     "min": null,
-     "end": "2026-12-23T00:15:46Z"
-    },
-    {
-     "title": "T7 gather animation: test",
-     "start": "2026-12-23T00:16:05Z",
-     "min": null,
-     "end": "2026-12-23T00:29:50Z"
-    },
-    {
-     "title": "MS1 lane B: T2, light, T9, T10, T11, flicker: test",
-     "start": "2026-12-23T00:30:18Z",
-     "min": null,
-     "end": "2026-12-23T00:48:57Z"
-    },
-    {
-     "title": "MS1 T3+T4: test (waiting for Editor)",
-     "start": "2026-12-23T00:53:38Z",
-     "min": null,
-     "end": "2026-12-23T01:47:15Z"
-    },
     {
      "title": "MS1 T5+T6: test",
      "start": "2026-12-23T01:47:52Z",
@@ -1080,15 +1073,34 @@ window.dashData({
      "start": "2026-12-27T22:00:09Z",
      "min": null,
      "end": "2026-12-27T22:00:09Z"
+    },
+    {
+     "title": "MS4 tests T4, T8, T12, T14 on build 6",
+     "start": "2026-12-27T22:06:35Z",
+     "min": null,
+     "end": "2026-12-28T01:01:39Z"
+    },
+    {
+     "title": "MS4: judge Codex build 11 results",
+     "start": "2026-12-28T01:01:39Z",
+     "min": null,
+     "end": "2026-12-28T01:16:54Z"
+    },
+    {
+     "title": "MS4 build 13: re-test T6-T16",
+     "start": "2026-12-28T01:45:04Z",
+     "min": null,
+     "end": "2026-12-28T02:12:37Z"
+    },
+    {
+     "title": "MS4 final regression build 14",
+     "start": "2026-12-28T02:23:19Z",
+     "min": null,
+     "end": "2026-12-28T04:06:09Z"
     }
    ],
-   "log": "da14e57c-f306-4a03-91c3-9cc4c7fa4c12",
-   "tokens": 286522,
-   "current": {
-    "title": "MS4 tests T4, T8, T12, T14 on build 6",
-    "start": "2026-12-27T22:06:35Z",
-    "min": null
-   }
+   "log": "79ad54cd-32a1-4e7b-aeba-ff858da8dfa6",
+   "tokens": 267677
   },
   {
    "id": "designer",
@@ -1153,8 +1165,8 @@ window.dashData({
      "end": "2026-12-27T20:18:06Z"
     }
    ],
-   "log": "0b2e813d-ca04-46f0-b93c-f92ffeddd606",
-   "tokens": 196034
+   "log": "aa67e781-68cd-49bc-95a3-7c1c8b9fee68",
+   "tokens": 134490
   },
   {
    "id": "milestone-watch",
@@ -1163,7 +1175,8 @@ window.dashData({
    "model": "GPT-6.2 Sol",
    "reports": "Producer",
    "queue": [],
-   "done": []
+   "done": [],
+   "waiting": "a milestone run (off now)"
   },
   {
    "id": "MS4 World",
@@ -1171,24 +1184,7 @@ window.dashData({
    "group": "feature",
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
-   "queue": [
-    {
-     "title": "T3: a journey starts with nothing built",
-     "min": 27
-    },
-    {
-     "title": "T15: remove a site",
-     "min": 19
-    },
-    {
-     "title": "T8: the campsite when the tribe moves on",
-     "min": 27
-    },
-    {
-     "title": "Old test scripts for the empty start",
-     "min": 14
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "T4: the campsite zone",
@@ -1234,8 +1230,7 @@ window.dashData({
     }
    ],
    "log": "3a453605-e454-482f-96e0-721d4b914c61",
-   "tokens": 257040,
-   "waiting": "QA: T4, T3, T15, T8"
+   "tokens": 257040
   },
   {
    "id": "MS4 Menu",
@@ -1243,16 +1238,7 @@ window.dashData({
    "group": "feature",
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
-   "queue": [
-    {
-     "title": "MS4 T12: site panel",
-     "min": 8
-    },
-    {
-     "title": "Test T1, T2, T5, T12 panel after build 2, then QA",
-     "min": 8
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "MS4 step 0: shared site headers",
@@ -1271,15 +1257,16 @@ window.dashData({
      "start": "2026-12-27T21:25:09Z",
      "min": 8,
      "end": "2026-12-27T21:28:30Z"
+    },
+    {
+     "title": "Run Behaviour's T13 and T8 tests",
+     "start": "2026-12-27T21:55:05Z",
+     "min": 25,
+     "end": "2026-12-28T01:38:04Z"
     }
    ],
    "log": "c4c1ceb0-69c2-45b8-bac8-e1d8273447d8",
-   "tokens": 134979,
-   "current": {
-    "title": "Run Behaviour's T13 and T8 tests",
-    "start": "2026-12-27T21:55:05Z",
-    "min": 25
-   }
+   "tokens": 134979
   },
   {
    "id": "MS4 Behaviour",
@@ -1287,56 +1274,23 @@ window.dashData({
    "group": "feature",
    "model": "Opus 5.6 high",
    "reports": "Producer",
-   "queue": [
-    {
-     "title": "T13 The fire needs wood",
-     "min": 16
-    },
-    {
-     "title": "T8 Packing at several stockpiles (my part)",
-     "min": 6
-    },
-    {
-     "title": "T14 Search for missing rock and wood",
-     "min": 17
-    },
-    {
-     "title": "T16 Food and water must be discovered",
-     "min": 22
-    },
-    {
-     "title": "T6 Nomads live inside the zone",
-     "min": 15
-    },
-    {
-     "title": "T7 Evenings at the campfire",
-     "min": 11
-    },
-    {
-     "title": "T9 Warming up at the fire (Stretch)",
-     "min": 6
-    },
-    {
-     "title": "T10 Sleeping at night (Stretch)",
-     "min": 11
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "Headers, then T12 nomads build the sites",
      "start": "2026-12-27T21:00:21Z",
      "min": 42,
      "end": "2026-12-27T21:16:28Z"
+    },
+    {
+     "title": "T12 nomads build the sites",
+     "start": "2026-12-27T21:16:28Z",
+     "min": 42,
+     "end": "2026-12-28T01:38:06Z"
     }
    ],
    "log": "99180431-9c9f-4f80-93fb-842754b6d18f",
-   "tokens": 290858,
-   "current": {
-    "title": "T12 nomads build the sites",
-    "start": "2026-12-27T21:16:28Z",
-    "min": 42
-   },
-   "waiting": "QA: T12"
+   "tokens": 290858
   },
   {
    "id": "MS4 Search",
@@ -1344,12 +1298,7 @@ window.dashData({
    "group": "feature",
    "model": "Sonnet 5.6 medium",
    "reports": "Producer",
-   "queue": [
-    {
-     "title": "T16: 20 regions run (waits for Producer's go)",
-     "min": 55
-    }
-   ],
+   "queue": [],
    "done": [
     {
      "title": "Search headers, then test scripts",
@@ -1392,7 +1341,7 @@ window.dashData({
    "tokens": 209693
   }
  ],
- "updated": "2026-12-28T01:00:38Z",
+ "updated": "2026-12-29T21:19:25Z",
  "itemsAt": "2026-12-23T21:57:57Z",
  "editor": null,
  "notes": [
@@ -1503,28 +1452,26 @@ window.dashData({
     "NomadsActivityLogComponent": "1a840e1f36",
     "NomadsCheats": "ae41aba391",
     "NomadsEnvProp": "67a6019ede",
-    "NomadsGameplayTags": "0a01598450",
-    "NomadsPace": "73a33b96a4",
-    "NomadsRTSController": "2ffa4036ae",
+    "NomadsGameplayTags": "35a5f8b911",
+    "NomadsRTSController": "6aba3ff367",
     "NomadsResource": "09de85aa4c",
     "NomadsResourcePatch": "e04bcd9d94",
-    "NomadsStatusComponent": "b5f104e0f7",
-    "NomadsSurvivalComponent": "aea6f8cf47",
-    "NomadsUnit": "89dc35ca34",
-    "NomadsUnitStateTreeNodes": "fcb32721d6"
+    "NomadsStatusComponent": "ea47cb7b8c",
+    "NomadsSurvivalComponent": "c401963164",
+    "NomadsUnit": "00a5444982",
+    "NomadsUnitStateTreeNodes": "1bd9f3c405"
    },
-   "checked": "2026-12-27T20:43:53Z",
+   "checked": "2026-12-28T04:17:08Z",
    "checkedBy": "agent-manager"
   },
   {
    "path": "Notes/nomad-survival.md",
    "title": "Survival",
    "group": "Game features",
-   "checked": "2026-12-27T20:45:09Z",
+   "checked": "2026-12-28T04:16:24Z",
    "checkedBy": "agent-manager",
    "seen": {
-    "NomadsResourcePatch": "e04bcd9d94",
-    "NomadsSurvivalComponent": "aea6f8cf47"
+    "NomadsSurvivalComponent": "c401963164"
    }
   },
   {
@@ -1534,10 +1481,10 @@ window.dashData({
    "seen": {
     "NomadsResource": "09de85aa4c",
     "NomadsStatusArea": "588c105197",
-    "NomadsStatusComponent": "b5f104e0f7",
-    "NomadsUnit": "89dc35ca34"
+    "NomadsStatusComponent": "ea47cb7b8c",
+    "NomadsUnit": "00a5444982"
    },
-   "checked": "2026-12-27T20:45:10Z",
+   "checked": "2026-12-28T04:16:25Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1545,11 +1492,9 @@ window.dashData({
    "title": "Knowledge",
    "group": "Game features",
    "seen": {
-    "NomadsKnowledgeComponent": "053921fce8",
-    "NomadsKnowledgeTags": "7aabd87895",
-    "NomadsUnit": "89dc35ca34"
+    "NomadsKnowledgeTags": "7aabd87895"
    },
-   "checked": "2026-12-27T20:45:10Z",
+   "checked": "2026-12-28T04:16:25Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1591,10 +1536,11 @@ window.dashData({
    "seen": {
     "NomadBipedAppearanceComponent": "402a8dda3a",
     "NomadBipedRig": "495d47e067",
-    "NomadsGameMode": "13f16927e9",
-    "NomadsPortraitStudio": "e6f0867343"
+    "NomadsGameMode": "f9a8990893",
+    "NomadsPortraitStudio": "e6f0867343",
+    "NomadsWorldGameMode": "c14eb89bce"
    },
-   "checked": "2026-12-27T20:45:14Z",
+   "checked": "2026-12-28T04:16:26Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1612,11 +1558,11 @@ window.dashData({
    "group": "Game features",
    "seen": {
     "NomadsBarsWidget": "f3369eb3ff",
-    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsHudWidget": "a7ea1f24a2",
     "NomadsIdButton": "3eadb840b2",
-    "NomadsUnit": "89dc35ca34"
+    "NomadsUnit": "00a5444982"
    },
-   "checked": "2026-12-27T20:45:52Z",
+   "checked": "2026-12-28T04:16:24Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1636,9 +1582,9 @@ window.dashData({
    "title": "Time scale cheat",
    "group": "Game features",
    "seen": {
-    "NomadsHudWidget": "4c961dbfc5"
+    "NomadsHudWidget": "a7ea1f24a2"
    },
-   "checked": "2026-12-27T20:45:53Z",
+   "checked": "2026-12-28T04:16:26Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1649,9 +1595,9 @@ window.dashData({
     "NomadsResource": "09de85aa4c",
     "NomadsResourcePatch": "e04bcd9d94",
     "NomadsResourcePile": "2db84bf283",
-    "NomadsUnit": "89dc35ca34"
+    "NomadsUnit": "00a5444982"
    },
-   "checked": "2026-12-27T20:45:12Z",
+   "checked": "2026-12-28T04:17:09Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1666,10 +1612,10 @@ window.dashData({
    "group": "Game features",
    "seen": {
     "NomadsDiscovery": "8b8936b4c5",
-    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsHudWidget": "a7ea1f24a2",
     "NomadsTimeWeather": "27fd76cd0b"
    },
-   "checked": "2026-12-27T20:46:46Z",
+   "checked": "2026-12-28T04:16:27Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1742,9 +1688,9 @@ window.dashData({
    "title": "Unit size and RTS controls",
    "group": "Game features",
    "seen": {
-    "NomadsGameMode": "13f16927e9"
+    "NomadsGameMode": "f9a8990893"
    },
-   "checked": "2026-12-27T20:45:12Z",
+   "checked": "2026-12-28T04:16:28Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1774,10 +1720,10 @@ window.dashData({
    "title": "Time & weather cheat panel",
    "group": "Game features",
    "seen": {
-    "NomadsHudWidget": "4c961dbfc5",
+    "NomadsHudWidget": "a7ea1f24a2",
     "NomadsTimeWeather": "27fd76cd0b"
    },
-   "checked": "2026-12-27T20:45:53Z",
+   "checked": "2026-12-28T04:16:27Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1836,13 +1782,13 @@ window.dashData({
    "group": "Game features",
    "seen": {
     "NomadsCameraPawn": "c36f360df5",
-    "NomadsHudWidget": "4c961dbfc5",
-    "NomadsMemoryComponent": "9216fb44a6",
+    "NomadsHudWidget": "a7ea1f24a2",
+    "NomadsMemoryComponent": "ad303a72ee",
     "NomadsMenuGameMode": "8dac4d449a",
     "NomadsTimeWeather": "27fd76cd0b",
-    "NomadsUnit": "89dc35ca34"
+    "NomadsUnit": "00a5444982"
    },
-   "checked": "2026-12-27T20:45:52Z",
+   "checked": "2026-12-28T04:16:24Z",
    "checkedBy": "agent-manager"
   },
   {
@@ -1868,19 +1814,19 @@ window.dashData({
    "group": "Agents and planning"
   },
   {
-   "checked": "2026-12-27T20:46:17Z",
+   "checked": "2026-12-28T04:17:08Z",
    "seen": {
-    "NomadsGameMode": "13f16927e9",
+    "NomadsGameMode": "f9a8990893",
     "NomadsJourneySelfTest": "0efee0ccd2",
-    "NomadsJourneySubsystem": "b1c06e6d16",
+    "NomadsJourneySubsystem": "6c81bb9b20",
     "NomadsMap": "66a00fb3ff",
-    "NomadsMapGenerator": "092e441906",
+    "NomadsMapGenerator": "4e3574f47c",
     "NomadsMapStatusArea": "d5725c188c",
-    "NomadsMemoryComponent": "9216fb44a6",
+    "NomadsMemoryComponent": "ad303a72ee",
     "NomadsResource": "09de85aa4c",
     "NomadsTimeWeather": "27fd76cd0b",
-    "NomadsUnit": "89dc35ca34",
-    "NomadsUnitStateTreeNodes": "fcb32721d6",
+    "NomadsUnit": "00a5444982",
+    "NomadsUnitStateTreeNodes": "1bd9f3c405",
     "NomadsWorldData": "bc4b6e794f",
     "NomadsWorldGameMode": "c14eb89bce"
    },
@@ -1922,57 +1868,52 @@ window.dashData({
    "group": "Testing"
   },
   {
-   "checked": "2026-12-27T21:03:40Z",
+   "checked": "2026-12-28T04:16:21Z",
    "seen": {
-    "NomadsCampSettings": "e79236e5a4",
-    "NomadsCampsite": "4e4b283c6c",
-    "NomadsHUD": "3bdfda0f85",
-    "NomadsHudWidget": "4c961dbfc5",
-    "NomadsPaintedArea": "983f00f838",
-    "NomadsRTSController": "5425157f61",
-    "NomadsSite": "e8b0f5082a"
+    "NomadsBuildTool": "3fc439c8a3",
+    "NomadsCampSettings": "16fb9150ff",
+    "NomadsCampsite": "72d3378e77",
+    "NomadsHUD": "d256bedfa7",
+    "NomadsSite": "bc75b46f6f"
    },
    "path": "Notes/build-menu.md",
    "title": "Build menu",
    "group": "Game features",
-   "checkedBy": "MS4 Menu"
+   "checkedBy": "agent-manager"
   },
   {
-   "checked": "2026-12-27T20:50:43Z",
+   "checked": "2026-12-28T04:16:21Z",
    "seen": {
-    "NomadsHUD": "3bdfda0f85",
-    "NomadsJourneySubsystem": "b1c06e6d16",
-    "NomadsMap": "66a00fb3ff",
-    "NomadsResourcePatch": "e04bcd9d94"
+    "NomadsCampSettings": "16fb9150ff",
+    "NomadsCampsite": "72d3378e77",
+    "NomadsSite": "bc75b46f6f"
    },
    "path": "Notes/campsite-zone.md",
    "title": "Campsite zone",
-   "group": "Game features"
+   "group": "Game features",
+   "checkedBy": "agent-manager"
   },
   {
-   "checked": "2026-12-27T23:58:48Z",
+   "checked": "2026-12-28T04:16:22Z",
    "seen": {
-    "NomadsSite": "bc75b46f6f",
-    "NomadsSiteNodes": "37c902b1c3",
-    "NomadsUnit": "2e3fa64557",
-    "NomadsUnitSites": "39796354ec",
-    "NomadsUnitStateTreeNodes": "1d11ab39e4"
+    "NomadsUnitSites": "f7771d8161"
    },
    "path": "Notes/campsite-behaviour.md",
    "title": "Campsite behaviour",
    "group": "Game features",
-   "checkedBy": "codex-advisor"
+   "checkedBy": "agent-manager"
   },
   {
-   "checked": "2026-12-27T22:19:15Z",
+   "checked": "2026-12-28T04:16:22Z",
    "seen": {
-    "NomadsSearchNodes": "783b7494d2",
-    "NomadsSite": "bc75b46f6f"
+    "NomadsSearchComponent": "003b637cc3",
+    "NomadsSite": "bc75b46f6f",
+    "NomadsUnit": "00a5444982"
    },
    "path": "Notes/campsite-search.md",
    "title": "Campsite search and sites",
    "group": "Features",
-   "checkedBy": "MS4 Search"
+   "checkedBy": "agent-manager"
   },
   {
    "checked": "2026-12-27T21:02:22Z",
@@ -1982,19 +1923,22 @@ window.dashData({
    "group": "Art"
   }
  ],
- "actions": [],
+ "actions": [
+  {
+   "path": "Notes/milestones/M4-review.html",
+   "title": "MS4 review: play the campsite",
+   "kind": "playtest",
+   "by": "producer",
+   "at": "2026-12-28T04:08:06Z"
+  }
+ ],
  "unsorted": [],
- "reserved": "",
+ "reserved": "your MS4 review (your Editor is open)",
  "reviewed": [
   {
    "path": "Notes/milestones/M3-review.html",
    "by": "producer",
    "at": "2026-12-27T20:59:42Z"
-  },
-  {
-   "path": "Notes/ms3-sight-looks.html",
-   "by": "codex-advisor",
-   "at": "2026-12-27T21:00:48Z"
   },
   {
    "path": "nomads_v1/Saved/MS3Pond/review.html",
@@ -2059,101 +2003,16 @@ window.dashData({
    "why": "You ticked this, but producer has not deleted it"
   },
   {
-   "path": "Notes/ms3-sight-looks.html",
-   "kind": "reviewed",
-   "why": "You ticked this, but codex-advisor has not deleted it"
-  },
-  {
    "path": "nomads_v1/Saved/MS3Pond/review.html",
    "kind": "reviewed",
    "why": "You ticked this, but codex-advisor has not deleted it"
-  },
-  {
-   "path": "Notes/nomad-behaviour.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameplayTags, NomadsRTSController, NomadsStatusComponent, NomadsSurvivalComponent, NomadsUnit, NomadsUnitStateTreeNodes"
-  },
-  {
-   "path": "Notes/nomad-survival.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsSurvivalComponent"
-  },
-  {
-   "path": "Notes/nomad-status.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsStatusComponent, NomadsUnit"
-  },
-  {
-   "path": "Notes/nomad-knowledge.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsUnit"
-  },
-  {
-   "path": "Notes/morph-pilot.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameMode"
-  },
-  {
-   "path": "Notes/hud-features.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget, NomadsUnit"
-  },
-  {
-   "path": "Notes/timescale-cheat.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/unit-state-system-plan.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsUnit"
-  },
-  {
-   "path": "Notes/tuning-values.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/unit-control-plan.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameMode"
-  },
-  {
-   "path": "Notes/weather-panel.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget"
-  },
-  {
-   "path": "Notes/hud-world.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsHudWidget, NomadsMemoryComponent, NomadsUnit"
-  },
-  {
-   "path": "Notes/world-maps.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsGameMode, NomadsJourneySubsystem, NomadsMapGenerator, NomadsMemoryComponent, NomadsUnit, NomadsUnitStateTreeNodes"
-  },
-  {
-   "path": "Notes/build-menu.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsBuildMenuWidget, NomadsBuildTool, NomadsCampSettings, NomadsCampsite, NomadsHUD, NomadsHudWidget, NomadsPaintedArea, NomadsRTSController, NomadsSite"
-  },
-  {
-   "path": "Notes/campsite-zone.md",
-   "kind": "older",
-   "why": "Its code changed since the note was last checked: NomadsCampSettings, NomadsCampsite, NomadsSite"
-  },
-  {
-   "path": "Notes/campsite-zone.md",
-   "kind": "status",
-   "why": "Is this still true? Status: **T4, T3 and `RemoveSite`/`DropLoose` (T15) code written 2026-12-27, not built or tested yet.** Targets: `Notes/"
   }
  ],
  "milestone": {
   "name": "MS4",
   "path": "Notes/milestones/M4-campsite.md",
-  "status": "running",
-  "changed": "2026-12-28T01:00:29Z",
+  "status": "review",
+  "changed": "2026-12-28T04:08:05Z",
   "targets": [
    {
     "id": "T1",
@@ -2171,13 +2030,13 @@ window.dashData({
     "id": "T3",
     "title": "A journey starts with nothing built",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T4",
     "title": "The campsite zone",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T5",
@@ -2189,70 +2048,70 @@ window.dashData({
     "id": "T6",
     "title": "Nomads live inside the zone",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T7",
     "title": "Evenings at the campfire",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T8",
     "title": "The campsite when the tribe moves on",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T12",
     "title": "Nomads build the sites",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T13",
     "title": "The fire needs wood",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T14",
     "title": "Search for missing rock and wood",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T15",
     "title": "Remove a site",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T16",
     "title": "Food and water must be discovered too",
     "must": true,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T9",
     "title": "Warming up at the fire",
     "must": false,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T10",
     "title": "Sleeping at night",
     "must": false,
-    "state": "testing"
+    "state": "closed"
    },
    {
     "id": "T11",
     "title": "The look of building",
     "must": false,
-    "state": "open"
+    "state": "closed"
    }
   ],
-  "last": "01:00 waiting tests done. Test lock released, no Editors. QA to review red and doubtful checks including order_breaks_watching. No Codex implementation in progress."
+  "last": "04:08 Final regression on build 14 (02:22 to 04:06, QA): MS4 654/656, old checks 987/1022, no new bug, nothing that blocks playing. T7, T9, T11, T13 closed: all 16 targets are …"
  },
  "coming": []
 });

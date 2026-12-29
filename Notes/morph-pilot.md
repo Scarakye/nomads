@@ -26,7 +26,7 @@ The meshes under `/Game/Nomads/Biped/HeadSets` carry their own paint data. The t
 
 ## Generation and controls
 
-`ANomadsGameMode::RandomiseMorphs` runs in `StartTribe`, after `SpawnNomads` (also on generated maps). It visits spawned and placed nomads in number order. Each stream uses `MorphSeed ^ 0x4D4F5250 ^ (index * 0x9E3779B1)`. Zero requests a fresh logged seed. Repeat it with the same ordered population, genes and configuration to reproduce the mix. Turning off the start roll leaves existing requests alone.
+`ANomadsGameMode::RandomiseMorphs` runs in `StartTribe`, after `SpawnNomads` in the Gym. The journey uses `ANomadsWorldGameMode::SpawnTribeAt` to spawn and roll the tribe once, then keeps those same nomads and coats on map changes. It visits spawned and placed nomads in number order. Each stream uses `MorphSeed ^ 0x4D4F5250 ^ (index * 0x9E3779B1)`. Zero requests a fresh logged seed. Repeat it with the same ordered population, genes and configuration to reproduce the mix. Turning off the start roll leaves existing requests alone.
 
 `NomadMorph::Roll` picks a palette then an eligible marking. Eligibility uses the seven base choices before head-set expansion. Plain is a candidate. Other markings need a mask on the library atlas and support on every visible base profile. The display check above also covers fitted heads and accessories.
 

@@ -1,6 +1,6 @@
 # HUD features
 
-How the in-game HUD is built, as of MS3. Newer parts (tabs, memories, resource portraits, what shows above a nomad, dead nomads, moonlight, camera, menus, world map) are
+How the in-game HUD is built, through MS4. Newer parts (tabs, memories, resource portraits, what shows above a nomad, dead nomads, moonlight, camera, menus, world map) are
 described in `Notes/hud-world.md`. Terms: "nomads" = player units, "resources" = gatherables.
 
 ## What exists (`Source/nomads_v1/`)
@@ -10,6 +10,7 @@ described in `Notes/hud-world.md`. Terms: "nomads" = player units, "resources" =
 | `UI/NomadsListRowWidget.*` | One row of the Nomads list (button + name; "· Dead" in grey). |
 | `UI/NomadsBarsWidget.*` | Stamina bar plus one bar per active effect. With name and task above a nomad, without them in the Character Panel. |
 | `UI/NomadsFlowWidgets.*`, `UI/NomadsWorldMapWidget.*` | Journey screens (main menu, black screen, game over, Esc panel) and the world map (MS3; `Notes/hud-world.md`). |
+| `UI/NomadsBuildMenuWidget.*`, `UI/NomadsSitePanelWidget.*` | Build tools and selected site controls, at viewport layer 5 in Gym and journey (`Notes/build-menu.md`). |
 | `UI/NomadsIdButton.*` | `UNomadsIdButton`: a button that reports its own number (action cheats, map cells). |
 | `RTS/NomadsHUD.*` | Creates the widget at BeginPlay (`HudWidgetClass`, empty = plain C++ class); draws the drag box. |
 | `RTS/NomadsRTSController.*` | `SelectAndFocusUnit(Unit)`: select only that nomad and glide the camera to it (`FocusDuration`, 0.5 s). |
@@ -25,6 +26,7 @@ Assets: `/Game/Nomads/UI/WBP_NomadsHud` (child of `UNomadsHudWidget`), `/Game/No
 - **Top right:** Character Panel: live portrait, name, task, bars with "45%/100%", "Hauling" and "Supply" (`InventoryText`).
 - **Bottom right:** info panel with tabs, grows upward, at most `MaxInfoLines` lines, then "+N more lines". Each line keeps its own colour; a line with `Columns`
   set (`INomadsSidePanelSource`) is lined up in columns.
+- **Bottom centre:** Build menu. A selected site uses the top-right site panel in place of character details.
 - **Bottom left:** activity log of the shown nomad, newest at the bottom, always scrolls down on a new line.
 - Only the last selected nomad is shown. With a resource selected, the Character Panel shows that.
 
@@ -33,7 +35,7 @@ On `ANomadsUnit` (all Blueprint-readable):
 - `GetNomadName()` is THE name getter (HUD reads only this). Set a real name with `SetNomadName(FText)` or the `NomadName` property. Empty = a random nature word from `NameWords` picked at level start (MS1 T13); "Nomad N" only if that list is empty too.
 - `NomadNumber` / `GetNomadNumber()`: 1, 2, 3... in BeginPlay order. Also the list order.
 - Portrait: the Character Panel shows a live 3D picture (`Notes/portrait.md`). Fallback: `PortraitTexture` (`GetPortraitTexture()`), else a coloured square: `PortraitColor` (alpha 0 = automatic colour from the number).
-- `GetTaskText()`: "Idle", "Resting", "Gathering (tired)"...
+- `GetTaskText()`: "Idle", "Resting", "Gathering (tired)", "Searching", "Sleeping", "Feeding the fire" (finished fire job).
 Info-panel sections: unchanged interface `INomadsSidePanelSource`. Order is **Knowledge 100, Genetics 200**; since MS1 T11 the panel has tabs Memories · Knowledge · Personality · Genetics (`Notes/hud-world.md`).
 
 ## Restyling later

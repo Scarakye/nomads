@@ -15,7 +15,7 @@ One row, bottom of the screen right of the activity log: `[<] [1x] [>]   Session
 - Arrows step through the speeds and grey out at the ends; while paused, a new speed waits until you resume. The speed button pauses and resumes (green; red "1x  II" while paused).
 - Session = game time since play started. The clock is the weather panel's hour (empty if the level has no time/weather actor).
 - Session time runs with the game speed: faster at 4x, still while paused.
-- Panel off = normal speed, and pause goes off. Each opening starts at the default speed. Code: `UI/NomadsHudWidget.*` (`BuildTimePanel`, `ApplyTimeScale`, `KeepPlayerRealTime`, `StyleSpeedBar`, `RefreshTimePanel`).
+- Closing the panel restores normal speed and cancels pause. F12 only hides it with the other cheats and keeps the current speed. Build painting uses cursor samples rather than game time. Each opening starts at the default speed. Code: `UI/NomadsHudWidget.*` (`BuildTimePanel`, `ApplyTimeScale`, `KeepPlayerRealTime`, `StyleSpeedBar`, `RefreshTimePanel`).
 - Named widgets for scripts: `TimeScalePanel`, `SpeedBar`, `SpeedDownButton`, `PauseButton` (the speed), `SpeedUpButton`,
   `SessionTimeText`, `ClockText`, cheats button `TimePanelToggleButton`.
 - Test: `Notes/timescale-tests/verify_timescale_headless.py` (QA).
